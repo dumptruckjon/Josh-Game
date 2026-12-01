@@ -5884,3 +5884,31 @@ body.in-game .screen.town-play { flex: 1 1 auto; display: flex; flex-direction: 
 .band-animal--lit { box-shadow: 0 0 0 6px #b85500, 0 6px 14px rgba(0, 0, 0, 0.14); background: #fff0c8; }
 .band-animal--done { box-shadow: 0 0 0 4px #1f6b34, 0 6px 14px rgba(0, 0, 0, 0.14); }
 
+
+/* ---------- ⚙️ Marble Run (town-marble.js) ---------- */
+.mrb-scene { display: grid; grid-template-columns: minmax(0, 100%); gap: 16px; }
+.mrb-board { justify-self: center; width: min(100%, calc(var(--cols) * 92px)); display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 6px; padding: 10px; border-radius: 20px; background: #dfe7f2; box-shadow: inset 0 0 0 4px #9aa8bd; }
+.mrb-cell { display: grid; place-items: center; min-height: clamp(56px, 8vh, 80px); border-radius: 12px; background: #f4f7fb; }
+.mrb-cell--top, .mrb-cell--bottom { background: transparent; }
+.mrb-cell--now { box-shadow: 0 0 0 4px #b85500; background: #fff3c4; }
+.mrb-cell--placed { background: #fff6e6; box-shadow: inset 0 0 0 3px #8b5a2b; } /* a filled gap is RINGED, never only a warmer tint */
+.mrb-placed { display: block; width: 70%; max-width: 60px; } /* by the cell's WIDTH alone, a landscape piece was 161px tall */
+.mrb-placed svg { display: block; width: 100%; height: auto; }
+.mrb-bucket { font-size: 2.6rem; line-height: 1; }
+.mrb-marble { display: block; width: 40px; height: 40px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffffff, #5ec8ff 45%, #1d6fb0); box-shadow: 0 3px 6px rgba(0, 0, 0, 0.3); }
+.mrb-cell--bottom .mrb-marble { width: 28px; height: 28px; }
+.mrb-tray { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.mrb-piece { min-height: clamp(90px, 13vh, 120px); padding: 8px; border: none; border-radius: 20px; background: #fffdf6; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.14); }
+.mrb-piece svg { display: block; width: 100%; max-width: 90px; height: auto; margin: 0 auto; }
+.mrb-piece--off { opacity: 0.3; }
+/* a short screen (a phone on its side): the whole run and its ▶ on one screen */
+@media (max-height: 520px) {
+  .mrb-scene { display: grid; gap: 10px; }
+  .mrb-board { display: grid; gap: 4px; padding: 6px; width: min(100%, calc(var(--cols) * 64px)); }
+  .mrb-cell { min-height: 34px; }
+  .mrb-placed { max-width: 30px; }
+  .mrb-bucket { font-size: 1.6rem; }
+  .mrb-marble { width: 26px; height: 26px; }
+  .mrb-piece { min-height: 76px; padding: 4px; }
+  .mrb-piece svg { max-width: 60px; }
+}

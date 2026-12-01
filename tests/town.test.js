@@ -759,3 +759,63 @@ test("🎸 Band Room: the card asks a real song (every row has a quiet beat, pro
   await playOut("Your Song");
   assert.deepEqual(pageErrors, []);
 });
+
+test("⚙️ Marble Run: every level is SOLVABLE (proven in node), a piece that would roll the marble off the board or miss the bucket is never placed, the right pieces are exactly the ones that keep the bucket in reach, and the marble lands IN the bucket", async () => {
+  const ML = require("../scripts/town-marble.js");
+  for (const lv of ML.LEVELS) {
+    assert.ok(lv.s >= 0 && lv.s < lv.cols && lv.t >= 0 && lv.t < lv.cols, lv.id + ": the marble and the bucket are on the board");
+    assert.ok(ML.solvable(lv), lv.id + ": the level can be finished");
+    // the ok rule is exactly "a path from here still exists": brute force every piece sequence
+    const paths = (p, i) => (i === lv.gaps ? (p === lv.t ? 1 : 0) : ML.MOVES.reduce((n, m) => n + (ML.offered(lv, p, m.d) ? paths(p + m.d, i + 1) : 0), 0));
+    for (let i = 0; i < lv.gaps; i++) for (let p = 0; p < lv.cols; p++) for (const m of ML.MOVES) {
+      const real = ML.offered(lv, p, m.d) && paths(p + m.d, i + 1) > 0;
+      assert.equal(ML.ok(lv, p, i, m.d), real, `${lv.id}: gap ${i}, marble at ${p}, ${m.id} — ok() must equal "a path still exists"`);
+    }
+  }
+  await spy();
+  const at = () => page.evaluate(() => {
+    const cells = [...document.querySelectorAll("#screen-town-play .mrb-cell")];
+    const i = cells.findIndex((c) => c.querySelector(".mrb-marble"));
+    const now = cells.findIndex((c) => c.classList.contains("mrb-cell--now"));
+    const right = [...document.querySelectorAll("#screen-town-play .mrb-piece")].filter((b) => b.hasAttribute("data-correct")).map((b) => b.dataset.move);
+    const off = [...document.querySelectorAll("#screen-town-play .mrb-piece")].filter((b) => b.getAttribute("aria-disabled") === "true").map((b) => b.dataset.move);
+    return { i, now, right, off };
+  });
+  for (const lv of ML.LEVELS) {
+    await page.evaluate((id) => window.__TOWN.start("marble", id, { seed: 2 }), lv.id);
+    await page.waitForFunction((id) => { const s = window.__TOWN.state(); return s && s.level === id && !s.done; }, lv.id);
+    let p = lv.s;
+    for (let g = 0; g < lv.gaps; g++) {
+      await page.waitForFunction(() => document.querySelector("#screen-town-play .mrb-piece[data-correct]"), null, { timeout: 3000 });
+      const r = await at();
+      assert.equal(r.i, g * lv.cols + p, `${lv.id} gap ${g}: the marble sits at column ${p}`);
+      assert.equal(r.now, (g + 1) * lv.cols + p, `${lv.id} gap ${g}: the glowing gap is right under the marble`);
+      assert.deepEqual(r.right.sort(), ML.MOVES.filter((m) => ML.ok(lv, p, g, m.d)).map((m) => m.id).sort(), `${lv.id} gap ${g}: the right pieces are exactly the ones that keep the bucket in reach`);
+      assert.deepEqual(r.off.sort(), ML.MOVES.filter((m) => !ML.offered(lv, p, m.d)).map((m) => m.id).sort(), `${lv.id} gap ${g}: a piece off the board is greyed`);
+      // every WRONG piece is refused with a word, and nothing moves
+      for (const m of ML.MOVES.filter((mm) => !ML.ok(lv, p, g, mm.d))) {
+        const w = await page.evaluate((id) => {
+          window.__said.length = 0;
+          const b = document.querySelector(`#screen-town-play .mrb-piece[data-move="${id}"]`);
+          b.click();
+          return { said: window.__said.join(" "), placed: document.querySelectorAll("#screen-town-play .mrb-cell--placed").length };
+        }, m.id);
+        assert.equal(w.placed, g, `${lv.id} gap ${g}: a wrong ${m.id} is never placed`);
+        assert.match(w.said, ML.offered(lv, p, m.d) ? /miss the bucket/ : /off the board/, `${lv.id} gap ${g}: a wrong ${m.id} says why: ${w.said}`);
+        await page.waitForTimeout(60);
+      }
+      const pick = await page.evaluate(() => { const b = document.querySelector("#screen-town-play .mrb-piece[data-correct]"); b.click(); return b.dataset.move; });
+      p += ML.MOVES.find((m) => m.id === pick).d;
+      await page.waitForTimeout(150);
+    }
+    await page.waitForFunction(() => document.querySelector("#screen-town-play").dataset.done === "1", null, { timeout: 4000 });
+    const end = await page.evaluate(() => {
+      const m = document.querySelector("#screen-town-play .mrb-marble");
+      return { inBucket: !!m && !!m.parentNode.querySelector(".mrb-bucket"), placed: document.querySelectorAll("#screen-town-play .mrb-cell--placed").length };
+    });
+    assert.equal(p, lv.t, lv.id + ": the path ends over the bucket");
+    assert.ok(end.inBucket, lv.id + ": the marble lands IN the bucket");
+    assert.equal(end.placed, lv.gaps, lv.id + ": every gap has its piece");
+  }
+  assert.deepEqual(pageErrors, []);
+});
