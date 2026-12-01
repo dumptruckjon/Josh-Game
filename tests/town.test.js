@@ -118,6 +118,9 @@ test("no failure: a wrong tap wiggles and SAYS what to do; the level carries on"
     for (const l of w.levels) {
       await page.evaluate(([a, b]) => window.__TOWN.start(a, b, { seed: 3 }), [w.id, l]);
       await page.waitForFunction(([a, b]) => { const s = window.__TOWN.state(); return s && s.level === b && s.world === a; }, [w.id, l]);
+      // a level may SHOW first (Copy Me plays its notes before his turn): judge a
+      // wrong tap once there is a next step to keep
+      await page.waitForFunction(() => document.querySelector("#screen-town-play [data-correct]"), null, { timeout: 6000 });
       await page.waitForTimeout(100);
       const r = await page.evaluate(() => {
         window.__said.length = 0;
@@ -629,5 +632,130 @@ test("🧩 Shape Builder: every picture is built from its OWN parts in order, th
     assert.equal(end.parts, pic.parts.length, pic.id + ": the picture is exactly its parts");
     assert.ok(end.cls.includes("shp-alive--" + pic.alive), pic.id + ": the finished picture comes alive");
   }
+  assert.deepEqual(pageErrors, []);
+});
+
+test("🎸 Band Room: the card asks a real song (every row has a quiet beat, proven in node), the squares to light are exactly the card's, a quiet beat says so, ▶ plays each lit square, Copy Me follows the band's own order, and Your Song is free", async () => {
+  const BL = require("../scripts/town-band.js");
+  let x = 11;
+  const rng = () => { x = (x * 16807) % 2147483647; return x / 2147483647; };
+  for (let i = 0; i < 400; i++) {
+    for (const row of BL.pattern(3, rng)) {
+      assert.equal(row.length, BL.BEATS, "a row has a square per beat");
+      assert.equal(row.filter(Boolean).length, BL.BEATS - 1, "a row plays on all but ONE beat: never empty, never all");
+    }
+  }
+  await spy();
+  for (const [lv, rows] of [["drum", 1], ["two", 2]]) {
+    await page.evaluate((id) => window.__TOWN.start("band", id, { seed: 7 }), lv);
+    await page.waitForFunction((id) => { const s = window.__TOWN.state(); return s && s.level === id && !s.done; }, lv);
+    const r = await page.evaluate((B) => {
+      const scr = document.querySelector("#screen-town-play");
+      const dots = [...scr.querySelectorAll(".band-card__dot")].map((d) => d.classList.contains("band-card__dot--on"));
+      const cells = [...scr.querySelectorAll(".band-cell")];
+      const right = cells.map((c) => c.hasAttribute("data-correct"));
+      const pics = cells.map((c) => c.querySelector(".band-cell__pic").textContent);
+      return { dots, right, pics, n: cells.length, B };
+    }, BL.BEATS);
+    assert.equal(r.n, rows * BL.BEATS, lv + ": a square per animal per beat");
+    assert.equal(r.dots.length, r.n, lv + ": the card has a dot per square");
+    // every square wears its own animal, so a row needs no label
+    r.pics.forEach((p, i) => assert.equal(p, BL.BAND[Math.floor(i / BL.BEATS)].pic, lv + ": square " + i + " wears its row's animal"));
+    // the squares to light are EXACTLY the card's lit dots, in any order
+    assert.deepEqual(r.right, r.dots, lv + ": the right squares are the card's lit dots, and only those");
+    // a quiet beat is never lit; it wiggles and says so
+    const quiet = r.dots.indexOf(false);
+    const w = await page.evaluate((q) => {
+      window.__said.length = 0;
+      const b = document.querySelectorAll("#screen-town-play .band-cell")[q];
+      b.click();
+      return { bump: b.classList.contains("bump"), on: b.classList.contains("band-cell--on"), said: window.__said.join(" ") };
+    }, quiet);
+    assert.ok(w.bump && !w.on && /quiet/.test(w.said), lv + ": a quiet beat wiggles, stays dark and says so: " + w.said);
+    // ▶ before the song is lit says what to do
+    const early = await page.evaluate(() => {
+      window.__said.length = 0;
+      document.querySelector("#screen-town-play .band-play").click();
+      return window.__said.join(" ");
+    });
+    assert.match(early, /Light up the song/, lv + ": ▶ too early says what to do");
+    // light the card, square by square, by the contract
+    for (let k = 0; k < 12; k++) {
+      const more = await page.evaluate(() => { const e = document.querySelector("#screen-town-play .band-cell[data-correct]"); if (!e) return false; e.click(); return true; });
+      if (!more) break;
+      await page.waitForTimeout(140);
+    }
+    const lit = await page.evaluate(() => [...document.querySelectorAll("#screen-town-play .band-cell")].map((c) => c.classList.contains("band-cell--on")));
+    assert.deepEqual(lit, r.dots, lv + ": the lit squares are exactly the card");
+    // ▶ plays the song: every lit square pops (seen with the sound off), every quiet one does not
+    await page.evaluate(() => {
+      window.__pops = new Set();
+      const cells = [...document.querySelectorAll("#screen-town-play .band-cell")];
+      window.__popObs = new MutationObserver(() => cells.forEach((c, i) => { if (c.classList.contains("pop")) window.__pops.add(i); }));
+      cells.forEach((c) => window.__popObs.observe(c, { attributes: true, attributeFilter: ["class"] }));
+      document.querySelector("#screen-town-play .band-play[data-correct]").click();
+    });
+    await page.waitForFunction(() => document.querySelector("#screen-town-play").dataset.done === "1", null, { timeout: 5000 });
+    const pops = await page.evaluate(() => { window.__popObs.disconnect(); return [...window.__pops].sort((a, b) => a - b); });
+    assert.deepEqual(pops, r.dots.map((on, i) => (on ? i : -1)).filter((i) => i >= 0), lv + ": ▶ plays every lit square, and only those");
+  }
+  // Copy Me: the band shows its order first; the right animal follows that order
+  await page.evaluate(() => {
+    window.__lit = [];
+    // classList.remove() of an absent class still writes the attribute, so one note
+    // can show up as two records: count a note once (the band never repeats one in a row)
+    window.__litObs = new MutationObserver((ms) => ms.forEach((m) => { const t = m.target; if (t.classList.contains("band-animal--lit") && !(m.oldValue || "").includes("band-animal--lit") && window.__lit[window.__lit.length - 1] !== t.dataset.id) window.__lit.push(t.dataset.id); }));
+    window.__litObs.observe(document.querySelector("#screen-town-play"), { attributes: true, attributeOldValue: true, subtree: true, attributeFilter: ["class"] });
+    window.__TOWN.start("band", "echo", { seed: 5 });
+  });
+  await page.waitForFunction(() => document.querySelector("#screen-town-play .band-animal"));
+  const watch = await page.evaluate(() => {
+    window.__said.length = 0;
+    const b = document.querySelector("#screen-town-play .band-animal");
+    b.click();
+    return window.__said.join(" ");
+  });
+  assert.match(watch, /Watch the band first/, "a tap while the band plays first says watch: " + watch);
+  await page.waitForFunction(() => document.querySelector("#screen-town-play .band-animal[data-correct]"), null, { timeout: 5000 });
+  const order = await page.evaluate(() => window.__lit.slice());
+  assert.equal(order.length, 3, "the band plays three notes: " + order.join(","));
+  for (let k = 0; k < 3; k++) {
+    const r = await page.evaluate(() => {
+      const right = [...document.querySelectorAll("#screen-town-play .band-animal[data-correct]")];
+      return { n: right.length, id: right[0] && right[0].dataset.id };
+    });
+    assert.equal(r.n, 1, "one animal is next");
+    assert.equal(r.id, order[k], "step " + k + ": the next animal is the band's note " + (k + 1));
+    if (k === 0) {
+      const w = await page.evaluate(() => {
+        window.__said.length = 0;
+        const b = document.querySelector("#screen-town-play .band-animal:not([data-correct])");
+        b.click();
+        return { bump: b.classList.contains("bump"), said: window.__said.join(" ") };
+      });
+      assert.ok(w.bump && /Not that one/.test(w.said), "a wrong animal wiggles and says so: " + w.said);
+    }
+    await page.evaluate(() => document.querySelector("#screen-town-play .band-animal[data-correct]").click());
+    await page.waitForTimeout(150);
+  }
+  await page.waitForFunction(() => document.querySelector("#screen-town-play").dataset.done === "1", null, { timeout: 4000 });
+  await page.evaluate(() => window.__litObs.disconnect());
+  // Your Song: any square, on or off, is a move; ▶ waits for four
+  await page.evaluate(() => window.__TOWN.start("band", "song", { seed: 3 }));
+  await page.waitForFunction(() => { const s = window.__TOWN.state(); return s && s.level === "song" && !s.done; });
+  const free = await page.evaluate(() => [...document.querySelectorAll("#screen-town-play .band-cell")].every((c) => c.dataset.free === "1"));
+  assert.ok(free, "Your Song: every square is free (a move, never a wrong tap)");
+  const s1 = await page.evaluate(() => {
+    window.__said.length = 0;
+    const cells = [...document.querySelectorAll("#screen-town-play .band-cell")];
+    cells[4].click(); cells[4].click(); // on, then off again
+    const off = !cells[4].classList.contains("band-cell--on");
+    cells[0].click(); cells[2].click(); cells[6].click();
+    document.querySelector("#screen-town-play .band-play").click();
+    return { off, said: window.__said.join(" ") };
+  });
+  assert.ok(s1.off, "Your Song: a lit square turns off again");
+  assert.match(s1.said, /Light up 1 more/, "▶ with three squares asks for ONE more: " + s1.said);
+  await playOut("Your Song");
   assert.deepEqual(pageErrors, []);
 });
