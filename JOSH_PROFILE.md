@@ -53,6 +53,7 @@ changes. Companion machine-readable data: [`josh-profile.json`](josh-profile.jso
 | **Raegar** | Indian / Russian |
 | **River** | Chinese |
 | **Viraj** | Indian |
+| **Asher** | Chinese (looks a little different from River: his own spiky hair and pink shirt) |
 
 > **Reusability rule:** weave a *different* friend into each game/level's story, characters, and co-op
 > "other player." Vary the *content* too (scenes, counts, word lists), not just the name.

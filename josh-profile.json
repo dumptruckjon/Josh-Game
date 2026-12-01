@@ -30,7 +30,8 @@
   "friends": [
     { "name": "Raegar", "heritage": "Indian/Russian", "age": 4 },
     { "name": "River",  "heritage": "Chinese",        "age": 4 },
-    { "name": "Viraj",  "heritage": "Indian",         "age": 4 }
+    { "name": "Viraj",  "heritage": "Indian",         "age": 4 },
+    { "name": "Asher",  "heritage": "Chinese",        "age": 4 }
   ],
   "friendUsage": "Rotate a DIFFERENT friend into each game/level's story, characters, and co-op 'other player'. Vary the content (scenes, counts, word lists) too, not just the name.",
 
@@ -49,7 +50,7 @@
     "safeToUseInThisPublicRepo": {
       "firstName": "Josh",
       "birthdayTheme": "Feb 14",
-      "friends": ["Raegar", "River", "Viraj"],
+      "friends": ["Raegar", "River", "Viraj", "Asher"],
       "interests": ["Spidey", "Numberblocks"]
     },
     "keepPrivateInjectAtRuntime": "Last name, home address, ZIP, phone numbers, school/teacher names. Learning to recite one's address & phone is a real safety skill, so a 'say my address/phone' practice game is welcome — but the parent supplies those values privately; never hard-code or commit them here."

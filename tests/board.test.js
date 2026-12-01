@@ -165,7 +165,7 @@ test("the shelf: two shelves (🎲 lucky, 🧠 thinking); Moon Race and Rainbow 
   await page.locator("#screen-start").waitFor({ state: "visible", timeout: 8000 });
 });
 
-test("who's playing: a friend in the iPad is one of the three friends, in a tablet; a person here is any of six", async () => {
+test("who's playing: a friend in the iPad is one of his friends, in a tablet; a person here is any of the friends or the grown-ups", async () => {
   await page.evaluate(() => window.__BOARD.reset({ introSeen: true }));
   await go("#board-home", "#screen-board-home");
   await page.locator('.bn-box[data-box="moon"]').click();
@@ -175,10 +175,11 @@ test("who's playing: a friend in the iPad is one of the three friends, in a tabl
   await page.locator(".bn-mode--cpu").click();
   await page.locator("#screen-board-pick").waitFor({ state: "visible" });
   const cpuPeople = await page.evaluate(() => [...document.querySelectorAll(".bn-person")].map((b) => [b.dataset.who, !!b.querySelector(".bn-tablet")]));
-  assert.deepEqual(cpuPeople, [["river", true], ["raegar", true], ["viraj", true]], "the computer is River, Raegar or Viraj, each in a tablet");
+  assert.deepEqual(cpuPeople, [["river", true], ["raegar", true], ["viraj", true], ["asher", true]], "the computer is River, Raegar, Viraj or Asher, each in a tablet");
   await go("#board-pick-moon-here", "#screen-board-pick");
   const here = await page.evaluate(() => [...document.querySelectorAll(".bn-person")].map((b) => [b.dataset.who, !!b.querySelector(".bn-tablet")]));
-  assert.equal(here.length, 6, "six people can sit beside him");
+  const DATA = require("../scripts/board-data.js");
+  assert.deepEqual(here.map((p) => p[0]), DATA.PEOPLE.map((p) => p.id), "every friend and grown-up can sit beside him");
   assert.ok(here.every((p) => !p[1]), "a person here is never drawn in a tablet");
   await page.locator('.bn-person[data-who="dad"]').click();
   await page.locator("#screen-board-play").waitFor({ state: "visible" });
@@ -955,7 +956,7 @@ test("🧠 the friends in the iPad each play their OWN way (a word under each fa
     await go("#board-pick-cookies-cpu", "#screen-board-pick");
     const people = await page.evaluate(() => [...document.querySelectorAll("#screen-board-pick .bn-person")].map((b) => ({ who: b.dataset.who, tag: (b.querySelector(".bn-person__tag") || {}).textContent || "", label: b.getAttribute("aria-label") })));
     assert.deepEqual(people.map((p) => [p.who, p.tag]), DATA.FRIENDS.map((f) => [f.id, f.tag]), "each friend's own word");
-    assert.equal(new Set(DATA.FRIENDS.map((f) => f.sharp)).size, 3, "fixture: three friends, three ways of playing");
+    assert.equal(new Set(DATA.FRIENDS.map((f) => f.sharp)).size, DATA.FRIENDS.length, "fixture: every friend plays their own way");
     for (const p of people) assert.ok(p.label.indexOf(", " + p.tag) > 0, `…and it is in the button's name ("${p.label}")`);
     await go("#board-pick-cookies-here", "#screen-board-pick");
     assert.equal(await page.locator("#screen-board-pick .bn-person__tag").count(), 0, "a person here has no such word");

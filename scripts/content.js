@@ -25,11 +25,13 @@
     // ---- People Josh knows (rotate a different friend through each game) ----
     // Each friend has an original portrait spec so they show up as clearly
     // DIFFERENT kids (distinct skin + hair + shirt), gently reflecting each one.
-    // Raegar: Indian/Russian · River: Chinese · Viraj: Indian · Josh: white/Chinese.
+    // Raegar: Indian/Russian · River: Chinese · Viraj: Indian · Josh: white/Chinese ·
+    // Asher: Chinese (like River, but a different kid: his own spiky hair and shirt).
     FRIENDS: [
       { name: "Raegar", emoji: "🧑🏽", art: { skin: "#d9a066", hair: "#3a2417", style: "wavy", shirt: "#4caf6d" } },
       { name: "River", emoji: "🧒🏻", art: { skin: "#f3d0aa", hair: "#1b1b22", style: "bowl", shirt: "#2bb3c0" } },
       { name: "Viraj", emoji: "🧑🏾", art: { skin: "#a9713f", hair: "#17110d", style: "curly", shirt: "#ff9f43" } },
+      { name: "Asher", emoji: "👦🏻", art: { skin: "#f6d9b8", hair: "#101016", style: "spiky", shirt: "#e85d9e" } },
       { name: "Josh", emoji: "🧒", art: { skin: "#f1c9a5", hair: "#1a1a20", style: "fringe", shirt: "#e23636" } },
     ],
     // Josh's heroes (Spidey & His Amazing Friends), kept silly + friendly.
@@ -298,6 +300,7 @@
       { name: "Raegar", letters: "RAEGAR" },
       { name: "River", letters: "RIVER" },
       { name: "Viraj", letters: "VIRAJ" },
+      { name: "Asher", letters: "ASHER" },
     ],
 
     // ---- Plane shapes (2D) → a real-world object of that shape ----
@@ -379,6 +382,8 @@
       { who: "Raegar", say: "Raegar is going to the playground today!", icons: ["🎠", "🎉"], feel: "happy" },
       { who: "River", say: "River dropped his ice cream on the ground.", icons: ["🍦", "⬇️"], feel: "sad" },
       { who: "Josh", say: "Josh found a surprise present on his chair!", icons: ["🎁", "✨"], feel: "surprised" },
+      { who: "Asher", say: "Asher's kite flew high in the sky!", icons: ["🪁", "☀️"], feel: "happy" },
+      { who: "Asher", say: "Asher's sandcastle got washed away by a wave.", icons: ["🏖️", "🌊"], feel: "sad" },
     ],
 
     // ---- 🤝 Kind Helpers (SEL — tap the kind thing to do) ----
@@ -391,6 +396,8 @@
         options: [{ emoji: "🤗", name: "give him a hug", kind: true }, { emoji: "🙈", name: "hide", kind: false }, { emoji: "🍕", name: "eat pizza", kind: false }] },
       { say: "There is one cookie left, and Viraj wants one too.", icons: ["🍪", "🤔"],
         options: [{ emoji: "🤝", name: "share it", kind: true }, { emoji: "🏃", name: "run away with it", kind: false }, { emoji: "🙈", name: "hide it", kind: false }] },
+      { say: "Asher fell down and hurt his knee.", icons: ["🦵", "🤕"],
+        options: [{ emoji: "🩹", name: "get him a bandage", kind: true }, { emoji: "🙈", name: "hide", kind: false }, { emoji: "😴", name: "take a nap", kind: false }] },
       { say: "Josh's friend's tower fell over.", icons: ["🧱", "💥"],
         options: [{ emoji: "🤲", name: "help build it again", kind: true }, { emoji: "😴", name: "take a nap", kind: false }, { emoji: "🦖", name: "play dinosaurs alone", kind: false }] },
       { say: "A new friend is standing all alone.", icons: ["🧍", "💭"],
@@ -593,6 +600,7 @@
       { pairs: [{ c: "🐻", cn: "bear", o: "🍯", on: "honey" }, { c: "🐭", cn: "mouse", o: "🧀", on: "cheese" }, { c: "🐵", cn: "monkey", o: "🍌", on: "banana" }] },
       { pairs: [{ c: "🐧", cn: "penguin", o: "🐟", on: "fish" }, { c: "🦁", cn: "lion", o: "🥩", on: "meat" }, { c: "🐴", cn: "horse", o: "🍎", on: "apple" }] },
       { pairs: [{ c: "🧒", cn: "Josh", o: "⚽", on: "ball" }, { c: "👦", cn: "River", o: "🎈", on: "balloon" }, { c: "🧑", cn: "Viraj", o: "🚗", on: "car" }] },
+      { pairs: [{ c: "👦🏻", cn: "Asher", o: "🪁", on: "kite" }, { c: "🧑🏽", cn: "Raegar", o: "🛴", on: "scooter" }, { c: "🧒", cn: "Josh", o: "🚚", on: "truck" }] },
     ],
 
     // ---- Who Is It? (multi-attribute deduction) ----
@@ -828,6 +836,7 @@
       { name: "River", word: "你好!", say: "你好", lang: "zh-CN" },
       { name: "Viraj", word: "Namaste!", say: "Namaste!" },
       { name: "Raegar", word: "Privet!", say: "Privet!" },
+      { name: "Asher", word: "你好呀!", say: "你好呀", lang: "zh-CN" },
     ],
     // Grandma's Visit — hunt grandma's 3 things among Josh's toys (disjoint sets).
     GRANDMA_ITEMS: {
@@ -1213,7 +1222,7 @@
         { e: "🐶", say: "a puppy" }, { e: "🦖", say: "a dinosaur" }, { e: "🤖", say: "a robot" },
         { e: "🐱", say: "a kitty" }, { e: "🦄", say: "a unicorn" }, { e: "🐸", say: "a frog" },
         { friend: "Raegar", say: "Raegar" }, { friend: "River", say: "River" },
-        { friend: "Viraj", say: "Viraj" }, { friend: "Josh", say: "Josh" },
+        { friend: "Viraj", say: "Viraj" }, { friend: "Asher", say: "Asher" }, { friend: "Josh", say: "Josh" },
       ],
       where: [
         { e: "🏖️", say: "at the beach" }, { e: "🪐", say: "in space" }, { e: "🏰", say: "at a castle" },

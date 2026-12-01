@@ -449,7 +449,7 @@ test("rescue pups have distinct collar colours (so counting one kind is unambigu
 test("each friend has a portrait spec and the four are clearly differentiable", () => {
   const friends = content.FRIENDS || [];
   assert.ok(friends.length >= 4, "need Josh + friends");
-  const styles = ["fringe", "wavy", "bowl", "curly", "short"];
+  const styles = ["fringe", "wavy", "bowl", "curly", "spiky", "short"];
   for (const f of friends) {
     assert.ok(f.art, `${f.name} needs an art spec`);
     for (const k of ["skin", "hair", "shirt", "style"]) assert.ok(f.art[k], `${f.name} art needs ${k}`);
@@ -549,6 +549,8 @@ test("feeling stories: truthful story→feeling mapping, spoken + pictured", () 
     "Raegar is going to the playground today!": "happy",
     "River dropped his ice cream on the ground.": "sad",
     "Josh found a surprise present on his chair!": "surprised",
+    "Asher's kite flew high in the sky!": "happy",
+    "Asher's sandcastle got washed away by a wave.": "sad",
   };
   const ids = new Set(content.FEELINGS.map((f) => f.id));
   assert.ok(ids.size >= 4, "need at least 4 distinct feelings");
