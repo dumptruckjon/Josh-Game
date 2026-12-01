@@ -62,6 +62,7 @@ const CORE = [
   "./scripts/town-garden.js",
   "./scripts/town-shapes.js",
   "./scripts/town-band.js",
+  "./scripts/town-marble.js",
   "./styles/td.css",
   "./scripts/main.js",
   "./scripts/hanzi-strokes.js",
