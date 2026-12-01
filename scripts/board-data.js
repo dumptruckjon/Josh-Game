@@ -23,13 +23,14 @@
   // is how often they see the clever move (0.5 is each game's own level — see
   // board-logic.js sharpOf), `tag` a word for the grown-up under their face,
   // and `oops` what they say of their own slip (lightly: how to take one is
-  // shown, not told). The luck is the same fair luck for all three.
+  // shown, not told). The luck is the same fair luck for every friend.
   const FRIENDS = [
     { id: "river", face: "River", colour: "#2bb3c0", say: "River", sharp: 0.65, tag: "careful", oops: "Hmm! I missed that one." },
     { id: "raegar", face: "Raegar", colour: "#4caf6d", say: "Raegar", sharp: 0.35, tag: "playful", oops: "Oops! Silly me!" },
     { id: "viraj", face: "Viraj", colour: "#ff9f43", say: "Viraj", sharp: 0.5, tag: "steady", oops: "Oh well! Next time." },
+    { id: "asher", face: "Asher", colour: "#e85d9e", say: "Asher", sharp: 0.75, tag: "clever", oops: "Whoa! I didn't see that!" },
   ];
-  // Who can sit beside him for real. Six, so the picker is an even 3 x 2.
+  // Who can sit beside him for real: the four friends and three grown-ups.
   const PEOPLE = FRIENDS.concat([
     { id: "mom", emoji: "👩", colour: "#9a4fd6", say: "Mom" },
     { id: "dad", emoji: "👨", colour: "#2f6fe0", say: "Dad" },

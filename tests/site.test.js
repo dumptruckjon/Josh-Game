@@ -400,9 +400,9 @@ test("games self-register into the framework registry", () => {
 });
 
 // ---------- Content shape ----------
-test("people: friends (Josh + Raegar/River/Viraj) and heroes are present", () => {
+test("people: friends (Josh + Raegar/River/Viraj/Asher) and heroes are present", () => {
   const names = (content.FRIENDS || []).map((f) => f.name);
-  for (const who of ["Raegar", "River", "Viraj"]) assert.ok(names.includes(who), `missing friend ${who}`);
+  for (const who of ["Raegar", "River", "Viraj", "Asher"]) assert.ok(names.includes(who), `missing friend ${who}`);
   for (const f of content.FRIENDS) assert.ok(f.name && f.emoji, "friend needs name + emoji");
   assert.ok(Array.isArray(content.HEROES) && content.HEROES.length >= 3, "need >= 3 heroes");
 });
@@ -7605,3 +7605,39 @@ test("guardrail: no SVG arc in the app is too short for its own radius (it would
   assert.ok(arcs >= 5, `only ${arcs} arcs were walked — the scan failed open`);
   assert.deepEqual(bad, []);
 });
+
+// EVERY FRIEND IS EVERYWHERE THE FRIENDS ARE (2026-12: Asher joined). The
+// friends live in hand-written lists across a dozen places — the greetings, the
+// name speller, the story dice, the feelings and kindness stories, the listening
+// stories, the Game Night friends in the iPad, the Seek & Find story friends and
+// the Little Kitchen's eaters — so a new friend added to FRIENDS alone would show
+// up in the buddy menu and be missing from every game that names friends. The
+// population is DERIVED from content.js FRIENDS, so a sixth friend is checked the
+// day he is added; and each list must also name only real friends.
+test("every friend is everywhere the friends are: greetings, names, story dice, stories, Game Night, Seek & Find, the kitchen", () => {
+  const C = content;
+  const B = require("../scripts/board-data.js");
+  const SD = require("../scripts/seek-data.js");
+  const kitchen = read("scripts/town-kitchen.js");
+  const eaters = [...kitchen.matchAll(/eater: "([A-Za-z]+)"/g)].map((m) => m[1]);
+  const friends = C.FRIENDS.map((f) => f.name).filter((n) => n !== "Josh");
+  assert.ok(friends.length >= 4, "fixture: the friends list was read (" + friends.join(", ") + ")");
+  const places = {
+    "Hello Around the World": C.GREETINGS.map((g) => g.name),
+    "Spell My Name": C.NAMES.map((n) => n.name),
+    "Story Dice": C.STORY_DICE.who.filter((w) => w.friend).map((w) => w.friend),
+    "How Do They Feel?": C.FEELING_STORIES.map((s) => s.who),
+    "Kind Helpers": friends.filter((n) => C.KINDNESS.some((k) => k.say.includes(n))),
+    "Listen stories": C.LISTEN_STORIES.flatMap((s) => s.pairs.map((p) => p.cn)),
+    "Game Night (in the iPad)": B.FRIENDS.map((f) => f.face),
+    "Seek & Find stories": SD.FRIENDS,
+    "Little Kitchen": eaters,
+  };
+  const all = C.FRIENDS.map((f) => f.name);
+  for (const [place, names] of Object.entries(places)) {
+    for (const n of friends) assert.ok(names.includes(n), `${n} is missing from ${place}`);
+  }
+  // Every friend in the iPad is a real friend with a face, and his own way of playing
+  for (const f of B.FRIENDS) assert.ok(all.includes(f.face), `${f.face} is in Game Night but not in FRIENDS`);
+});
+

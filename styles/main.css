@@ -2363,6 +2363,7 @@ body.hl-mode .brand { color: #ffe9b0; }
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
 }
 .hello__grid { max-width: 340px; margin: 0 auto; }
+.hello__grid > :last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 8px); } /* five friends: the last in the middle */
 .hello__friend { padding: 8px; }
 .hello__friend svg { width: 100%; height: 100%; max-height: 120px; }
 .hello__friend--wave { animation: helloWave 600ms ease-in-out; transform-origin: 50% 90%; }
@@ -3386,6 +3387,8 @@ body.board-mode { background: linear-gradient(165deg, #fff3e2 0%, #ffeef6 55%, #
 
 /* the people: 3 across, an even grid (3 friends, or 6 people) */
 .bn-people { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--pad); }
+.bn-people[data-n="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } /* four friends in the iPad: two by two */
+.bn-people > :last-child:nth-child(3n+1) { grid-column: 2; } /* seven people: the last one in the middle */
 .bn-person {
   min-height: 120px;
   border: none;
@@ -5565,6 +5568,8 @@ body.town-mode { background: linear-gradient(165deg, #e8f6ff 0%, #fffaf0 55%, #f
 .town-mark--n2 .town-mark { font-size: 0.55em; }
 .town-bar { margin-bottom: 16px; }
 .town-doors, .town-levels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+/* an odd last door sits in the MIDDLE of its row, the size of the others (no ragged row) */
+.town-levels > :last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 8px); }
 .town-door {
   position: relative;
   display: grid;
@@ -5590,6 +5595,8 @@ body.town-mode { background: linear-gradient(165deg, #e8f6ff 0%, #fffaf0 55%, #f
 .town-reset { display: block; margin: 24px auto 8px; }
 @media (min-width: 600px) {
   .town-doors, .town-levels { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .town-levels > :last-child:nth-child(odd) { grid-column: auto; justify-self: stretch; width: auto; }
+  .town-levels > :last-child:nth-child(4n+1) { grid-column: 2 / span 2; justify-self: center; width: calc(50% - 8px); }
 }
 /* A level: the bar, the prompt strip, the stage (the world draws here), the
    party row. The stage fills what is left and centres the play. */

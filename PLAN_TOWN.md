@@ -75,6 +75,7 @@ fills with pancakes, the pizza gets its toppings). The dish goes to a friend
 - **Fruit Salad** for River: strawberries, bananas, grapes, a stir.
 - **Pancakes** for Raegar: eggs, milk, flour, a stir, cook in the pan.
 - **Pizza** for Viraj: sauce, cheese, mushrooms, olives, the oven.
+- **Ice Cream Sundae** for Asher (added 2026-12, when Asher joined the friends): scoops, chocolate, cherries, a stir.
 - **Grandma's Dumplings:** skins, then each dumpling filled is counted in
   CHINESE (一 二 三 …), into the pot, and Grandma says 好吃 (and what it means).
 
