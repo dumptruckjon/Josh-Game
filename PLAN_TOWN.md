@@ -1,7 +1,7 @@
 # ✨ New Worlds — eight small worlds on trial
 
-**Status: BUILDING** — the shell, 🚧 Dig Site, 🍳 Little Kitchen, 🚂 Train Yard, 📮 Delivery Day, 🌱 Josh's Garden, 🧩 Shape Builder and 🎸 Band Room are built; the last one
-follows (§3). Each starts SMALL (three or four levels) so the
+**Status: BUILDING** — the shell, 🚧 Dig Site, 🍳 Little Kitchen, 🚂 Train Yard, 📮 Delivery Day, 🌱 Josh's Garden, 🧩 Shape Builder, 🎸 Band Room and ⚙️ Marble Run are built — all eight;
+they wait (§3). Each starts SMALL (three or four levels) so the
 owner can trial it with Josh; a world he likes grows later.
 
 ## 1. Why a hub
@@ -48,7 +48,7 @@ One owner of everything a world must never re-invent:
 | 5 | 🌱 Josh's Garden | Plant Flowers · Pull Carrots · Pick Apples · Butterflies — BUILT |
 | 6 | 🧩 Shape Builder | House · Car · Rocket · Robot — BUILT |
 | 7 | 🎸 Band Room | Drum Beat · Two Friends · Copy Me · Your Song — BUILT |
-| 8 | ⚙️ Marble Run | pick the piece for each gap; the marble rolls |
+| 8 | ⚙️ Marble Run | First Drop · Slide Over · Zig Zag · Long Drop — BUILT |
 
 ### 🚧 Dig Site (scripts/town-dig.js)
 
@@ -186,3 +186,21 @@ and the squares get the whole width. A quiet beat tapped on a copy card wiggles
 and says so; ▶ before the song is lit says what to do.
 
 Five mutations, each red.
+
+### ⚙️ Marble Run (scripts/town-marble.js)
+
+A marble waits at the top, a bucket at the bottom, and between them are gaps.
+The gap under the marble glows, and he picks a piece for it — a ramp left, a
+chute straight down, or a ramp right. The piece places itself and the marble
+rolls on to the next gap; after the last one it drops into the bucket. It is
+PLANNING — where is the bucket, which way must it go — with no physics and no
+precision.
+
+No failure: a piece that would make the marble miss the bucket is never
+placed — the marble wobbles and he hears that it would miss — and a ramp that
+would roll it off the board is greyed and says so if tapped. A level is DATA
+(columns, gaps, where the marble starts, where the bucket is);
+`MarbleLogic.ok` is the ONE rule of which pieces are right, and the test
+proves it equals "a path to the bucket still exists" by brute force over every
+gap, column and piece, and that every level is solvable.
+
