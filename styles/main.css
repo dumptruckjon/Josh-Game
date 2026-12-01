@@ -5865,3 +5865,22 @@ body.in-game .screen.town-play { flex: 1 1 auto; display: flex; flex-direction: 
 @media (prefers-reduced-motion: reduce) {
   .shp-now, .shp-alive--launch svg, .shp-alive--drive svg, .shp-alive--wave svg { animation: none; }
 }
+
+/* ---------- 🎸 Band Room (town-band.js) ---------- */
+.band-scene { display: grid; grid-template-columns: minmax(0, 100%); gap: 16px; }
+.band-card { display: grid; grid-template-columns: 40px repeat(var(--beats), minmax(0, 1fr)); gap: 8px; align-items: center; padding: 10px; border-radius: 18px; background: #ffffff; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12); }
+.band-card__who { font-size: 1.8rem; line-height: 1; }
+.band-card__dot { height: 28px; border-radius: 8px; border: 3px solid #8a8a96; }
+.band-card__dot--on { background: #ff7a00; border-color: #b85500; }
+.band-grid { display: grid; grid-template-columns: repeat(var(--beats), minmax(0, 1fr)); gap: 16px; }
+.band-cell { min-height: 80px; border: 3px solid #8a8a96; border-radius: 16px; background: #ffffff; font-size: 2.2rem; line-height: 1; }
+.band-cell__pic { opacity: 0.35; }
+.band-cell--on .band-cell__pic { opacity: 1; }
+.band-cell--on { background: #d95a00; border-color: #8a3f00; } /* dark enough that ON reads without its hue (3:1 against the white OFF) */
+.band-cell--now { box-shadow: 0 0 0 4px #2f6fe0; }
+.band-play, .band-again { justify-self: center; }
+.band-stagerow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.band-animal { min-height: clamp(110px, 18vh, 170px); border: none; border-radius: 22px; background: #fffdf6; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.14); font-size: clamp(3rem, 13vw, 4rem); line-height: 1; }
+.band-animal--lit { box-shadow: 0 0 0 6px #b85500, 0 6px 14px rgba(0, 0, 0, 0.14); background: #fff0c8; }
+.band-animal--done { box-shadow: 0 0 0 4px #1f6b34, 0 6px 14px rgba(0, 0, 0, 0.14); }
+
