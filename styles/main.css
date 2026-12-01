@@ -5759,28 +5759,31 @@ body.in-game .screen.town-play { flex: 1 1 auto; display: flex; flex-direction: 
 }
 
 /* ---------- 🚂 Train Yard (town-train.js) ---------- */
-.trn-scene { display: grid; grid-template-columns: minmax(0, 100%); gap: 10px; }
+.trn-scene { --tile: clamp(76px, calc((100vh - 430px) / var(--rows, 4) - 16px), 112px); display: grid; grid-template-columns: minmax(0, 100%); gap: 16px; width: min(100%, calc(var(--cols, 3) * var(--tile) + (var(--cols, 3) - 1) * 16px)); margin: 0 auto; }
 .trn-end { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: 16px; font-size: 2.6rem; line-height: 1; text-align: center; }
 .trn-end span { border-radius: 16px; padding: 4px 0; }
-.trn-end--to.trn-end--lit span { box-shadow: 0 0 0 4px #1f6b34; background: #e6f8e0; }
 .trn-gridwrap { position: relative; }
 .trn-grid { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 16px; }
-.trn-cell { min-height: clamp(80px, 12vh, 118px); border-radius: 16px; }
-.trn-cell--scene { display: grid; place-items: center; background: #c9ecb6; font-size: 2.2rem; }
+.trn-cell { height: var(--tile); min-height: 76px; border-radius: 16px; }
+.trn-cell--rock { display: grid; place-items: center; background: #cdbfa8; font-size: 2.4rem; box-shadow: inset 0 0 0 3px #8c7b62; }
 .trn-tile { --grass: #8fd16f; position: relative; padding: 0; border: none; overflow: hidden; background: var(--grass); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.14); }
 .trn-tile__in { display: block; width: 100%; height: 100%; transition: transform 220ms ease-out; }
 .trn-tile svg { display: block; width: 100%; height: 100%; }
 .trn-ties { stroke: #b9b2a6; }
 .trn-rail { stroke: #7d7d88; }
 .trn-gap { stroke: var(--grass); }
-.trn-tile--lit { --grass: #ffe38a; box-shadow: 0 0 0 4px #b26a00, 0 6px 14px rgba(0, 0, 0, 0.14); }
-.trn-tile--lit .trn-ties { stroke: #8b5a2b; }
-.trn-tile--lit .trn-rail { stroke: #2b2b3a; }
+/* a bolted track is a different OBJECT (set when the yard is built, never toggled): greyer ground and a bolt */
+.trn-tile--bolt { --grass: #a7b59c; box-shadow: inset 0 0 0 4px #55604c, 0 6px 14px rgba(0, 0, 0, 0.14); }
+.trn-bolt { position: absolute; right: 4px; bottom: 4px; font-size: 1.3rem; line-height: 1; }
+.trn-stop { position: absolute; left: 4px; top: 4px; padding: 2px 4px; border-radius: 10px; background: #fffdf6; font-size: 1.05rem; line-height: 1; }
+/* help after three runs that didn't get there: a ring, never only a tint */
+.trn-tile--help { box-shadow: 0 0 0 5px #ffd24d, 0 0 0 9px #8a4f00, 0 6px 14px rgba(0, 0, 0, 0.14); }
 .trn-train { position: absolute; left: 0; top: -56px; font-size: 2.6rem; line-height: 1; z-index: 5; visibility: hidden; }
 .trn-train--on { visibility: visible; }
-.trn-cargo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: center; }
-.trn-pen { min-height: 90px; border: none; border-radius: 18px; background: #e6f8e0; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.14); font-size: 2rem; line-height: 1.2; overflow-wrap: anywhere; }
-.trn-cars { font-size: 1.9rem; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+.trn-end--from { margin-bottom: -6px; font-size: 2.3rem; } /* the station is a picture, not a tap: it may sit closer to the yard */
+.trn-end--to { align-items: center; }
+.trn-train__riders { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); white-space: nowrap; font-size: 1rem; line-height: 1; } /* the animals ride on the train */
+.trn-end .trn-go { justify-self: stretch; width: 100%; min-width: 0; min-height: 76px; padding: 0; font-size: 2rem; }
 
 @media (prefers-reduced-motion: reduce) {
   .trn-tile__in { transition: none; }

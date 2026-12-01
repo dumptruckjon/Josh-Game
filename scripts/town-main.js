@@ -231,11 +231,15 @@
     return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   }
   let seedNext = null;
+  // A world whose puzzle IS finding the next move (🚂 Train Yard) sets
+  // `noAutoHint`: a ring on the right tile after a pause would be the answer.
+  let autoHint = true;
   function armHint() {
     if (hintT) clearTimeout(hintT);
     timers.delete(hintT);
     const st = stageEl();
     st.querySelectorAll(".town-hint").forEach((e) => e.classList.remove("town-hint"));
+    if (!autoHint) return;
     hintT = later(() => {
       if (closed || !visible(play)) return;
       st.querySelectorAll("[data-correct]").forEach((e) => e.classList.add("town-hint"));
@@ -243,6 +247,7 @@
   }
   function start(w, l) {
     clearLater();
+    autoHint = !w.noAutoHint;
     run += 1;
     closed = false;
     cur = { w, l, run };

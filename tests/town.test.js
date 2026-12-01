@@ -336,52 +336,144 @@ test("🍳 Little Kitchen: every recipe is cooked exactly as its CARD says, serv
   assert.deepEqual(pageErrors, []);
 });
 
-test("🚂 Train Yard: every level is SOLVABLE (proven in node), a track turns in any order, the lit line follows the joins, and the train arrives AT the end", async () => {
-  // node: the level data cannot ask for a track that cannot join
+test("🚂 Train Yard: every square is track and NOTHING shows which tile is right — he lays a route and ▶ tests it; the train stops where it breaks, bolts can't turn, stops must be passed, help comes only after three tries; every level is generated SOLVABLE and never solved (proven in node)", async () => {
   const TL = require("../scripts/town-train.js");
-  for (const lv of TL.LEVELS) {
-    assert.equal(TL.check(lv), "", lv.id + ": " + TL.check(lv));
-    for (const pair of TL.needs(lv)) assert.ok(TL.goodTurns(pair).length >= 1 && TL.goodTurns(pair).length <= 2, lv.id + ": every tile has a turn that fits");
-  }
+  // node: the old route rules still hold
   assert.ok(TL.check({ rows: 2, cols: 2, path: [[0, 0], [1, 1]] }), "a diagonal step is refused");
   assert.ok(TL.check({ rows: 2, cols: 2, path: [[0, 0], [0, 1]] }), "a path that never reaches the end is refused");
-  await spy();
-  for (const id of TL.LEVELS.map((l) => l.id)) {
-    for (const seed of [4, 9]) {
-      await page.evaluate(([l, sd]) => window.__TOWN.start("train", l, { seed: sd }), [id, seed]);
-      await page.waitForFunction((l) => { const s = window.__TOWN.state(); return s && s.level === l && !s.done; }, id);
-      // no track starts joined: there is always a puzzle
-      const fit0 = await page.evaluate(() => [...document.querySelectorAll("#screen-town-play .trn-tile")].map((t) => t.dataset.fits));
-      assert.ok(fit0.length >= 3 && fit0.every((f) => f === "0"), `${id}@${seed}: every track starts turned wrong (${fit0.join("")}), so there is always a puzzle`);
-      const cargo = await page.locator("#screen-town-play .trn-pen").count();
-      if (cargo) {
-        const n = await page.evaluate(() => document.querySelectorAll("#screen-town-play .trn-car").length);
-        await page.evaluate(() => { window.__said.length = 0; });
-        // a track tapped before the animals are on says so, and turns nothing
-        const before = await page.evaluate(() => document.querySelector("#screen-town-play .trn-tile .trn-tile__in").style.transform);
-        await page.evaluate(() => document.querySelector("#screen-town-play .trn-tile").click());
-        assert.equal(await page.evaluate(() => document.querySelector("#screen-town-play .trn-tile .trn-tile__in").style.transform), before, `${id}: the track waits for the animals`);
-        for (let i = 0; i < n; i++) { await page.evaluate(() => document.querySelector("#screen-town-play .trn-pen").click()); await page.waitForTimeout(400); }
-        const said = await page.evaluate(() => window.__said.slice());
-        assert.deepEqual(said.filter((x) => /^(One|Two|Three|Four|Five)!$/.test(x)), ["One!", "Two!", "Three!", "Four!", "Five!"].slice(0, n), `${id}: every animal counted onto the train`);
-        assert.equal(await page.evaluate(() => [...document.querySelectorAll("#screen-town-play .trn-car")].filter((c) => c.textContent !== "🚃").length), n, `${id}: every car holds an animal`);
+  assert.ok(TL.LEVELS.length >= 12, "a dozen levels");
+  // it gets harder: a level's longest route never shrinks, and the last is the longest
+  for (let k = 1; k < TL.LEVELS.length; k++) assert.ok(TL.LEVELS[k].len[1] >= TL.LEVELS[k - 1].len[1] - 2, TL.LEVELS[k].id + ": no big step back");
+  assert.equal(Math.max(...TL.LEVELS.map((l) => l.len[1])), TL.LEVELS[TL.LEVELS.length - 1].len[1], "the last level has the longest route");
+  // every level, many seeds: generated as asked, never solved at the start,
+  // solved once the route is laid, rocks OFF the route, bolts and stops ON it
+  for (const lv of TL.LEVELS) {
+    for (let seed = 1; seed <= 120; seed++) {
+      let x = seed * 7919;
+      const rng = () => { x = (x * 16807) % 2147483647; return x / 2147483647; };
+      const pz = TL.makePuzzle(lv, rng);
+      assert.ok(pz, `${lv.id}@${seed}: a puzzle is made`);
+      assert.equal(TL.check({ rows: lv.rows, cols: lv.cols, path: pz.path }), "", `${lv.id}@${seed}: the route is fair`);
+      assert.ok(pz.path.length >= lv.len[0] && pz.path.length <= lv.len[1], `${lv.id}@${seed}: route length ${pz.path.length} in ${lv.len}`);
+      const cells = pz.cells.flat();
+      assert.equal(cells.filter((c) => c.rock).length, lv.rocks || 0, `${lv.id}@${seed}: its rocks`);
+      assert.equal(cells.filter((c) => c.bolt).length, lv.bolts || 0, `${lv.id}@${seed}: its bolted tracks`);
+      assert.equal(pz.stops.length, lv.stops || 0, `${lv.id}@${seed}: its stops`);
+      const onRoute = new Set(pz.path.map((p) => p.join(",")));
+      pz.cells.forEach((row, r) => row.forEach((c, cc) => { if (c.rock) assert.ok(!onRoute.has(r + "," + cc), `${lv.id}@${seed}: a rock is never on the route`); }));
+      for (const s of pz.stops) {
+        const i = pz.path.findIndex((p) => p.join(",") === s.at.join(","));
+        assert.ok(i > 0 && i < pz.path.length - 1, `${lv.id}@${seed}: a stop is in the middle of the route`);
       }
-      // turn the LAST track first (out of order): a move, never a wiggle, and the lit line does not jump past an unjoined track
-      const last = await page.evaluate(() => { const t = [...document.querySelectorAll("#screen-town-play .trn-tile")]; const b = t[t.length - 1]; b.click(); return { bump: b.classList.contains("bump"), lit: document.querySelectorAll("#screen-town-play .trn-tile--lit").length, total: t.length }; });
-      assert.ok(!last.bump, `${id}: turning a track out of order is a move, not a wrong tap`);
-      // no track starts joined, so the lit line (counted from the station) is still empty
-      assert.equal(last.lit, 0, `${id}@${seed}: the line is lit only from the station on, never past a track that does not join`);
-      await playOut("train/" + id);
-      const r = await page.evaluate(() => {
-        const tr = document.querySelector("#screen-town-play .trn-train").getBoundingClientRect();
-        const to = document.querySelector("#screen-town-play .trn-end--to span").getBoundingClientRect();
-        const cx = tr.left + tr.width / 2, cy = tr.top + tr.height / 2;
-        return { lit: document.querySelectorAll("#screen-town-play .trn-tile--lit").length, total: document.querySelectorAll("#screen-town-play .trn-tile").length,
-          at: cx >= to.left && cx <= to.right && cy >= to.top - 8 && cy <= to.bottom + 8, end: document.querySelector("#screen-town-play .trn-end--to").classList.contains("trn-end--lit") };
-      });
-      assert.equal(r.lit, r.total, `${id}@${seed}: the whole line is lit`);
-      assert.ok(r.end, `${id}: the end lights up`);
-      assert.ok(r.at, `${id}@${seed}: the train stops ON the end, not beside it`);
+      // every square that is not a rock is track (decoys everywhere): finding the route is the puzzle
+      assert.equal(cells.filter((c) => !c.rock && !c.kind).length, 0, `${lv.id}@${seed}: every square is rock or track`);
+      assert.equal(TL.wins(pz).ok, false, `${lv.id}@${seed}: never solved at the start`);
+      assert.ok(cells.filter((c) => c.good).every((c) => c.good.indexOf(c.r) < 0), `${lv.id}@${seed}: every turnable route track starts turned wrong`);
+      assert.ok(cells.filter((c) => c.bolt).every((c) => TL.goodTurns(TL.needs({ rows: lv.rows, cols: lv.cols, path: pz.path })[c.route]).indexOf(c.r) >= 0), `${lv.id}@${seed}: a bolted track is bolted the RIGHT way (it is a clue)`);
+      TL.solve(pz);
+      assert.equal(TL.wins(pz).ok, true, `${lv.id}@${seed}: laying the route solves it`);
+    }
+  }
+  // follow() is the one rule: ANY route that joins counts, and a stop off the
+  // route is a miss even when the train arrives
+  // a hand-built 2x2 yard: station over the left column, the end under the right
+  const pz = { rows: 2, cols: 2, sc: 0, ec: 1, stops: [], cells: [
+    [{ kind: "curve", r: 0 } /* north + east */, { kind: "curve", r: 2 } /* south + west */],
+    [{ kind: "straight", r: 0 }, { kind: "straight", r: 0 } /* north + south */]] };
+  assert.equal(TL.follow(pz).ok, true, "a route that joins arrives (whatever route it is)");
+  pz.stops = [{ at: [1, 0], kind: TL.STOP_KINDS[0], n: 2 }];
+  const w = TL.wins(pz);
+  assert.ok(w.follow.ok && !w.ok && w.missed.length === 1, "arriving without passing a stop is not a win");
+  pz.cells[1][1] = { kind: "curve", r: 1 }; // east + south: the train can't enter it from the north
+  assert.equal(TL.follow(pz).why, "turned", "a track not facing the train stops it");
+  pz.cells[0][0] = { rock: true };
+  const rk = TL.follow(pz);
+  assert.ok(rk.why === "rock" && rk.cells.length === 0 && !rk.ok, "a rock stops the train dead: it never drives through one");
+
+  await spy();
+  const st = () => page.evaluate(() => {
+    const scr = document.querySelector("#screen-town-play");
+    const tiles = [...scr.querySelectorAll(".trn-tile")];
+    return { tiles: tiles.length, rocks: scr.querySelectorAll(".trn-cell--rock").length, cells: scr.querySelectorAll(".trn-cell").length,
+      lit: scr.querySelectorAll(".trn-tile--lit, .town-hint").length, help: scr.querySelectorAll(".trn-tile--help").length,
+      bolts: scr.querySelectorAll(".trn-tile--bolt").length, stops: scr.querySelectorAll(".trn-stop").length,
+      correct: [...scr.querySelectorAll("[data-correct]")].map((e) => e.classList.contains("trn-go") ? "go" : "tile") };
+  });
+  for (const lv of TL.LEVELS) {
+    await page.evaluate((id) => window.__TOWN.start("train", id, { seed: 4 }), lv.id);
+    await page.waitForFunction((l) => { const s = window.__TOWN.state(); return s && s.level === l && !s.done; }, lv.id);
+    const s0 = await st();
+    assert.equal(s0.cells, lv.rows * lv.cols, `${lv.id}: a square for every place in the yard`);
+    assert.equal(s0.tiles + s0.rocks, s0.cells, `${lv.id}: every square is a track or a rock (no scenery to rule out)`);
+    assert.equal(s0.rocks, lv.rocks || 0, `${lv.id}: its rocks`);
+    assert.equal(s0.bolts, lv.bolts || 0, `${lv.id}: its bolted tracks`);
+    assert.equal(s0.stops, lv.stops || 0, `${lv.id}: its stops`);
+    assert.equal(s0.lit, 0, `${lv.id}: nothing is lit`);
+  }
+  // A level of everything (The Grand Line): a decoy turns; a bolt refuses;
+  // ▶ too early runs the train to where it breaks and brings it home; three
+  // such runs and the next broken route track shines; the shell never rings
+  await page.evaluate(() => window.__TOWN.start("train", "grand", { seed: 4 }));
+  await page.waitForFunction(() => { const s = window.__TOWN.state(); return s && s.level === "grand" && !s.done; });
+  const dec = await page.evaluate(() => {
+    const b = [...document.querySelectorAll("#screen-town-play .trn-tile")].find((t) => t.dataset.free === "1" && t.dataset.fits == null);
+    const before = b.querySelector(".trn-tile__in").style.transform;
+    b.click();
+    return { bump: b.classList.contains("bump"), turned: b.querySelector(".trn-tile__in").style.transform !== before };
+  });
+  assert.ok(dec.turned && !dec.bump, "a decoy track turns: a move, never a wrong tap");
+  const bolt = await page.evaluate(() => {
+    window.__said.length = 0;
+    const b = document.querySelector("#screen-town-play .trn-tile--bolt");
+    const before = b.querySelector(".trn-tile__in").style.transform;
+    b.click();
+    return { bump: b.classList.contains("bump"), same: b.querySelector(".trn-tile__in").style.transform === before, said: window.__said.join(" ") };
+  });
+  assert.ok(bolt.bump && bolt.same && /bolted/.test(bolt.said), "a bolted track wiggles, stays put and says why: " + bolt.said);
+  // THE owner's report: a track must look the SAME whether or not it fits —
+  // turn the next broken route track until it fits, and nothing but its
+  // rotation may change
+  const join = await page.evaluate(() => {
+    const t = document.querySelector("#screen-town-play .trn-tile[data-correct]");
+    const look = () => [t.className.replace(/\b(pop|bump)\b/g, "").replace(/\s+/g, " ").trim(), getComputedStyle(t).backgroundColor, getComputedStyle(t).boxShadow, getComputedStyle(t.querySelector(".trn-rail")).stroke].join(" | ");
+    const before = look();
+    let n = 0;
+    while (t.dataset.fits !== "1" && n < 4) { t.click(); n++; }
+    return { fits: t.dataset.fits, before, after: look() };
+  });
+  assert.equal(join.fits, "1", "fixture: a route track was turned until it fits");
+  assert.equal(join.after, join.before, "a track that joins looks exactly like one that doesn't (no colour to hunt for)");
+  for (let k = 1; k <= 3; k++) {
+    await page.evaluate(() => { window.__said.length = 0; document.querySelector("#screen-town-play .trn-go").click(); });
+    await page.waitForFunction(() => document.querySelector("#screen-town-play [data-correct]"), null, { timeout: 6000 });
+    const r = await st();
+    const said = await page.evaluate(() => window.__said.join(" "));
+    assert.ok(/stops here|rock|edge|back on itself|didn't stop/.test(said), `run ${k}: the train says why it stopped: ${said}`);
+    assert.notEqual(await page.evaluate(() => document.querySelector("#screen-town-play").dataset.done), "1", `run ${k}: not done`);
+    assert.equal(r.help, k < 3 ? 0 : 1, `run ${k}: ${k < 3 ? "no help yet" : "after three runs ONE track shines"}`);
+  }
+  const helped = await page.evaluate(() => { const h = document.querySelector("#screen-town-play .trn-tile--help"); return { fits: h.dataset.fits, correct: h.hasAttribute("data-correct") }; });
+  assert.deepEqual(helped, { fits: "0", correct: true }, "the shining track is the next broken one on a real route");
+  await page.waitForTimeout(7600); // longer than the shell's hint ring
+  assert.equal(await page.locator("#screen-town-play .town-hint").count(), 0, "the shell never rings the answer in the Train Yard");
+  // play every level to the end by the contract (seed 9), and check the arrival
+  for (const lv of TL.LEVELS) {
+    await page.evaluate((id) => window.__TOWN.start("train", id, { seed: 9 }), lv.id);
+    await page.waitForFunction((l) => { const s = window.__TOWN.state(); return s && s.level === l && !s.done; }, lv.id);
+    await page.evaluate(() => { window.__said.length = 0; });
+    await playOut("train/" + lv.id);
+    const r = await page.evaluate(() => {
+      const tr = document.querySelector("#screen-town-play .trn-train").getBoundingClientRect();
+      const to = document.querySelector("#screen-town-play .trn-end--to span").getBoundingClientRect();
+      const cx = tr.left + tr.width / 2, cy = tr.top + tr.height / 2;
+      return { at: cx >= to.left && cx <= to.right && cy >= to.top - 8 && cy <= to.bottom + 8, riders: document.querySelector("#screen-town-play .trn-train__riders").textContent, said: window.__said.join(" ") };
+    });
+    assert.ok(r.at, `${lv.id}: the train stops ON the end, not beside it`);
+    if (lv.stops) {
+      for (const k of TL.STOP_KINDS.slice(0, lv.stops)) {
+        assert.ok(r.riders.includes(k.pic), `${lv.id}: the ${k.many} rode the train`);
+        assert.ok(r.said.includes(k.many + " hop on!"), `${lv.id}: the ${k.many} are counted on: ${r.said}`);
+      }
     }
   }
   assert.deepEqual(pageErrors, []);

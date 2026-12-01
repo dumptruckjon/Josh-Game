@@ -43,7 +43,7 @@ One owner of everything a world must never re-invent:
 |---|---|---|
 | 1 | 🚧 Dig Site | Fill the Hole · Clear the Road · Crane Tower · Mix the Cement — BUILT |
 | 2 | 🍳 Little Kitchen | Fruit Salad · Pancakes · Pizza · Grandma's Dumplings — BUILT |
-| 3 | 🚂 Train Yard | First Track · Round the Bend · Zig Zag · Animal Train — BUILT |
+| 3 | 🚂 Train Yard | twelve levels, every square track, ▶ to test a route — BUILT, GROWN 2026-12 |
 | 4 | 📮 Delivery Day | Pets · Letters · Words · Numbers — BUILT |
 | 5 | 🌱 Josh's Garden | Plant Flowers · Pull Carrots · Pick Apples · Butterflies — BUILT |
 | 6 | 🧩 Shape Builder | House · Car · Rocket · Robot — BUILT |
@@ -86,23 +86,39 @@ cooking, which is his Montessori school's.
 
 ### 🚂 Train Yard (scripts/town-train.js)
 
-A track puzzle: the station is at the top, the end (a house, a castle, the
-fair, the farm) at the bottom, and between them a grid of track tiles, each
-turned the wrong way. A tap turns a tile a quarter; the track lights up from the
-station as far as it joins, so he SEES how far it reaches, and when it reaches
-the end the train chugs the whole way and stops on it. Any tile may be turned in
-any order (`data-free`: a move, never a wrong tap); the hint ring only suggests
-the first one that does not join yet.
+**Grown (the owner, 2026-12: "Josh likes train yard … it must be significantly
+harder. It's way too easy … he finds that pattern too quickly and just looks for
+the colored box vs thinking or strategizing").** The first version lit each
+tile as it joined, so the puzzle was "turn whatever isn't lit yet", and every
+square that wasn't on the route was scenery, so the route was given away too.
+Both are gone:
 
-- **First Track:** three straight tiles, one tap each.
-- **Round the Bend / Zig Zag:** curves, five and six tiles.
-- **Animal Train:** load two to four cows first, counted, then turn the track
-  to the farm. A track tapped before they are on says so.
+- **Every square is track.** Decoy tracks fill the yard, so finding the ROUTE
+  is the puzzle, and any route that joins counts.
+- **Nothing lights up.** He lays a route and presses ▶; the train drives as far
+  as the track joins and STOPS where it breaks (or bumps a rock, or runs off
+  the edge), says why, and goes back to the station. Testing an idea is the
+  feedback, not a colour.
+- **No automatic hint ring** (`noAutoHint`, a shell switch this world sets):
+  the ring after a pause would be the answer. After THREE runs that don't get
+  there, the next broken track on a real route shines — help, never a start.
 
-A level is DATA (the path's cells); each tile's kind and right turns are
-DERIVED from its neighbours, and `TrainLogic.check` proves in node that every
-level can be solved. Every tile starts turned wrong (`data-fits`), so there is
-always a puzzle.
+Twelve levels, each adding one thing: First Track, Round the Bend, Zig Zag, The
+Long Way (longer routes up a 3x4 yard); Rocky Road (🪨 to go round); Big Yard
+(3x5); Bolted Down (🔩 tracks that can't turn, bolted the right way, so they are
+clues to build to); Pick Up the Cows (a stop the train must pass — arriving
+without it is not done); Rocks and Bolts; Farm Run; Two Stops (cows AND sheep);
+The Grand Line (everything, the longest route). Three columns is the widest
+yard that keeps a track at the 75px tap floor on a 320px phone, so it grows
+DOWN (up to five rows) and in what is on it.
+
+A puzzle is GENERATED from the level and the shell's seeded rng: a random
+route, its tiles derived from their neighbours, rocks off it, bolts and stops
+on its middle, every other square a random track, everything turned wrong.
+`TrainLogic.follow` is the ONE rule of where the train goes, used by the game
+and by the test, which proves over 120 seeds a level that every level is made
+as asked, never solved at the start and solved once its route is laid. Eight
+mutations, each red (a track that changes look when it joins among them).
 
 ### 📮 Delivery Day (scripts/town-mail.js)
 
