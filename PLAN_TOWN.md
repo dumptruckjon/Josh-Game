@@ -1,7 +1,7 @@
 # ✨ New Worlds — eight small worlds on trial
 
-**Status: BUILDING** — the shell, 🚧 Dig Site, 🍳 Little Kitchen, 🚂 Train Yard, 📮 Delivery Day, 🌱 Josh's Garden and 🧩 Shape Builder are built; the other two
-follow one at a time (§3). Each starts SMALL (three or four levels) so the
+**Status: BUILDING** — the shell, 🚧 Dig Site, 🍳 Little Kitchen, 🚂 Train Yard, 📮 Delivery Day, 🌱 Josh's Garden, 🧩 Shape Builder and 🎸 Band Room are built; the last one
+follows (§3). Each starts SMALL (three or four levels) so the
 owner can trial it with Josh; a world he likes grows later.
 
 ## 1. Why a hub
@@ -47,7 +47,7 @@ One owner of everything a world must never re-invent:
 | 4 | 📮 Delivery Day | Pets · Letters · Words · Numbers — BUILT |
 | 5 | 🌱 Josh's Garden | Plant Flowers · Pull Carrots · Pick Apples · Butterflies — BUILT |
 | 6 | 🧩 Shape Builder | House · Car · Rocket · Robot — BUILT |
-| 7 | 🎸 Band Room | an animal band plays the song he lays out |
+| 7 | 🎸 Band Room | Drum Beat · Two Friends · Copy Me · Your Song — BUILT |
 | 8 | ⚙️ Marble Run | pick the piece for each gap; the marble rolls |
 
 ### 🚧 Dig Site (scripts/town-dig.js)
@@ -167,3 +167,22 @@ body was a "rectangle" 80 by 76, which reads as a square, and the square in the
 tray would then have been a right answer marked wrong. Seven mutations, each
 red.
 
+### 🎸 Band Room (scripts/town-band.js)
+
+A frog (drum), a cat (bell) and a bird (whistle) play the song he lays out. A
+song is a little grid, a row per animal and a column per beat; a lit square
+means that animal plays on that beat, and ▶ plays it column by column, each lit
+square popping as it sounds, so the song can be SEEN with the sound off.
+Drum Beat and Two Friends copy a card (one row, then two); Copy Me plays three
+notes and he taps the animals in the same ORDER (never the timing); Your Song
+is free — any square on or off, four at least, then ▶.
+
+THREE beats, not four, and that is arithmetic: four squares and their gaps
+need 348px on a 320px phone that has 288, so they would drop under the 75px tap
+floor. With three, `BandLogic.pattern` gives every row exactly one QUIET beat
+(at least two on, never all), so a card is always a real ask. The animal sits
+INSIDE each of its squares (faint while quiet), so a row needs no label column
+and the squares get the whole width. A quiet beat tapped on a copy card wiggles
+and says so; ▶ before the song is lit says what to do.
+
+Five mutations, each red.
