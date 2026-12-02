@@ -39,9 +39,12 @@
   const keyOf = (w, l) => w.id + "/" + l.id;
 
   // ---- The save ---------------------------------------------------------------
-  // stars["dig/fill"] = how many times that level was finished. Nothing else is
-  // kept: a level is a minute or two, so leaving one starts it over.
-  function freshSave() { return { v: 1, stars: {}, gen: 0 }; }
+  // stars["dig/fill"] = how many times that level was finished, and
+  // gold["train/maze"] = 1 once a level was done the HARD way (a world says
+  // what that is: the Train Yard's golden ticket is arriving on the first ▶).
+  // Nothing else is kept: a level is a minute or two, so leaving one starts it
+  // over.
+  function freshSave() { return { v: 1, stars: {}, gold: {}, gen: 0 }; }
   const nat = (n) => (typeof n === "number" && Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0);
   function genOf(g) { return typeof g === "number" && Number.isFinite(g) && g > 0 && g <= Date.now() + 864e5 ? Math.floor(g) : 0; }
   function coerce(text) {
@@ -53,6 +56,12 @@
       for (const k of Object.keys(raw.stars)) {
         const [w, l] = k.split("/");
         if (levelOf(worldOf(w), l) && nat(raw.stars[k]) > 0) s.stars[k] = nat(raw.stars[k]);
+      }
+    }
+    if (raw.gold && typeof raw.gold === "object") {
+      for (const k of Object.keys(raw.gold)) {
+        const [w, l] = k.split("/");
+        if (levelOf(worldOf(w), l) && raw.gold[k] === 1) s.gold[k] = 1;
       }
     }
     s.gen = genOf(raw.gen);
@@ -68,7 +77,7 @@
   function syncSave() {
     const disk = coerce(readStored());
     if (disk.gen > S().gen) {
-      for (const k of own) if (save.stars[k]) disk.stars[k] = save.stars[k];
+      for (const k of own) { if (save.stars[k]) disk.stars[k] = save.stars[k]; if (save.gold[k]) disk.gold[k] = 1; }
       save = disk;
       return true;
     }
@@ -77,7 +86,10 @@
   function persist() {
     const disk = coerce(readStored());
     if (disk.gen > S().gen) syncSave();
-    else for (const k of Object.keys(disk.stars)) save.stars[k] = Math.max(save.stars[k] || 0, disk.stars[k]);
+    else {
+      for (const k of Object.keys(disk.stars)) save.stars[k] = Math.max(save.stars[k] || 0, disk.stars[k]);
+      for (const k of Object.keys(disk.gold)) save.gold[k] = 1; // a ticket, once won, stays
+    }
     own.clear();
     try { global.localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* private mode: play on */ }
   }
@@ -85,7 +97,7 @@
   // ⭐ in every new world goes. The ONE wipe: the button and the hook call it.
   function resetProgress() {
     const disk = coerce(readStored());
-    const had = Object.keys(S().stars).length || Object.keys(disk.stars).length;
+    const had = Object.keys(S().stars).length || Object.keys(disk.stars).length || Object.keys(S().gold).length || Object.keys(disk.gold).length;
     save = freshSave();
     save.gen = Math.max(Date.now(), disk.gen + 1, S().gen + 1);
     own.clear();
@@ -93,6 +105,7 @@
     return had;
   }
   const starsOf = (w, l) => S().stars[keyOf(w, l)] || 0;
+  const goldOf = (w, l) => !!S().gold[keyOf(w, l)];
 
   // ---- Timers that die with the screen ----------------------------------------
   const timers = new Set();
@@ -208,8 +221,9 @@
     w.levels.forEach((l, i) => {
       const n = starsOf(w, l);
       const pic = n && l.doneIcon ? l.doneIcon : l.icon;
+      const gold = goldOf(w, l) && w.goldIcon;
       const b = door("town-door town-door--level" + (n ? " town-door--done" : "") + (l === next ? " town-door--next" : ""),
-        pic, l.name, l.name + (n ? ", done" : ""), (i + 1) + (n ? " ⭐" : ""));
+        pic, l.name, l.name + (n ? ", done" : "") + (gold ? ", " + (w.goldName || "gold") : ""), (i + 1) + (n ? " ⭐" : "") + (gold ? " " + w.goldIcon : ""));
       b.style.setProperty("--town-color", w.color || "#fff3c4");
       b.dataset.level = l.id;
       b.addEventListener("click", () => { pending = { w, l }; location.hash = "#town-play"; });
@@ -306,12 +320,16 @@
       },
       // The level is finished: the board closes (nothing on it answers), the
       // ⭐ is recorded at once, and the party comes after a beat.
-      done(cheer) {
+      // opts.gold: he did it the hard way (the world says what that is and
+      // what it is called: w.goldIcon) — kept on the level's door for good.
+      done(cheer, opts) {
         if (me !== run || closed) return;
         closed = true;
         play.classList.add("town-play--closed");
         st.querySelectorAll("[data-correct]").forEach((e) => { delete e.dataset.correct; e.classList.remove("town-hint"); });
         S().stars[keyOf(w, l)] = starsOf(w, l) + 1;
+        const gold = !!(opts && opts.gold && w.goldIcon);
+        if (gold) S().gold[keyOf(w, l)] = 1;
         own.add(keyOf(w, l));
         persist();
         play.dataset.done = "1";
@@ -323,6 +341,9 @@
         later(() => {
           if (me !== run) return;
           const p = play.querySelector(".town-party");
+          // the ticket stands UNDER the star: beside it, it took the width
+          // 🔁 and ▶ need on a 320px phone (they fell to 68px)
+          p.querySelector(".town-party__star").innerHTML = "⭐" + (gold ? '<span class="town-party__gold">' + w.goldIcon + "</span>" : "");
           p.hidden = false;
           const last = w.levels.indexOf(l) === w.levels.length - 1;
           play.querySelector(".town-next").textContent = last ? "🏠" : "▶";
@@ -372,6 +393,8 @@
   const Town = {
     // How many New Worlds levels he has finished (each level counts once).
     starCount() { const st = S().stars; return Object.keys(st).filter((k) => st[k] > 0).length; },
+    // How many of a world's levels were done the hard way (its goldIcon).
+    goldCount(id) { return Object.keys(S().gold).filter((k) => k.split("/")[0] === id).length; },
     register(def) {
       if (!def || !def.id || worldOf(def.id) || built) return;
       WORLDS.push(def);

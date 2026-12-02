@@ -5612,7 +5612,8 @@ body.in-game .screen.town-play { flex: 1 1 auto; display: flex; flex-direction: 
    answer nothing now, and beside the party's ▶ one looked like the other. */
 .town-play--closed .town-stage .btn-big { visibility: hidden; }
 .town-party { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: center; margin: 16px 0 8px; scroll-margin-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); }
-.town-party__star { font-size: 3rem; line-height: 1; }
+.town-party__star { font-size: 3rem; line-height: 1; text-align: center; }
+.town-party__gold { display: block; font-size: 2rem; }
 .town-party .btn-big { min-width: 0; padding: 0 12px; }
 /* the hint: what to tap next breathes a ring (never a scale: a ring paints
    outside layout, so the 16px between taps is never eaten) */
@@ -5793,8 +5794,22 @@ body.in-game .screen.town-play { flex: 1 1 auto; display: flex; flex-direction: 
 .trn-train__riders { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); white-space: nowrap; font-size: 1rem; line-height: 1; } /* the animals ride on the train */
 .trn-end .trn-go { justify-self: stretch; width: 100%; min-width: 0; min-height: 76px; padding: 0; font-size: 2rem; }
 
+.trn-end > span { position: relative; }
+/* two trains: each waits at its own station, and its end wears its picture */
+.trn-end .trn-badge { position: absolute; right: -4px; bottom: -6px; padding: 1px 3px; border-radius: 10px; background: #fff; box-shadow: 0 0 0 2px #3d3d4a; font-size: 1.35rem; line-height: 1; }
+/* 🪵 coal: a log for every track the train can drive; it burns one a track */
+.trn-coal { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); justify-items: center; padding: 4px 8px; border-radius: 14px; background: #4a3a2a; font-size: 1.35rem; line-height: 1.2; }
+.trn-log { transition: opacity 200ms ease-out, transform 200ms ease-out; }
+.trn-log--burnt { opacity: 0.18; transform: scale(0.6); } /* burnt: gone small and faint, not only a colour */
+/* a puff of steam as the train drives */
+.trn-puff { position: absolute; left: 0; top: -56px; font-size: 1.6rem; line-height: 1; pointer-events: none; z-index: 4; animation: trnPuff 800ms ease-out forwards; }
+@keyframes trnPuff { from { opacity: 0.9; margin-top: 0; } to { opacity: 0; margin-top: -30px; } }
+/* the Train Yard home: how many golden tickets he has won */
+.trn-tickets { text-align: center; font-size: 1.6rem; font-weight: 900; color: #3d3d4a; }
+
 @media (prefers-reduced-motion: reduce) {
-  .trn-tile__in { transition: none; }
+  .trn-tile__in, .trn-log { transition: none; }
+  .trn-puff { animation: none; display: none; }
 }
 
 /* ---------- 📮 Delivery Day (town-mail.js) ---------- */
