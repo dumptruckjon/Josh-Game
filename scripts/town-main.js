@@ -309,6 +309,7 @@
       done(cheer) {
         if (me !== run || closed) return;
         closed = true;
+        play.classList.add("town-play--closed");
         st.querySelectorAll("[data-correct]").forEach((e) => { delete e.dataset.correct; e.classList.remove("town-hint"); });
         S().stars[keyOf(w, l)] = starsOf(w, l) + 1;
         own.add(keyOf(w, l));

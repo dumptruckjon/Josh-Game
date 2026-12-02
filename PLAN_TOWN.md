@@ -75,7 +75,7 @@ fills with pancakes, the pizza gets its toppings). The dish goes to a friend
 - **Fruit Salad** for River: strawberries, bananas, grapes, a stir.
 - **Pancakes** for Raegar: eggs, milk, flour, a stir, cook in the pan.
 - **Pizza** for Viraj: sauce, cheese, mushrooms, olives, the oven.
-- **Ice Cream Sundae** for Asher (added 2026-12, when Asher joined the friends): scoops, chocolate, cherries, a stir.
+- **Ice Cream Sundae** for Asher (added 2026-12, when Asher joined the friends): scoops of ice cream (🍦, never the finished 🍨: the card showed the dish as its first step), chocolate, cherries on top — and no stir (nobody stirs a sundae).
 - **Grandma's Dumplings:** skins, then each dumpling filled is counted in
   CHINESE (一 二 三 …), into the pot, and Grandma says 好吃 (and what it means).
 
@@ -222,4 +222,28 @@ proves it equals "a path to the bucket still exists" by brute force over every
 gap, column and piece, and that every level is solvable. Every level is at
 least three gaps (the shared law: a level is more than a tap or two). Five
 mutations, each red.
+
+## The audit of 2026-12 (all eight worlds, played and screenshotted on the iPhone 17 Pro)
+
+Every level of every world was played start to party on the real phone geometry
+and looked at. Six defects, none of which a green suite had seen:
+
+- **The party scrolled the page, and 🔇 stayed behind.** A taller level (a
+  five-row train yard, the crane tower) grows past the screen when the party
+  appears; the in-game mute was `position: fixed`, so the bar scrolled away and
+  the mute sat on the prompt strip. It is absolute now and rides with its bar
+  (main.css; a mobile test checks 🔇 and 👂 share a row at every party).
+- **A finished board kept its own ▶** (Train Yard, Band Room) beside the
+  party's ▶, the same red pill: one answered nothing. A closed board hides its
+  stage's big buttons (`.town-play--closed`), checked for every level.
+- **The marble came to rest UNDER the bucket.** The bottom cell is a grid and the
+  marble landed in a second row; the test asked which element held the marble,
+  not where it was drawn. Both share one cell now, the marble in the bucket's
+  mouth, and the test measures the picture.
+- **The sheep at a train stop were invisible**: white sheep on a white badge.
+  The badge is hay now, and a test holds it off white.
+- **"First Track" went to 🏡 "house" and the farm levels to the same 🏡 "farm".**
+  First Track goes to the 🏞️ park; one picture, one place, tested.
+- **The sundae's first step was the 🍨 it makes**, and its last step stirred it.
+  Scoops are 🍦 and there is no stir; no recipe's card may show its own dish.
 

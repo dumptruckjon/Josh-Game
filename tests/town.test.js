@@ -99,6 +99,10 @@ test("EVERY level of EVERY world plays to its end by the contract, records a ⭐
       assert.equal(st[w.id + "/" + l], 2, `${w.id}/${l}: each finish records a ⭐`);
       // the party: 🔁 and ▶ appear, ▶ goes on (or home after the last)
       await page.locator("#screen-town-play .town-party").waitFor({ state: "visible", timeout: 3000 });
+      // ...and the finished board's OWN big buttons are gone: the yard's ▶ and the
+      // band's ▶ answer nothing now, and beside the party's ▶ one looked like the other
+      const live = await page.evaluate(() => [...document.querySelectorAll("#screen-town-play .town-stage .btn-big")].filter((b) => getComputedStyle(b).visibility !== "hidden" && b.getClientRects().length).map((b) => b.textContent.trim()));
+      assert.deepEqual(live, [], `${w.id}/${l}: a finished board shows no big button of its own beside the party's (saw ${live.join(" ")})`);
       await page.waitForTimeout(400);
       await page.locator("#screen-town-play .town-next").click();
       if (k + 1 < w.levels.length) {
@@ -314,6 +318,8 @@ test("🍳 Little Kitchen: every recipe is cooked exactly as its CARD says, serv
       }));
       assert.ok(r.happy && r.yum, `${id}: the friend is served and says yum`);
       assert.equal(r.plate, r.dish, `${id}: the dish on the plate is the dish the recipe makes`);
+      // a step is never the finished dish: the sundae's first step was the 🍨 it makes
+      assert.ok(card.every((c) => c.pic !== r.dish), `${id}: no step on the card is a picture of the finished ${r.dish} (${card.map((c) => c.pic).join(" ")})`);
       assert.equal(r.ticks, card.length, `${id}: every step on the card is ticked`);
       const said = await page.evaluate(() => window.__said.slice());
       const zh = await page.evaluate(() => window.__zh.slice());
@@ -345,6 +351,11 @@ test("🚂 Train Yard: every square is track and NOTHING shows which tile is rig
   // it gets harder: a level's longest route never shrinks, and the last is the longest
   for (let k = 1; k < TL.LEVELS.length; k++) assert.ok(TL.LEVELS[k].len[1] >= TL.LEVELS[k - 1].len[1] - 2, TL.LEVELS[k].id + ": no big step back");
   assert.equal(Math.max(...TL.LEVELS.map((l) => l.len[1])), TL.LEVELS[TL.LEVELS.length - 1].len[1], "the last level has the longest route");
+  // one picture, one place: "First Track" went to a 🏡 called "house" and the
+  // farm levels to the same 🏡 called "farm"
+  for (const a of TL.LEVELS) for (const b of TL.LEVELS) {
+    if (a.to === b.to) assert.equal(a.toName, b.toName, `${a.id} and ${b.id} share the picture ${a.to} but call it "${a.toName}" and "${b.toName}"`);
+  }
   // every level, many seeds: generated as asked, never solved at the start,
   // solved once the route is laid, rocks OFF the route, bolts and stops ON it
   for (const lv of TL.LEVELS) {
@@ -368,6 +379,9 @@ test("🚂 Train Yard: every square is track and NOTHING shows which tile is rig
       // every square that is not a rock is track (decoys everywhere): finding the route is the puzzle
       assert.equal(cells.filter((c) => !c.rock && !c.kind).length, 0, `${lv.id}@${seed}: every square is rock or track`);
       assert.equal(TL.wins(pz).ok, false, `${lv.id}@${seed}: never solved at the start`);
+      // stronger: the train does not even ARRIVE on a first ▶ (a route of decoys
+      // that reached the end would skip the stops by luck)
+      assert.equal(TL.follow(pz).ok, false, `${lv.id}@${seed}: a first ▶ never reaches the end`);
       assert.ok(cells.filter((c) => c.good).every((c) => c.good.indexOf(c.r) < 0), `${lv.id}@${seed}: every turnable route track starts turned wrong`);
       assert.ok(cells.filter((c) => c.bolt).every((c) => TL.goodTurns(TL.needs({ rows: lv.rows, cols: lv.cols, path: pz.path })[c.route]).indexOf(c.r) >= 0), `${lv.id}@${seed}: a bolted track is bolted the RIGHT way (it is a clue)`);
       TL.solve(pz);
@@ -409,6 +423,17 @@ test("🚂 Train Yard: every square is track and NOTHING shows which tile is rig
     assert.equal(s0.bolts, lv.bolts || 0, `${lv.id}: its bolted tracks`);
     assert.equal(s0.stops, lv.stops || 0, `${lv.id}: its stops`);
     assert.equal(s0.lit, 0, `${lv.id}: nothing is lit`);
+    if (lv.stops) {
+      // the animals waiting must SHOW: a white sheep on a white badge vanished.
+      // The badge is never near-white (WCAG contrast against white >= 1.5).
+      const c = await page.evaluate(() => {
+        const m = getComputedStyle(document.querySelector("#screen-town-play .trn-stop")).backgroundColor.match(/\d+(\.\d+)?/g).map(Number);
+        const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+        const L = 0.2126 * lin(m[0]) + 0.7152 * lin(m[1]) + 0.0722 * lin(m[2]);
+        return 1.05 / (L + 0.05);
+      });
+      assert.ok(c >= 1.5, `${lv.id}: the stop badge stands apart from a white sheep (contrast ${c.toFixed(2)})`);
+    }
   }
   // A level of everything (The Grand Line): a decoy turns; a bolt refuses;
   // ▶ too early runs the train to where it breaks and brings it home; three
@@ -903,10 +928,17 @@ test("⚙️ Marble Run: every level is SOLVABLE (proven in node), a piece that 
     await page.waitForFunction(() => document.querySelector("#screen-town-play").dataset.done === "1", null, { timeout: 4000 });
     const end = await page.evaluate(() => {
       const m = document.querySelector("#screen-town-play .mrb-marble");
-      return { inBucket: !!m && !!m.parentNode.querySelector(".mrb-bucket"), placed: document.querySelectorAll("#screen-town-play .mrb-cell--placed").length };
+      // where it is DRAWN, not which element holds it: it shipped as the bucket's
+      // sibling in a second grid row, so it sat BELOW the bucket while a DOM
+      // check said "in"
+      const b = m.parentNode.querySelector(".mrb-bucket");
+      const r = m.getBoundingClientRect(), q = b ? b.getBoundingClientRect() : null;
+      return { geo: q && { mx: (r.left + r.right) / 2, my: (r.top + r.bottom) / 2, l: q.left, rt: q.right, t: q.top, h: q.height }, placed: document.querySelectorAll("#screen-town-play .mrb-cell--placed").length };
     });
     assert.equal(p, lv.t, lv.id + ": the path ends over the bucket");
-    assert.ok(end.inBucket, lv.id + ": the marble lands IN the bucket");
+    const g = end.geo;
+    assert.ok(g && g.mx > g.l && g.mx < g.rt && g.my > g.t - 10 && g.my < g.t + g.h / 2,
+      `${lv.id}: the marble is drawn IN the bucket's mouth (marble centre ${g && Math.round(g.mx)},${g && Math.round(g.my)}; bucket x ${g && Math.round(g.l)}-${g && Math.round(g.rt)}, top ${g && Math.round(g.t)}, height ${g && Math.round(g.h)})`);
     assert.equal(end.placed, lv.gaps, lv.id + ": every gap has its piece");
   }
   assert.deepEqual(pageErrors, []);

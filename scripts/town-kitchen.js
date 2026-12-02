@@ -33,7 +33,7 @@
     cheese: { pic: "🧀", label: "Cheese", one: "cheese", say1: "the cheese", add: "🧀" },
     mush: { pic: "🍄", label: "Mushrooms", one: "mushroom", many: "mushrooms", add: "🍄" },
     olive: { pic: "🫒", label: "Olives", one: "olive", many: "olives", add: "🫒" },
-    scoop: { pic: "🍨", label: "Ice cream", one: "scoop of ice cream", many: "scoops of ice cream", add: "🍨" },
+    scoop: { pic: "🍦", label: "Ice cream", one: "scoop of ice cream", many: "scoops of ice cream", add: "🍦" }, // never the dish's own 🍨: the card would show the finished sundae as its first step
     choc: { pic: "🍫", label: "Chocolate", one: "piece of chocolate", many: "pieces of chocolate", add: "🍫" },
     cherry: { pic: "🍒", label: "Cherries", one: "cherry", many: "cherries", add: "🍒" },
     oven: { pic: "🔥", label: "Oven", one: "oven", say1: "the oven", act: "bake", verb: "put it in" },
@@ -59,8 +59,9 @@
       tools: ["sauce", "cheese", "mush", "olive", "oven"],
       steps: [{ t: "sauce", n: 1 }, { t: "cheese", n: 1 }, { t: "mush", n: [2, 4] }, { t: "olive", n: [2, 3] }, { t: "oven", n: 1 }] },
     { id: "sundae", name: "Ice Cream Sundae", icon: "🍨", doneIcon: "🍨", dish: "🍨", eater: "Asher", vessel: "bowl",
-      tools: ["scoop", "choc", "cherry", "spoon"],
-      steps: [{ t: "scoop", n: [2, 3] }, { t: "choc", n: [1, 3] }, { t: "cherry", n: [1, 2] }, { t: "spoon", n: 1 }] },
+      // no spoon: nobody STIRS a sundae (the cherries go on top, and it's done)
+      tools: ["scoop", "choc", "cherry"],
+      steps: [{ t: "scoop", n: [2, 3] }, { t: "choc", n: [1, 3] }, { t: "cherry", n: [1, 2] }] },
     { id: "dumplings", name: "Grandma's Dumplings", icon: "🥟", doneIcon: "🥟", dish: "🥟", eater: "Grandma", eaterPic: "👵🏻", vessel: "board", zh: true,
       tools: ["dough", "fill", "pot"],
       steps: [{ t: "dough", n: 1 }, { t: "fill", n: [3, 5] }, { t: "pot", n: 1 }] },
