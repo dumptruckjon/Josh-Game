@@ -16805,3 +16805,20 @@ was matched by a window that the deploy steps' own `artifact_name:` lines
 satisfied, and `if: always()` by a STEP's condition inside the report job. Both
 now read the one step or the job header they are about. A regex window over a
 file can be satisfied by a neighbour that shares its words.
+
+**THE NEW WORLDS AUDIT (2026-12): a FIXED control drifts when its page scrolls,
+and a test that asks WHICH ELEMENT holds a thing cannot see where it is DRAWN.**
+Every level of every New World was played to its party on the iPhone 17 Pro
+geometry and screenshotted, and six defects turned up that the green suite had
+passed (PLAN_TOWN.md, the audit section). Two generalise. (1) The in-game 🔇 was
+`position: fixed` in the bar's fourth slot, which is only right while the page
+never scrolls; a party under a tall level scrolled it, the bar left and the mute
+sat on the prompt. It is `absolute` to the top of the page now, so it rides with
+its bar in every world, and a mobile test checks 🔇 and 👂 share a row at every
+party. (2) Marble Run's "the marble lands IN the bucket" test checked that the
+marble's parent held the bucket, while CSS drew it in a second grid row BELOW the
+bucket: a DOM relation is not a picture. It measures the marble against the
+bucket's box now. Also: a finished board's own ▶ hid nothing while the party's ▶
+sat beside it (two identical red pills, one dead), so a closed board hides its
+stage's big buttons, checked for every level.
+

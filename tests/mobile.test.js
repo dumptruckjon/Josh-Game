@@ -280,6 +280,10 @@ test("✨ New Worlds fits every screen: the hub, every world's levels, and every
           await auditActiveScreen(page, `${wd.id}/${l} party@${w}x${h}`);
           const party = await page.evaluate(() => { const r = document.querySelector("#screen-town-play .town-next").getBoundingClientRect(); return { b: r.bottom, vh: innerHeight }; });
           assert.ok(party.b <= party.vh + 1, `${wd.id}/${l}@${w}x${h}: the party's ▶ is on screen (ends ${Math.round(party.b)} of ${party.vh})`);
+          // the party can scroll a tall level, and the 🔇 rides with its bar: a
+          // FIXED mute stayed put while the bar scrolled away, and sat on the prompt
+          const rows = await page.evaluate(() => ({ mute: document.getElementById("sound-toggle").getBoundingClientRect().top, hear: document.querySelector("#screen-town-play .town-hear").getBoundingClientRect().top, y: scrollY }));
+          assert.ok(Math.abs(rows.mute - rows.hear) <= 2, `${wd.id}/${l} party@${w}x${h}: 🔇 stays in its slot on the bar (🔇 top ${Math.round(rows.mute)}, 👂 top ${Math.round(rows.hear)}, scrolled ${Math.round(rows.y)})`);
         }
       }
     }
