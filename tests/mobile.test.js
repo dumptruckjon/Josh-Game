@@ -254,6 +254,9 @@ test("the front door: eight giant world tiles, all ABOVE THE FOLD, marks equally
 });
 
 test("✨ New Worlds fits every screen: the hub, every world's levels, and every level start to party — big taps, 16px apart, no sideways scroll", async () => {
+  // a LAYOUT audit: animations off, so a sample is never a mid-flight frame
+  // (the scale-cue lesson) and a level plays out without waiting on its rides
+  await page.emulateMedia({ reducedMotion: "reduce" });
   try {
     for (const [w, h] of [[320, 568], [390, 844], [834, 1112], [844, 390], [667, 375]]) {
       await page.setViewportSize({ width: w, height: h });
@@ -270,12 +273,18 @@ test("✨ New Worlds fits every screen: the hub, every world's levels, and every
           await page.waitForTimeout(250);
           await noOverflow(page, `${wd.id}/${l}@${w}x${h}`);
           await auditActiveScreen(page, `${wd.id}/${l}@${w}x${h}`);
-          for (let i = 0; i < 40; i++) {
+          // play it out: tap what is next, then wait for the NEXT thing to tap
+          // (or the end), never a fixed beat — a fixed 700ms a tap made this
+          // the slowest test in the suite (27 min) and the eighteen-level
+          // Train Yard took it past its limit
+          for (let i = 0; i < 80; i++) {
             const more = await page.evaluate(() => { if (document.querySelector("#screen-town-play").dataset.done === "1") return false; const e = document.querySelector("#screen-town-play [data-correct]"); if (e) e.click(); return true; });
             if (!more) break;
-            await page.waitForTimeout(700);
+            await page.waitForTimeout(40);
+            await page.waitForFunction(() => document.querySelector("#screen-town-play").dataset.done === "1" || document.querySelector("#screen-town-play [data-correct]"),
+              null, { polling: 50, timeout: 15000 });
           }
-          await page.waitForTimeout(1200);
+          await page.waitForFunction(() => !document.querySelector("#screen-town-play .town-party").hidden, null, { timeout: 5000 });
           await noOverflow(page, `${wd.id}/${l} party@${w}x${h}`);
           await auditActiveScreen(page, `${wd.id}/${l} party@${w}x${h}`);
           const party = await page.evaluate(() => { const r = document.querySelector("#screen-town-play .town-next").getBoundingClientRect(); return { b: r.bottom, vh: innerHeight }; });
@@ -289,6 +298,7 @@ test("✨ New Worlds fits every screen: the hub, every world's levels, and every
     }
   } finally {
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: null });
   }
 });
 

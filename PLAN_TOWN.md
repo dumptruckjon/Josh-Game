@@ -43,7 +43,7 @@ One owner of everything a world must never re-invent:
 |---|---|---|
 | 1 | 🚧 Dig Site | Fill the Hole · Clear the Road · Crane Tower · Mix the Cement — BUILT |
 | 2 | 🍳 Little Kitchen | Fruit Salad · Pancakes · Pizza · Grandma's Dumplings — BUILT |
-| 3 | 🚂 Train Yard | twelve levels, every square track, ▶ to test a route — BUILT, GROWN 2026-12 |
+| 3 | 🚂 Train Yard | eighteen levels: dead ends, 🪵 coal, two trains, 🎫 golden tickets — BUILT, GROWN TWICE 2026-12 |
 | 4 | 📮 Delivery Day | Pets · Letters · Words · Numbers — BUILT |
 | 5 | 🌱 Josh's Garden | Plant Flowers · Pull Carrots · Pick Apples · Butterflies — BUILT |
 | 6 | 🧩 Shape Builder | House · Car · Rocket · Robot — BUILT |
@@ -119,6 +119,49 @@ on its middle, every other square a random track, everything turned wrong.
 and by the test, which proves over 120 seeds a level that every level is made
 as asked, never solved at the start and solved once its route is laid. Eight
 mutations, each red (a track that changes look when it joins among them).
+
+**Grown again (the owner, 2026-12: "Train game is still too easy for him. How
+to make it more challenging and exciting?").** Measured first, and the answer
+was not more levels or a bigger yard:
+
+- **Why it was easy.** On a typical board every wrong turn died within a
+  square or two (the edge of a three-wide yard, a rock), so he could press ▶,
+  fix the tile the train stopped on, and press again, never thinking more than
+  one square ahead. The board's route was nearly always the only one (no
+  ambiguity to resolve); what was missing was a wrong turn that LOOKS right.
+  Rocks and bolts made it EASIER: both cut wrong turns off. The Grand Line had
+  no long dead end on 151 of 200 boards.
+- **A bigger yard is not available.** The five-row yard already fills Josh's
+  phone exactly (402x874), and a fourth column cannot keep 75px tracks at 320.
+  The challenge has to come from what a board asks.
+
+What changed:
+
+- **Dead ends (traps).** A solver (`TrainLogic.solutions`) finds every way the
+  tiles can be laid, and a board is CHOSEN (best of up to 400 candidates) so
+  its route is the only one and its wrong turns run on for three squares or
+  more before they fail (`trapsOf`, `TRAP_RUN`). He has to notice that the
+  mistake was back where he turned. Each level asks for a number of traps; the
+  test holds every level to it on at least 70% of boards and never more than
+  one short.
+- **🎫 Golden ticket.** Arriving on the FIRST ▶ wins a ticket, kept on the
+  level's door, with a count on the Train Yard's home. It is the direct answer
+  to "press ▶ and fix": the hard way is working the route out in his head. No
+  failure: a level won after a miss still wins its ⭐. The shell grew `gold`
+  for it (`api.done(cheer, { gold })`, a world's `goldIcon`), saved, folded
+  across tabs and cleared by the grown-ups reset like ⭐.
+- **🪵 Coal.** A coal level lays a SECOND, longer way between the same station
+  and end; the strip of logs is exactly as long as the short way, and the
+  train burns a log a track. Both routes work, only one fits: he counts.
+- **🚅 Two trains.** Each has its own station and end (the end wears its
+  train), their routes share the yard and never a square, and ▶ sends one then
+  the other. A train that reaches the other's end says so.
+- A puff of steam as it drives and a toot as it arrives.
+
+Six new levels after The Grand Line: Dead Ends (three traps), Coal Run, Two
+Trains, Coal and Cows, Two Trains Rocky, and The Big Puzzle (two stops, three
+traps, the longest route). Every board is still proven solvable, never solved
+at the start, and now proven to have exactly one way to lay it.
 
 ### 📮 Delivery Day (scripts/town-mail.js)
 
