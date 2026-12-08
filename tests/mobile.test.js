@@ -359,8 +359,27 @@ test("🎨 Color Book fits every screen: its book, a page with its pots, and fre
       await page.waitForTimeout(150);
       await noOverflow(page, `color book@${w}x${h}`);
       await auditActiveScreen(page, `color book@${w}x${h}`);
-      // the biggest palette: the page with the most pots (nine, on a big picture)
-      const last = await page.evaluate(() => ColorData.PAGES.reduce((a, p) => (p.colors.length > a.colors.length ? p : a)).id);
+      // a GIANT picture (two or three screens tall, the most pots there are):
+      // it scrolls inside its frame, as wide as the frame, and the screen never scrolls
+      const giant = await page.evaluate(() => ColorData.PAGES.filter((p) => p.h).reduce((a, p) => (p.colors.length > a.colors.length ? p : a)).id);
+      await page.evaluate((id) => { location.hash = "#color-play"; window.__COLOR.start(id, {}); }, giant);
+      await page.locator("#screen-color-play").waitFor({ state: "visible" });
+      await page.waitForTimeout(250);
+      await noOverflow(page, `giant color page@${w}x${h}`);
+      await auditActiveScreen(page, `giant color page@${w}x${h}`);
+      const gm = await page.evaluate(() => {
+        const f = document.querySelector(".color-holder"), s = f.querySelector("svg").getBoundingClientRect(), fr = f.getBoundingClientRect();
+        const pots = [...document.querySelectorAll(".color-pot")].map((c) => c.getBoundingClientRect());
+        return { sw: s.width, sh: s.height, fw: fr.width, fh: fr.height, scroll: f.scrollHeight - f.clientHeight, potsBottom: Math.max(...pots.map((c) => c.bottom)), vh: innerHeight, doc: document.documentElement.scrollHeight };
+      });
+      assert.ok(gm.sh > gm.sw * 1.9, `a giant page is drawn tall at ${w}x${h} (${Math.round(gm.sw)}x${Math.round(gm.sh)})`);
+      assert.ok(gm.scroll > gm.fh * 0.5, `and scrolls inside its frame at ${w}x${h}`);
+      assert.ok(gm.sw <= gm.fw + 1 && gm.sw >= Math.min(gm.fw, 280) - 1, `it is as wide as its frame allows at ${w}x${h} (${Math.round(gm.sw)} in ${Math.round(gm.fw)})`);
+      assert.ok(gm.fh >= (h >= 500 ? 240 : 120), `the frame keeps room to paint (${Math.round(gm.fh)}px) at ${w}x${h}`);
+      assert.ok(gm.potsBottom <= gm.vh + 1, `every pot of a giant page is on screen at ${w}x${h} (ends at ${Math.round(gm.potsBottom)})`);
+      assert.ok(gm.doc <= gm.vh + 1, `the screen never scrolls on a giant page at ${w}x${h} (${gm.doc} in ${gm.vh})`);
+      // the biggest palette on a one-screen page (nine, on a big picture)
+      const last = await page.evaluate(() => ColorData.PAGES.filter((p) => !p.h).reduce((a, p) => (p.colors.length > a.colors.length ? p : a)).id);
       await page.evaluate((id) => { location.hash = "#color-play"; window.__COLOR.start(id, {}); }, last);
       await page.locator("#screen-color-play").waitFor({ state: "visible" });
       await page.waitForTimeout(250);

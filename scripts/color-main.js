@@ -395,6 +395,7 @@
     persist(opts && opts.fresh ? page.id : null);
     titleEl.textContent = nameOf(page);
     holder.setAttribute("aria-label", "A coloring page: " + nameOf(page));
+    holder.scrollTop = 0; // a giant page opens at its top
     if (finished) { enterFree(true); return; }
     st.sel = L.nextColor(page, st.done, page.colors[page.colors.length - 1].n);
     draw();
@@ -406,6 +407,7 @@
       if (!play || play.hidden) return;
       if (st.done.size) sayPick(colorOf(page, st.sel)); else say(D.SAY.open(page) + " " + D.SAY.how(page));
       if (!save.demo) showGhost();
+      else if (!st.done.size) glideTall();
     }, 380);
     armHint();
   }
@@ -430,6 +432,7 @@
     if (i == null) return;
     const el = svg.querySelector('path.cb-num[data-i="' + i + '"]');
     if (el) el.classList.add("cb-find");
+    reveal(i, true); // on a giant page the shape may be off the screen
     showGhost();
     const tok = hintTok;
     later(() => { if (tok === hintTok) clearHint(); }, 4200);
@@ -455,13 +458,61 @@
     svg.insertAdjacentHTML("afterbegin", "<defs></defs>");
     fit();
   }
-  // The page is as big a square as the field allows.
+  // The page is as big a square as the field allows. A GIANT page (taller
+  // than it is wide) is as wide as the field and scrolls up and down inside
+  // it: only the page scrolls, never the screen, and the pots stay put.
+  const pageH = () => (st && st.page && !st.draw ? L.heightOf(st.page) : L.H);
   function fit() {
     const svg = holder && holder.querySelector("svg");
     if (!svg || !field || play.hidden) return;
-    const side = Math.max(0, Math.floor(Math.min(field.clientWidth, field.clientHeight)));
-    svg.style.width = side + "px";
-    svg.style.height = side + "px";
+    const fw = field.clientWidth, fh = field.clientHeight, ph = pageH();
+    const tall = ph > L.W;
+    holder.classList.toggle("color-holder--tall", tall);
+    if (!tall) {
+      const side = Math.max(0, Math.floor(Math.min(fw, fh)));
+      svg.style.width = side + "px";
+      svg.style.height = side + "px";
+      return;
+    }
+    // as wide as the field, but on a short wide field (a phone on its side) no
+    // wider than a little more than its height, so a page is not all scroll;
+    // never narrower than a phone's width (the size law is measured at 320px)
+    const w = Math.floor(Math.max(Math.min(fw, fh * 1.2), Math.min(fw, 320)));
+    svg.style.width = w + "px";
+    svg.style.height = Math.round((w * ph) / L.W) + "px";
+  }
+  // A giant page that opens fresh glides down and back once, so he sees there
+  // is more page below (the crayon strip's lesson: a strip that scrolls must
+  // SHOW it scrolls). Not under reduced motion; a finger on the page stops it.
+  let glideTok = 0;
+  function glideTall() {
+    if (reduce() || !holder.classList.contains("color-holder--tall")) return;
+    const tok = ++glideTok;
+    const far = Math.min(holder.scrollHeight - holder.clientHeight, holder.clientHeight * 0.6);
+    if (far < 40) return;
+    const t0 = now(), DUR = 2000, mine = st;
+    let stop = false;
+    const quit = () => { stop = true; };
+    holder.addEventListener("pointerdown", quit, { once: true });
+    const step = () => {
+      if (stop || tok !== glideTok || st !== mine || !play || play.hidden) return;
+      const k = Math.min(1, (now() - t0) / DUR);
+      holder.scrollTop = far * Math.sin(k * Math.PI);
+      if (k < 1) global.requestAnimationFrame(step); else { holder.scrollTop = 0; holder.removeEventListener("pointerdown", quit); }
+    };
+    global.requestAnimationFrame(step);
+  }
+  // On a giant page, bring shape i's number into the middle of the view (a
+  // hint, the ghost finger, a test's finger): only the page scrolls.
+  function reveal(i, smooth) {
+    glideTok++; // a hint or a finger ends the glide: the page goes where it is sent
+    if (!holder || !holder.classList.contains("color-holder--tall") || !st || !st.g) return;
+    const svg = holder.querySelector("svg"), lab = st.g.labels[i];
+    if (!svg || !lab) return;
+    const y = (lab.y / pageH()) * svg.getBoundingClientRect().height;
+    const want = Math.max(0, Math.min(holder.scrollHeight - holder.clientHeight, y - holder.clientHeight / 2));
+    if (smooth && !reduce() && holder.scrollTo) holder.scrollTo({ top: want, behavior: "smooth" });
+    else holder.scrollTop = want;
   }
   function drawPots() {
     pots.textContent = "";
@@ -525,7 +576,7 @@
   function pageXY(e) {
     const svg = holder.querySelector("svg");
     const r = svg.getBoundingClientRect();
-    return { x: ((e.clientX - r.left) / r.width) * L.W, y: ((e.clientY - r.top) / r.height) * L.H };
+    return { x: ((e.clientX - r.left) / r.width) * L.W, y: ((e.clientY - r.top) / r.height) * pageH() };
   }
 
   function onTap(e) {
@@ -632,7 +683,7 @@
     b.className = "cb-burst";
     b.setAttribute("aria-hidden", "true");
     b.style.left = r.left + (p.x / L.W) * r.width - fr.left + "px";
-    b.style.top = r.top + (p.y / L.H) * r.height - fr.top + "px";
+    b.style.top = r.top + (p.y / pageH()) * r.height - fr.top + "px";
     b.style.setProperty("--burst", hex);
     for (let k = 0; k < 6; k++) {
       const sp = doc.createElement("span");
@@ -939,6 +990,7 @@
     const pot = pots.querySelector('.color-pot[data-n="' + st.sel + '"]');
     const i = hintTarget();
     if (!pot || i == null) return;
+    reveal(i, false);
     const svg = holder.querySelector("svg"), r = svg.getBoundingClientRect(), pr = pot.getBoundingClientRect();
     const lab = st.g.labels[i];
     ghost = doc.createElement("div");
@@ -953,7 +1005,7 @@
     ghost.style.setProperty("--x0", pr.left + pr.width / 2 - TIP + "px");
     ghost.style.setProperty("--y0", pr.top + pr.height / 2 + "px");
     ghost.style.setProperty("--x1", r.left + (lab.x / L.W) * r.width - TIP + "px");
-    ghost.style.setProperty("--y1", r.top + (lab.y / L.H) * r.height + "px");
+    ghost.style.setProperty("--y1", r.top + (lab.y / pageH()) * r.height + "px");
     play.appendChild(ghost);
     later(hideGhost, 4200);
   }
@@ -1030,8 +1082,9 @@
     pointOf(i) {
       const svg = holder && holder.querySelector("svg");
       if (!svg || !st || !st.page) return null;
+      reveal(i, false);
       const r = svg.getBoundingClientRect(), lab = st.g.labels[i];
-      return { x: r.left + (lab.x / L.W) * r.width, y: r.top + (lab.y / L.H) * r.height };
+      return { x: r.left + (lab.x / L.W) * r.width, y: r.top + (lab.y / pageH()) * r.height };
     },
     // the numbered regions still to paint, in the order a child would
     todo: () => (st && st.page ? L.numbered(st.page).filter((i) => !st.done.has(i)).map((i) => ({ i, n: st.page.regions[i].n })) : []),
