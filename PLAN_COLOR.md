@@ -234,3 +234,47 @@ shapes. In the browser: the book's shelves, each label kind said and drawn,
 a mystery named only when done, and the drawing page by real pointer drags
 (the opening tap draws nothing; undo, clean page, undo again; kept across a
 reload; cleared by the grown-ups reset).
+
+
+## 9. Giant pictures (the owner, 2026-12: "expand on that game with more levels but also make some much bigger or more complex/challenging boards. these simpler ones only take him a few seconds or a minute but he wants to spend more time on them")
+
+A one-screen page cannot simply hold more shapes: every number must stay big
+enough to read on a 320px phone (the size law), and the page's WIDTH is what
+decides that. So a giant page keeps the width and grows DOWN: `h` (400-540
+units) makes it two or three screens tall, and it scrolls up and down inside
+its frame while the bar and the pots stay put. The screen itself never scrolls.
+
+| Shelf | Page | Tall | Shapes | Colors |
+|---|---|---|---|---|
+| 🗺️ Giant | 🏗️ Building Site (crane, building, dump truck, digger, cones) | 500 | 52 | 8 |
+| 🗺️ Giant | 🏙️ Busy City (three towers of windows, a bus, a car, a helicopter) | 500 | 72 | 9 |
+| 🗺️ Giant | 🛸 Space Trip (stars, a ringed planet, the moon, a rocket, a saucer) | 540 | 43 | 10 |
+| 🗺️ Giant | 🐙 Coral Reef (six fish, a jellyfish, a turtle, an octopus, a chest) | 520 | 47 | 10 |
+| 🗺️ Giant | 🌋 Dino Valley (a volcano, a long-neck, a stegosaurus, a nest) | 520 | 38 | 10 |
+| 🗺️ Giant | 🐲 Dragon Castle (two towers of stone blocks, a dragon, a moat) | 520 | 78 | 10 |
+| ❓ Mystery | 🌠 Space Rocket, 🦒 Tall Giraffe, 🦖 T. rex (12x24 squares) | 400 | 52-71 | 7-8 |
+
+The biggest one-screen page has 22 shapes.
+
+**How it is built**: `ColorLogic.heightOf(page)` is the one owner of a page's
+height; the raster, the viewBox and the tap (`pageXY`) read it. In the book a
+giant page's thumbnail is a square viewBox, so the whole tall picture shows,
+centered. On the page, `fit()` makes the frame scroll (`.color-holder--tall`,
+`overflow-y: auto`, `overscroll-behavior: contain`, `touch-action: pan-y`) and
+draws the picture as wide as the frame. A hint, the first-time finger and the
+test hook `pointOf` bring their shape into view (`reveal`); the hint does it
+itself, because under reduced motion there is no finger to do it. A fresh giant page
+glides down and back once (the crayon strip's lesson: a strip that scrolls must
+show it scrolls); a finger or a hint stops it. A giant mystery is `mosaic(rows,
+key, part, h)` on a 12x24 `grid`, so every square is square.
+
+**Tests**: every law of the book holds shape by shape (size, number inside its
+shape, distinct pots, the tap judge, a child's order finishes it, it comes
+alive with a sound); plus the giant laws (at least two screens tall, more
+shapes than any one-screen page and twice the biggest on average, something
+to paint on the bottom screen, the raster/viewBox/thumbnail use its height, a
+tap on the bottom screen is judged there), a mystery's squares are square on
+its own grid; in the browser, the frame scrolls and the screen does not, the
+glide, a real tap on the bottom screen, and a hint that scrolls its shape into
+view under reduced motion (mutation-proven: drop the hint's reveal, or map a tap
+with the square height, and it goes red); and the layout at eight sizes.

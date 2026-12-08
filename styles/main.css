@@ -5335,6 +5335,19 @@ body.in-game .screen.color-play { flex: 1 1 auto; display: flex; flex-direction:
   place-items: center;
   touch-action: manipulation;
 }
+/* A GIANT page (two or three screens tall) scrolls up and down inside the
+   field; the pots and the bar stay put. pan-y: a finger slides the page, and
+   a tap still paints (a click never fires after a scroll). */
+.color-holder--tall {
+  display: block;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  border-radius: 18px;
+}
+.color-holder--tall svg { margin: 0 auto; }
 .color-holder svg {
   display: block;
   width: 100%;

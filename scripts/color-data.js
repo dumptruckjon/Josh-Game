@@ -559,7 +559,7 @@
       "gggggggggg",
     ], { b: 1, o: 2, p: 3, k: 4, g: 5 }, "pic");
     return {
-      id: "mysterycat", name: "Kitty Cat", say: "the kitty cat", icon: "🐱", mystery: true, mosaic: true,
+      id: "mysterycat", name: "Kitty Cat", say: "the kitty cat", icon: "🐱", mystery: true, mosaic: true, grid: [10, 10],
       colors: [{ n: 1, hex: "#a5d8ff", name: "sky blue" }, { n: 2, hex: "#ff922b", name: "orange" }, { n: 3, hex: "#ff8fb1", name: "pink" }, { n: 4, hex: "#343a40", name: "black" }, { n: 5, hex: "#40c057", name: "green" }],
       regions: regs, ink: [],
       alive: [{ part: "pic", anim: "bob" }],
@@ -580,7 +580,7 @@
       "wwwwwwwwww",
     ], { b: 1, y: 2, o: 3, k: 4, w: 5 }, "pic");
     return {
-      id: "mysteryduck", name: "Little Duck", say: "the little duck", icon: "🦆", mystery: true, mosaic: true,
+      id: "mysteryduck", name: "Little Duck", say: "the little duck", icon: "🦆", mystery: true, mosaic: true, grid: [10, 10],
       colors: [{ n: 1, hex: "#d0ebff", name: "light blue" }, { n: 2, hex: "#ffd43b", name: "yellow" }, { n: 3, hex: "#ff922b", name: "orange" }, { n: 4, hex: "#343a40", name: "black" }, { n: 5, hex: "#1c7ed6", name: "blue" }],
       regions: regs, ink: [],
       alive: [{ part: "pic", anim: "swim" }],
@@ -601,7 +601,7 @@
       "gggggggggg",
     ], { b: 1, r: 2, c: 3, k: 4, g: 5, y: 6 }, "pic");
     return {
-      id: "mysterycar", name: "Red Car", say: "the red car", icon: "🚗", mystery: true, mosaic: true,
+      id: "mysterycar", name: "Red Car", say: "the red car", icon: "🚗", mystery: true, mosaic: true, grid: [10, 10],
       colors: [{ n: 1, hex: "#a5d8ff", name: "sky blue" }, { n: 2, hex: "#f03e3e", name: "red" }, { n: 3, hex: "#66d9e8", name: "light blue" }, { n: 4, hex: "#343a40", name: "black" }, { n: 5, hex: "#868e96", name: "gray" }, { n: 6, hex: "#ffd43b", name: "yellow" }],
       regions: regs, ink: [],
       alive: [{ part: "pic", anim: "rumble" }],
@@ -694,6 +694,379 @@
     };
   }
 
+  // ---- 🗺️ GIANT pictures (the owner, 2026-12: "much bigger or more complex
+  // boards … he wants to spend more time on them"). A giant page is 200 wide
+  // and two or three screens TALL (`h`); it scrolls up and down inside the
+  // field while the pots stay put, so it can hold 60-120 shapes at the same
+  // size as every other page (the width is what decides how big a number is on
+  // a phone). Every law above still holds, shape by shape.
+  // A thick bar from (x1, y1) to (x2, y2), w wide: an arm, a pole, a neck.
+  function bar(x1, y1, x2, y2, w) {
+    const dx = x2 - x1, dy = y2 - y1, l = Math.hypot(dx, dy) || 1, nx = (-dy / l) * (w / 2), ny = (dx / l) * (w / 2);
+    return [[x1 + nx, y1 + ny], [x2 + nx, y2 + ny], [x2 - nx, y2 - ny], [x1 - nx, y1 - ny]];
+  }
+  // A wheel he can paint: the tyre is already there, the hub is numbered.
+  const hubWheel = (cx, cy, r, n, part) => [F(circle(cx, cy, r), "#343a40", part), N(circle(cx, cy, r * 0.58), n, part)];
+
+  // ---- 🏗️ Building Site (two and a half screens) ----------------------------
+  function buildingSite() {
+    const H = 500, regs = [N(rect(0, 0, 200, H), 1)];
+    regs.push(N(circle(100, 24, 16), 3, "sun"));
+    regs.push(cloud(54, 24, 0.7), cloud(160, 22, 0.75));
+    // the crane: a tall mast, a long arm, the driver's cab and a load of bricks
+    for (let y = 62; y < 350; y += 36) regs.push(N(rect(24, y, 20, 36), 2, "crane"));
+    for (let x = 16; x < 200; x += 46) regs.push(N(rect(x, 44, 46, 18), 2, "crane"));
+    regs.push(N(rect(0, 62, 24, 24, 2), 4, "crane"));
+    regs.push(N(rect(44, 62, 40, 34, 3), 3, "crane"), F(rect(50, 67, 14, 14, 2), "#d0ebff", "crane"));
+    regs.push(N(rect(146, 74, 46, 22, 2), 6, "load"));
+    // the building going up: brick walls, concrete floors, glass windows
+    regs.push(N(rect(96, 112, 104, 238), 6));
+    for (let y = 104; y < 300; y += 44) regs.push(N(rect(90, y, 110, 16), 4));
+    for (let y = 104; y < 280; y += 44) for (const x of [102, 135, 168]) regs.push(N(rect(x, y + 21, 24, 20, 2), 8));
+    regs.push(N(rect(158, 304, 30, 46, 3), 5));
+    // the dirt, and the road along the bottom
+    regs.push(N(path("M0 352 C50 344 100 356 150 348 C175 344 190 350 200 346 L200 500 L0 500 Z"), 5));
+    regs.push(N(rect(0, 446, 200, 54), 4));
+    for (const x of [8, 58, 108, 158]) regs.push(F(rect(x, 471, 26, 4, 2), "#ffffff"));
+    // a dump truck full of gravel
+    regs.push(N(path("M16 380 C22 356 64 354 72 380 Z"), 4, "truck"));
+    regs.push(N(poly([[10, 378], [76, 378], [72, 410], [14, 410]]), 2, "truck"));
+    regs.push(N(rect(72, 366, 30, 44, 4), 3, "truck"), F(rect(77, 371, 18, 12, 2), "#d0ebff", "truck"));
+    regs.push(F(rect(8, 408, 98, 8, 2), "#495057", "truck"));
+    regs.push(...hubWheel(30, 422, 14, 4, "truck"), ...hubWheel(86, 422, 14, 4, "truck"));
+    // a digger: tracks, body, cab, a long arm and a bucket
+    regs.push(N(rect(158, 358, 36, 36, 3), 2, "dig"), F(rect(163, 362, 12, 12, 2), "#d0ebff", "dig"));
+    regs.push(N(rect(124, 392, 72, 30, 4), 2, "dig"));
+    regs.push(N(rect(118, 420, 80, 22, 11), 7, "dig"));
+    regs.push(N(bar(156, 398, 124, 348, 18), 3, "dig"), N(bar(122, 350, 116, 388, 16), 3, "dig"));
+    regs.push(N(poly([[104, 384], [130, 384], [126, 410], [108, 412]]), 4, "dig"));
+    // traffic cones on the road
+    for (const x of [30, 100, 170]) regs.push(N(poly([[x - 15, 498], [x, 454], [x + 15, 498]]), 3, "cones"));
+    return {
+      id: "site", name: "Building Site", say: "the building site", icon: "🏗️", h: H,
+      colors: [{ n: 1, hex: "#a5d8ff", name: "sky blue" }, { n: 2, hex: "#ffd43b", name: "yellow" }, { n: 3, hex: "#ff922b", name: "orange" }, { n: 4, hex: "#adb5bd", name: "gray" }, { n: 5, hex: "#a9744f", name: "brown" }, { n: 6, hex: "#e03131", name: "red" }, { n: 7, hex: "#343a40", name: "black" }, { n: 8, hex: "#1c7ed6", name: "blue" }],
+      regions: regs,
+      ink: [I([[169, 62], [169, 74]], 1.6, "load")],
+      alive: [{ part: "dig", anim: "rumble" }, { part: "truck", anim: "rumble" }, { part: "load", anim: "wobble" }],
+      cheer: "Beep beep! The building is finished!",
+    };
+  }
+
+  // ---- 🏙️ Busy City (two and a half screens) ------------------------------
+  function busyCity() {
+    const H = 500, regs = [N(rect(0, 0, 200, H), 1)];
+    regs.push(N(circle(28, 28, 18), 5, "sun"));
+    regs.push(cloud(150, 26, 0.75));
+    // three tall buildings, every window a shape (lit yellow, or blue glass)
+    const tower = (x0, w, top, n, cols, door) => {
+      regs.push(N(rect(x0, top, w, 400 - top), n));
+      const gap = (w - cols * 18) / (cols + 1);
+      for (let y = top + 16, row = 0; y + 18 <= 342; y += 30, row++) {
+        for (let c = 0; c < cols; c++) regs.push(N(rect(x0 + gap + c * (18 + gap), y, 18, 18, 2), (row + c) % 3 === 1 ? 9 : 5));
+      }
+      regs.push(N(rect(x0 + w / 2 - 10, 366, 20, 34, 3), door));
+    };
+    regs.push(N(poly([[70, 42], [126, 42], [98, 12]]), 2));
+    tower(4, 60, 90, 2, 2, 7);
+    tower(68, 60, 40, 3, 2, 4);
+    tower(132, 64, 130, 4, 2, 2);
+    // a helicopter over the roofs
+    regs.push(N(bar(150, 74, 116, 70, 17), 7, "heli"), N(ellipse(162, 74, 24, 15), 7, "heli"), F(ellipse(170, 71, 9, 7), "#d0ebff", "heli"));
+    // trees along the sidewalk
+    for (const x of [66, 130]) { regs.push(F(rect(x - 3, 372, 6, 30, 2), "#8d5b3a", "trees")); regs.push(N(circle(x, 368, 14), 8, "trees")); }
+    // the street: sidewalk, road, sidewalk
+    regs.push(N(rect(0, 400, 200, 16), 2));
+    regs.push(N(rect(0, 416, 200, 60), 6));
+    for (const x of [6, 56, 106, 156]) regs.push(F(rect(x, 444, 30, 4, 2), "#ffffff"));
+    regs.push(N(rect(0, 476, 200, 24), 2));
+    // a red bus and a blue car
+    regs.push(N(rect(8, 420, 84, 42, 8), 7, "bus"));
+    for (const x of [16, 40, 64]) regs.push(N(rect(x, 426, 20, 16, 3), 9, "bus"));
+    regs.push(...hubWheel(28, 462, 13, 2, "bus"), ...hubWheel(72, 462, 13, 2, "bus"));
+    regs.push(N(rect(130, 422, 42, 24, 8), 9, "car"));
+    regs.push(N(rect(110, 440, 82, 24, 8), 3, "car"));
+    regs.push(...hubWheel(130, 464, 13, 2, "car"), ...hubWheel(172, 464, 13, 2, "car"));
+    return {
+      id: "city", name: "Busy City", say: "the busy city", icon: "🏙️", h: H,
+      colors: [{ n: 1, hex: "#a5d8ff", name: "sky blue" }, { n: 2, hex: "#adb5bd", name: "gray" }, { n: 3, hex: "#9775fa", name: "purple" }, { n: 4, hex: "#a9744f", name: "brown" }, { n: 5, hex: "#ffd43b", name: "yellow" }, { n: 6, hex: "#343a40", name: "black" }, { n: 7, hex: "#e03131", name: "red" }, { n: 8, hex: "#51cf66", name: "green" }, { n: 9, hex: "#1c7ed6", name: "blue" }],
+      regions: regs,
+      ink: [I([[136, 56], [196, 56]], 3, "heli"), I([[166, 56], [166, 60]], 3, "heli")],
+      alive: [{ part: "heli", anim: "bob" }, { part: "bus", anim: "rumble" }, { part: "car", anim: "rumble" }],
+      cheer: "Honk honk! What a busy city!",
+    };
+  }
+
+  // ---- 🚀 Space Trip (two and a half screens) ------------------------------
+  function spaceTrip() {
+    const H = 540, regs = [N(rect(0, 0, 200, H), 1)];
+    // stars all the way down (each a fat star, so its number fits)
+    for (const [x, y] of [[26, 28], [98, 22], [178, 168], [176, 240], [26, 262], [178, 300], [24, 420], [176, 440], [96, 118], [178, 30]]) regs.push(N(star(x, y, 20, 10.5, 5), 2));
+    // a comet and a satellite
+    regs.push(N(poly([[48, 92], [4, 62], [4, 84], [42, 108]]), 2, "comet"), N(circle(52, 100, 13), 5, "comet"));
+    regs.push(N(rect(104, 66, 16, 18, 2), 8, "sat"), N(rect(120, 66, 16, 18, 2), 8, "sat"));
+    regs.push(N(rect(156, 66, 16, 18, 2), 8, "sat"), N(rect(172, 66, 16, 18, 2), 8, "sat"));
+    regs.push(N(rect(136, 60, 20, 30, 3), 3, "sat"));
+    // a ringed planet with stripes
+    regs.push(N(ellipse(74, 190, 72, 17, -12), 9, "planet"));
+    regs.push(N(circle(74, 190, 44), 6, "planet"));
+    regs.push(N(ellipse(74, 170, 34, 10.5), 9, "planet"), N(ellipse(74, 208, 34, 10.5), 9, "planet"));
+    // the moon and its craters
+    regs.push(N(circle(42, 352, 36), 2, "moon"));
+    for (const [x, y] of [[30, 336], [54, 362], [34, 374]]) regs.push(N(circle(x, y, 8.5), 5, "moon"));
+    // the rocket: nose, body, windows, a stripe, fins and its flames
+    regs.push(N(poly([[104, 404], [130, 470], [156, 404]]), 5, "rocket"), N(poly([[116, 404], [130, 436], [144, 404]]), 2, "rocket"));
+    regs.push(N(poly([[102, 338], [72, 414], [106, 404]]), 4, "rocket"), N(poly([[158, 338], [188, 414], [154, 404]]), 4, "rocket"));
+    regs.push(N(rect(100, 300, 60, 106, 6), 3, "rocket"));
+    regs.push(N(poly([[100, 302], [130, 252], [160, 302]]), 4, "rocket"));
+    regs.push(N(circle(130, 330, 13), 8, "rocket"), N(circle(130, 366, 13), 8, "rocket"));
+    regs.push(N(rect(100, 386, 60, 16), 4, "rocket"));
+    // asteroids
+    for (const [x, y, r] of [[176, 114, 13], [182, 372, 12], [16, 462, 11]]) regs.push(N(circle(x, y, r), 10));
+    // a little green planet with a landed flying saucer
+    regs.push(N(path("M0 518 C40 506 80 516 120 508 C150 502 180 510 200 504 L200 540 L0 540 Z"), 7));
+    regs.push(N(ellipse(100, 488, 26, 20), 8, "ufo"));
+    regs.push(N(ellipse(100, 506, 62, 18), 3, "ufo"));
+    regs.push(N(circle(68, 508, 8), 2, "ufo"), N(circle(132, 508, 8), 2, "ufo"));
+    return {
+      id: "space", name: "Space Trip", say: "the space trip", icon: "🛸", h: H,
+      colors: [{ n: 1, hex: "#364fc7", name: "dark blue" }, { n: 2, hex: "#ffd43b", name: "yellow" }, { n: 3, hex: "#adb5bd", name: "gray" }, { n: 4, hex: "#e03131", name: "red" }, { n: 5, hex: "#ff922b", name: "orange" }, { n: 6, hex: "#9775fa", name: "purple" }, { n: 7, hex: "#51cf66", name: "green" }, { n: 8, hex: "#d0ebff", name: "light blue" }, { n: 9, hex: "#f783ac", name: "pink" }, { n: 10, hex: "#a9744f", name: "brown" }],
+      regions: regs,
+      ink: [],
+      alive: [{ part: "rocket", anim: "launch" }, { part: "ufo", anim: "bob" }, { part: "sat", anim: "bob" }],
+      cheer: "Whoosh! Off to the stars!",
+    };
+  }
+
+  // ---- 🐠 Coral Reef (two and a half screens) ------------------------------
+  function coralReef() {
+    const H = 520, regs = [N(rect(0, 0, 200, H), 1)];
+    // a fish: tail, then body, then its eye (d: 1 swims right, -1 left)
+    const fish = (x, y, d, body, tail) => {
+      regs.push(N(poly([[x - d * 14, y], [x - d * 38, y - 16], [x - d * 38, y + 16]]), tail, "fish"));
+      regs.push(N(ellipse(x, y, 21, 13), body, "fish"));
+      regs.push(...eye(x + d * 11, y - 3, 4, "fish", d * 0.3));
+    };
+    for (const [x, y, r] of [[18, 24, 9], [36, 50, 8], [104, 30, 9], [100, 156, 8.5], [20, 210, 8.5], [110, 236, 9], [182, 252, 9], [104, 384, 8.5], [146, 396, 8.5]]) regs.push(N(circle(x, y, r), 9));
+    // a jellyfish at the top
+    regs.push(N(path("M126 74 C126 40 178 40 178 74 Z"), 6, "jelly"));
+    fish(62, 92, 1, 3, 4);
+    fish(140, 120, -1, 4, 3);
+    fish(58, 160, 1, 8, 4);
+    fish(140, 208, -1, 7, 6);
+    fish(66, 266, 1, 6, 7);
+    fish(150, 164, -1, 3, 8);
+    // a sea turtle: flippers, shell, its plates, head
+    regs.push(N(ellipse(112, 336, 17, 10, 30), 2, "turtle"), N(ellipse(176, 336, 17, 10, -30), 2, "turtle"));
+    regs.push(N(circle(181, 304, 14), 2, "turtle"));
+    regs.push(N(ellipse(144, 300, 36, 23), 5, "turtle"));
+    for (const [x, y] of [[130, 296], [154, 296], [142, 314]]) regs.push(N(circle(x, y, 8.5), 4, "turtle"));
+    regs.push(...eye(190, 297, 3, "turtle", 0.3));
+    // an octopus waving its legs
+    for (const [x2, y2] of [[12, 392], [34, 404], [62, 404], [84, 392]]) regs.push(N(bar(48, 350, x2, y2, 15), 7, "octo"));
+    regs.push(N(circle(48, 340, 24), 7, "octo"));
+    regs.push(...eye(40, 338, 5, "octo", 0), ...eye(58, 338, 5, "octo", 0));
+    // the sea floor: sand, seaweed, coral, a treasure chest, a starfish
+    regs.push(N(path("M0 440 C40 428 80 442 120 432 C150 426 180 434 200 428 L200 520 L0 520 Z"), 2));
+    regs.push(N(path("M14 470 C2 440 24 420 12 392 C32 410 34 440 34 470 Z"), 5, "weed"), N(path("M184 470 C172 440 196 418 186 390 C202 412 202 440 198 470 Z"), 5, "weed"));
+    regs.push(N(path("M44 474 L48 440 L38 420 L54 430 L60 410 L68 432 L84 420 L74 444 L78 474 Z"), 6, "coral"));
+    regs.push(N(path("M150 474 L152 446 L142 430 L158 436 L164 416 L172 438 L186 430 L178 450 L180 474 Z"), 8, "coral"));
+    regs.push(N(rect(94, 444, 50, 32, 4), 10, "chest"), N(path("M94 446 C94 420 144 420 144 446 Z"), 10, "chest"));
+    regs.push(F(rect(115, 440, 8, 10, 2), "#ffd43b", "chest"));
+    for (const x of [100, 120, 140]) regs.push(N(circle(x, 492, 9), 4, "chest"));
+    regs.push(N(star(40, 494, 18, 10, 5), 3), N(star(176, 494, 18, 10, 5), 8));
+    return {
+      id: "reef", name: "Coral Reef", say: "the coral reef", icon: "🐙", h: H,
+      colors: [{ n: 1, hex: "#4dabf7", name: "blue" }, { n: 2, hex: "#d4a373", name: "tan" }, { n: 3, hex: "#ff922b", name: "orange" }, { n: 4, hex: "#ffe066", name: "yellow" }, { n: 5, hex: "#2f9e44", name: "dark green" }, { n: 6, hex: "#f783ac", name: "pink" }, { n: 7, hex: "#9775fa", name: "purple" }, { n: 8, hex: "#e03131", name: "red" }, { n: 9, hex: "#d0ebff", name: "light blue" }, { n: 10, hex: "#8d5b3a", name: "brown" }],
+      regions: regs,
+      ink: [I([[136, 76], [132, 88], [136, 98]], 2.4, "jelly", "#c2255c"), I([[152, 76], [152, 96]], 2.4, "jelly", "#c2255c"), I([[168, 76], [172, 88], [168, 98]], 2.4, "jelly", "#c2255c")],
+      alive: [{ part: "fish", anim: "swim" }, { part: "octo", anim: "wobble" }, { part: "jelly", anim: "bob" }, { part: "turtle", anim: "swim" }],
+      cheer: "Glub glub! The reef is full of friends!",
+    };
+  }
+
+  // ---- 🏰 Dragon Castle (two and a half screens) ----------------------------
+  function dragonCastle() {
+    const H = 520, regs = [N(rect(0, 0, 200, H), 1)];
+    regs.push(cloud(100, 176, 0.75));
+    // a friendly dragon flying over, breathing a little fire
+    regs.push(N(poly([[158, 56], [198, 36], [198, 78]]), 9, "dragon"));
+    regs.push(N(bar(78, 70, 26, 96, 17), 6, "dragon"));
+    regs.push(N(ellipse(104, 66, 36, 18), 6, "dragon"));
+    regs.push(N(poly([[86, 58], [62, 4], [128, 50]]), 8, "dragon"));
+    regs.push(N(circle(146, 54, 16), 6, "dragon"));
+    regs.push(...eye(150, 48, 5, "dragon", 0.3));
+    // two towers of stone blocks (gray and tan, like a checkerboard)
+    const tower = (x0) => {
+      regs.push(N(poly([[x0 - 4, 202], [x0 + 32, 128], [x0 + 68, 202]]), 3, "towers"));
+      regs.push(N(rect(x0 + 32, 98, 24, 18), 4, "flags"));
+      for (let row = 0, y = 200; row < 11; row++, y += 20) {
+        const ws = row % 2 ? [16, 32, 16] : [32, 32];
+        let x = x0;
+        ws.forEach((w, c) => { regs.push(N(rect(x, y, w, 20), (row + c) % 2 ? 10 : 2)); x += w; });
+      }
+    };
+    tower(4); tower(132);
+    // the wall between them, its battlements, windows and the gate
+    regs.push(N(rect(68, 240, 64, 182), 2));
+    for (const x of [68, 92, 116]) regs.push(N(rect(x, 224, 16, 17), 2));
+    regs.push(N(path("M76 300 L76 280 C76 266 94 266 94 280 L94 300 Z"), 4), N(path("M106 300 L106 280 C106 266 124 266 124 280 L124 300 Z"), 4));
+    regs.push(N(path("M80 422 L80 374 C80 350 120 350 120 374 L120 422 Z"), 5));
+    // the grass, the moat and the drawbridge across it
+    regs.push(N(path("M0 424 C50 418 100 428 150 420 C175 416 190 422 200 418 L200 520 L0 520 Z"), 6));
+    regs.push(N(path("M0 452 C40 444 80 458 120 450 C150 444 180 452 200 446 L200 486 C180 492 150 484 120 490 C80 498 40 484 0 492 Z"), 7));
+    regs.push(N(rect(80, 420, 40, 76), 5));
+    for (const [x, c] of [[24, 4], [56, 8], [150, 3], [180, 4]]) regs.push(N(circle(x, 506, 10), c, "flowers"));
+    return {
+      id: "dcastle", name: "Dragon Castle", say: "the dragon castle", icon: "🐲", h: H,
+      colors: [{ n: 1, hex: "#a5d8ff", name: "sky blue" }, { n: 2, hex: "#adb5bd", name: "gray" }, { n: 3, hex: "#e03131", name: "red" }, { n: 4, hex: "#ffd43b", name: "yellow" }, { n: 5, hex: "#a9744f", name: "brown" }, { n: 6, hex: "#51cf66", name: "green" }, { n: 7, hex: "#1c7ed6", name: "blue" }, { n: 8, hex: "#9775fa", name: "purple" }, { n: 9, hex: "#ff922b", name: "orange" }, { n: 10, hex: "#d4a373", name: "tan" }],
+      regions: regs,
+      ink: [I([[36, 98], [36, 128]], 2, "flags"), I([[164, 98], [164, 128]], 2, "flags"), I([[80, 436], [120, 436]], 1.6), I([[80, 456], [120, 456]], 1.6), I([[80, 476], [120, 476]], 1.6)],
+      alive: [{ part: "dragon", anim: "flap", origin: [104, 66] }, { part: "flags", anim: "wave" }],
+      cheer: "Roar! The dragon is guarding the castle!",
+    };
+  }
+
+  // ---- 🦕 Dino Valley (two and a half screens) -------------------------------
+  function dinoValley() {
+    const H = 520, regs = [N(rect(0, 0, 200, H), 1)];
+    regs.push(N(circle(28, 30, 18), 5, "sun"));
+    // a flying reptile
+    regs.push(N(poly([[100, 70], [44, 40], [66, 96]]), 7, "ptero"), N(poly([[100, 70], [156, 40], [134, 96]]), 7, "ptero"));
+    regs.push(N(ellipse(100, 76, 16, 10), 3, "ptero"));
+    // a smoking volcano with lava running down
+    regs.push(F(circle(126, 112, 10), "#dee2e6", "smoke"), F(circle(142, 98, 13), "#dee2e6", "smoke"), F(circle(160, 112, 9), "#dee2e6", "smoke"));
+    regs.push(N(poly([[60, 300], [116, 120], [152, 120], [200, 270], [200, 300]]), 4));
+    regs.push(N(path("M116 122 L152 122 L150 162 C146 172 140 164 140 150 C136 176 126 178 126 156 C122 166 116 160 116 140 Z"), 8, "lava"));
+    regs.push(N(path("M0 330 C40 318 90 334 140 322 C170 316 190 322 200 318 L200 520 L0 520 Z"), 2));
+    // a long-neck dinosaur with spots
+    regs.push(N(bar(46, 296, 6, 334, 16), 3, "brachio"));
+    regs.push(N(rect(42, 300, 18, 54, 4), 3, "brachio"), N(rect(82, 300, 18, 54, 4), 3, "brachio"));
+    regs.push(N(bar(94, 292, 128, 196, 19), 3, "brachio"));
+    regs.push(N(ellipse(70, 298, 42, 26), 3, "brachio"));
+    regs.push(N(ellipse(140, 188, 20, 13), 3, "brachio"), ...eye(146, 184, 3.5, "brachio", 0.3));
+    for (const [x, y] of [[54, 290], [78, 284], [74, 308]]) regs.push(N(circle(x, y, 8.5), 5, "brachio"));
+    // a palm tree
+    regs.push(N(bar(168, 388, 176, 250, 17), 4, "palm"));
+    for (const [x, y, a] of [[152, 246, 25], [198, 246, -25], [162, 232, -30], [190, 230, 30]]) regs.push(N(ellipse(x, y, 25, 9.5, a), 6, "palm"));
+    // a river
+    regs.push(N(path("M0 376 C40 366 90 382 140 372 C170 366 190 370 200 368 L200 398 C180 402 150 396 120 402 C80 410 40 396 0 406 Z"), 9));
+    // a stegosaurus with plates down its back
+    for (const [x, y] of [[54, 428], [76, 420], [98, 420], [118, 428]]) regs.push(N(ellipse(x, y, 11, 15), 8, "stego"));
+    regs.push(N(bar(48, 458, 8, 474, 16), 7, "stego"));
+    regs.push(N(rect(58, 462, 18, 30, 4), 7, "stego"), N(rect(98, 462, 18, 30, 4), 7, "stego"));
+    regs.push(N(ellipse(86, 452, 42, 22), 7, "stego"));
+    regs.push(N(circle(134, 462, 13), 7, "stego"), ...eye(139, 458, 3.5, "stego", 0.3));
+    // a nest of eggs and flowers
+    regs.push(N(ellipse(170, 498, 28, 13), 4, "nest"));
+    regs.push(N(ellipse(158, 484, 10, 13), 10, "nest"), N(ellipse(182, 484, 10, 13), 10, "nest"));
+    for (const [x, y] of [[18, 352], [112, 350], [20, 500]]) regs.push(N(circle(x, y, 9), 10, "flowers"));
+    return {
+      id: "dinovalley", name: "Dino Valley", say: "dino valley", icon: "🌋", h: H,
+      colors: [{ n: 1, hex: "#a5d8ff", name: "sky blue" }, { n: 2, hex: "#94d82d", name: "light green" }, { n: 3, hex: "#ff922b", name: "orange" }, { n: 4, hex: "#a9744f", name: "brown" }, { n: 5, hex: "#ffd43b", name: "yellow" }, { n: 6, hex: "#2f9e44", name: "dark green" }, { n: 7, hex: "#9775fa", name: "purple" }, { n: 8, hex: "#e03131", name: "red" }, { n: 9, hex: "#1c7ed6", name: "blue" }, { n: 10, hex: "#f783ac", name: "pink" }],
+      regions: regs, ink: [],
+      alive: [{ part: "brachio", anim: "stomp" }, { part: "stego", anim: "stomp" }, { part: "ptero", anim: "flap", origin: [100, 76] }, { part: "lava", anim: "flicker" }],
+      cheer: "Stomp stomp! Hello, dinosaurs!",
+    };
+  }
+
+  // ---- ❓ GIANT mystery pictures: 12 squares across and 24 down, two screens
+  // tall (each square as big as a 10x10 picture's on a narrower grid, so its
+  // number still fits). The picture appears as he paints, square by square.
+  function giantMystery(id, name, say, icon, rows, key, colors, cheer, anim, sound) {
+    rows.forEach((r, k) => { if (r.length !== 12) throw new Error(id + ": row " + k + " is " + r.length + " squares, not 12"); });
+    if (rows.length !== 24) throw new Error(id + ": " + rows.length + " rows, not 24");
+    const H = 400;
+    return {
+      id, name, say, icon, mystery: true, mosaic: true, grid: [12, 24], h: H,
+      colors, regions: L.mosaic(rows, key, "pic", H), ink: [],
+      alive: [{ part: "pic", anim }], cheer, sound,
+    };
+  }
+  const mysteryRocket = () => giantMystery("mysteryrocket", "Space Rocket", "the space rocket", "🌠", [
+    "ppkkkykkkkkk",
+    "ppkkkkkkkkyk",
+    "kkkkkrrkkkkk",
+    "kkkkrrrrkkkk",
+    "kkkrrrrrrkkk",
+    "kkkggggggkkk",
+    "kykggggggkkk",
+    "kkkggbbggkkk",
+    "kkkgbbbbgkkk",
+    "kkkgbbbbgkky",
+    "kkkggbbggkkk",
+    "kkkggggggkkk",
+    "kkkrrrrrrkkk",
+    "kkkggggggkkk",
+    "kkrggggggrkk",
+    "krrggggggrrk",
+    "krrggggggrrk",
+    "krrrkkkkrrrk",
+    "kkkkooookkkk",
+    "kykkoyyokkkk",
+    "kkkkkoyokkyk",
+    "kkkkkooykkkk",
+    "kkkkkkokkkkk",
+    "kkykkkkkkkkk",
+  ], { k: 1, y: 2, r: 3, g: 4, b: 5, o: 6, p: 7 },
+  [{ n: 1, hex: "#364fc7", name: "dark blue" }, { n: 2, hex: "#ffd43b", name: "yellow" }, { n: 3, hex: "#e03131", name: "red" }, { n: 4, hex: "#adb5bd", name: "gray" }, { n: 5, hex: "#d0ebff", name: "light blue" }, { n: 6, hex: "#ff922b", name: "orange" }, { n: 7, hex: "#9775fa", name: "purple" }],
+  "It's a rocket! Blast off!", "launch", "whoosh");
+  const mysteryGiraffe = () => giantMystery("mysterygiraffe", "Tall Giraffe", "the tall giraffe", "🦒", [
+    "oobbbbbbbbgg",
+    "oobnbnbbbggg",
+    "bbyyyybbbggg",
+    "byykyyybbbgg",
+    "yyyyyyybbbbb",
+    "byyyyybbbbbb",
+    "bbbyysbbbbbb",
+    "bbbsyybbbbbb",
+    "bbbyysbbbbbb",
+    "bbbyyybbbbbb",
+    "bbbsyybbbbbb",
+    "bbbyysbbbbbb",
+    "bbbyyyyyyybb",
+    "bbbysyyysyyb",
+    "bbbyyysyyyyb",
+    "bbbsyyyyysyb",
+    "bbbyyyyyyyyb",
+    "bbbyybbbbyyb",
+    "bbbyybbbbyyb",
+    "bbbyybbbbyyb",
+    "bbbnnbbbbnnb",
+    "llllllllllll",
+    "llllllllllll",
+    "llllllllllll",
+  ], { b: 1, g: 2, y: 3, n: 4, k: 4, s: 5, l: 6, o: 7 },
+  [{ n: 1, hex: "#a5d8ff", name: "sky blue" }, { n: 2, hex: "#2b8a3e", name: "dark green" }, { n: 3, hex: "#ffd43b", name: "yellow" }, { n: 4, hex: "#343a40", name: "black" }, { n: 5, hex: "#a9744f", name: "brown" }, { n: 6, hex: "#94d82d", name: "light green" }, { n: 7, hex: "#ff922b", name: "orange" }],
+  "It's a giraffe! So tall!", "bob", "chime");
+  const mysteryTrex = () => giantMystery("mysterytrex", "T. rex", "the T. rex", "🦖", [
+    "bbbbbbbbbbyy",
+    "bbbbbbbbbbyy",
+    "bbbbbggggbbb",
+    "bbbbggkgggbb",
+    "bbbbggggggbb",
+    "bbbbgggrrrbb",
+    "bbbbggggggbb",
+    "bbbggggbbbbb",
+    "bbgggggbbbbb",
+    "bgggggyggbbb",
+    "bgggyyyggbbb",
+    "ggggyyyybbbb",
+    "ggggyyyybbbb",
+    "dgggyyygbbbb",
+    "ddggggggbbbb",
+    "bdddggggbbbb",
+    "bbbdggggbbbb",
+    "bbbbggbggbbb",
+    "bbbbggbggbbb",
+    "bbbbggbggbbb",
+    "lllgglggglll",
+    "llllllllllll",
+    "tttttttttttt",
+    "tttttttttttt",
+  ], { b: 1, y: 2, g: 3, k: 4, r: 5, d: 6, l: 7, t: 8 },
+  [{ n: 1, hex: "#a5d8ff", name: "sky blue" }, { n: 2, hex: "#ffd43b", name: "yellow" }, { n: 3, hex: "#40c057", name: "green" }, { n: 4, hex: "#343a40", name: "black" }, { n: 5, hex: "#e03131", name: "red" }, { n: 6, hex: "#2b8a3e", name: "dark green" }, { n: 7, hex: "#b2f2bb", name: "light green" }, { n: 8, hex: "#a9744f", name: "brown" }],
+  "It's a T. rex! Roar!", "stomp", "roar");
+
   // The book's shelves, in order. A page sits on exactly one.
   const SHELVES = [
     { id: "numbers", icon: "🖍️", title: "Color by number", say: "Color by number" },
@@ -702,14 +1075,16 @@
     { id: "minus", icon: "➖", title: "Take away", say: "Take away" },
     { id: "mystery", icon: "❓", title: "Mystery pictures", say: "Mystery pictures" },
     { id: "big", icon: "🌟", title: "Big pictures", say: "Big pictures" },
+    { id: "giant", icon: "🗺️", title: "Giant pictures", say: "Giant pictures" },
   ];
   const BY_SHELF = {
     numbers: [sun(), fish(), iceCream(), rocket(), dino(), dumpTruck(), fireTruck(), castle(), pirateShip(), robot(), dragon(), monsterTruck()],
     dots: [ladybug(), caterpillar(), flowerPot()],
     zh: [panda(), lantern(), dragonBoat()],
     minus: [snowman(), hotAirBalloon(), sailboat()],
-    mystery: [mysteryCat(), mysteryDuck(), mysteryCar()],
+    mystery: [mysteryCat(), mysteryDuck(), mysteryCar(), mysteryRocket(), mysteryGiraffe(), mysteryTrex()],
     big: [train(), sea(), garden()],
+    giant: [buildingSite(), busyCity(), spaceTrip(), coralReef(), dinoValley(), dragonCastle()],
   };
   const PAGES = [];
   for (const sh of SHELVES) for (const p of BY_SHELF[sh.id]) { p.shelf = sh.id; PAGES.push(p); }
@@ -723,8 +1098,9 @@
     ladybug: "chime", caterpillar: "bloop", flowerpot: "chime", panda: "yum", lantern: "chime", dragonboat: "drum",
     snowman: "chime", balloon: "whoosh", sailboat: "horn", mysterycat: "meow", mysteryduck: "quack", mysterycar: "honk",
     train: "choo", sea: "bloop", garden: "chime",
+    site: "honk", city: "honk", space: "whoosh", reef: "bloop", dcastle: "roar", dinovalley: "roar",
   };
-  PAGES.forEach((p) => { p.sound = SOUNDS[p.id] || "chime"; });
+  PAGES.forEach((p) => { p.sound = p.sound || SOUNDS[p.id] || "chime"; });
 
   // His Chinese: a finished color is said in English, then in Chinese. Only the
   // names with a plain, everyday Chinese word (cream, tan, teal and mint have

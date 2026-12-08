@@ -713,3 +713,51 @@ test("✏️ draw your own: a finger draws, ↩️ takes it back, 🧽 is a clea
   assert.equal((await page.evaluate(() => window.__COLOR.save())).draw.length, 0, "the grown-ups reset clears it");
   assert.deepEqual(pageErrors, [], "no page errors");
 });
+
+// ---- 🗺️ Giant pictures (the owner, 2026-12: "much bigger or more complex
+// boards … he wants to spend more time on them"): a page two or three screens
+// tall scrolls inside its frame; the screen itself never scrolls.
+test("🗺️ a giant picture scrolls inside its frame: the screen stays put, it glides to show there is more, a tap far down paints, and a hint brings its shape into view", async () => {
+  await page.evaluate(() => window.__COLOR.reset());
+  // he has painted before (so the first-time finger does not play instead)
+  await openPage("sun");
+  const t0 = (await page.evaluate(() => window.__COLOR.todo()))[0];
+  await tapShape(t0.i);
+  await openPage("space");
+  const m = await page.evaluate(() => {
+    const h = document.querySelector(".color-holder"), svg = h.querySelector("svg").getBoundingClientRect();
+    return { tall: h.classList.contains("color-holder--tall"), sh: h.scrollHeight, ch: h.clientHeight, svgH: svg.height, svgW: svg.width, doc: document.documentElement.scrollHeight, inner: innerHeight, over: getComputedStyle(h).overflowY };
+  });
+  assert.ok(m.tall && m.over === "auto", "the frame scrolls up and down");
+  assert.ok(m.sh > m.ch * 1.6, "the picture is far taller than its frame (" + m.sh + " in " + m.ch + ")");
+  assert.ok(Math.abs(m.svgH / m.svgW - 540 / 200) < 0.02, "drawn at its own shape, not squashed into a square");
+  assert.ok(m.doc <= m.inner + 1, "the screen itself does not scroll (" + m.doc + " in " + m.inner + ")");
+  // the glide: down, then back to the top by itself
+  const peak = await page.evaluate(() => new Promise((res) => { let mx = 0; const t = Date.now(); (function f() { mx = Math.max(mx, document.querySelector(".color-holder").scrollTop); if (Date.now() - t < 2600) requestAnimationFrame(f); else res(mx); })(); }));
+  assert.ok(peak > 40, "a fresh giant page glides down to show there is more (" + peak + ")");
+  await page.waitForTimeout(300);
+  assert.equal(await page.evaluate(() => document.querySelector(".color-holder").scrollTop), 0, "and comes back to the top");
+  // the lowest yellow shape (a light on the saucer, at the very bottom): pot 2, then a real finger tap
+  await page.locator('.color-pot[data-n="2"]').click();
+  await page.waitForTimeout(420);
+  const low = (await page.evaluate(() => window.__COLOR.todo())).filter((x) => x.n === 2).pop();
+  assert.ok(await page.evaluate((i) => window.ColorData.PAGES.find((p) => p.id === "space").regions[i].pts[0][1] > 400, low.i), "the fixture: that shape is on the bottom screen");
+  await tapShape(low.i);
+  assert.ok((await state()).done.includes(low.i), "a shape far down the page paints with a tap");
+  assert.ok(await page.evaluate(() => document.querySelector(".color-holder").scrollTop) > 100, "the page scrolled to it");
+  // a hint brings a waiting shape into the frame — under reduced motion too,
+  // where there is no ghost finger to scroll it there
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.evaluate(() => { const h = document.querySelector(".color-holder"); h.scrollTop = h.scrollHeight; });
+  await page.evaluate(() => window.__COLOR.hint());
+  await page.waitForTimeout(900);
+  const seen = await page.evaluate(() => {
+    const el = document.querySelector(".color-holder .cb-find"), h = document.querySelector(".color-holder");
+    if (!el) return null;
+    const r = el.getBoundingClientRect(), f = h.getBoundingClientRect();
+    return r.bottom > f.top && r.top < f.bottom;
+  });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  assert.equal(seen, true, "the ringed shape is in view");
+  assert.deepEqual(pageErrors, []);
+});

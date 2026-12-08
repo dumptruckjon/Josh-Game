@@ -10,8 +10,13 @@
 (function (global) {
   "use strict";
 
-  const W = 200, H = 200; // every page is a 200x200 drawing
-  const GRID = 2;         // raster cells per unit (400x400 owner grid)
+  // Every page is 200 units wide. Most are square (200 tall); a GIANT page
+  // (`h` on the page, a multiple of 100) is two or three screens tall and
+  // scrolls, so it can hold far more shapes at the same size: the width is
+  // what decides how big a number is on a phone, never the height.
+  const W = 200, H = 200;
+  const GRID = 2;         // raster cells per unit (400x400 owner grid on a square page)
+  const heightOf = (page) => (page && page.h) || H;
 
   // ---- Shape helpers: every one returns a closed polygon [[x,y], ...] -------
   function circle(cx, cy, r, n) { return ellipse(cx, cy, r, r, 0, n); }
@@ -117,8 +122,10 @@
   // sits exactly under the same run in the row above joins it (so the sky is a
   // few big shapes, not forty squares). key maps a letter to a pot number n,
   // or to a fixed "#hex". Returns the regions, all in one part.
-  function mosaic(rows, key, part) {
-    const C = rows[0].length, R = rows.length, sw = W / C, sh = H / R;
+  // h: the page's height (a giant mystery page passes 200 * rows / columns,
+  // so every square is square).
+  function mosaic(rows, key, part, h) {
+    const C = rows[0].length, R = rows.length, sw = W / C, sh = (h || H) / R;
     const open = []; // runs still growing downward: { x0, x1, ch, y0, y1 }
     const done = [];
     for (let y = 0; y < R; y++) {
@@ -149,7 +156,7 @@
   // Each cell (sampled at its centre) belongs to the LAST region covering it,
   // or -1 for the background. Even-odd scanline fill per region, in order.
   function raster(page, grid) {
-    const g = grid || GRID, gw = W * g, gh = H * g;
+    const g = grid || GRID, gw = W * g, gh = heightOf(page) * g;
     const own = new Int16Array(gw * gh).fill(-1);
     page.regions.forEach((reg, idx) => {
       const pts = reg.pts, n = pts.length;
@@ -396,7 +403,11 @@
     const inkAfter = (i) => (page.ink || []).filter((l) => l.after === i).map(inkLine).join("");
     const inkOf = (part) => (page.ink || []).filter((l) => (l.part || null) === part && l.after == null)
       .map((l) => `<path d="${lineD(l.pts)}" fill="none" stroke="${l.color}" stroke-width="${l.w}" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>`).join("");
-    let out = `<svg class="${opt.cls || "cb-svg"}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">`;
+    // A giant page's thumbnail stands in a square card: its viewBox is widened
+    // to a square, so the whole tall picture shows, centered.
+    const ph = heightOf(page);
+    const box = opt.thumb && ph > W ? `${r1((W - ph) / 2)} 0 ${ph} ${ph}` : `0 0 ${W} ${ph}`;
+    let out = `<svg class=""${opt.cls || "cb-svg"}" viewBox="${box}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">`;
     let open = null;
     page.regions.forEach((reg, i) => {
       const part = reg.part || null;
@@ -437,7 +448,7 @@
   }
 
   const api = {
-    W, H, GRID, R_MIN, R_MIN_SUM, R_MIN_DOTS, R_MIN_ZH, TOL, ZH_NUM, MINUS, DIE,
+    W, H, GRID, heightOf, R_MIN, R_MIN_SUM, R_MIN_DOTS, R_MIN_ZH, TOL, ZH_NUM, MINUS, DIE,
     circle, ellipse, rect, star, poly, path, move, mirror, rotate, clipLine, toD, lineD,
     raster, distance, labels, labelText, isMath, needR, fontSize, dotsAt, mosaic,
     judge, ownerAt, remaining, nextColor, numbered, finished,
