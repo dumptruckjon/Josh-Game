@@ -470,6 +470,22 @@ test("🕸️🐶🦖👾🧒 the favorites shelves: every page tall and packed 
   for (const p of fav) assert.ok(!/spider-?man|spidey|paw patrol|chase|marshall|rubble|skye/i.test(p.name + " " + p.say + " " + p.cheer), p.id + ": original, never a show's name");
 });
 
+test("no two numbers on a page overlap, so every number reads on its own", () => {
+  // measured over all 51 pages on the iPhone 17 Pro (the font's ink boxes):
+  // none touch. A width of 0.62em a digit is the bold face's advance, with room.
+  PAGES.forEach((p, k) => {
+    const box = L.numbered(p).map((i) => {
+      const reg = p.regions[i], lab = GEO[k].labels[i], fs = L.fontSize(reg, lab, p);
+      const w = fs * 0.62 * [...L.labelText(reg, p)].length, h = fs * 0.72;
+      return { i, x0: lab.x - w / 2, x1: lab.x + w / 2, y0: lab.y - h / 2, y1: lab.y + h / 2 };
+    });
+    for (let a = 0; a < box.length; a++) for (let b = a + 1; b < box.length; b++) {
+      const A = box[a], B = box[b];
+      assert.ok(A.x1 <= B.x0 || B.x1 <= A.x0 || A.y1 <= B.y0 || B.y1 <= A.y0, `${p.id}: the numbers of shapes #${A.i} and #${B.i} overlap`);
+    }
+  });
+});
+
 test("a giant page's raster, viewBox and thumbnail all use its own height", () => {
   const p = PAGES.find((q) => q.shelf === "giant"), h = L.heightOf(p);
   const r = L.raster(p);
@@ -479,6 +495,15 @@ test("a giant page's raster, viewBox and thumbnail all use its own height", () =
   const pad = (200 - h) / 2;
   assert.match(L.pageSvg(p, { thumb: true }), new RegExp('viewBox="' + pad + " 0 " + h + " " + h + '"'), "the thumbnail is a square showing all of it");
   assert.match(L.pageSvg(PAGES[0], { thumb: true }), /viewBox="0 0 200 200"/, "a square page's thumbnail is unchanged");
+  // ▶'s 40px picture of the NEXT page is a square cut from the middle: the whole
+  // of a giant page there was an 11px-wide strip (the iPhone 17 Pro audit)
+  for (const q of PAGES.filter((x) => x.h)) {
+    const m = /viewBox="([-\d.]+) ([-\d.]+) ([\d.]+) ([\d.]+)"/.exec(L.pageSvg(q, { thumb: true, crop: true }));
+    const [x, y, w, hh] = m.slice(1).map(Number);
+    assert.ok(x === 0 && w === 200 && hh === 200, q.id + ": the cropped thumbnail is a full-width square (" + m[0] + ")");
+    assert.ok(y > 0 && y + hh <= L.heightOf(q), q.id + ": cut from inside the page, not off its top or bottom");
+  }
+  assert.match(L.pageSvg(PAGES[0], { thumb: true, crop: true }), /viewBox="0 0 200 200"/, "cropping a square page changes nothing");
   // a tap on the bottom screen is judged on the bottom screen
   const low = L.numbered(p).map((i) => [i, L.labels(p, r)[i]]).find(([, lab]) => lab.y > h - 100);
   assert.deepEqual(L.judge(p, r, low[1].x, low[1].y, p.regions[low[0]].n, new Set()), { kind: "fill", i: low[0] });

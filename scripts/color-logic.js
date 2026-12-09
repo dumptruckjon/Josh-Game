@@ -406,7 +406,10 @@
     // A giant page's thumbnail stands in a square card: its viewBox is widened
     // to a square, so the whole tall picture shows, centered.
     const ph = heightOf(page);
-    const box = opt.thumb && ph > W ? `${r1((W - ph) / 2)} 0 ${ph} ${ph}` : `0 0 ${W} ${ph}`;
+    // `crop` instead shows a SQUARE from the middle of a giant page, for a
+    // thumbnail too small to hold the whole of it: ▶'s 40px picture showed a
+    // giant page as an 11px-wide strip nobody could read.
+    const box = opt.thumb && ph > W ? (opt.crop ? `0 ${r1((ph - W) / 2)} ${W} ${W}` : `${r1((W - ph) / 2)} 0 ${ph} ${ph}`) : `0 0 ${W} ${ph}`;
     let out = `<svg class=""${opt.cls || "cb-svg"}" viewBox="${box}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">`;
     let open = null;
     page.regions.forEach((reg, i) => {

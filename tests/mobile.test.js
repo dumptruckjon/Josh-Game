@@ -2926,6 +2926,48 @@ test("📱 iPhone 17 Pro: the screens that are not games fit too — launcher, G
   }
 });
 
+test("📱 iPhone 17 Pro: on EVERY Color Book page, each number he taps is his own shape, inside the safe area — and ▶ shows a giant page he can see", async () => {
+  // The audit (2026-12) played all 51 pages here to the end with real taps; this
+  // is its cheap, every-number half. For each numbered shape: bring it into view
+  // the way a finger's tap does, then ask the BROWSER what is on top at its
+  // number. Only the browser can see an ink line, a label or a later shape
+  // covering it; the engine's owner grid cannot.
+  const { ctx, p } = await ip17Page();
+  try {
+    await p.goto(baseURL, { waitUntil: "load" });
+    await p.evaluate(() => window.__COLOR.reset());
+    const bad = [];
+    let checked = 0;
+    for (const id of await p.evaluate(() => ColorData.PAGES.map((x) => x.id))) {
+      await p.evaluate((id) => { location.hash = "#color-play"; window.__COLOR.start(id, {}); }, id);
+      await p.locator("#screen-color-play").waitFor({ state: "visible" });
+      const r = await p.evaluate(({ top, h, bottom }) => {
+        const out = [];
+        for (const t of window.__COLOR.todo()) {
+          const q = window.__COLOR.pointOf(t.i);
+          const e = document.elementFromPoint(q.x, q.y);
+          if (q.y < top || q.y > h - bottom) out.push("#" + t.i + " at y" + Math.round(q.y));
+          else if (!e || e.getAttribute("data-i") !== String(t.i)) out.push("#" + t.i + " is under " + (e ? e.tagName + (e.getAttribute("data-i") ? "#" + e.getAttribute("data-i") : "." + e.className) : "nothing"));
+        }
+        return { out, n: window.__COLOR.todo().length };
+      }, IP17);
+      checked += r.n;
+      for (const x of r.out) bad.push(id + ": " + x);
+    }
+    assert.ok(checked >= 2000, "fixture: the walk reached the numbers (" + checked + ")");
+    assert.deepEqual(bad, [], "a number on the iPhone 17 Pro that a tap cannot reach:\n" + bad.slice(0, 20).join("\n"));
+    // ▶ on a finished page shows the NEXT page: for a giant one, a square from
+    // its middle, never the whole page squeezed to an 11px strip
+    const pair = await p.evaluate(() => { const P = ColorData.PAGES; const k = P.findIndex((x, j) => j + 1 < P.length && P[j + 1].h); return [P[k].id, P[k + 1].id]; });
+    await p.evaluate((id) => { const s = JSON.parse(localStorage.getItem("josh-color-v1") || "{}"); s.stars = { [id]: 1 }; s.runs = {}; localStorage.setItem("josh-color-v1", JSON.stringify(s)); }, pair[0]);
+    await p.reload({ waitUntil: "load" });
+    await p.evaluate((id) => { location.hash = "#color-play"; window.__COLOR.start(id, {}); }, pair[0]);
+    await p.locator(".color-next").waitFor({ state: "visible" });
+    const vb = await p.evaluate(() => document.querySelector(".color-next__pic svg").getAttribute("viewBox").split(" ").map(Number));
+    assert.ok(vb[0] === 0 && vb[2] === vb[3], pair[1] + ": ▶'s picture is a square of the page, not the whole tall page in a square (" + vb.join(" ") + ")");
+  } finally { await ctx.close(); }
+});
+
 test("📱 iPhone 17 Pro: the games that GROW still fit in their later rounds", async () => {
   // A first-round audit cannot see a game that grows. Walking all 200 games
   // round by round on the 17 Pro found four that outgrew the screen: Find the

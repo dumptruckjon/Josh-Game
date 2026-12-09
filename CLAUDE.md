@@ -16843,3 +16843,19 @@ threw — and main.js's route catch turned that into a quiet bounce to the front
 door, with no page error for any test to catch. Only a probe that opened the
 world page saw it.
 
+
+**THE COLOR BOOK AUDIT ON THE iPHONE 17 PRO (2026-12): 51 pages played to the
+end with real touches, one defect.** Each page was opened from the book, every
+number was tapped where it sits, and the browser was asked what was on top
+there; then the finished page and its crayon box were measured. Results: every
+tap painted the shape it aimed at, no number spilled out of its shape or
+touched another, the smallest number was 15.7px, and no control was small,
+crowded or under the island or the home bar. A tap took 17-35ms at 4x slowed
+CPU. The defect: ▶'s 40px picture of the NEXT page drew a giant page whole
+inside a square, which made it an 11px-wide white strip. It now shows a square
+from the page's middle (`pageSvg({ crop: true })`). Two laws came out of the
+audit, each mutation-proven. Every number on every page must be the top thing
+under a tap, inside the safe area, on the 17 Pro (mobile.test.js). No two
+numbers on a page may overlap (color-logic.test.js). The book's own thumbnails
+still show a giant page whole; at card size that reads well, so they were not
+changed.
