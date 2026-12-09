@@ -293,7 +293,7 @@ test("his Chinese: a finished color is said in English, then in Chinese — each
   };
   assert.deepEqual(D.COLOR_ZH, TRUTH);
   // colors with no plain everyday Chinese word a four-year-old would hear stay English
-  const ENGLISH_ONLY = ["cream", "tan", "teal", "mint"];
+  const ENGLISH_ONLY = ["cream", "tan", "teal", "mint", "peach"];
   const used = new Set(PAGES.flatMap((p) => p.colors.map((c) => c.name)));
   for (const name of used) assert.ok(D.COLOR_ZH[name] || ENGLISH_ONLY.includes(name), "the color '" + name + "' has no Chinese and is not declared English-only");
   for (const e of ENGLISH_ONLY) assert.ok(used.has(e), "'" + e + "' is declared English-only but no page uses it (a dead carve-out)");
@@ -307,7 +307,7 @@ test("his Chinese: a finished color is said in English, then in Chinese — each
 
 test("the book's shelves: every page on exactly one, in shelf order, at least three to a shelf", () => {
   const ids = D.SHELVES.map((s) => s.id);
-  assert.deepEqual(ids, ["numbers", "dots", "zh", "minus", "mystery", "big", "giant"]);
+  assert.deepEqual(ids, ["numbers", "dots", "zh", "minus", "mystery", "big", "giant", "heroes", "pups", "dinos", "monsters", "friends"]);
   for (const sh of D.SHELVES) {
     assert.ok(sh.title && sh.icon && sh.say, sh.id + " is named");
     assert.ok(PAGES.filter((p) => p.shelf === sh.id).length >= 3, sh.id + " holds at least three pages");
@@ -442,6 +442,32 @@ test("🗺️ giant pictures: two screens tall or more, many more shapes than an
   assert.ok(mean >= 2 * most, "on average a giant picture has at least twice the shapes of the biggest one-screen page (" + mean.toFixed(0) + " vs " + most + ")");
   // the giant mysteries: as tall, as many squares
   for (const p of PAGES.filter((q) => q.mystery && L.heightOf(q) > L.H)) assert.ok(L.numbered(p).length > most, p.id + ": a giant mystery has more shapes than any one-screen page");
+});
+
+// ---- His favorites (the owner, 2026-12: Spidey-like web heroes, rescue pups,
+// dinosaurs, monsters and his friends; then "Those all look way too simple …
+// He needs many many items to find and color or else he will finish in 30s").
+// So a favorites page is a GIANT page packed with shapes: the first cut had
+// 11-19 shapes on one screen and he finished each in seconds.
+const FAVORITES = ["heroes", "pups", "dinos", "monsters", "friends"];
+test("🕸️🐶🦖👾🧒 the favorites shelves: every page tall and packed with things to color", () => {
+  const square = PAGES.filter((p) => L.heightOf(p) === L.H);
+  const most = Math.max(...square.map((p) => L.numbered(p).length));
+  const fav = PAGES.filter((p) => FAVORITES.includes(p.shelf));
+  assert.equal(fav.length, 15, "three pages on each of the five shelves");
+  for (const p of fav) {
+    const n = L.numbered(p).length;
+    assert.ok(L.heightOf(p) >= 3 * L.W, p.id + ": at least three screens tall (" + L.heightOf(p) + ")");
+    assert.ok(n >= 75, p.id + ": " + n + " shapes; a favorites page has at least 75 (he finished the 15-shape cut in seconds)");
+    assert.ok(n >= 2.5 * most, p.id + ": at least two and a half times the biggest one-screen page (" + n + " vs " + most + ")");
+    assert.ok(p.colors.length >= 10, p.id + ": ten colors or more");
+    const k = PAGES.indexOf(p);
+    assert.ok(L.numbered(p).some((i) => GEO[k].labels[i].y > L.heightOf(p) - L.W / 2), p.id + ": something to paint at the bottom");
+  }
+  const mean = fav.reduce((t, p) => t + L.numbered(p).length, 0) / fav.length;
+  assert.ok(mean >= 85, "on average a favorites page has 85 shapes or more (" + mean.toFixed(0) + ")");
+  // original art only: no page is named for a show's character
+  for (const p of fav) assert.ok(!/spider-?man|spidey|paw patrol|chase|marshall|rubble|skye/i.test(p.name + " " + p.say + " " + p.cheer), p.id + ": original, never a show's name");
 });
 
 test("a giant page's raster, viewBox and thumbnail all use its own height", () => {

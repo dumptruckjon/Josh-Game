@@ -278,3 +278,13 @@ its own grid; in the browser, the frame scrolls and the screen does not, the
 glide, a real tap on the bottom screen, and a hint that scrolls its shape into
 view under reduced motion (mutation-proven: drop the hint's reveal, or map a tap
 with the square height, and it goes red); and the layout at eight sizes.
+
+## 10. His favorites, packed (the owner, 2026-12: "Josh likes Spidey and his amazing friends. Paw patrol. Dinosaurs. Monsters. His friends … be super creative", then "Those all look way too simple. Remember he's advanced at these. He needs many many items to find and color or else he will finish in 30s")
+
+Five new shelves of three pages each: 🕸️ Web heroes (Spider Friend, Web Team, Web Swing), 🐶 Rescue pups (Pup Fire Truck, Rescue Pups, Pup Lookout), 🦖 Dinosaurs (Dino Eggs, Three Horns, Longest Neck), 👾 Friendly monsters (Monster Pals, Monster Tower, Monster Party) and 🧒 Josh and friends (Birthday Party, Best Friends, Playground).
+
+- **The first cut was wrong for him.** It drew one-screen pages of 11-19 shapes; an advanced colorer finishes those in seconds. Every favorites page is now a giant page, 640-780 tall, with 78-105 shapes (about 90 on average, against 27 for the busiest one-screen page). A law holds it: at least three screens tall, at least 75 shapes, at least two and a half times the busiest one-screen page, 85 on average.
+- **Density comes from things a child counts, not from slicing.** Windows in towers, bricks in walls and floors, web cells, petals, balloons, bunting, eggs with spots, dinosaur spots and plates, rainbow bands, stepping stones, gift boxes and their lids. Every one still passes the size law at phone width.
+- **Shared kits, one owner each:** `hero` (a whole masked hero, any colors), `pup` (sitting pup with vest and helmet), `babyDino`, `trike`, `monster` (now with feet and arms), `kid` (shoes, trousers, shirt, face, hair, a party hat), and the scenery kits `web`, `bricks`, `tower`, `flower`, `balloon`, `bunting`, `palm`, `sunRays`. A `palette(...)` call names the crayons once.
+- **Original art only.** The heroes wear our own color pairs (green/orange, pink/purple, teal/red, orange/purple, green/black), never a show's red and blue. The pups and their trucks are our own, and no page is named for a show's character (a test checks the names).
+- **His friends come from content.js**: Josh (red shirt), River (teal), Raegar (green, wavy hair), Viraj (orange, curly) and Asher (pink).
