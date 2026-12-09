@@ -746,7 +746,7 @@
     for (const c of box.querySelectorAll(".color-crayon")) c.classList.remove("color-crayon--sel");
     const nx = pageOf(nextPage(st.page.id));
     const next = box.querySelector(".color-next");
-    next.innerHTML = "▶ " + '<span class="color-next__pic" aria-hidden="true">' + L.pageSvg(nx, { thumb: true, cls: "cb-thumb" }) + "</span>";
+    next.innerHTML = "▶ " + '<span class="color-next__pic" aria-hidden="true">' + L.pageSvg(nx, { thumb: true, crop: true, cls: "cb-thumb" }) + "</span>";
     next.setAttribute("aria-label", "Next page: " + nameOf(nx));
     glideStrip();
     if (restored) later(() => { if (play && !play.hidden) say(D.SAY.paint); }, 380);
