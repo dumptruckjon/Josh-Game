@@ -6789,7 +6789,9 @@ test("Word Cards: 新字 is the owner's L1 list, less the 120 he already reads",
     ["爸妈哥了山水爷奶画鸟猫很大这家妹的喜有弟姐爱", "四五了山水大个"],
     ["太阳月石也风雨雪因为出来星云天空里住白飞上下头两", "月风雨云出天白上下"],
     ["只什么鸡鸭说蓝黑红色会可以马不黄彩羽毛吗在羊尖牙鱼", "只什么飞虫毛不羊在"],
-    ["玩和牛动为日看见们半要去打还他到海边穿衣今晚开心起", "牛也日半去衣开心"],
+    // Unit 5 as the owner re-sent it (2026-12): 后, 从 and 又 stand where the
+    // first photo had 们, 要 and 去.
+    ["玩和牛动为日看见后半从又打还他到海边穿衣今晚开心起", "牛也日半去衣开心"],
     ["吃都饿香土豆瓜米果种树长多最气高种子没早中午喝肉", "今吃土米长子气早中"],
     ["学生课校点分文书饭唱同狗本草第带给写字手发灯光", "点生分文本书百字手光"],
     ["春听绿花甜冷热夏冬现过节做秋火走行动西房谁朵金叶", "听花冬火秋走朵叶"],
@@ -6808,8 +6810,16 @@ test("Word Cards: 新字 is the owner's L1 list, less the 120 he already reads",
   L1.forEach(([r, w], k) => { for (const ch of r + w) if (!first.has(ch)) first.set(ch, k + 1); });
   const known = new Set(wcHanzi().map((c) => c[0]));
   assert.equal(known.size, 120, "the 中文 deck did not parse, so the dedupe would be vacuous");
+  // 们 and 要 were on unit 5 of the FIRST photo and are not on the second. He
+  // may already have learned them, and both are among the commonest characters
+  // in Chinese, so they are KEPT — named here, so a third one cannot ride along
+  // unnoticed, and each must still be off the list (or it would not be "kept").
+  const KEPT = { 们: 5, 要: 5 };
+  for (const ch of Object.keys(KEPT))
+    assert.ok(!first.has(ch), `${ch} is back on the owner's list, so it is no longer a kept extra — drop it from KEPT`);
+  for (const [ch, u] of Object.entries(KEPT)) first.set(ch, u);
   const netNew = [...first.keys()].filter((ch) => !known.has(ch));
-  assert.equal(netNew.length, 96, `the list less the 中文 cards is ${netNew.length} characters, not 96`);
+  assert.equal(netNew.length, 98, `the list less the 中文 cards, plus the kept two, is ${netNew.length} characters, not 98`);
 
   // Row by row FIRST, so each way of being wrong names itself: a character he
   // already reads, one the list does not have, one filed under the wrong unit.
@@ -6835,7 +6845,7 @@ test("Word Cards: 新字 is the owner's L1 list, less the 120 he already reads",
 
 test("Word Cards: every 新字 row carries all ten of its parts, in the right script", () => {
   const deck = wcXinzi();
-  assert.equal(deck.length, 96, `only ${deck.length} rows — the parse failed open`);
+  assert.equal(deck.length, 98, `only ${deck.length} rows — the parse failed open`);
   // A story's length by kind: [kind, zh, en], or [kind, layout, parts, zh, en].
   const STORY = { pic: 3, word: 3, parts: 5 };
   for (const c of deck) {
