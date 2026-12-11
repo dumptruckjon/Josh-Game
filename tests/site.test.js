@@ -5716,6 +5716,7 @@ test("Word Cards: no card wears another card's picture with the gender swapped",
     XIN_INK: "the two colours a 新字 card paints its parts in",
     STORIES: "read-along books: a page's picture illustrates its sentence, it is not an answer",
     HZ_STORIES: "the Chinese read-along books: as STORIES",
+    UNITS: "his class's list as strings of characters, held to the transcription; every character on it IS a card",
   };
   const declared = [...src.matchAll(/^\s*const ([A-Z][A-Z_0-9]*) = \[/gm)].map((m) => m[1]);
   assert.ok(declared.length >= 5, `only ${declared.length} arrays found — the scan failed open`);
@@ -6427,7 +6428,7 @@ const wcPure = () => {
     "HOMOPHONES, HEAR_SKIP, HEAR_CHOICES, editDistance, HANZI, XINZI, xinLessons, " +
     "xinPages, xinFindChoices, xinReviewChoices, xinReviewOrder, xinHello, xinAsk, " +
     "xinBare, xinParts, xinWordMates, XIN_ANCHORS, XIN_AVOID, XIN_SAY_AS, XIN_INK, " +
-    "xinGloss, xinDefine, xinEnglish, joinParts, LESSON_MAX, XIN_CHOICES };")();
+    "xinGloss, xinDefine, xinEnglish, joinParts, LESSON_MAX, XIN_CHOICES, UNITS };")();
 };
 
 test("Word Cards: a listening round has exactly ONE right answer, and it takes reading to find", () => {
@@ -6792,23 +6793,28 @@ test("Word Cards: simplified Chinese is asked for BY NAME, never inherited", () 
 // ---------- 新字: the characters he has never seen ----------
 const hanOf = (s) => [...s].filter((x) => /[一-鿿]/.test(x));
 
+// The owner's photo — LingoAce 拓展版 认写字表, L1 units 1-8 — TRANSCRIBED
+// here rather than derived from the page: a character that drifts out of the
+// data needs something to disagree with. Per unit, [会认 (recognise), 会写
+// (write)], in the order printed.
+const L1 = [
+  ["一二三四五人六七八个我九十几岁你好喜欢是小兔虫", "一二三八人六十七小"],
+  ["爸妈哥了山水爷奶画鸟猫很大这家妹的喜有弟姐爱", "四五了山水大个"],
+  ["太阳月石也风雨雪因为出来星云天空里住白飞上下头两", "月风雨云出天白上下"],
+  ["只什么鸡鸭说蓝黑红色会可以马不黄彩羽毛吗在羊尖牙鱼", "只什么飞虫毛不羊在"],
+  // Unit 5 as the owner re-sent it (2026-12): 后, 从 and 又 stand where the
+  // first photo had 们, 要 and 去.
+  ["玩和牛动为日看见后半从又打还他到海边穿衣今晚开心起", "牛也日半去衣开心"],
+  ["吃都饿香土豆瓜米果种树长多最气高种子没早中午喝肉", "今吃土米长子气早中"],
+  ["学生课校点分文书饭唱同狗本草第带给写字手发灯光", "点生分文本书百字手光"],
+  ["春听绿花甜冷热夏冬现过节做秋火走行动西房谁朵金叶", "听花冬火秋走朵叶"],
+];
+
 test("Word Cards: 新字 is the owner's L1 list, less the 120 he already reads", () => {
   // The owner's photo — LingoAce 拓展版 认写字表, L1 units 1-8 — TRANSCRIBED
   // rather than derived from the deck, for the reason the 第2级 table test
   // gives: a character that drifts out of the data needs something to disagree
   // with. Per unit, [会认 (recognise), 会写 (write)], in the order printed.
-  const L1 = [
-    ["一二三四五人六七八个我九十几岁你好喜欢是小兔虫", "一二三八人六十七小"],
-    ["爸妈哥了山水爷奶画鸟猫很大这家妹的喜有弟姐爱", "四五了山水大个"],
-    ["太阳月石也风雨雪因为出来星云天空里住白飞上下头两", "月风雨云出天白上下"],
-    ["只什么鸡鸭说蓝黑红色会可以马不黄彩羽毛吗在羊尖牙鱼", "只什么飞虫毛不羊在"],
-    // Unit 5 as the owner re-sent it (2026-12): 后, 从 and 又 stand where the
-    // first photo had 们, 要 and 去.
-    ["玩和牛动为日看见后半从又打还他到海边穿衣今晚开心起", "牛也日半去衣开心"],
-    ["吃都饿香土豆瓜米果种树长多最气高种子没早中午喝肉", "今吃土米长子气早中"],
-    ["学生课校点分文书饭唱同狗本草第带给写字手发灯光", "点生分文本书百字手光"],
-    ["春听绿花甜冷热夏冬现过节做秋火走行动西房谁朵金叶", "听花冬火秋走朵叶"],
-  ];
   // The transcription's own arithmetic, counted off the photo box by box, or a
   // dropped character would quietly move the bar it is compared against.
   const RECOGNISE = [23, 22, 24, 25, 25, 24, 23, 24], WRITE = [9, 7, 9, 9, 8, 9, 10, 8];
@@ -7676,3 +7682,21 @@ test("every friend is everywhere the friends are: greetings, names, story dice, 
   for (const f of B.FRIENDS) assert.ok(all.includes(f.face), `${f.face} is in Game Night but not in FRIENDS`);
 });
 
+test("Word Cards: the page's unit table IS the owner's list, and every character on it can be practised and written", () => {
+  // 📘 Units drills one unit of his class's list at a time, so its table must be
+  // the printed list itself — a character added, dropped or filed under the
+  // wrong unit would quietly drill the wrong week. Compared against the
+  // transcription above, not derived from the page, so the two can disagree.
+  const P = wcPure();
+  assert.deepEqual(P.UNITS, L1, "UNITS must be the owner's L1 list exactly, unit by unit, row by row, in printed order");
+  const cards = new Set([...P.HANZI, ...P.XINZI].map((c) => c[0]));
+  const win = {};
+  new Function("window", read("scripts/hanzi-strokes.js"))(win);
+  const S = win.HANZI_STROKES;
+  P.UNITS.forEach(([r, w], k) => {
+    for (const ch of r + w)
+      assert.ok(cards.has(ch), `unit ${k + 1}'s ${ch} is on no card, so its unit page would show a hole`);
+    for (const ch of w)
+      assert.ok(S[ch], `unit ${k + 1} asks him to WRITE ${ch}, and the pad has no stroke data for it`);
+  });
+});

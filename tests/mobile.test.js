@@ -2663,7 +2663,13 @@ test("Word Cards: nothing on any screen paints over a control, at the short size
   // picture, the lesson drawing), so a new screen inherits it.
   const SIZES = [[320, 480], [320, 568], [568, 320], [667, 375], [844, 390]];
   const OPEN = ["hanziBtn", "hzTodayBtn", "hzTodayWriteBtn", "hzHearBtn", "hzStoryBtn",
-                "storyBtn", "hearBtn", "writeBtn", "matchBtn", "learnBtn", "allBtn"];
+                "storyBtn", "hearBtn", "writeBtn", "matchBtn", "learnBtn", "allBtn",
+                // 📘 a unit's page: opened from its chip, which has no id; the
+                // last unit has the longest reading row of the eight
+                "unit:7"];
+  // How many controls each screen must offer for the walk to have measured
+  // anything. A unit's page has two: ‹ and ✍️.
+  const FLOOR = { "unit:7": 2 };
   let screensSeen = 0;
   for (const [w, h] of SIZES) {
     const ctx2 = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
@@ -2671,7 +2677,9 @@ test("Word Cards: nothing on any screen paints over a control, at the short size
     try {
       for (const id of OPEN) {
         await p2.goto(baseURL + "wordcards.html", { waitUntil: "load" });
-        await p2.evaluate((id) => document.getElementById(id).click(), id);
+        await p2.evaluate((id) => id.indexOf("unit:") === 0
+          ? document.querySelectorAll("#unitGrid .chip")[+id.slice(5)].click()
+          : document.getElementById(id).click(), id);
         await p2.waitForTimeout(250);
         if (id === "storyBtn" || id === "hzStoryBtn") {
           await p2.evaluate(() => document.querySelector("#books .book").click());
@@ -2696,7 +2704,7 @@ test("Word Cards: nothing on any screen paints over a control, at the short size
           return { scr: scr.id, n: els.length, bad };
         });
         assert.ok(r.scr, `${w}x${h}: ${id} opened no screen`);
-        assert.ok(r.n >= 3, `${w}x${h}: ${id} found only ${r.n} controls on #${r.scr} — the walk measured nothing`);
+        assert.ok(r.n >= (FLOOR[id] || 3), `${w}x${h}: ${id} found only ${r.n} controls on #${r.scr} — the walk measured nothing`);
         screensSeen += 1;
         assert.deepEqual(r.bad, [], `${w}x${h}: on #${r.scr} (via ${id}) something paints over a control`);
       }
