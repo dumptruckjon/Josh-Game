@@ -11041,6 +11041,14 @@ tooling.
 │                               #   included: his class has taught it), each with its own place per unit
 │                               #   (wc-at-unit-N, wc-match-unit-N-at, wc-hzhear-unit-N-at), each ‹ back
 │                               #   to the unit. start(), mOpen() and hOpen's mode all carry `from`.
+│                               #   And WHERE HE STANDS, for the grown-up: each character on a unit's page
+│                               #   is known (a thick ring and a ✓), still learning (a thin ring) or not
+│                               #   practised yet, with a count line. Known = right first time on 3
+│                               #   different DAYS and not on 还要练. The record (wc-hz-seen) is kept by
+│                               #   the pile's own two calls (hzPileAdd = a miss, hzPileDrop = a clean
+│                               #   answer), so every game that feeds the pile feeds it; a lesson
+│                               #   review's first-time answer counts too. A game's ‹ back to the unit
+│                               #   repaints it (showBack, the one owner of coming back).
 │                               #   📚 读一读 (HZ_STORIES): eight little Chinese books on the Stories reader,
 │                               #   with their own shelf. Every character is one of his 120, a space marks a
 │                               #   word tile (小猫, 出来了), no tile is a bare two-reading character (好, 了),
@@ -16916,3 +16924,17 @@ unit's ✍️ would have dumped him out of his unit; wOpen() now takes the scree
 to return to. (3) **A back button sits where the last screen's back button
 was**, so a test that taps ‹ then ‹ with REAL clicks is the hammer's echo by
 design and the second tap is swallowed — such a test drives DOM clicks.
+
+**WHERE HE STANDS WITH EACH CHARACTER (2026-12): the record has no writer of its
+own.** Every game that can tell right from wrong already reported to the 还要练
+pile — a miss adds, a clean answer drops — so the progress record is kept INSIDE
+those two calls rather than by a new hook in each game: a future game that feeds
+the pile feeds the record, and nothing can mark a character without the pile
+hearing. "Known" is right first time on three different DAYS, not three taps,
+because three right answers in one sitting is short-term memory. A state is never
+colour alone (a thick ring and a ✓, a thin ring, none). The test drives a real
+听一听 across three calendar days on the page clock and reads the unit page;
+six mutations each fail it. And the batch's own lesson: **a signature change
+breaks a structural scan that searched for the old spelling** —
+`indexOf("function matchRounds()")` went red the moment it took arguments, and
+only a full site-test run (not the targeted browser runs) showed it.
