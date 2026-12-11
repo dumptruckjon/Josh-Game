@@ -774,7 +774,7 @@
        same style and none of the meaning. -->
   <button class="mode hz" id="writeBtn"><span><b lang="zh-CN">&#20889;&#23383;</b> Write Characters</span> <small></small></button>
   <button class="mode hz" id="matchBtn"><span><b lang="zh-CN">&#37197;&#23545;</b> Match Characters</span> <small></small></button>
-  <!-- The 96 characters from the L1 list that the 中文 cards do not have. The
+  <!-- The 98 characters from the L1 list that the 中文 cards do not have. The
        other three buttons ask him to RECALL a character; this one TEACHES one
        he has never seen, so it gets its own screen and its own lessons. -->
   <button class="mode hz" id="learnBtn"><span><b lang="zh-CN">&#26032;&#23383;</b> New Characters</span> <small></small></button>
@@ -1212,9 +1212,10 @@ function hearChoices(word){
   return out;
 }
 
-/* ---------- 新字: the 96 NEW characters ----------
+/* ---------- 新字: the 98 NEW characters ----------
    The owner's L1 认写字表 (units 1-8), taken against the 120 on the 中文 cards:
-   these are the 96 he has NEVER seen. A flash card or a matching board can only
+   these are the 98 he has NEVER seen (unit 5 as re-sent in 2026-12 adds 后
+   and 从; 们 and 要, from the first printing, are kept). A flash card or a matching board can only
    ask him to RECALL a pairing, so neither can teach them. This mode
    INTRODUCES them, two to four at a time, each in four steps:
 
@@ -1287,7 +1288,9 @@ const XINZI = [
 ["日","☀️","xin","rì","sun; day","日出很美。","The sunrise is beautiful.",5,"日出",["pic","日，就是太阳。很久以前，它画成圆圆的太阳。","日 is the sun — long ago it was drawn as a round sun."]],
 ["见","👁️","xin","jiàn","see (看见)","我看见小鸭了。","I saw the little duck.",5,"看见",["parts","tb",[["",[0,1],"👁️"],["儿",[2,3],""]],"上面是一只大眼睛，下面是两条腿，看见了！","见: a big eye on top of two legs (儿): to see."]],
 ["们","👥","xin","men","more than one (我们 = we)","我们爱妈妈。","We love Mom.",5,"我们",["parts","lr",[["亻",[0,1],"🧍"],["门",[2,3,4],""]],"单人旁加门，门和们，读起来很像。我们，你们，好多人！","们 = 亻 (a person) + 门 (mén): it sounds like 门 and means more than one."]],
+["后","🔙","xin","hòu","after; behind (后来 = later)","后来，我回家了。","Later, I went home.",5,"后来",["word","先玩一会儿，后来再回家！","后来 means later, afterwards."]],
 ["半","🌓","xin","bàn","half","我吃一半。","I eat half.",5,"一半",["pic","中间一竖，把它切成两半！","半: one line straight down the middle — two halves."]],
+["从","👣","xin","cóng","from","我从家里来。","I come from home.",5,"从",["parts","lr",[["人",[0,1],"🧍"],["人",[2,3],"🧍"]],"一个人在前，一个人跟在后面。两个人，一个跟着一个走——从！","从 is two people (人 + 人), one walking after the other."]],
 ["要","🥺","xin","yào","want","我要喝水。","I want some water.",5,"我要",["word","我要，我要，我要吃饭！","要 means want: 我要 is I want."]],
 ["打","🥁","xin","dǎ","hit; beat (打开 = open)","我打开门。","I open the door.",5,"打鼓",["parts","lr",[["扌",[0,1,2],"✋"],["丁",[3,4],""]],"提手旁，打，要用手！","打 has 扌 (hand) on the left: you hit with your hand."]],
 ["还","⏳","xin","hái","still; more","我还要吃。","I want to eat more.",5,"还要",["word","吃完了，还要吃！","还 means still, more: 还要 — want more."]],
@@ -1389,7 +1392,7 @@ const XIN_AVOID = {
   岁:"山", 喜:"十", 欢:"人", 哥:"人大口", 这:"下", 妹:"小十", 弟:"小人", 姐:"人大",
   石:"山口", 也:"十", 空:"上", 住:"人门",
   鸡:"马", 鸭:"马鱼中", 说:"口", 以:"人", 毛:"羊", 尖:"山上",
-  和:"口", 动:"二", 日:"口中", 们:"人", 半:"十二羊", 打:"十", 还:"下", 他:"人", 边:"水", 今:"人",
+  和:"口", 动:"二", 日:"口中", 们:"人", 半:"十二羊", 打:"十", 还:"下", 他:"人", 后:"口", 边:"水", 今:"人",
   都:"人", 饿:"口", 土:"十上", 豆:"口", 米:"十", 没:"水", 早:"山", 午:"十牛", 肉:"人牛羊",
   生:"牛", 校:"门", 点:"口", 分:"人", 文:"大", 同:"人门口", 给:"人口", 光:"小",
   百:"十", 甜:"口", 冷:"人", 过:"人车", 做:"人口十", 火:"人", 行:"车", 西:"口", 房:"门",
