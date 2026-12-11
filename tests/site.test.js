@@ -6407,12 +6407,12 @@ test("Word Cards: a matching round cannot hold two answers for one picture", () 
 
   // …and the round builder asks THAT gate rather than carrying its own. One
   // owner is the whole point: a second list is how the two come to disagree.
-  const at = bare.indexOf("function matchRounds()");
+  const at = bare.indexOf("function matchRounds(");
   assert.ok(at > 0, "matchRounds() is gone — the board deals its rounds somewhere else now");
   const body = bare.slice(at, bare.indexOf("\n}", at));
   assert.ok(body.length > 80, "fixture: matchRounds' body was not sliced");
   assert.match(body, /clash\(/, "the round builder must ask clash(), not its own rule");
-  assert.match(body, /teachingOrder\(hzRows\(\)/,
+  assert.match(body, /teachingOrder\(list \|\| hzRows\(\)/,
     "a round must be dealt from the seeded order, so the board he comes back to is the one he left");
 });
 

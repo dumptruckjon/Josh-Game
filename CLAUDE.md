@@ -11036,6 +11036,11 @@ tooling.
 │                               #   page with the unit's 会认 row and ✍️, which writes its 会写 row on
 │                               #   写字's pad, easiest first, with its own place per unit
 │                               #   (wc-write-unit-N-at). The pad's ‹ returns to the page that opened it.
+│                               #   The page also opens the 中文 cards, 配对 and 听一听 on just that
+│                               #   unit's 会认 row (the whole unit, 新字 not yet reached in the lessons
+│                               #   included: his class has taught it), each with its own place per unit
+│                               #   (wc-at-unit-N, wc-match-unit-N-at, wc-hzhear-unit-N-at), each ‹ back
+│                               #   to the unit. start(), mOpen() and hOpen's mode all carry `from`.
 │                               #   📚 读一读 (HZ_STORIES): eight little Chinese books on the Stories reader,
 │                               #   with their own shelf. Every character is one of his 120, a space marks a
 │                               #   word tile (小猫, 出来了), no tile is a bare two-reading character (好, 了),
