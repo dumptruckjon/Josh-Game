@@ -6839,6 +6839,12 @@ test("Word Cards: a 新字 character joins the practice games only once its less
       await pg.clock.runFor(beat + 50);
     }
     assert.equal((await wcLearnState(pg)).phase, "cheer", "fixture: the review never reached its cheer");
+    // …and the review's answers are on his record like any game's: the one he
+    // missed is marked missed, the ones he got first time are marked right.
+    const seen = await pg.evaluate(() => JSON.parse(localStorage.getItem("wc-hz-seen") || "{}"));
+    assert.equal(seen[asked] && seen[asked].m, 1, `the review miss on ${asked} must be on his record`);
+    for (const h of lesson.filter((x) => x !== asked))
+      assert.equal(seen[h] && seen[h].d.length, 1, `${h}, right first time in the review, must count as a right answer today`);
 
     // ── 3. …and now its characters are his to practise ──────────────────────
     c = await counts();
@@ -7095,6 +7101,110 @@ test("Word Cards 📘 a unit's cards, 配对 and 听一听 practise just that un
       return ok && rows.every((c) => dealt.has(c[0])) ? "" : "unit " + (n + 1);
     }).filter(Boolean));
     assert.deepEqual(all, [], "every unit's 配对 deals all of its characters, four to a fair board");
+    assert.deepEqual(errs, [], "page errors");
+  } finally {
+    await ctx.close();
+  }
+});
+
+test("Word Cards 📘 progress: a character is KNOWN once he gets it right on three different days, and the unit page shows where he stands", async () => {
+  // The owner wants to see, per unit, which characters Josh knows, which are
+  // shaky and which he hasn't met. Every game that can tell right from wrong
+  // already reports to the 还要练 pile; the pile's two calls keep the record
+  // too, so this drives a REAL game (听一听 on a unit, by real taps) across
+  // three calendar days and reads the unit page — never a hand-seeded record.
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  const pg = await ctx.newPage();
+  const errs = [];
+  pg.on("pageerror", (e) => errs.push(e.message));
+  try {
+    await pg.clock.install({ time: new Date("2026-03-02T09:00:00") });
+    await pg.goto(baseURL + "wordcards.html", { waitUntil: "load" });
+    await pg.evaluate(() => { try { localStorage.clear(); } catch (e) {} });
+    await pg.reload({ waitUntil: "load" });
+    assert.ok(await wcStubSpeech(pg), "fixture: the speech stub never installed");
+    const tap = (id) => pg.evaluate((x) => document.getElementById(x).click(), id);
+    const N = 2;
+    const openUnit = async () => {
+      await pg.goto(baseURL + "wordcards.html", { waitUntil: "load" });
+      await wcStubSpeech(pg);
+      await pg.evaluate((n) => document.querySelectorAll("#unitGrid .chip")[n].click(), N);
+    };
+    const page = () => pg.evaluate(() => ({
+      prog: document.getElementById("uprog").textContent,
+      tiles: Object.fromEntries([...document.querySelectorAll("#uchars span")].map((t) => [t.textContent, t.className || "new"])),
+    }));
+    const beat = await pg.evaluate(() => HEAR_BEAT);
+    // Answer the first board of the unit's 听一听, right or wrong, then come back
+    const answer = async (right) => {
+      // always the unit's FIRST character: 听一听 moves on after a right answer
+      await pg.evaluate((n) => localStorage.removeItem("wc-hzhear-unit-" + (n + 1) + "-at"), N);
+      await tap("uhear");
+      const r = await pg.evaluate((ok) => {
+        const h = hDeck[hi][0];
+        const t = [...document.querySelectorAll("#hchoices .mtile")].find((b) => (b.dataset.word === h) === ok);
+        t.click();
+        return h;
+      }, right);
+      await pg.clock.runFor(beat + 100);
+      await tap("hback");
+      return r;
+    };
+
+    // ── a fresh start: nothing practised ───────────────────────────────────
+    await openUnit();
+    const n0 = await pg.evaluate((n) => unitRows(n, 0).length, N);
+    let p = await page();
+    assert.equal(p.prog, `✅ 0 known · 0 still learning · ${n0} not practised yet`);
+    assert.ok(Object.values(p.tiles).every((c) => c === "new"), "no tile may wear a state before he has practised");
+
+    // ── day 1: right first time — practised, not yet known ──────────────────
+    const h = await answer(true);
+    p = await page();
+    assert.equal(p.tiles[h], "shaky", `one right answer is not KNOWING ${h} — it is still being learned`);
+    assert.equal(p.prog, `✅ 0 known · 1 still learning · ${n0 - 1} not practised yet`,
+      "coming back from a game must repaint the unit page");
+    // the same day again does not count twice
+    await answer(true);
+    assert.equal(await pg.evaluate((x) => JSON.parse(localStorage.getItem("wc-hz-seen"))[x].d.length, h), 1,
+      "two right answers on ONE day are one day");
+
+    // ── days 2 and 3: known ────────────────────────────────────────────────
+    for (const day of ["2026-03-03T09:00:00", "2026-03-05T18:00:00"]) {
+      await pg.clock.setSystemTime(new Date(day));
+      await openUnit();
+      await answer(true);
+    }
+    p = await page();
+    assert.equal(p.tiles[h], "known", `right on three different days: ${h} is known`);
+    assert.equal(p.prog, `✅ 1 known · 0 still learning · ${n0 - 1} not practised yet`);
+    const look = await pg.evaluate((x) => {
+      const t = [...document.querySelectorAll("#uchars span")].find((s) => s.textContent === x);
+      const a = getComputedStyle(t), b = getComputedStyle(t, "::after");
+      return { ring: a.boxShadow, tick: b.content };
+    }, h);
+    assert.match(look.tick, /✓/, "a known character wears a ✓, so the state is not colour alone");
+    assert.notEqual(look.ring, "none", "a known character wears a ring");
+
+    // ── a miss after knowing it: back to still learning, until he gets it again ─
+    await answer(false);
+    p = await page();
+    assert.equal(p.tiles[h], "shaky", "a miss puts it on 还要练, and a character on the pile is not known");
+    await pg.clock.setSystemTime(new Date("2026-03-06T09:00:00"));
+    await openUnit();
+    await answer(true);
+    p = await page();
+    assert.equal(p.tiles[h], "known", "getting it right again takes it off the pile, and it is known again");
+
+    // ── the record only keeps what it needs, and survives a damaged save ────
+    const rec = await pg.evaluate((x) => JSON.parse(localStorage.getItem("wc-hz-seen"))[x], h);
+    assert.equal(rec.d.length, 3, "only the last three days are kept");
+    assert.equal(rec.m, 1, "a miss is remembered");
+    const hostile = await pg.evaluate(() => ["[1,2]", "7", "nonsense",
+      JSON.stringify({ 太: { d: ["2026-01-01", "2026-01-01", "x", 4, "2026-01-02"], m: "yes" }, cat: { d: [] }, 月: 3 })]
+      .map((v) => { localStorage.setItem("wc-hz-seen", v); return hzSeenRead(); }));
+    assert.deepEqual(hostile, [{}, {}, {}, { 太: { d: ["2026-01-01", "2026-01-02"], m: 1 } }],
+      "a damaged record reads as the real characters' real days, once each — never a crash");
     assert.deepEqual(errs, [], "page errors");
   } finally {
     await ctx.close();

@@ -419,6 +419,14 @@
   .uchars span{display:grid;place-items:center;min-height:44px;border-radius:12px;background:#fff;color:var(--ink);
     font-family:var(--hz-face);font-size:clamp(1.3rem,6.5vmin,2.4rem);font-weight:800;}
   .uacts{display:grid;grid-template-columns:minmax(0,100%);gap:16px;}
+  /* Where he stands with each character, for the grown-up. A state is never
+     colour alone: known wears a thick ring and a ✓, still-learning a thin
+     ring, not-yet-practised none — so the three read in any colour vision. */
+  .uprog{margin:0;color:#fff;font-size:1rem;font-weight:700;line-height:1.4;}
+  .uchars span{position:relative;}
+  .uchars span.known{background:#B7E4C7;box-shadow:inset 0 0 0 4px #2c7a3f;}
+  .uchars span.known::after{content:"\2713";position:absolute;top:1px;right:4px;font-size:.45em;font-family:system-ui,sans-serif;color:#1b4d28;}
+  .uchars span.shaky{background:#FFE6A3;box-shadow:inset 0 0 0 2px #8a5300;}
   .book{min-height:120px;}
   .book .ic{font-size:40px;}
   /* A finished book wears a star in its corner. The star is aria-hidden; the
@@ -744,6 +752,7 @@
   <div class="bar two">
     <button class="back" id="uback" aria-label="Back to all the decks">&lsaquo;&nbsp; Unit</button>
   </div>
+  <p class="uprog" id="uprog"></p>
   <div class="uchars" id="uchars" lang="zh-CN"></div>
   <div class="uacts" id="uacts">
     <button class="mode hz" id="ucards"><span><b lang="zh-CN">&#20013;&#25991;</b> Cards</span> <small></small></button>
@@ -1758,6 +1767,13 @@ $("allBtn").addEventListener("click", () => start(WORDS.slice(), "All words", "a
 $("hanziBtn").addEventListener("click", () => start(hzRows(), "Chinese", "hanzi", "shuffle"));
 
 let deckFrom = null;
+/* Every game's ‹ goes back through here. Coming back to a unit's page
+   repaints it, because a round just played may have moved a character from
+   still learning to known. */
+function showBack(el){
+  el.classList.remove("hidden");
+  if (el === unitEl) uPaint();
+}
 function start(list, name, kind, mode, from){
   deckFrom = from || menu;
   // A picture deck is SHUFFLED so it cannot be guessed. The two teaching decks
@@ -1772,7 +1788,7 @@ function start(list, name, kind, mode, from){
 }
 backBtn.addEventListener("click", () => {
   deckEl.classList.add("hidden");
-  (deckFrom || menu).classList.remove("hidden");
+  showBack((deckFrom || menu));
   try { speechSynthesis.cancel(); } catch (e) {}
 });
 
@@ -2269,7 +2285,7 @@ $("wprev").addEventListener("click", () => wGo(-1));
 $("wsound").addEventListener("click", () => toggleSound(wSpeak));
 $("wback").addEventListener("click", () => {
   writeEl.classList.add("hidden");
-  (wFrom || menu).classList.remove("hidden");
+  showBack((wFrom || menu));
   try { speechSynthesis.cancel(); } catch (e) {}
 });
 $("writeBtn").querySelector("small").textContent = HANZI.length + " characters";
@@ -2498,7 +2514,7 @@ $("msound").addEventListener("click", () => toggleSound(mSayHeld));
 holdToAct($("mreset"), mRestart);
 $("mback").addEventListener("click", () => {
   matchEl.classList.add("hidden");
-  (mFrom || menu).classList.remove("hidden");
+  showBack((mFrom || menu));
   try { speechSynthesis.cancel(); } catch (e) {}
 });
 /* One opener for every board: the whole pool from the menu, or one unit from
@@ -2619,8 +2635,50 @@ function hzPileRead(){
   } catch (e) { return []; }
 }
 function hzPileWrite(list){ try { localStorage.setItem("wc-hzpile", JSON.stringify(list)); } catch (e) {} paintHzPile(); }
-function hzPileAdd(h){ if (!hzBy[h]) return; const p = hzPileRead(); if (p.indexOf(h) < 0){ p.push(h); hzPileWrite(p); } }
-function hzPileDrop(h){ const p = hzPileRead(); const k = p.indexOf(h); if (k >= 0){ p.splice(k, 1); hzPileWrite(p); } }
+function hzPileAdd(h){ if (!hzBy[h]) return; hzMark(h, false); const p = hzPileRead(); if (p.indexOf(h) < 0){ p.push(h); hzPileWrite(p); } }
+function hzPileDrop(h){ hzMark(h, true); const p = hzPileRead(); const k = p.indexOf(h); if (k >= 0){ p.splice(k, 1); hzPileWrite(p); } }
+/* ---------- where he stands with each character ----------
+   Every game that can tell right from wrong already reports it to the pile:
+   a miss (配对's wrong guess, 写字 writing a stroke FOR him, 听一听's or a
+   lesson review's wrong tap) adds, and a clean answer drops. So the pile's two
+   calls are the ONE place the record is kept too — a new game that feeds the
+   pile feeds this, and nothing can mark a character without the pile hearing.
+
+   wc-hz-seen: { char: { d: [the last few DAYS he got it right first time],
+   m: 1 if he has ever missed it } }. A character is KNOWN once he has got it
+   right on HZ_KNOWN different days and it is not on 还要练; anything he has
+   practised short of that is still being learned; the rest are not yet
+   practised. Different DAYS, not different taps: three right answers in one
+   sitting is short-term memory, and the same three across a week is learning. */
+const HZ_KNOWN = 3;
+function hzSeenRead(){
+  try {
+    const v = JSON.parse(localStorage.getItem("wc-hz-seen") || "{}");
+    if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+    const out = {};
+    for (const h of Object.keys(v)){
+      const e = v[h];
+      if (!hzBy[h] || !e || typeof e !== "object") continue;
+      const d = Array.isArray(e.d) ? e.d.filter((x, k, a) => typeof x === "string" && /^\d{4}-\d\d-\d\d$/.test(x) && a.indexOf(x) === k) : [];
+      out[h] = { d: d.slice(-HZ_KNOWN), m: e.m ? 1 : 0 };
+    }
+    return out;
+  } catch (e) { return {}; }
+}
+function hzMark(h, ok){
+  if (!hzBy[h]) return;
+  const all = hzSeenRead(), e = all[h] || { d: [], m: 0 };
+  if (ok){ const day = hzDayKey(); if (e.d.indexOf(day) < 0) e.d = e.d.concat(day).slice(-HZ_KNOWN); }
+  else e.m = 1;
+  all[h] = e;
+  try { localStorage.setItem("wc-hz-seen", JSON.stringify(all)); } catch (x) {}
+}
+/* "known", "shaky" (practised, not yet known) or "new" (not practised). */
+function hzState(h, seen, pile){
+  const e = (seen || hzSeenRead())[h];
+  if (!e) return "new";
+  return e.d.length >= HZ_KNOWN && (pile || hzPileRead()).indexOf(h) < 0 ? "known" : "shaky";
+}
 function paintHzPile(){
   const n = hzPileRead().length, b = $("hzPileBtn");
   b.classList.toggle("hidden", n === 0);
@@ -2834,7 +2892,7 @@ holdToAct($("hreset"), hRestart);
 $("hback").addEventListener("click", () => {
   clearTimeout(hTimer); hTimer = 0;
   hearEl.classList.add("hidden");
-  (hMode.from || menu).classList.remove("hidden");
+  showBack((hMode.from || menu));
   try { speechSynthesis.cancel(); } catch (e) {}
 });
 $("hearBtn").querySelector("small").textContent = hDeckOnce().length + " words";
@@ -2875,21 +2933,30 @@ function uLabel(n){ return "Unit " + (n + 1); }
 function uSeed(n){ return "Unit " + (n + 1); }
 function uOpen(n){
   uN = n;
+  uPaint();
+  menu.classList.add("hidden");
+  unitEl.classList.remove("hidden");
+}
+function uPaint(){
+  const n = uN;
   $("uback").innerHTML = "&lsaquo;&nbsp; " + uLabel(n);
   const box = $("uchars");
   box.textContent = "";
+  const seen = hzSeenRead(), pile = hzPileRead(), tally = { known: 0, shaky: 0, new: 0 };
   for (const c of unitRows(n, 0)){
-    const t = document.createElement("span");
+    const t = document.createElement("span"), st = hzState(c[0], seen, pile);
     t.textContent = c[0];
+    if (st !== "new") t.className = st;
+    tally[st] += 1;
     box.appendChild(t);
   }
+  $("uprog").textContent = "\u2705 " + tally.known + " known \u00b7 " + tally.shaky + " still learning \u00b7 "
+    + tally.new + " not practised yet";
   box.setAttribute("aria-label", uLabel(n) + ": " + unitRows(n, 0).length + " characters to read");
   $("uwrite").querySelector("small").textContent = unitRows(n, 1).length + " characters";
   $("ucards").querySelector("small").textContent = unitRows(n, 0).length + " cards";
   $("umatch").querySelector("small").textContent = matchRounds(unitRows(n, 0), uSeed(n)).length + " rounds";
   $("uhear").querySelector("small").textContent = unitRows(n, 0).length + " characters";
-  menu.classList.add("hidden");
-  unitEl.classList.remove("hidden");
 }
 UNITS.forEach((u, n) => {
   chip($("unitGrid"), String(n + 1), uLabel(n), unitRows(n, 0).length, COLORS[n % COLORS.length],
@@ -3604,6 +3671,9 @@ function lNext(){
 }
 function lSolve(b){
   b.classList.add("done");
+  // Right first time in the REVIEW is the lesson's own clean answer, reported
+  // like every other game's (the FIND step is a first look, not a test).
+  if (lPhase === "ask" && lMiss === 0) hzPileDrop(lCard()[0]);
   // An answered board answers nothing, and no flag is left up to find twice.
   for (const x of lrow.querySelectorAll(".mtile")){ x.setAttribute("aria-disabled", "true"); delete x.dataset.correct; }
   speak(xinHello(lCard()), "zh-CN");
