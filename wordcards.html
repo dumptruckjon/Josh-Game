@@ -746,7 +746,10 @@
   </div>
   <div class="uchars" id="uchars" lang="zh-CN"></div>
   <div class="uacts" id="uacts">
-    <button class="mode hz" id="uwrite"><span><b aria-hidden="true">&#9997;&#65039;</b> <b lang="zh-CN">&#20250;&#20889;</b> Write this unit</span> <small></small></button>
+    <button class="mode hz" id="ucards"><span><b lang="zh-CN">&#20013;&#25991;</b> Cards</span> <small></small></button>
+    <button class="mode hz" id="umatch"><span><b lang="zh-CN">&#37197;&#23545;</b> Match</span> <small></small></button>
+    <button class="mode hz" id="uhear"><span><b aria-hidden="true">&#128066;</b> <b lang="zh-CN">&#21548;&#19968;&#21548;</b> Hear it</span> <small></small></button>
+    <button class="mode hz" id="uwrite"><span><b aria-hidden="true">&#9997;&#65039;</b> <b lang="zh-CN">&#20250;&#20889;</b> Write</span> <small></small></button>
   </div>
 </div>
 
@@ -1754,20 +1757,22 @@ $("allBtn").querySelector("small").textContent = WORDS.length + " cards";
 $("allBtn").addEventListener("click", () => start(WORDS.slice(), "All words", "all", "shuffle"));
 $("hanziBtn").addEventListener("click", () => start(hzRows(), "Chinese", "hanzi", "shuffle"));
 
-function start(list, name, kind, mode){
+let deckFrom = null;
+function start(list, name, kind, mode, from){
+  deckFrom = from || menu;
   // A picture deck is SHUFFLED so it cannot be guessed. The two teaching decks
   // are GROUPED on purpose: cat-bat-hat next to each other is the whole lesson.
   deck = mode === "grouped" ? list.slice() : teachingOrder(list, name);
   deckKind = kind; i = loadAt(deck.length);
   backBtn.innerHTML = "&lsaquo;&nbsp; " + name;
-  menu.classList.add("hidden");
+  deckFrom.classList.add("hidden");
   deckEl.classList.remove("hidden");
   unflipInstantly();
   render(true);
 }
 backBtn.addEventListener("click", () => {
   deckEl.classList.add("hidden");
-  menu.classList.remove("hidden");
+  (deckFrom || menu).classList.remove("hidden");
   try { speechSynthesis.cancel(); } catch (e) {}
 });
 
@@ -2062,8 +2067,8 @@ function writeDeck(){
    Its OWN seed, not the flash deck's: walking the 120 in the order he reads
    them would let position do the remembering instead of the character. */
 const MATCH_SIZE = 4;
-function matchRounds(){
-  const pool = teachingOrder(hzRows(), "Match");
+function matchRounds(list, seedText){
+  const pool = teachingOrder(list || hzRows(), seedText || "Match");
   const out = [];
   while (pool.length){
     const round = [];
@@ -2473,14 +2478,14 @@ function mRestart(){
   mr = 0; mLock = false;
   // REMOVED, not set to "0": the loader already defaults to the first round, so
   // a stored zero would be a second way of saying the same thing.
-  try { localStorage.removeItem("wc-match-at"); } catch (e) {}
+  try { localStorage.removeItem(mKey); } catch (e) {}
   mRender();
 }
 
 function mGo(step){
   if (!mRounds.length) return;
   mr = (mr + step + mRounds.length) % mRounds.length;
-  try { localStorage.setItem("wc-match-at", String(mr)); } catch (e) {}
+  try { localStorage.setItem(mKey, String(mr)); } catch (e) {}
   mRender();
 }
 for (const col of [mcharsEl, mpicsEl]){
@@ -2493,22 +2498,30 @@ $("msound").addEventListener("click", () => toggleSound(mSayHeld));
 holdToAct($("mreset"), mRestart);
 $("mback").addEventListener("click", () => {
   matchEl.classList.add("hidden");
-  menu.classList.remove("hidden");
+  (mFrom || menu).classList.remove("hidden");
   try { speechSynthesis.cancel(); } catch (e) {}
 });
-$("matchBtn").addEventListener("click", () => {
-  mDeck();
+/* One opener for every board: the whole pool from the menu, or one unit from
+   its page. Each keeps its own place and goes back to where it came from. */
+let mKey = "wc-match-at", mFrom = null;
+function mOpen(rounds, key, label, from){
+  mRounds = rounds; mKey = key; mFrom = from || menu;
+  $("mback").innerHTML = "&lsaquo;&nbsp; " + label;
   // Same reasoning as the other two modes: a stable order is only worth having
   // if you can carry on from where you stopped.
   mr = 0;
   try {
-    const v = parseInt(localStorage.getItem("wc-match-at"), 10);
+    const v = parseInt(localStorage.getItem(key), 10);
     if (v >= 0 && v < mRounds.length) mr = v;
   } catch (e) {}
   mLock = false;
-  menu.classList.add("hidden");
+  mFrom.classList.add("hidden");
   matchEl.classList.remove("hidden");
   mRender();
+}
+$("matchBtn").addEventListener("click", () => {
+  mRounds = [];
+  mOpen(mDeck(), "wc-match-at", "Matching");
 });
 
 /* ---------- 👂 Hear it, find it: the screen ----------
@@ -2821,7 +2834,7 @@ holdToAct($("hreset"), hRestart);
 $("hback").addEventListener("click", () => {
   clearTimeout(hTimer); hTimer = 0;
   hearEl.classList.add("hidden");
-  menu.classList.remove("hidden");
+  (hMode.from || menu).classList.remove("hidden");
   try { speechSynthesis.cancel(); } catch (e) {}
 });
 $("hearBtn").querySelector("small").textContent = hDeckOnce().length + " words";
@@ -2838,7 +2851,7 @@ function hOpen(mode){
   } catch (e) {}
   // A listening game IS a request for sound — see unmute().
   unmute();
-  menu.classList.add("hidden");
+  (mode.from || menu).classList.add("hidden");
   hearEl.classList.remove("hidden");
   hRender();
   hSpeak();
@@ -2857,6 +2870,9 @@ function writeOrder(rows){
   return rows.map((row, n) => [row, n]).sort((a, b) => strokesOf(a[0][0]) - strokesOf(b[0][0]) || a[1] - b[1]).map((p) => p[0]);
 }
 function uLabel(n){ return "Unit " + (n + 1); }
+/* Each unit's own seed, so its board and its deck are the same every time and
+   not the same as any other unit's. */
+function uSeed(n){ return "Unit " + (n + 1); }
 function uOpen(n){
   uN = n;
   $("uback").innerHTML = "&lsaquo;&nbsp; " + uLabel(n);
@@ -2869,12 +2885,31 @@ function uOpen(n){
   }
   box.setAttribute("aria-label", uLabel(n) + ": " + unitRows(n, 0).length + " characters to read");
   $("uwrite").querySelector("small").textContent = unitRows(n, 1).length + " characters";
+  $("ucards").querySelector("small").textContent = unitRows(n, 0).length + " cards";
+  $("umatch").querySelector("small").textContent = matchRounds(unitRows(n, 0), uSeed(n)).length + " rounds";
+  $("uhear").querySelector("small").textContent = unitRows(n, 0).length + " characters";
   menu.classList.add("hidden");
   unitEl.classList.remove("hidden");
 }
 UNITS.forEach((u, n) => {
   chip($("unitGrid"), String(n + 1), uLabel(n), unitRows(n, 0).length, COLORS[n % COLORS.length],
        () => uOpen(n), uLabel(n)).classList.add("team");
+});
+/* The whole unit, as printed — 新字 he has not reached in the lessons yet
+   included: the grown-up opens a unit because his class is on it, and his
+   class has taught it. */
+$("ucards").addEventListener("click", () => {
+  start(unitRows(uN, 0), uLabel(uN), "unit-" + (uN + 1), "shuffle", unitEl);
+});
+$("umatch").addEventListener("click", () => {
+  mOpen(matchRounds(unitRows(uN, 0), uSeed(uN)), "wc-match-unit-" + (uN + 1) + "-at", uLabel(uN), unitEl);
+});
+$("uhear").addEventListener("click", () => {
+  const n = uN;
+  hOpen(Object.assign({}, HEAR_ZH, { key: "wc-hzhear-unit-" + (n + 1) + "-at", back: "\u542c\u4e00\u542c " + (n + 1),
+    // printed order, like 听一听's own deck (the table's order); the board
+    // around each character is seeded, so position never answers it
+    deck: () => unitRows(n, 0), from: unitEl }));
 });
 $("uwrite").addEventListener("click", () => {
   wOpen(writeOrder(unitRows(uN, 1)), "wc-write-unit-" + (uN + 1) + "-at", uLabel(uN), unitEl);

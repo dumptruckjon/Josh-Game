@@ -7007,6 +7007,100 @@ test("Word Cards 📘 a unit: its characters, and ✍️ writes its 会写 row, 
   }
 });
 
+test("Word Cards 📘 a unit's cards, 配对 and 听一听 practise just that unit, each on its own place, and come back to it", async () => {
+  // The owner wants him to drill whatever unit his class is on. Each of the
+  // three recall games, opened from a unit's page, must deal THAT unit's 会认
+  // row and nothing else, keep its own place per unit (never the main game's),
+  // and its ‹ must return to the unit. Every expectation is read from UNITS.
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  const pg = await ctx.newPage();
+  const errs = [];
+  pg.on("pageerror", (e) => errs.push(e.message));
+  try {
+    await pg.goto(baseURL + "wordcards.html", { waitUntil: "load" });
+    await pg.evaluate(() => { try { localStorage.clear(); } catch (e) {} });
+    await pg.reload({ waitUntil: "load" });
+    assert.ok(await wcStubSpeech(pg), "fixture: the speech stub never installed");
+    // DOM clicks: each ‹ sits where the last screen's ‹ was (see the unit test above)
+    const tap = (id) => pg.evaluate((x) => document.getElementById(x).click(), id);
+    const vis = (id) => pg.evaluate((x) => !document.getElementById(x).classList.contains("hidden"), id);
+    const N = 4; // Unit 5: holds 后 and 从, and 新字 he has not reached in the lessons
+    const want = await pg.evaluate((n) => [...new Set(UNITS[n][0])], N);
+    await pg.evaluate((n) => document.querySelectorAll("#unitGrid .chip")[n].click(), N);
+    const smalls = await pg.evaluate(() => ["ucards", "umatch", "uhear"].map((x) => document.querySelector("#" + x + " small").textContent));
+    assert.equal(smalls[0], want.length + " cards");
+    assert.equal(smalls[2], want.length + " characters");
+
+    // ── 中文 cards ──────────────────────────────────────────────────────────
+    await tap("ucards");
+    let r = await pg.evaluate(() => ({ chars: deck.map((c) => c[0]), kind: deckKind, han: deck.every((c) => c[2] === "hanzi" || c[2] === "xin") }));
+    assert.deepEqual([...r.chars].sort(), [...want].sort(), "the unit's cards are exactly its 会认 row — 新字 not yet reached included");
+    assert.ok(r.han, "every card in a unit deck is a Chinese card");
+    assert.equal(r.kind, "unit-" + (N + 1));
+    await tap("next");
+    assert.equal(await pg.evaluate((k) => localStorage.getItem(k), "wc-at-unit-" + (N + 1)), "1", "the unit's deck keeps its own place");
+    assert.equal(await pg.evaluate(() => localStorage.getItem("wc-at-hanzi")), null, "…and never moves the 中文 deck's place");
+    await tap("back");
+    assert.ok(await vis("unit") && !(await vis("deck")), "the deck's ‹ returns to the unit page");
+
+    // ── 配对 ────────────────────────────────────────────────────────────────
+    await tap("umatch");
+    r = await pg.evaluate(() => {
+      const bad = [];
+      mRounds.forEach((rd, k) => { for (let a = 0; a < rd.length; a++) for (let b = a + 1; b < rd.length; b++)
+        if (clash(rd[a], rd[b]) || rd[a] === rd[b]) bad.push(k + 1 + ":" + rd[a][0] + rd[b][0]); });
+      return { chars: [...new Set(mRounds.flat().map((c) => c[0]))], sizes: [...new Set(mRounds.map((x) => x.length))],
+        n: mRounds.length, key: mKey, bad, label: document.querySelector("#umatch small") && document.getElementById("mback").textContent };
+    });
+    assert.deepEqual([...r.chars].sort(), [...want].sort(), "the unit's board deals exactly its 会认 row");
+    assert.deepEqual(r.sizes, [4], `every board in a unit is four pairs (saw ${r.sizes})`);
+    assert.deepEqual(r.bad, [], `a unit board holds two answers for one picture: ${r.bad.join(" ")}`);
+    assert.equal(smalls[1], r.n + " rounds", "the unit's 配对 button counts the rounds it deals");
+    assert.equal(r.key, "wc-match-unit-" + (N + 1) + "-at");
+    await tap("mback");
+    assert.ok(await vis("unit") && !(await vis("match")), "配对's ‹ returns to the unit page");
+
+    // ── 听一听 ──────────────────────────────────────────────────────────────
+    await tap("uhear");
+    r = await pg.evaluate(() => {
+      const bad = [];
+      for (const c of hDeck) {
+        const b = hzHearChoices(c[0]);
+        if (b.length !== 3 || b.indexOf(c[0]) < 0 || b.some((o) => o !== c[0] && !hzHearOk(c, hzBy[o]))) bad.push(c[0]);
+      }
+      return { chars: hDeck.map((c) => c[0]), key: hMode.key, bad };
+    });
+    assert.deepEqual(r.chars, want, "the unit's 听一听 asks for its 会认 row, in printed order");
+    assert.deepEqual(r.bad, [], `an unfair board in the unit: ${r.bad.join(" ")}`);
+    assert.equal(r.key, "wc-hzhear-unit-" + (N + 1) + "-at");
+    await tap("hback");
+    assert.ok(await vis("unit") && !(await vis("hear")), "听一听's ‹ returns to the unit page");
+
+    // ── the main games are untouched, and still go back to the menu ─────────
+    await tap("uback");
+    await tap("matchBtn");
+    r = await pg.evaluate(() => ({ n: mRounds.length, key: mKey }));
+    assert.deepEqual(r, { n: 30, key: "wc-match-at" }, "the main 配对 still deals the 120 on its own place");
+    await tap("mback");
+    assert.ok(await vis("menu"), "the main 配对's ‹ returns to the menu");
+    await tap("hanziBtn");
+    assert.equal(await pg.evaluate(() => deck.length), 120);
+    await tap("back");
+    assert.ok(await vis("menu"), "the 中文 deck's ‹ returns to the menu");
+
+    // ── every unit's board is fair and four-wide ────────────────────────────
+    const all = await pg.evaluate(() => UNITS.map((u, n) => {
+      const rows = unitRows(n, 0), rounds = matchRounds(rows, uSeed(n)), dealt = new Set(rounds.flat().map((c) => c[0]));
+      const ok = rounds.every((rd) => rd.length === 4 && rd.every((a, i) => rd.every((b, j) => i === j || (a !== b && !clash(a, b)))));
+      return ok && rows.every((c) => dealt.has(c[0])) ? "" : "unit " + (n + 1);
+    }).filter(Boolean));
+    assert.deepEqual(all, [], "every unit's 配对 deals all of its characters, four to a fair board");
+    assert.deepEqual(errs, [], "page errors");
+  } finally {
+    await ctx.close();
+  }
+});
+
 test("Word Cards: the brush travels, and under reduced motion each stroke simply appears", async () => {
   // Watching it written IS the lesson, so the brush draws each stroke in the
   // direction it goes. Under prefers-reduced-motion it must not travel — each

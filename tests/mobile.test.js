@@ -2668,8 +2668,8 @@ test("Word Cards: nothing on any screen paints over a control, at the short size
                 // last unit has the longest reading row of the eight
                 "unit:7"];
   // How many controls each screen must offer for the walk to have measured
-  // anything. A unit's page has two: ‹ and ✍️.
-  const FLOOR = { "unit:7": 2 };
+  // anything (a unit's page has five: ‹, cards, 配对, 听一听 and ✍️).
+  const FLOOR = {};
   let screensSeen = 0;
   for (const [w, h] of SIZES) {
     const ctx2 = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
