@@ -411,6 +411,14 @@
      empty third column and a stray 16px gap beside the sound toggle. */
   .bar.two{grid-template-columns:minmax(0,1fr) auto;}
   #shelf{grid-auto-rows:min-content;align-content:start;overflow-y:auto;overscroll-behavior:contain;}
+  /* A unit's page: its characters, then the ways to practise them. The
+     characters are a READOUT, not controls, so they can be smaller than a tap
+     target; six across fits a 320px phone at a size a 4-year-old reads. */
+  #unit{grid-auto-rows:min-content;align-content:start;overflow-y:auto;overscroll-behavior:contain;}
+  .uchars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;}
+  .uchars span{display:grid;place-items:center;min-height:44px;border-radius:12px;background:#fff;color:var(--ink);
+    font-family:var(--hz-face);font-size:clamp(1.3rem,6.5vmin,2.4rem);font-weight:800;}
+  .uacts{display:grid;grid-template-columns:minmax(0,100%);gap:16px;}
   .book{min-height:120px;}
   .book .ic{font-size:40px;}
   /* A finished book wears a star in its corner. The star is aria-hidden; the
@@ -729,6 +737,19 @@
   </div>
 </div>
 
+<!-- 📘 One unit of his class's list: its characters, and the ways to practise
+     just them. ✍️ writes the unit's 会写 row — the characters his class asks him
+     to WRITE, which is fewer than the ones he must read. -->
+<div class="wrap hidden" id="unit">
+  <div class="bar two">
+    <button class="back" id="uback" aria-label="Back to all the decks">&lsaquo;&nbsp; Unit</button>
+  </div>
+  <div class="uchars" id="uchars" lang="zh-CN"></div>
+  <div class="uacts" id="uacts">
+    <button class="mode hz" id="uwrite"><span><b aria-hidden="true">&#9997;&#65039;</b> <b lang="zh-CN">&#20250;&#20889;</b> Write this unit</span> <small></small></button>
+  </div>
+</div>
+
 <div class="wrap" id="menu">
   <div class="mhead">
     <a class="home" href="./#home" aria-label="Back to Josh's Games">&#127968;</a>
@@ -782,6 +803,11 @@
        to write for him. One right first time takes it off again. Hidden while
        empty, like the English pile. -->
   <button class="mode hz hidden" id="hzPileBtn"><span><b aria-hidden="true">&#128257;</b> <b lang="zh-CN">&#36824;&#35201;&#32451;</b> Still learning</span> <small></small></button>
+  <!-- 📘 His class's units: the L1 认写字表, one chip a unit, in the order his
+       class teaches them. A unit opens its own page, where he practises just
+       that unit. -->
+  <h2 class="sect">Units</h2>
+  <div class="grid" id="unitGrid"></div>
   <h2 class="sect">Letter teams</h2>
   <div class="grid" id="teamGrid"></div>
   <h2 class="sect">Bossy R</h2>
@@ -1375,6 +1401,22 @@ const XINZI = [
 ["叶","🍃","xin","yè","leaf","秋天树叶黄了。","In autumn the leaves turn yellow.",8,"树叶",["parts","lr",[["口",[0,1,2],""],["十",[3,4],""]],"口加十，就是叶，一片小树叶！","叶 = 口 + 十, both of which you know: a leaf."]]
 ];
 
+/* ---------- his class's units ----------
+   The L1 认写字表, unit by unit, exactly as printed: [会认 (read), 会写 (write)].
+   Units 1-5 are the list the owner re-sent in 2026-12 (unit 5 has 后, 从 and
+   又 where the first photo had 们, 要 and 去); 6-8 are the first photo. Every
+   character on it is a card — on the 中文 cards or in 新字 — and a test holds
+   this table to its own independent transcription of the photo. */
+const UNITS = [
+  ["一二三四五人六七八个我九十几岁你好喜欢是小兔虫", "一二三八人六十七小"],
+  ["爸妈哥了山水爷奶画鸟猫很大这家妹的喜有弟姐爱", "四五了山水大个"],
+  ["太阳月石也风雨雪因为出来星云天空里住白飞上下头两", "月风雨云出天白上下"],
+  ["只什么鸡鸭说蓝黑红色会可以马不黄彩羽毛吗在羊尖牙鱼", "只什么飞虫毛不羊在"],
+  ["玩和牛动为日看见后半从又打还他到海边穿衣今晚开心起", "牛也日半去衣开心"],
+  ["吃都饿香土豆瓜米果种树长多最气高种子没早中午喝肉", "今吃土米长子气早中"],
+  ["学生课校点分文书饭唱同狗本草第带给写字手发灯光", "点生分文本书百字手光"],
+  ["春听绿花甜冷热夏冬现过节做秋火走行动西房谁朵金叶", "听花冬火秋走朵叶"],
+];
 /* A lesson is two to four characters, balanced INSIDE a unit — never across
    one — in row order. Derived, so a character added to a unit re-balances it
    rather than needing a hand-cut list. */
@@ -2222,7 +2264,7 @@ $("wprev").addEventListener("click", () => wGo(-1));
 $("wsound").addEventListener("click", () => toggleSound(wSpeak));
 $("wback").addEventListener("click", () => {
   writeEl.classList.add("hidden");
-  menu.classList.remove("hidden");
+  (wFrom || menu).classList.remove("hidden");
   try { speechSynthesis.cancel(); } catch (e) {}
 });
 $("writeBtn").querySelector("small").textContent = HANZI.length + " characters";
@@ -2234,8 +2276,9 @@ let wKey = "wc-write-at";
 // playable place and the last character is a real place to stop. (The flash
 // deck's `< n - 1` exists because its go() is CLAMPED; copying it here once
 // silently restarted him from the first character.)
-function wOpen(deck, key, label){
-  wDeck = deck; wKey = key;
+let wFrom = null;
+function wOpen(deck, key, label, from){
+  wDeck = deck; wKey = key; wFrom = from || menu;
   $("wback").innerHTML = "&lsaquo;&nbsp; " + label;
   wi = 0;
   try {
@@ -2243,14 +2286,12 @@ function wOpen(deck, key, label){
     if (v >= 0 && v < wDeck.length) wi = v;
   } catch (e) {}
   wStep = 0; wMiss = 0; wPath = []; wPid = null; wLock = false; wHelped = false;
-  menu.classList.add("hidden");
+  wFrom.classList.add("hidden");
   writeEl.classList.remove("hidden");
   wRender();
 }
 $("hzTodayWriteBtn").addEventListener("click", () => {
-  const today = hzToday().map((h) => hzBy[h]);
-  wOpen(today.map((row, n) => [row, n]).sort((a, b) => strokesOf(a[0][0]) - strokesOf(b[0][0]) || a[1] - b[1]).map((p) => p[0]),
-    "wc-write-today-at", '<span lang="zh-CN">\u4eca\u5929</span>');
+  wOpen(writeOrder(hzToday().map((h) => hzBy[h])), "wc-write-today-at", '<span lang="zh-CN">\u4eca\u5929</span>');
 });
 $("writeBtn").addEventListener("click", () => {
   wOpen(writeDeck(), "wc-write-at", "Writing");
@@ -2542,6 +2583,11 @@ function xinMeet(cards){
   try { localStorage.setItem("wc-xin-met", JSON.stringify(met)); } catch (e) {}
   paintHzCounts();
 }
+/* A unit's characters as cards: which = 0 for its 会认 row, 1 for its 会写 row.
+   Printed order, each character once (unit 6 prints 种 twice). */
+function unitRows(n, which){
+  return [...UNITS[n][which]].filter((h, k, a) => a.indexOf(h) === k).map((h) => hzBy[h]).filter(Boolean);
+}
 function hzRows(){
   const met = xinMetRead();
   return HANZI.concat(XINZI.filter((c) => met.indexOf(c[0]) >= 0));
@@ -2800,6 +2846,44 @@ function hOpen(mode){
 $("hearBtn").addEventListener("click", () => hOpen(HEAR_EN));
 paintHzCounts();
 $("hzHearBtn").addEventListener("click", () => hOpen(HEAR_ZH));
+
+/* ---------- 📘 a unit of his class's list ----------
+   A chip per unit on the menu, opening a page with the unit's characters and
+   the ways to practise just them. ✍️ writes its 会写 row, easiest first — the
+   same order as every other writing deck — with its own place per unit. */
+const unitEl = $("unit");
+let uN = 0;
+function writeOrder(rows){
+  return rows.map((row, n) => [row, n]).sort((a, b) => strokesOf(a[0][0]) - strokesOf(b[0][0]) || a[1] - b[1]).map((p) => p[0]);
+}
+function uLabel(n){ return "Unit " + (n + 1); }
+function uOpen(n){
+  uN = n;
+  $("uback").innerHTML = "&lsaquo;&nbsp; " + uLabel(n);
+  const box = $("uchars");
+  box.textContent = "";
+  for (const c of unitRows(n, 0)){
+    const t = document.createElement("span");
+    t.textContent = c[0];
+    box.appendChild(t);
+  }
+  box.setAttribute("aria-label", uLabel(n) + ": " + unitRows(n, 0).length + " characters to read");
+  $("uwrite").querySelector("small").textContent = unitRows(n, 1).length + " characters";
+  menu.classList.add("hidden");
+  unitEl.classList.remove("hidden");
+}
+UNITS.forEach((u, n) => {
+  chip($("unitGrid"), String(n + 1), uLabel(n), unitRows(n, 0).length, COLORS[n % COLORS.length],
+       () => uOpen(n), uLabel(n)).classList.add("team");
+});
+$("uwrite").addEventListener("click", () => {
+  wOpen(writeOrder(unitRows(uN, 1)), "wc-write-unit-" + (uN + 1) + "-at", uLabel(uN), unitEl);
+});
+$("uback").addEventListener("click", () => {
+  unitEl.classList.add("hidden");
+  menu.classList.remove("hidden");
+  try { speechSynthesis.cancel(); } catch (e) {}
+});
 
 $("pileBtn").addEventListener("click", () => {
   const list = pileRead().map((w) => byWord[w]);

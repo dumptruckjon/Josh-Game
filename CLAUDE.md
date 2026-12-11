@@ -11031,6 +11031,11 @@ tooling.
 │                               #   miss in that review goes on 还要练. A 新字 row is a Chinese card
 │                               #   (isHan), said through its one-reading stand-in (为 as 位). 配对 tops
 │                               #   a short last round up from earlier rounds, so every board is four.
+│                               #   📘 Units (2026-12): a chip per unit of his class's L1 认写字表
+│                               #   (UNITS, held to the test's transcription of the photo), opening a
+│                               #   page with the unit's 会认 row and ✍️, which writes its 会写 row on
+│                               #   写字's pad, easiest first, with its own place per unit
+│                               #   (wc-write-unit-N-at). The pad's ‹ returns to the page that opened it.
 │                               #   📚 读一读 (HZ_STORIES): eight little Chinese books on the Stories reader,
 │                               #   with their own shelf. Every character is one of his 120, a space marks a
 │                               #   word tile (小猫, 出来了), no tile is a bare two-reading character (好, 了),
@@ -16891,3 +16896,18 @@ its finished lessons off wc-learn-at, so nothing he has already done is lost.
 seeds all 98 新字 learned and checks every Chinese card's BACK, whose new
 meanings are the longest in the app; a mutation that makes the translation too
 big fails at 320px naming 72 cards.
+
+**📘 UNITS: ONE TABLE, TWO OWNERS OF ITS TRUTH (2026-12).** The class's L1
+list now lives in the page (UNITS) so a unit can be drilled on its own; the
+test keeps its OWN transcription of the photo and requires the two to be
+equal, so a character dropped or misfiled in the page has something to
+disagree with. Three things worth keeping. (1) **Code that runs at load must
+come after every constant it reads**: the unit chips are built at load from
+hzBy, and placed beside the writing code they rendered NOTHING — a
+`Cannot access 'hzBy' before initialization` that a page-error listener
+caught and the menu silently hid. (2) **A screen opened from two places must
+go back to the one that opened it**: the pad's ‹ hard-coded the menu, so the
+unit's ✍️ would have dumped him out of his unit; wOpen() now takes the screen
+to return to. (3) **A back button sits where the last screen's back button
+was**, so a test that taps ‹ then ‹ with REAL clicks is the hammer's echo by
+design and the second tap is swallowed — such a test drives DOM clicks.

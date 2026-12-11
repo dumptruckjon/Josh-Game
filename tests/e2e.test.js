@@ -6931,6 +6931,82 @@ test("Word Cards: a 新字 character joins the practice games only once its less
   }
 });
 
+test("Word Cards 📘 a unit: its characters, and ✍️ writes its 会写 row, easiest first, with its own place", async () => {
+  // His class's list splits each unit into 会认 (read) and 会写 (write), and the
+  // owner wants him to practise writing what his class asks him to write. A
+  // chip per unit opens a page with that unit's characters; ✍️ opens the pad on
+  // its 会写 row. Every count and every list here is read from UNITS, so the
+  // test cannot agree with a page that has drifted from itself.
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  const pg = await ctx.newPage();
+  const errs = [];
+  pg.on("pageerror", (e) => errs.push(e.message));
+  try {
+    await pg.goto(baseURL + "wordcards.html", { waitUntil: "load" });
+    await pg.evaluate(() => { try { localStorage.clear(); } catch (e) {} });
+    await pg.reload({ waitUntil: "load" });
+    // A DOM click: back buttons sit where the last screen's back button was,
+    // and a real tap that quick would be the hammer's echo by design.
+    const tap = (id) => pg.evaluate((x) => document.getElementById(x).click(), id);
+    const vis = (id) => pg.evaluate((x) => !document.getElementById(x).classList.contains("hidden"), id);
+
+    // ── the chips: one per unit, in order, counting what the page shows ─────
+    const chips = await pg.evaluate(() => [...document.querySelectorAll("#unitGrid .chip")].map((b) => b.getAttribute("aria-label")));
+    const units = await pg.evaluate(() => UNITS.map((u) => [[...new Set(u[0])].join(""), [...new Set(u[1])].join("")]));
+    assert.equal(chips.length, units.length, `one chip per unit: ${chips.length} chips for ${units.length} units`);
+    assert.ok(units.length >= 8, `fixture: only ${units.length} units`);
+    chips.forEach((c, k) => assert.equal(c, `Unit ${k + 1}, ${[...units[k][0]].length} cards`, `chip ${k + 1} says "${c}"`));
+
+    // ── a unit's page: its 会认 row, each character once ────────────────────
+    const N = 2; // Unit 3: 两 is on its reading row and NOT on the 中文 cards' first ten — a real mix
+    await pg.evaluate((n) => document.querySelectorAll("#unitGrid .chip")[n].click(), N);
+    assert.ok(await vis("unit") && !(await vis("menu")), "a unit chip must open its own page");
+    const page = await pg.evaluate(() => ({ back: document.getElementById("uback").textContent,
+      chars: [...document.querySelectorAll("#uchars span")].map((s) => s.textContent).join(""),
+      write: document.querySelector("#uwrite small").textContent }));
+    assert.match(page.back, new RegExp("Unit " + (N + 1) + "$"), `the back button names the unit (saw "${page.back}")`);
+    assert.equal(page.chars, units[N][0], "the page shows the unit's 会认 row, in printed order");
+    assert.equal(page.write, [...units[N][1]].length + " characters", "✍️ counts the unit's 会写 row");
+
+    // ── ✍️: the 会写 row, easiest first, on its own place ─────────────────
+    await tap("uwrite");
+    assert.ok(await vis("write"), "✍️ must open the writing pad");
+    const pad = await pg.evaluate(() => ({ chars: wDeck.map((c) => c[0]), n: wDeck.map((c) => window.HANZI_STROKES[c[0]].s.length),
+      key: wKey, back: document.getElementById("wback").textContent }));
+    assert.deepEqual([...pad.chars].sort(), [...units[N][1]].sort(), "the pad deals exactly the unit's 会写 characters");
+    for (let k = 1; k < pad.n.length; k++)
+      assert.ok(pad.n[k] >= pad.n[k - 1], `easiest first: ${pad.chars[k]} (${pad.n[k]} strokes) comes after ${pad.chars[k - 1]} (${pad.n[k - 1]})`);
+    assert.equal(pad.key, "wc-write-unit-" + (N + 1) + "-at", "each unit keeps its own place");
+    assert.match(pad.back, new RegExp("Unit " + (N + 1) + "$"));
+    await tap("wnext");
+    assert.equal(await pg.evaluate((k) => localStorage.getItem(k), pad.key), "1", "moving on saves the unit's place");
+
+    // ‹ goes back to the UNIT, not to the menu: he came from there
+    await tap("wback");
+    assert.ok(await vis("unit") && !(await vis("write")) && !(await vis("menu")),
+      "the pad's ‹ must return to the unit page that opened it");
+    await tap("uwrite");
+    assert.equal(await pg.evaluate(() => wi), 1, "reopening the unit's pad carries on where he stopped");
+    await tap("wback");
+    await tap("uback");
+    assert.ok(await vis("menu") && !(await vis("unit")), "the unit's ‹ returns to the menu");
+
+    // another unit starts at its own beginning, and the main ladder is untouched
+    await pg.evaluate(() => document.querySelectorAll("#unitGrid .chip")[3].click());
+    await tap("uwrite");
+    assert.equal(await pg.evaluate(() => [wi, wKey].join(" ")), "0 wc-write-unit-4-at", "unit 4 has its own place, from the start");
+    await tap("wback");
+    await tap("uback");
+    await tap("writeBtn");
+    assert.equal(await pg.evaluate(() => [wDeck.length, wKey].join(" ")), "120 wc-write-at", "写字 still writes the 120 on its own place");
+    await tap("wback");
+    assert.ok(await vis("menu") && !(await vis("unit")), "写字 opened from the menu goes back to the menu");
+    assert.deepEqual(errs, [], "page errors");
+  } finally {
+    await ctx.close();
+  }
+});
+
 test("Word Cards: the brush travels, and under reduced motion each stroke simply appears", async () => {
   // Watching it written IS the lesson, so the brush draws each stroke in the
   // direction it goes. Under prefers-reduced-motion it must not travel — each
