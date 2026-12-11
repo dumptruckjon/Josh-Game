@@ -6778,6 +6778,159 @@ test("Word Cards: leaving 新字 mid-step leaves nothing running behind it", asy
   }
 });
 
+test("Word Cards: a 新字 character joins the practice games only once its lesson is finished", async () => {
+  // The owner (2026-12): "He needs to practice and master these new
+  // characters." 新字 TEACHES a character he has never seen; the 中文 cards,
+  // 配对, 听一听, 🌞 今天 and 还要练 ask him to RECALL one. So a new character
+  // must reach the recall games — and before this change it never did: he met
+  // each one once, in its lesson, and nothing brought it back. It joins them
+  // the moment its lesson's REVIEW is done, and not before.
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  const pg = await ctx.newPage();
+  const errs = [];
+  pg.on("pageerror", (e) => errs.push(e.message));
+  try {
+    await pg.goto(baseURL + "wordcards.html", { waitUntil: "load" });
+    await pg.clock.pauseAt(new Date("2026-01-01T09:00:00"));
+    await pg.evaluate(() => { try { localStorage.clear(); } catch (e) {} });
+    await pg.reload({ waitUntil: "load" });
+    assert.ok(await wcStubSpeech(pg), "fixture: the speech stub never installed");
+    const counts = () => pg.evaluate(() => ({
+      rows: hzRows().length, xin: hzRows().filter((c) => c[2] === "xin").map((c) => c[0]),
+      cards: document.querySelector("#hanziBtn small").textContent,
+      hear: document.querySelector("#hzHearBtn small").textContent,
+      match: document.querySelector("#matchBtn small").textContent,
+      met: localStorage.getItem("wc-xin-met"), pile: JSON.parse(localStorage.getItem("wc-hzpile") || "[]"),
+    }));
+
+    // ── 1. before any lesson: the 120, and only the 120 ─────────────────────
+    let c = await counts();
+    assert.equal(c.rows, 120, `a fresh start must practise exactly the 120 (saw ${c.rows})`);
+    assert.deepEqual(c.xin, [], "no 新字 character may be practised before he has been taught it");
+    assert.equal(c.cards, "120 cards");
+    assert.equal(c.hear, "120 characters");
+    assert.equal(c.match, "30 rounds");
+
+    // ── 2. play lesson 1's REVIEW for real, with one miss ───────────────────
+    await pg.click("#learnBtn");
+    const lesson = await pg.evaluate(() => {
+      const k = lPages.findIndex((p) => p.kind === "review" && p.lesson === 0);
+      lp = k; lRender();
+      return lPages[k].cards.map((x) => x[0]);
+    });
+    assert.ok(lesson.length >= 2, `fixture: lesson 1 has ${lesson.length} characters`);
+    const beat = await pg.evaluate(() => LEARN_BEAT);
+    const tapTile = (right) => pg.evaluate((r) => {
+      const ts = [...document.querySelectorAll("#lrow .mtile")];
+      const t = ts.find((b) => (b.dataset.correct === "1") === r);
+      t.click();
+      return t.dataset.ch;
+    }, right);
+    const asked = await pg.evaluate(() => lCard()[0]);
+    await tapTile(false);
+    c = await counts();
+    assert.deepEqual(c.pile, [asked],
+      `a miss in the REVIEW is a character he has met and not yet got, so it goes on 还要练 (saw ${JSON.stringify(c.pile)})`);
+    assert.equal(c.rows, 120, "a character is not learned while its review is still going");
+    for (let k = 0; k < lesson.length; k++) {
+      const st = await wcLearnState(pg);
+      assert.equal(st.phase, "ask", `fixture: review step ${k + 1} is ${st.phase}`);
+      await tapTile(true);
+      await pg.clock.runFor(beat + 50);
+    }
+    assert.equal((await wcLearnState(pg)).phase, "cheer", "fixture: the review never reached its cheer");
+
+    // ── 3. …and now its characters are his to practise ──────────────────────
+    c = await counts();
+    assert.deepEqual([...c.xin].sort(), [...lesson].sort(),
+      `finishing lesson 1 must add exactly its characters (${lesson.join("")}), saw ${c.xin.join("")}`);
+    const n = 120 + lesson.length;
+    assert.equal(c.rows, n);
+    assert.equal(c.cards, n + " cards", "the 中文 button must count what it now deals");
+    assert.equal(c.hear, n + " characters", "听一听 must count them too");
+    const more = await pg.evaluate(() => ({
+      hear: hzChars(), today: hzTodayPick("2026-01-01", lPages.find((p) => p.kind === "review").cards.map((x) => x[0])),
+      dealt: matchRounds().flat().map((x) => x[0]),
+    }));
+    for (const h of lesson) {
+      assert.ok(more.hear.includes(h), `听一听 never asks for ${h}`);
+      assert.ok(more.dealt.includes(h), `配对 never deals ${h}`);
+    }
+    assert.ok(lesson.some((h) => more.today.includes(h)),
+      "🌞 今天 must be able to pick a learned character off his pile");
+
+    // ── 4. a learned 新字 card IS a Chinese card: drawn, said and labelled so ─
+    await pg.click("#lback");
+    await pg.click("#hanziBtn");
+    await pg.waitForSelector("#deck:not(.hidden)");
+    const card = await pg.evaluate((h) => {
+      i = deck.findIndex((x) => x[0] === h); unflipInstantly(); render(false);
+      window.__said.splice(0);
+      document.getElementById("card").click();
+      return { at: i, lang: document.getElementById("word").getAttribute("lang"),
+        label: document.getElementById("card").getAttribute("aria-label"),
+        said: window.__said.slice(), sentence: deck[i][5] };
+    }, lesson[0]);
+    assert.ok(card.at >= 0, `the 中文 deck does not deal ${lesson[0]}`);
+    assert.equal(card.lang, "zh-CN", "a 新字 card must be drawn as a Chinese character");
+    assert.ok(card.said.some((x) => x.lang === "zh-CN" && x.text.includes(card.sentence)),
+      `turning it over must say its sentence in Chinese: ${JSON.stringify(card.said)}`);
+    assert.ok(/meaning/.test(card.label), "its turned-over label must say what it means");
+    // A bare 多音字 is said through its one-reading stand-in, as in the lessons.
+    const [wei, weiSentence] = await pg.evaluate(() => [cardSpeech(hzBy["为"]), hzBy["为"][5]]);
+    assert.equal(wei[1], "zh-CN");
+    assert.ok(wei[0].indexOf("位") === 0 && wei[0].includes(weiSentence),
+      `为 alone is wéi to a voice; the card must say it as 位, then its sentence (said "${wei[0]}")`);
+
+    // ── 5. the learned list only grows; an old save is read from its place ──
+    const kept = await pg.evaluate(() => { lRestart(); return hzRows().length; });
+    assert.equal(kept, n, "⏮️ starts the TEACHING over; it must not forget what he has practised since");
+    const legacy = await pg.evaluate(() => {
+      localStorage.removeItem("wc-xin-met");
+      const k = lPages.findIndex((p) => p.kind === "review" && p.lesson === 1);
+      localStorage.setItem("wc-learn-at", String(k + 1));
+      const want = lPages.filter((p, j) => p.kind === "review" && j <= k).flatMap((p) => p.cards.map((x) => x[0]));
+      return { got: xinMetRead(), want };
+    });
+    assert.deepEqual(legacy.got, legacy.want,
+      "a save from before the learned list existed must be read from where he had got to in the lessons");
+    const hostile = await pg.evaluate(() => ["{\"a\":1}", "7", "nonsense", JSON.stringify(["岁", "岁", "x", 3, "一"])]
+      .map((v) => { localStorage.setItem("wc-xin-met", v); return xinMetRead(); }));
+    assert.deepEqual(hostile, [[], [], [], ["岁"]],
+      "a damaged list must read as the 新字 characters it really names, once each — never a crash, never a stranger");
+
+    // ── 6. with EVERY 新字 learned, every board is still fair ───────────────
+    const all = await pg.evaluate(() => {
+      localStorage.setItem("wc-xin-met", JSON.stringify(XINZI.map((x) => x[0])));
+      const rows = hzRows(), rounds = matchRounds();
+      const seen = new Set(), bad = [], twice = [];
+      rounds.forEach((rd, k) => {
+        const chars = rd.map((x) => x[0]);
+        if (new Set(chars).size !== chars.length) twice.push(k + 1);
+        chars.forEach((h) => seen.add(h));
+        for (let a = 0; a < rd.length; a++) for (let b = a + 1; b < rd.length; b++)
+          if (clash(rd[a], rd[b])) bad.push(rd[a][0] + rd[b][0]);
+      });
+      const hear = [];
+      for (const h of hzChars()) {
+        const b = hzHearChoices(h), x = hzBy[h];
+        if (b.length !== 3 || b.indexOf(h) < 0 || b.some((o) => o !== h && !hzHearOk(x, hzBy[o]))) hear.push(h);
+      }
+      return { rows: rows.length, sizes: [...new Set(rounds.map((r) => r.length))], missing: rows.filter((x) => !seen.has(x[0])).length,
+        bad, twice, hear };
+    });
+    assert.equal(all.rows, 218, "all 98 新字 learned is 218 characters to practise");
+    assert.deepEqual(all.sizes, [4], `every 配对 board is four pairs, even when the deck does not divide by four (saw ${all.sizes})`);
+    assert.equal(all.missing, 0, "every learned character is dealt");
+    assert.deepEqual(all.twice, [], "no board holds the same character twice");
+    assert.deepEqual(all.bad, [], `a board holds two cards that could answer for each other: ${all.bad.slice(0, 6).join(" ")}`);
+    assert.deepEqual(all.hear, [], `an unfair 听一听 board once everything is learned: ${all.hear.join(" ")}`);
+    assert.deepEqual(errs, [], "page errors");
+  } finally {
+    await ctx.close();
+  }
+});
+
 test("Word Cards: the brush travels, and under reduced motion each stroke simply appears", async () => {
   // Watching it written IS the lesson, so the brush draws each stroke in the
   // direction it goes. Under prefers-reduced-motion it must not travel — each

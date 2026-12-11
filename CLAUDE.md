@@ -11022,8 +11022,15 @@ tooling.
 │                               #   same screen (HEAR_EN / HEAR_ZH hold everything that differs). A wrong
 │                               #   answer may not sound like the right one in any tone, share its picture
 │                               #   or a declared pair, or appear in the sentence the voice reads after it
-│                               #   (hzHearOk, the ONE rule). Misses go on 还要练. hzChars() is the ONE
-│                               #   reader of HANZI every Chinese-only extra goes through.
+│                               #   (hzHearOk, the ONE rule). Misses go on 还要练.
+│                               #   WHAT he practises (2026-12): the 120 plus every 新字 whose lesson
+│                               #   he has FINISHED — hzRows() is the ONE owner, reading `wc-xin-met`
+│                               #   (characters, only grows; an older save is read from wc-learn-at).
+│                               #   The 中文 cards, 配对, 听一听, 🌞 今天 and 还要练 all read it, so a
+│                               #   character joins them the moment its lesson's review is done, and a
+│                               #   miss in that review goes on 还要练. A 新字 row is a Chinese card
+│                               #   (isHan), said through its one-reading stand-in (为 as 位). 配对 tops
+│                               #   a short last round up from earlier rounds, so every board is four.
 │                               #   📚 读一读 (HZ_STORIES): eight little Chinese books on the Stories reader,
 │                               #   with their own shelf. Every character is one of his 120, a space marks a
 │                               #   word tile (小猫, 出来了), no tile is a bare two-reading character (好, 了),
@@ -16861,3 +16868,26 @@ under a tap, inside the safe area, on the 17 Pro (mobile.test.js). No two
 numbers on a page may overlap (color-logic.test.js). The book's own thumbnails
 still show a giant page whole; at card size that reads well, so they were not
 changed.
+
+**新字 NOW REACHES THE PRACTICE GAMES (the owner, 2026-12: "he needs to practice
+and master these new characters").** Before this, a 新字 character was met once,
+in its lesson, and nothing brought it back: every recall game read the 120. Now
+the practice pool is the 120 plus every new character whose lesson he has
+finished (`hzRows()`, the one owner), and the structural law that kept XINZI
+out of the recall games became the opposite law — XINZI reaches them only
+through hzRows(). Four things worth keeping. (1) **Widening a pool re-opens
+every fairness rule written for the old pool.** The 配对 board's "no two
+answers for one picture" was measured on 7,140 pairs of the 120; swept again
+across all 218, about 70 more pairs needed refusing — one idea (不/没, 可/以/会,
+the happy family), pictures a child could mix up (半 🌓 / 月 🌙, 星 ⭐ / 发 🌟),
+and the halves of one word (今天, 土豆, 西瓜). They went in the ONE PAIRS
+list, so the flash deck's order gets them too. (2) **A deck that grows stops
+dividing by four**: 218 left a last 配对 board of two pairs, so a short round is
+topped up from earlier rounds through the same clash() gate (120 still deals
+exactly thirty fours, so the printed table's board is unchanged). (3) **A
+learned list needs a migration**: a save from before `wc-xin-met` existed reads
+its finished lessons off wc-learn-at, so nothing he has already done is lost.
+(4) **The card walk now measures what it shows**: the real-engine clipping walk
+seeds all 98 新字 learned and checks every Chinese card's BACK, whose new
+meanings are the longest in the app; a mutation that makes the translation too
+big fails at 320px naming 72 cards.

@@ -5515,7 +5515,8 @@ test("Word Cards states no card count it has to keep up to date", () => {
     "the literal scan never reached the derived counts' own suffix");
   assert.doesNotMatch(src, /"n":\s*\d+/, "the per-category counts must not be stored, they must be counted");
   assert.match(src, /WORDS\.length \+ " cards"/, "the total must be read off WORDS");
-  assert.match(src, /HANZI\.length \+ " cards"/, "the Chinese count must be read off HANZI too");
+  assert.match(src, /hzRows\(\)\.length \+ " cards"/,
+    "the Chinese count must be read off hzRows() — the 120 and the 新字 he has learned — so it grows when a lesson ends");
   assert.match(src, /hDeckOnce\(\)\.length \+ " words"/,
     "the listening game's word count must be read off the ladder it will deal");
   assert.match(src, /mDeck\(\)\.length \+ " rounds"/,
@@ -6353,11 +6354,10 @@ test("Word Cards: the Chinese characters stay OUT of every English derivation", 
   const bare = src.replace(/<!--[\s\S]*?-->/g, "").replace(/\/\*[\s\S]*?\*\//g, "")
                   .replace(/(^|[^:])\/\/[^\n]*/g, "$1");
   const uses = (bare.match(/\bHANZI\b/g) || []).length;
-  assert.equal(uses, 8,
-    `HANZI is referenced ${uses} times; it may only be declared, counted for its own ` +
-    "reading button and handed to that button's start(), counted for the WRITING " +
-    "button and handed to writeDeck(), walked by matchRounds(), indexed by hzBy and listed in table order by hzChars() " +
-    "(the ONE reader every Chinese-only extra — the pile, 今天, 听一听 — goes through) — a ninth " +
+  assert.equal(uses, 5,
+    `HANZI is referenced ${uses} times; it may only be declared, counted for the WRITING ` +
+    "button and handed to writeDeck(), indexed by hzBy and joined to the learned 新字 in hzRows() " +
+    "(the ONE reader every Chinese practice game — the 中文 cards, 配对, the pile, 今天, 听一听 — goes through) — a sixth " +
     "derivation reading it is how a han " +
     "character gets into a phonics deck. This count is the weak structural sibling of " +
     "\"the Chinese characters stay OUT of every English derivation\", which is the claim; " +
@@ -6386,8 +6386,21 @@ test("Word Cards: a matching round cannot hold two answers for one picture", () 
   assert.ok(pairs.length >= 60, `only ${pairs.length} pairs parsed — the scan failed open`);
   const refused = new Set(pairs.flatMap(([a, b]) => [a + "|" + b, b + "|" + a]));
 
+  // Every Chinese entry must name a real card, or it guards nothing (a typo'd
+  // pair refuses a character that does not exist and lets the real one through).
+  const zh = new Set([...wcHanzi(), ...wcXinzi()].map((c) => c[0]));
+  for (const [a, b] of pairs) if (/[一-鿿]/.test(a + b))
+    assert.ok(zh.has(a) && zh.has(b), `PAIRS has [${a}, ${b}], which names a character on no card`);
   for (const [a, b] of [["二", "两"], ["小", "少"], ["多", "几"],
-                        ["看", "找"], ["来", "出"], ["回", "去"]])
+                        ["看", "找"], ["来", "出"], ["回", "去"],
+                        // and once a learned 新字 can share a board with the 120:
+                        // one idea (not, very, can, happy) ...
+                        ["不", "没"], ["太", "很"], ["可", "以"], ["会", "以"], ["喜", "乐"], ["喜", "欢"],
+                        ["天", "空"], ["地", "土"], ["走", "行"], ["饭", "米"], ["看", "见"],
+                        // ... pictures a child could mix up ...
+                        ["半", "月"], ["星", "发"], ["他", "人"], ["在", "到"], ["姐", "妹"], ["哥", "弟"],
+                        // ... and the halves of one word, which give each other away
+                        ["今", "天"], ["打", "开"], ["因", "为"], ["土", "豆"], ["西", "瓜"]])
     assert.ok(refused.has(a + "|" + b),
       `${a} and ${b} gloss the same idea, so a board holding both has two right answers`);
 
@@ -6398,7 +6411,7 @@ test("Word Cards: a matching round cannot hold two answers for one picture", () 
   const body = bare.slice(at, bare.indexOf("\n}", at));
   assert.ok(body.length > 80, "fixture: matchRounds' body was not sliced");
   assert.match(body, /clash\(/, "the round builder must ask clash(), not its own rule");
-  assert.match(body, /teachingOrder\(HANZI/,
+  assert.match(body, /teachingOrder\(hzRows\(\)/,
     "a round must be dealt from the seeded order, so the board he comes back to is the one he left");
 });
 
@@ -7235,21 +7248,33 @@ test("Word Cards: everything the page says goes through ONE speaker", () => {
   assert.ok(cancel < loop, "speakParts() must cancel ONCE, before its parts — inside the loop each part cuts off the last");
 });
 
-test("Word Cards: the new characters stay OUT of the recall games", () => {
-  // The 中文 cards, 写字 and 配对 each ask him to RECALL a character, and the
-  // owner's point was that he cannot recall one he has never been taught. So
-  // the 96 live in their own array, which only the lessons read. The recall
-  // games are built from HANZI alone (pinned by "the Chinese characters stay
-  // OUT of every English derivation"), and the net-new test above proves the
-  // two arrays share no character — so the only way one reaches a recall game
-  // is new code reading XINZI there, which this count is the guard for.
+test("Word Cards: a new character reaches the recall games only through hzRows(), once it is learned", () => {
+  // The 中文 cards, 配对 and 听一听 each ask him to RECALL a character, and he
+  // cannot recall one he has never been taught. So a 新字 character joins them
+  // only once its lesson is FINISHED (the owner, 2026-12: "he needs to practice
+  // and master these new characters") — and only through hzRows(), the ONE
+  // place that reads the learned list. Any other reader of XINZI is how a
+  // character he has never met would end up in a game that tests him on it;
+  // the browser test "a 新字 character joins the practice games only once its
+  // lesson is finished" drives the behaviour, and this is its structural half.
   const bare = read("wordcards.html").replace(/<!--[\s\S]*?-->/g, "").replace(/\/\*[\s\S]*?\*\//g, "")
                   .replace(/(^|[^:])\/\/[^\n]*/g, "$1");
   const uses = (bare.match(/\bXINZI\b/g) || []).length;
-  assert.equal(uses, 4,
+  assert.equal(uses, 7,
     `XINZI is referenced ${uses} times; it may only be declared, split into lessons by xinLessons() ` +
-    "(twice) and counted for its own button. Another reader is how a character he has never been " +
-    "taught ends up in a flash card, the writing pad or the matching board.");
+    "(twice), counted for its own button, indexed by hzBy, checked in xinMetRead() and FILTERED to the " +
+    "learned ones in hzRows(). Another reader is how a character he has never been taught ends up in a " +
+    "flash card, the writing pad or the matching board.");
+  const fn = (name) => {
+    const at = bare.indexOf("function " + name + "(");
+    assert.ok(at > 0, `${name}() is gone`);
+    return bare.slice(at, bare.indexOf("\n}", at));
+  };
+  assert.match(fn("hzRows"), /XINZI\.filter\([\s\S]*xinMetRead\(\)|xinMetRead\(\)[\s\S]*XINZI\.filter\(/,
+    "hzRows() must take only the LEARNED 新字, by reading xinMetRead()");
+  assert.match(fn("hzChars"), /hzRows\(\)/, "hzChars() must read hzRows(), or 听一听 and 今天 cannot see a learned character");
+  assert.match(bare, /\$\("hanziBtn"\)\.addEventListener\("click", \(\) => start\(hzRows\(\)/,
+    "the 中文 button must deal hzRows()");
 });
 
 test("Word Cards: 新字 is its own button, under the Chinese games", () => {

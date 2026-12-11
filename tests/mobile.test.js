@@ -1873,6 +1873,11 @@ test("Word Cards on the real engine: no card is clipped, at any width", async ()
     p2.on("pageerror", (e) => errs.push(String(e)));
     try {
       await p2.goto(baseURL + "wordcards.html", { waitUntil: "load" });
+      // With every 新字 learned, the 中文 deck is all 218: the new characters'
+      // meanings are the longest on any card back ("air (气球 = balloon, 天气 =
+      // weather)"), so the walk must see them, not just the 120.
+      await p2.evaluate(() => localStorage.setItem("wc-xin-met", JSON.stringify(XINZI.map((c) => c[0]))));
+      await p2.reload({ waitUntil: "load" });
       await p2.waitForSelector(".chip");
 
       const r = await p2.evaluate((MIN) => {
@@ -1895,7 +1900,8 @@ test("Word Cards on the real engine: no card is clipped, at any width", async ()
         const pic = document.getElementById("pic");
         const ltr = document.getElementById("letters");
         const over = (el, box) => el.scrollWidth > box.clientWidth + 1;
-        const bad = { word: [], pic: [], strip: [] };
+        const bad = { word: [], pic: [], strip: [], back: [] };
+        let hanBacks = 0;
         const taps = [];
         let cards = 0, decks = 0, navMost = 0, ovf = 0, cardW = 0;
         for (const b of buttons) {
@@ -1906,6 +1912,18 @@ test("Word Cards on the real engine: no card is clipped, at any width", async ()
             if (over(wd, face)) bad.word.push(deck[k][0]);
             if (over(pic, backF)) bad.pic.push(deck[k][0]);
             if (over(ltr, backF)) bad.strip.push(deck[k][0]);
+            // A Chinese card's back is four lines of text (pinyin · meaning,
+            // sentence, translation) under its picture, and the learned 新字
+            // carry the longest meanings in the app: the back must hold them.
+            if (deck[k][2] === "hanzi" || deck[k][2] === "xin") {
+              const bq = backF.getBoundingClientRect();
+              for (const el of backF.querySelectorAll("*")) {
+                if (!el.getClientRects().length) continue;
+                const q = el.getBoundingClientRect();
+                if (q.right > bq.right + 1 || q.left < bq.left - 1 || q.bottom > bq.bottom + 1) { bad.back.push(deck[k][0]); break; }
+              }
+              hanBacks += 1;
+            }
           }
           cards += deck.length;
           // The tap floor on EVERY whole deck, not just the first: the 中文
@@ -1925,7 +1943,7 @@ test("Word Cards on the real engine: no card is clipped, at any width", async ()
           document.getElementById("back").click();
         }
         return {
-          bad, cards, decks, buttons: buttons.length, taps, navMost, ovf, cardW,
+          bad, cards, decks, buttons: buttons.length, taps, navMost, ovf, cardW, hanBacks,
         };
       }, MIN_TAP);
 
@@ -1935,7 +1953,8 @@ test("Word Cards on the real engine: no card is clipped, at any width", async ()
       // card added or a third deck shipped needs no edit here.
       assert.equal(r.decks, r.buttons, `${w}px: only ${r.decks} of ${r.buttons} whole-library decks were walked`);
       assert.ok(r.decks >= 2, `${w}px: ${r.decks} deck(s) — the English words and the Chinese characters are both whole decks`);
-      assert.ok(r.cards >= 600, `${w}px: the walk only saw ${r.cards} cards`);
+      assert.ok(r.cards >= 700, `${w}px: the walk only saw ${r.cards} cards — the learned 新字 must be in it`);
+      assert.equal(r.hanBacks, 218, `${w}px: the walk measured ${r.hanBacks} Chinese card backs, not all 218`);
       for (const [what, list] of Object.entries(r.bad))
         assert.deepEqual(list.slice(0, 6), [],
           `${w}px (card ${r.cardW}px): ${list.length} card(s) clip their ${what} — ` +
