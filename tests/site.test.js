@@ -3681,6 +3681,82 @@ test("guardrail: \"has this level been beaten\" has exactly ONE owner", () => {
   assert.match(main, /nextIsNew:/, "…and passes the answer to the victory screen");
 });
 
+
+/* ---------- PII-GUARD-START: nothing private ever lands in this public repo ----------
+   The owner's rule (2026-12): no personal or financial data may ever be in a
+   file or a commit here. Checked on EVERY push (CI runs this file), over every
+   tracked file and the commit being pushed. Private words are stored only as
+   SHA-256 hashes of lowercase tokens, so this test does not publish them. */
+test("guardrail: no email, money, ID number, finance phrase or private word in any file or the latest commit", () => {
+  const { execSync } = require("child_process");
+  const sh = (c) => { try { return execSync(c, { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 }); } catch (e) { return null; } };
+  const listed = sh("git ls-files");
+  assert.ok(listed, "fixture: git ls-files must work — the scan would otherwise read nothing");
+  const files = listed.split("\n").filter((f) => f && !/\.(png|jpe?g|gif|ico|webp|woff2?|ttf)$/i.test(f) && fs.existsSync(path.join(root, f)));
+  assert.ok(files.length >= 100, `fixture: only ${files.length} files scanned`);
+  const crypto = require("crypto");
+  const PRIVATE = new Set([
+    "0f27d53a9e09c7a9a80e6402665e9c2dba9a7a51e64cdfe929c61213e3969fe6",
+    "be95b1973086cfabea2af3d1a51903e84b17b4071d8ee52384fdfc5395e60382",
+    "e5565d76b3517f4255a71f3a3bedb603836e492d6349d24f3d9c206b4c29b2af",
+  ]);
+  const hash = (w) => crypto.createHash("sha256").update(w).digest("hex");
+  const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
+  const OK_EMAIL = /^(noreply@anthropic\.com|[0-9]+\+[A-Za-z0-9-]+@users\.noreply\.github\.com)$/;
+  const PHRASES = ["net worth", "credit score", "routing number", "account number", "social security",
+    "checking account", "savings account", "bank statement", "tax return"];
+  const luhn = (d) => { let s = 0; for (let i = 0; i < d.length; i += 1) { let n = +d[d.length - 1 - i]; if (i % 2) { n *= 2; if (n > 9) n -= 9; } s += n; } return s % 10 === 0; };
+  const scan = (text, where) => {
+    const out = [];
+    for (const m of text.match(EMAIL) || []) if (!OK_EMAIL.test(m)) out.push(`${where}: an email address`);
+    if (/\$\s?\d{1,3}(?:,\d{3})*\.\d{2}\b/.test(text)) out.push(`${where}: a dollar amount`);
+    if (/\b\d{3}-\d{2}-\d{4}\b/.test(text)) out.push(`${where}: an SSN-shaped number`);
+    if (/\(\d{3}\)\s?\d{3}-\d{4}|\b\d{3}-\d{3}-\d{4}\b/.test(text)) out.push(`${where}: a phone number`);
+    // a card is printed 4-4-4-x (spaces or dashes) or as one run of 15-16 digits —
+    // never "any 13 digits with spaces", which every SVG path's coordinates are
+    for (const m of text.match(/\b\d{4}([ -]?)\d{4}\1\d{4}\1\d{1,4}\b|\b\d{15,16}\b/g) || []) { const d = m.replace(/\D/g, ""); if (d.length >= 13 && luhn(d) && !/^(\d)\1+$/.test(d)) out.push(`${where}: a card-shaped number`); }
+    const low = text.toLowerCase();
+    for (const p of PHRASES) if (low.includes(p)) out.push(`${where}: "${p}"`);
+    for (const t of new Set(low.match(/[a-z0-9]+/g) || [])) if (PRIVATE.has(hash(t))) out.push(`${where}: a private word`);
+    return out;
+  };
+  const bad = [];
+  for (const f of files) {
+    let text = fs.readFileSync(path.join(root, f), "utf8");
+    // this guard's own phrase list is the one place the phrases may appear
+    if (f === "tests/site.test.js") text = text.replace(/PII-GUARD-START[\s\S]*?PII-GUARD-END/, "");
+    bad.push(...scan(text, f));
+  }
+  // the commit being pushed: its message, and who it says made it
+  const msg = sh("git log -1 --format=%B");
+  if (msg !== null) bad.push(...scan(msg, "the latest commit's message"));
+  const who = sh("git log -1 --format=%ae%n%ce");
+  if (who) for (const e of who.split("\n").filter(Boolean)) if (!OK_EMAIL.test(e)) bad.push("the latest commit's author/committer email is not a no-reply address");
+  assert.deepEqual([...new Set(bad)], [], "private data in the repo");
+  // the scanners themselves, so the check cannot pass by matching nothing
+  const probe = scan(["a" + "@" + "b.co", "$" + "12.50", "123" + "-45-" + "6789", "(206) " + "555-0100",
+    "4111 1111 " + "1111 1111", "net " + "worth"].join(" | "), "probe");
+  assert.equal(probe.length, 6, `the scanners must each catch their probe: ${probe.join("; ")}`);
+  assert.equal(PRIVATE.size, 3, "the private-word list must still hold its hashes");
+});
+/* PII-GUARD-END */
+
+/* ---------- no connector may be used in this repo ----------
+   The owner's call (2026-12): no MCP tool — no account connector — may run in
+   a session on this repo. One deny rule covers every one of them WITHOUT
+   naming any: the repo is public, so a rule naming a connector would publish
+   which ones the owner uses. A deny cannot be overridden by an allow, so this
+   also blocks the cloud session's own mcp__ tools; CI is watched with gh api. */
+test("guardrail: the repo's settings deny every MCP tool, and name none", () => {
+  const raw = read(".claude/settings.json");
+  const cfg = JSON.parse(raw);
+  const deny = (cfg.permissions && cfg.permissions.deny) || [];
+  assert.ok(deny.includes("mcp__*"), "settings.json must deny mcp__* — every connector, unnamed");
+  assert.deepEqual(deny.filter((r) => /^mcp__./.test(r) && r !== "mcp__*"), [],
+    "a deny rule names a connector — the repo is public, so use mcp__* alone");
+  assert.ok(!((cfg.permissions || {}).allow || []).some((r) => /^mcp__/.test(r)), "nothing may allow an mcp__ tool back");
+});
+
 test("guardrail: the stale-clone SessionStart hook exists AND is wired", () => {
   // This container restores its writable disk from a SNAPSHOT, so a session can
   // begin with the repo rolled back to an old commit while `git status` reads

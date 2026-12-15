@@ -11215,7 +11215,10 @@ tooling.
 ├── package.json                # `npm test` → `node --test` (runs unit + e2e + mobile + offline)
 ├── package-lock.json           # committed for reproducible `npm ci` in CI
 ├── .claude/
-│   ├── settings.json           # SessionStart hook registration (project scope)
+│   ├── settings.json           # SessionStart hook registration (project scope), and
+│                               #   `permissions.deny: ["mcp__*"]`: no connector (no MCP tool)
+│                               #   may run in a session on this repo — one rule, naming none,
+│                               #   because the repo is public
 │   └── resync-main.sh          # heals a container that came back on a STALE clone:
 │                               #   fast-forwards ONLY when strictly behind origin/main
 │                               #   with a clean tree; never touches dirty or ahead.
@@ -16956,3 +16959,17 @@ decodability law caught as "reading 'unit' of undefined". Two mutations first
 survived and each named a missing check: the count must move when a lesson
 finishes WITHOUT a reload, and a shelf book must come back to the shelf even
 after a unit book has been read.
+
+**NO CONNECTORS, AND NOTHING PRIVATE, EVER (owner, 2026-12).** The repo's
+`.claude/settings.json` denies `mcp__*`: no account connector may run in a session
+on this public repo, and the rule names none, so it does not publish which ones
+the owner has. A deny cannot be overridden by an allow, so it also blocks the
+cloud session's own `mcp__` tools — watch CI with `gh api` instead. Two site-test
+guardrails hold it on every push: the deny rule stays and names nothing, and no
+tracked file or the commit being pushed holds an email address (only no-reply
+ones), a dollar amount, an SSN-, phone- or card-shaped number, a finance phrase,
+or a private word (kept in the test only as SHA-256 hashes). The commit's author
+and committer must be no-reply addresses too — so commit from a personal machine
+with GitHub's no-reply email, or the push goes red. An audit before it shipped
+found the full 695-commit history clean: no connector ever called, no finance data,
+and an email only as the author of two commits the owner made by hand.
