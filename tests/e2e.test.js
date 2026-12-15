@@ -7976,8 +7976,11 @@ test("Word Cards 📚 读一读: Chinese books he reads word by word, in a Chine
     await pg.evaluate(() => { try { localStorage.clear(); } catch (e) {} });
     await pg.reload({ waitUntil: "load" });
     assert.ok(await stub(), "fixture: the speech stub never installed");
-    const want = await pg.evaluate(() => ({ zh: HZ_STORIES.map((b) => b.id), en: STORIES.map((b) => b.id) }));
-    assert.equal(await pg.textContent("#hzStoryBtn small"), want.zh.length + " books", "the button counts the Chinese books");
+    // A fresh save: only the books written in the 120 — each unit's book waits
+    // for its lesson characters (hzShelf), so he is never handed one he cannot read.
+    const want = await pg.evaluate(() => ({ zh: HZ_STORIES.filter((b) => !b.unit).map((b) => b.id), en: STORIES.map((b) => b.id) }));
+    assert.ok(want.zh.length >= 8, `fixture: only ${want.zh.length} books in the 120`);
+    assert.equal(await pg.textContent("#hzStoryBtn small"), want.zh.length + " books", "the button counts the Chinese books he can read");
 
     // 1. Its own shelf: the Chinese books only, titles marked Chinese.
     await pg.click("#hzStoryBtn");
@@ -8284,6 +8287,75 @@ test("Robot Talk: the blend a correct tap replays never says the NEXT round's wo
     const back = await pg.evaluate(() => window.__heard.filter((h) => h[0] === "tone").length);
     assert.ok(back >= 3, `▶ must play the blend again after coming back (${back} tones)`);
     assert.deepEqual(errs, [], "no uncaught page errors");
+  } finally {
+    await ctx.close();
+  }
+});
+
+test("Word Cards 📘 读一读 unit books: each unit has a book built on its new characters, on the shelf once he has learned them, and on its unit's page always", async () => {
+  // His class reads its own unit; the shelf offers a book only when every
+  // character in it is one he has learned (the 120 plus finished 新字 lessons).
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const pg = await ctx.newPage();
+  const errs = [];
+  pg.on("pageerror", (e) => errs.push(e.message));
+  try {
+    await pg.goto(baseURL + "wordcards.html", { waitUntil: "load" });
+    await pg.evaluate(() => { try { localStorage.clear(); } catch (e) {} });
+    await pg.reload({ waitUntil: "load" });
+    const info = await pg.evaluate(() => HZ_STORIES.filter((b) => b.unit).map((b) => ({ id: b.id, unit: b.unit,
+      need: [...new Set(storyChars(b).filter((h) => XINZI.some((c) => c[0] === h)))] })));
+    assert.equal(info.length, 8, "one book per unit");
+    const shelfIds = async () => {
+      await pg.evaluate(() => { for (const id of ["shelf", "story", "unit"]) document.getElementById(id).classList.add("hidden");
+        document.getElementById("menu").classList.remove("hidden"); document.getElementById("hzStoryBtn").click(); });
+      await pg.waitForSelector("#shelf:not(.hidden)");
+      return pg.evaluate(() => [...document.querySelectorAll("#books .book")].map((b) => b.dataset.book));
+    };
+    // fresh: no unit book on the shelf
+    assert.ok((await shelfIds()).every((x) => !/^zh-u/.test(x)), "a fresh shelf holds no unit book");
+
+    // learn unit 3's book's characters EXCEPT one: still not on the shelf
+    const u3 = info.find((b) => b.unit === 3);
+    await pg.evaluate((c) => localStorage.setItem("wc-xin-met", JSON.stringify(c)), u3.need.slice(1));
+    await pg.reload({ waitUntil: "load" });
+    assert.ok(!(await shelfIds()).includes(u3.id), `${u3.id} must wait while ${u3.need[0]} is unlearned`);
+    // …and all of them: it joins, and the count follows
+    await pg.evaluate((c) => localStorage.setItem("wc-xin-met", JSON.stringify(c)), u3.need);
+    await pg.reload({ waitUntil: "load" });
+    const ids = await shelfIds();
+    assert.ok(ids.includes(u3.id), `${u3.id} joins the shelf once its characters are learned`);
+    assert.equal(await pg.textContent("#hzStoryBtn small"), ids.length + " books", "the count follows the shelf");
+    // …and finishing a lesson moves the count at once, with no reload
+    const u1 = info.find((b) => b.unit === 1);
+    await pg.evaluate((c) => xinMeet(c.map((h) => XINZI.find((r) => r[0] === h))), u1.need);
+    assert.equal(await pg.textContent("#hzStoryBtn small"), (ids.length + 1) + " books", "a finished lesson puts its unit's book on the shelf at once");
+
+    // the unit page opens its own book whatever the lessons say, and ‹ goes back to the unit
+    await pg.evaluate(() => { localStorage.clear(); });
+    await pg.reload({ waitUntil: "load" });
+    await pg.evaluate(() => document.querySelectorAll("#unitGrid .chip")[6].click());
+    await pg.waitForSelector("#unit:not(.hidden)");
+    assert.match(await pg.textContent("#ubook small"), /^\d+ pages$/);
+    await pg.evaluate(() => document.getElementById("ubook").click());
+    await pg.waitForSelector("#story:not(.hidden)");
+    const first = await pg.evaluate(() => [...document.querySelectorAll("#swords .sw")].map((w) => w.textContent).join(""));
+    const u7 = await pg.evaluate(() => HZ_STORIES.find((b) => b.unit === 7).pages[0][1].replace(/\s+/g, ""));
+    assert.equal(first, u7, "the unit page opens THAT unit's book");
+    assert.ok(await pg.evaluate(() => document.getElementById("unit").classList.contains("hidden")), "the unit page hides under the book");
+    await pg.evaluate(() => document.getElementById("sback").click());
+    await pg.waitForSelector("#unit:not(.hidden)");
+    assert.ok(await pg.evaluate(() => document.getElementById("shelf").classList.contains("hidden")), "‹ goes back to the unit, not to a shelf");
+    // and the 读一读 shelf afterwards is the full shelf again, not the one book
+    const after = await shelfIds();
+    assert.ok(after.length >= 8 && !after.includes("zh-u7"), "the shelf after a unit book is the real shelf");
+    // and a book opened from that shelf goes back to the SHELF, not to the unit it last came from
+    await pg.evaluate((x) => document.querySelector(`#books [data-book="${x}"]`).click(), after[0]);
+    await pg.waitForSelector("#story:not(.hidden)");
+    await pg.evaluate(() => document.getElementById("sback").click());
+    await pg.waitForSelector("#shelf:not(.hidden)");
+    assert.ok(await pg.evaluate(() => document.getElementById("unit").classList.contains("hidden")), "a shelf book never comes back to the unit page");
+    assert.deepEqual(errs, [], "page errors");
   } finally {
     await ctx.close();
   }

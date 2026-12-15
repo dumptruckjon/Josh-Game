@@ -11049,6 +11049,11 @@ tooling.
 │                               #   answer), so every game that feeds the pile feeds it; a lesson
 │                               #   review's first-time answer counts too. A game's ‹ back to the unit
 │                               #   repaints it (showBack, the one owner of coming back).
+│                               #   And a 读一读 BOOK PER UNIT (zh-u1..zh-u8, `unit` on the book): each is
+│                               #   built on at least two of its unit's new characters and uses only the
+│                               #   120 plus 新字 of that unit or earlier. It joins the 读一读 shelf the
+│                               #   moment every character in it is one he has learned (hzShelf), and the
+│                               #   unit's page opens it always (📚 Read), coming back to the unit.
 │                               #   📚 读一读 (HZ_STORIES): eight little Chinese books on the Stories reader,
 │                               #   with their own shelf. Every character is one of his 120, a space marks a
 │                               #   word tile (小猫, 出来了), no tile is a bare two-reading character (好, 了),
@@ -16938,3 +16943,16 @@ six mutations each fail it. And the batch's own lesson: **a signature change
 breaks a structural scan that searched for the old spelling** —
 `indexOf("function matchRounds()")` went red the moment it took arguments, and
 only a full site-test run (not the targeted browser runs) showed it.
+
+**A FILTERED LIST BROKE EVERY "WHICH SHELF IS THIS?" CHECK THAT USED IDENTITY
+(2026-12).** The reader knew it was on the Chinese shelf by `sBooks() ===
+HZ_STORIES`; once the shelf became `hzShelf()` — the books he can read now — that
+was never true again, so it is a flag set when the shelf is opened. Two smaller
+traps from the same item: an early count painter ran before `HZ_STORIES` existed
+(a `const` read too early throws, and the whole page died silently, every test
+reading "STORIES is not defined"); and appending to an array literal with `",\n"`
+after an entry that already ended in a comma left a HOLE, which the widened
+decodability law caught as "reading 'unit' of undefined". Two mutations first
+survived and each named a missing check: the count must move when a lesson
+finishes WITHOUT a reload, and a shelf book must come back to the shelf even
+after a unit book has been read.

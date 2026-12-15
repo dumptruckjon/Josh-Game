@@ -751,6 +751,7 @@
 <div class="wrap hidden" id="unit">
   <div class="bar two">
     <button class="back" id="uback" aria-label="Back to all the decks">&lsaquo;&nbsp; Unit</button>
+    <button class="icon snd" id="usound" aria-pressed="false" aria-label="Say each character out loud">&#128263;</button>
   </div>
   <p class="uprog" id="uprog"></p>
   <div class="uchars" id="uchars" lang="zh-CN"></div>
@@ -758,6 +759,7 @@
     <button class="mode hz" id="ucards"><span><b lang="zh-CN">&#20013;&#25991;</b> Cards</span> <small></small></button>
     <button class="mode hz" id="umatch"><span><b lang="zh-CN">&#37197;&#23545;</b> Match</span> <small></small></button>
     <button class="mode hz" id="uhear"><span><b aria-hidden="true">&#128066;</b> <b lang="zh-CN">&#21548;&#19968;&#21548;</b> Hear it</span> <small></small></button>
+    <button class="mode hz" id="ubook"><span><b aria-hidden="true">&#128218;</b> <b lang="zh-CN">&#35835;&#19968;&#35835;</b> Read</span> <small></small></button>
     <button class="mode hz" id="uwrite"><span><b aria-hidden="true">&#9997;&#65039;</b> <b lang="zh-CN">&#20250;&#20889;</b> Write</span> <small></small></button>
   </div>
 </div>
@@ -2625,6 +2627,7 @@ function hzRows(){
 function paintHzCounts(){
   $("hanziBtn").querySelector("small").textContent = hzRows().length + " cards";
   $("hzHearBtn").querySelector("small").textContent = hzChars().length + " characters";
+  paintBookCount();
   mRounds = [];
   $("matchBtn").querySelector("small").textContent = mDeck().length + " rounds";
 }
@@ -2957,7 +2960,11 @@ function uPaint(){
   $("ucards").querySelector("small").textContent = unitRows(n, 0).length + " cards";
   $("umatch").querySelector("small").textContent = matchRounds(unitRows(n, 0), uSeed(n)).length + " rounds";
   $("uhear").querySelector("small").textContent = unitRows(n, 0).length + " characters";
+  const bk = uBook(n);
+  $("ubook").classList.toggle("hidden", !bk);
+  if (bk) $("ubook").querySelector("small").textContent = bk.pages.length + " pages";
 }
+function uBook(n){ return HZ_STORIES.find((b) => b.unit === n + 1) || null; }
 UNITS.forEach((u, n) => {
   chip($("unitGrid"), String(n + 1), uLabel(n), unitRows(n, 0).length, COLORS[n % COLORS.length],
        () => uOpen(n), uLabel(n)).classList.add("team");
@@ -2977,6 +2984,12 @@ $("uhear").addEventListener("click", () => {
     // printed order, like 听一听's own deck (the table's order); the board
     // around each character is seeded, so position never answers it
     deck: () => unitRows(n, 0), from: unitEl }));
+});
+$("ubook").addEventListener("click", () => {
+  const bk = uBook(uN);
+  if (!bk) return;
+  sShelf([bk], uLabel(uN), true, unitEl);
+  sOpen(bk.id);
 });
 $("uwrite").addEventListener("click", () => {
   wOpen(writeOrder(unitRows(uN, 1)), "wc-write-unit-" + (uN + 1) + "-at", uLabel(uN), unitEl);
@@ -3219,6 +3232,59 @@ const HZ_STORIES = [
     ["🐕", "妈妈 回来了！"],
     ["😄", "小狗 笑了。"],
     ["😴", "小狗 睡了。"]] },
+  /* One book per UNIT of his class's list (2026-12), each built on that
+     unit's new characters. A unit book may use the 120 and the 新字 of its
+     own unit and earlier ones — never a later unit's — and it joins the 读一读
+     shelf the day every character in it is one he has learned (hzShelf). A
+     unit's page opens its book whatever the lessons say: his class is there. */
+  { id: "zh-u1", unit: 1, cover: "🎂", title: "我喜欢", pages: [
+    ["🎂", "我 五岁了。"],
+    ["🐱", "我 喜欢 小猫。"],
+    ["🐶", "我 喜欢 小狗。"],
+    ["🐰", "我 喜欢 小兔。"],
+    ["❤️", "我 喜欢 你！"]] },
+  { id: "zh-u2", unit: 2, cover: "👦", title: "我的哥哥", pages: [
+    ["👦", "这是 我的 哥哥。"],
+    ["🖼️", "哥哥 爱 画画。"],
+    ["👧", "姐姐 很 高。"],
+    ["🎀", "妹妹 很 小。"],
+    ["🏠", "我 爱 我的家！"]] },
+  { id: "zh-u3", unit: 3, cover: "🌤️", title: "天空", pages: [
+    ["🌤️", "天空 很大。"],
+    ["☀️", "太阳 出来了。"],
+    ["☁️", "天上 有 白云。"],
+    ["🌙", "月亮 也 出来了。"],
+    ["⭐", "星星 也 来了！"]] },
+  { id: "zh-u4", unit: 4, cover: "🐥", title: "小鸡小鸭", pages: [
+    ["🐥", "小鸡 是 黄色的。"],
+    ["🦆", "小鸭 在 水里。"],
+    ["💬", "小鸡 说 你好！"],
+    ["💬", "小鸭 也 说 你好！"],
+    ["❤️", "小鸡 爱 小鸭！"]] },
+  { id: "zh-u5", unit: 5, cover: "🏖️", title: "海边", pages: [
+    ["🏖️", "我们 去 海边。"],
+    ["🌊", "我 看见 大海！"],
+    ["🐟", "我 和 他 找 鱼。"],
+    ["🌆", "晚上 我们 回家。"],
+    ["😊", "今天 很 开心！"]] },
+  { id: "zh-u6", unit: 6, cover: "🍚", title: "吃饭了", pages: [
+    ["🌄", "早上 我 饿了。"],
+    ["🍚", "我 吃 米饭。"],
+    ["🥔", "土豆 好香！"],
+    ["🍎", "我 最爱 水果。"],
+    ["😋", "我 不 饿了！"]] },
+  { id: "zh-u7", unit: 7, cover: "🏫", title: "上学", pages: [
+    ["🏫", "我 去 学校。"],
+    ["📖", "我 看书。"],
+    ["✍️", "我 写字。"],
+    ["🎁", "同学 给 我 书。"],
+    ["😄", "我 爱 上学！"]] },
+  { id: "zh-u8", unit: 8, cover: "🍂", title: "秋天", pages: [
+    ["🍂", "秋天 来了。"],
+    ["🍃", "树叶 黄了。"],
+    ["🥶", "天 冷了。"],
+    ["🚪", "谁 来了？"],
+    ["👴", "爷爷 过来了！"]] }
 ];
 /* The words of a line, as the buttons show them (punctuation stays on its
    word) and as they are SAID (without it). One owner, so the button and the
@@ -3227,9 +3293,17 @@ function storyWords(line){ return line.split(/\s+/).filter(Boolean); }
 function storySay(word){ return sZh() ? word.replace(/[。！？，]/g, "") : word.replace(/[^A-Za-z']/g, ""); }
 // Which shelf is open: the English books or the Chinese ones. Everything else
 // about a book — the pages, the read-along, the star at The End — is shared.
-let sList = null;
+let sList = null, sListZh = false, sHome = null;
 function sBooks(){ return sList || STORIES; }
-function sZh(){ return sBooks() === HZ_STORIES; }
+function sZh(){ return sListZh; }
+/* The 读一读 shelf: the eight books written in the 120, and each unit's book
+   once every character in it is one he has learned (the 120 and the 新字
+   whose lessons he has finished). A book he cannot read yet is not offered. */
+function storyChars(b){ return [...(b.title + b.pages.map((p) => p[1]).join(""))].filter((h) => /[\u4e00-\u9fff]/.test(h)); }
+function hzShelf(){
+  const have = new Set(hzChars());
+  return HZ_STORIES.filter((b) => !b.unit || storyChars(b).every((h) => have.has(h)));
+}
 function sLang(){ return sZh() ? "zh-CN" : null; }
 /* A letter-team book underlines its team wherever the page's OWN splitter
    makes it one sound — so "sh" is marked in "ship" and "fish", and never in a
@@ -3363,6 +3437,7 @@ function sOpen(id){
   if (!sBook) return;
   sPage = 0;
   shelfEl.classList.add("hidden");
+  if (sHome) sHome.classList.add("hidden");
   storyEl.classList.remove("hidden");
   sRender();
 }
@@ -3370,6 +3445,7 @@ function sToShelf(){
   sStop();
   try { speechSynthesis.cancel(); } catch (e) {}
   storyEl.classList.add("hidden");
+  if (sHome){ showBack(sHome); return; }
   paintShelf();
   shelfEl.classList.remove("hidden");
 }
@@ -3393,26 +3469,34 @@ snext.addEventListener("click", () => {
 });
 $("ssound").addEventListener("click", () => toggleSound(() => { if (sLit >= 0) speak(storySay(swordsEl.children[sLit].textContent), sLang()); }));
 $("shsound").addEventListener("click", () => toggleSound(() => {}));
+// the unit page says nothing itself, but every game it opens does: sound goes on here first
+$("usound").addEventListener("click", () => toggleSound(() => {}));
 $("sback").addEventListener("click", sToShelf);
 $("shback").addEventListener("click", () => {
   shelfEl.classList.add("hidden");
   menu.classList.remove("hidden");
 });
 $("storyBtn").querySelector("small").textContent = STORIES.length + " books";
-function sShelf(list, label){
-  sList = list;
+function sShelf(list, label, zh, home){
+  sList = list; sListZh = !!zh; sHome = home || null;
   $("shback").innerHTML = "&lsaquo;&nbsp; " + label;
   $("sback").innerHTML = "&lsaquo;&nbsp; " + label;
 }
-$("hzStoryBtn").querySelector("small").textContent = HZ_STORIES.length + " books";
+/* paintHzCounts() first runs before the books exist, so the 读一读 count
+   waits for this flag (a `var`, so reading it early is undefined, not a throw). */
+var hzBooksReady = true;
+function paintBookCount(){
+  if (hzBooksReady) $("hzStoryBtn").querySelector("small").textContent = hzShelf().length + " books";
+}
+paintBookCount();
 $("hzStoryBtn").addEventListener("click", () => {
-  sShelf(HZ_STORIES, '<span lang="zh-CN">\u8bfb\u4e00\u8bfb</span>');
+  sShelf(hzShelf(), '<span lang="zh-CN">\u8bfb\u4e00\u8bfb</span>', true);
   paintShelf();
   menu.classList.add("hidden");
   shelfEl.classList.remove("hidden");
 });
 $("storyBtn").addEventListener("click", () => {
-  sShelf(STORIES, "Stories");
+  sShelf(STORIES, "Stories", false);
   paintShelf();
   menu.classList.add("hidden");
   shelfEl.classList.remove("hidden");

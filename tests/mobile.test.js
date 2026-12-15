@@ -2575,6 +2575,11 @@ test("Word Cards 📚 Stories on the real engine: every page of every book fits 
     p2.on("pageerror", (e) => errs.push(String(e)));
     try {
       await p2.goto(baseURL + "wordcards.html", { waitUntil: "load" });
+      // Every 新字 lesson finished, so the 读一读 shelf holds every book — the
+      // unit books join it only then, and they must fit a phone like the rest.
+      await p2.evaluate(() => localStorage.setItem("wc-xin-met", JSON.stringify(XINZI.map((c) => c[0]))));
+      await p2.reload({ waitUntil: "load" });
+      assert.equal(await p2.evaluate(() => hzShelf().length), await p2.evaluate(() => HZ_STORIES.length), "fixture: every book must be on the shelf");
       for (const [btn, which] of [["#storyBtn", "en"], ["#hzStoryBtn", "zh"]]) {
       await p2.evaluate(() => { for (const id of ["shelf", "story"]) document.getElementById(id).classList.add("hidden"); document.getElementById("menu").classList.remove("hidden"); });
       await p2.click(btn);

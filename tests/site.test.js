@@ -7522,6 +7522,10 @@ test("Word Cards 📚 读一读: every character is one of his 120, no tile is a
   // cannot read, so every one must be on the 中文 cards.
   const have = new Set(wcHanzi().map((c) => c[0]));
   assert.ok(have.size >= 100, `fixture: only ${have.size} characters read`);
+  // A UNIT book may also use the 新字 of its own unit and earlier ones —
+  // never a later unit's, which he cannot have met yet.
+  const xin = wcXinzi();
+  const haveFor = (b) => !b.unit ? have : new Set([...have, ...xin.filter((r) => r[7] <= b.unit).map((r) => r[0])]);
   const books = wcHzStories();
   assert.ok(books.length >= 8, `only ${books.length} Chinese books`);
   const english = wcStories();
@@ -7533,13 +7537,19 @@ test("Word Cards 📚 读一读: every character is one of his 120, no tile is a
   const PUNCT = /[。！？，]/g;
   const bad = [], bare = [];
   let chars = 0;
+  // 新字 voiced through a stand-in (为 as 位) are two-reading characters too.
+  const sayAs = Object.keys(JSON.parse(read("wordcards.html").match(/const XIN_SAY_AS = (\{[^}]*\})/)[1].replace(/(\S+?):/g, '"$1":')));
+  assert.ok(sayAs.includes("为"), "fixture: XIN_SAY_AS must be read");
+  two.push(...sayAs);
+  let cur = have;
   const check = (line, where) => {
     for (const ch of line.replace(PUNCT, "").replace(/\s+/g, "")) {
       chars += 1;
-      if (!have.has(ch)) bad.push(`${ch} in "${line}" (${where})`);
+      if (!cur.has(ch)) bad.push(`${ch} in "${line}" (${where})`);
     }
   };
   for (const b of books) {
+    cur = haveFor(b);
     check(b.title, b.id + " title");
     assert.ok(/\p{Extended_Pictographic}/u.test(b.cover), `${b.id}: a cover is a picture`);
     assert.ok(b.pages.length >= 4, `${b.id}: a book is at least four pages`);
@@ -7553,14 +7563,24 @@ test("Word Cards 📚 读一读: every character is one of his 120, no tile is a
       for (const tile of line.split(/\s+/)) if (two.includes(tile.replace(PUNCT, ""))) bare.push(`${tile} in "${line}" (${b.id})`);
     }
   }
+  cur = have;
   check("好了！", "the end page");
+  // One book per unit of his class's list, each built ON that unit: it must
+  // use at least two of that unit's own new characters, or it teaches nothing new.
+  const units = [...new Set(xin.map((r) => r[7]))].sort((a, b) => a - b);
+  assert.ok(units.length >= 8, `fixture: only ${units.length} units`);
+  assert.deepEqual(books.filter((b) => b.unit).map((b) => b.unit).sort((a, b) => a - b), units, "every unit has exactly one book");
+  for (const b of books.filter((x) => x.unit)) {
+    const own = new Set([...(b.title + b.pages.map((q) => q[1]).join(""))].filter((h) => xin.some((r) => r[0] === h && r[7] === b.unit)));
+    assert.ok(own.size >= 2, `${b.id}: uses only ${own.size} of unit ${b.unit}'s new characters`);
+  }
   assert.ok(chars >= 120, `only ${chars} characters checked — the scan failed open`);
   assert.deepEqual(bad, [], "a character he has no card for");
   assert.deepEqual(bare, [], "a tile that is a bare two-reading character (a voice may read it wrongly alone)");
   // The rule itself, so the two checks above cannot pass by accepting everything.
   assert.ok(!have.has("很") && !have.has("在"), "fixture: 很 and 在 are not his characters — the rule has something to refuse");
   const src = read("wordcards.html");
-  assert.match(src, /HZ_STORIES\.length \+ " books"/, "the 读一读 count must be derived");
+  assert.match(src, /hzShelf\(\)\.length \+ " books"/, "the 读一读 count must be derived from the books he can read now");
   assert.match(src, /"好了！" : "The End!"/, "the Chinese end page is 好了！, his own two characters");
 });
 
