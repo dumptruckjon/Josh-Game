@@ -1,0 +1,59 @@
+name: Branch guard
+
+# EVERY branch must carry the connector deny rule, not only main.
+# .claude/settings.json denies `mcp__*`: no account connector may run in a
+# session on this public repo. A session runs on whatever branch it picks up,
+# and a branch made BEFORE the rule landed does not have it — which is exactly
+# what happened (claude/wip-band-marble, made Dec 1, predated the rule; a
+# session that picked it back up could have reached a connector). Nothing in
+# the repo can see that from main: a test runs on the branch being pushed, and
+# the stale branch is never pushed. So this runs FROM main, on a schedule, and
+# reads every branch through the API. It changes nothing; it only goes red and
+# names the branch. The fix is to merge main into that branch (or delete it).
+#
+# It fails LOUDLY rather than quietly: a branch list it cannot read, an empty
+# list, or a settings file it cannot parse all count as a failure, because a
+# guard that passes when it could not look is not a guard.
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deny-rule-on-every-branch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Every branch denies mcp__*
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          branches=$(gh api --paginate "repos/$REPO/branches?per_page=100" --jq '.[].name')
+          missing=0
+          seen=0
+          while IFS= read -r b; do
+            [ -n "$b" ] || continue
+            seen=$((seen + 1))
+            ref=$(printf '%s' "$b" | jq -sRr @uri)
+            body=$(gh api "repos/$REPO/contents/.claude/settings.json?ref=$ref" --jq '.content' 2>/dev/null | base64 -d 2>/dev/null || true)
+            if printf '%s' "$body" | jq -e '(.permissions.deny // []) | index("mcp__*") != null' >/dev/null 2>&1; then
+              echo "ok: $b"
+            else
+              echo "::error title=Connector deny rule missing::branch '$b' has no \"mcp__*\" deny rule in .claude/settings.json. Merge main into it, or delete it."
+              missing=$((missing + 1))
+            fi
+          done <<< "$branches"
+          if [ "$seen" -eq 0 ]; then
+            echo "::error::read no branches at all, so nothing was checked"
+            exit 1
+          fi
+          echo "$seen branch(es) checked, $missing without the rule"
+          [ "$missing" -eq 0 ]

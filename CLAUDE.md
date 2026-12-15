@@ -11232,10 +11232,13 @@ tooling.
 │   │   │                       #   tools/ci-triage.js; verdict, failing tests, slow steps in the run
 │   │   │                       #   summary and as annotations). Every job has a timeout; test logs kept
 │   │   │                       #   as artifacts (tee + pipefail)
-│   │   └── deploy-watchdog.yml # every 30 min: does the LIVE SITE serve main's head? Covers both
-│   │                           #   silences — a push that fires no run, and a run that exists and
-│   │                           #   never publishes. Four brakes stop it looping (active run / any
-│   │                           #   FAILED run / already dispatched once / site unreachable).
+│   │   ├── deploy-watchdog.yml # every 30 min: does the LIVE SITE serve main's head? Covers both
+│   │   │                       #   silences — a push that fires no run, and a run that exists and
+│   │   │                       #   never publishes. Four brakes stop it looping (active run / any
+│   │   │                       #   FAILED run / already dispatched once / site unreachable).
+│   │   └── branch-guard.yml    # every 6 hours, from main: does EVERY branch's .claude/settings.json
+│   │                           #   deny mcp__*? Read-only; red, naming the branch, if one does not
+│   │                           #   (a branch made before the rule cannot see it otherwise).
 │   └── actions/install-browsers/
 │       └── action.yml          # the ONE owner of `playwright install` — a GitHub-hosted browser
 │                               #   cache (so the flaky Playwright CDN is off the critical path)
@@ -16987,3 +16990,14 @@ glyph's ink (a Range) for every known character of every unit, checks no badge i
 clipped by the page edge and no count breaks across lines; three mutations each
 fail it. Recorded, not changed: the page scrolls 179-231px, so ✍️ Write starts
 below the fold; Read is cut by the screen edge, which shows there is more.
+
+**EVERY BRANCH, NOT JUST MAIN, MUST DENY CONNECTORS (owner, 2026-12).** An outside
+check found `claude/wip-band-marble` (Marble Run work, Dec 1) predated the
+`mcp__*` deny rule, so a session that picked that branch up could still have
+reached a connector. Every line it added had already shipped to main in a later
+form, so main was merged into it with main's files whole (its tree now equals
+main's; deleting it was refused by the session's safety check). The class is
+closed by `.github/workflows/branch-guard.yml`: it runs from main every six hours,
+reads every branch through the API, and goes red naming any branch without the
+rule — a test on the pushed branch can never see a branch nobody pushes. It only
+reads, and fails loudly when it cannot look (no branches, an unreadable file).

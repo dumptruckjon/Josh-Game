@@ -3757,6 +3757,55 @@ test("guardrail: the repo's settings deny every MCP tool, and name none", () => 
   assert.ok(!((cfg.permissions || {}).allow || []).some((r) => /^mcp__/.test(r)), "nothing may allow an mcp__ tool back");
 });
 
+test("guardrail: a scheduled check reads EVERY branch for the connector deny rule — and goes red on one without it", () => {
+  // A test runs on the branch being pushed, so it cannot see a STALE branch
+  // that predates the rule — claude/wip-band-marble did, and a session that
+  // picked it back up could have reached a connector. branch-guard.yml runs
+  // from main on a schedule and reads every branch through the API. This pins
+  // that it exists, can only read, runs on a schedule, and — driven against a
+  // stubbed `gh` — passes a clean repo and fails each broken one.
+  const y = read(".github/workflows/branch-guard.yml");
+  assert.match(y, /schedule:\s*\n\s*-\s*cron:/, "it must run on a schedule — a stale branch is never pushed");
+  assert.match(y, /permissions:\s*\n\s*contents:\s*read\s*\n/, "it must only READ the repo");
+  assert.ok(!/contents:\s*write|actions:\s*write/.test(y), "it must never write");
+  assert.match(y, /--paginate/, "every branch, not the first page of them");
+  assert.ok(y.includes('index("mcp__*")'), "it must look for the exact mcp__* rule");
+  const script = y.split("        run: |\n")[1].split("\n").map((l) => l.slice(10)).join("\n");
+  assert.ok(script.length > 200, "fixture: the run script must be found");
+  const os = require("node:os");
+  const good = JSON.stringify({ permissions: { deny: ["mcp__*"] } });
+  const runWith = (branches, settings) => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "bguard-"));
+    for (const [b, v] of Object.entries(settings))
+      if (v !== null) fs.writeFileSync(path.join(d, "s_" + b.replace(/\//g, "_")), Buffer.from(v).toString("base64"));
+    fs.writeFileSync(path.join(d, "gh"), "#!/bin/bash\n"
+      + 'if [[ "$*" == *"/branches?"* ]]; then printf "%s\\n" ' + branches.map((b) => "'" + b + "'").join(" ") + "; exit 0; fi\n"
+      + 'a="$*"; ref="${a##*ref=}"; ref="${ref%% *}"; ref="${ref//%2F//}"; f="' + d + '/s_${ref//\\//_}"\n'
+      + '[ -s "$f" ] && cat "$f" || exit 1\n', { mode: 0o755 });
+    fs.writeFileSync(path.join(d, "run.sh"), script);
+    try {
+      // `bash -e`, as GitHub Actions runs a step: errexit is ON there.
+      const out = execFileSync("bash", ["-e", path.join(d, "run.sh")], { env: { ...process.env, PATH: d + ":" + process.env.PATH, REPO: "o/r" }, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+      return { code: 0, out };
+    } catch (e) { return { code: e.status, out: String(e.stdout) + String(e.stderr) }; }
+  };
+  const ok = runWith(["main", "claude/x"], { main: good, "claude/x": good });
+  assert.equal(ok.code, 0, "two branches with the rule must pass:\n" + ok.out);
+  assert.match(ok.out, /2 branch\(es\) checked, 0 without/);
+  for (const [why, br, st, name] of [
+    ["a branch without the rule", ["main", "old"], { main: good, old: JSON.stringify({ hooks: {} }) }, "old"],
+    ["a branch with no settings file", ["main", "old"], { main: good, old: null }, "old"],
+    ["a settings file that is not JSON", ["main"], { main: "{" }, "main"],
+    ["a rule that names one connector", ["main"], { main: JSON.stringify({ permissions: { deny: ["mcp__x__*"] } }) }, "main"],
+  ]) {
+    const r = runWith(br, st);
+    assert.notEqual(r.code, 0, why + " must fail the check:\n" + r.out);
+    assert.ok(r.out.includes("branch '" + name + "' has no"), why + " must NAME the branch:\n" + r.out);
+  }
+  const none = runWith([], {});
+  assert.notEqual(none.code, 0, "reading no branches at all must fail, or it passes having checked nothing");
+});
+
 test("guardrail: the stale-clone SessionStart hook exists AND is wired", () => {
   // This container restores its writable disk from a SNAPSHOT, so a session can
   // begin with the repo rolled back to an old commit while `git status` reads
