@@ -411,6 +411,22 @@
      empty third column and a stray 16px gap beside the sound toggle. */
   .bar.two{grid-template-columns:minmax(0,1fr) auto;}
   #shelf{grid-auto-rows:min-content;align-content:start;overflow-y:auto;overscroll-behavior:contain;}
+  /* A unit's page: its characters, then the ways to practise them. The
+     characters are a READOUT, not controls, so they can be smaller than a tap
+     target; six across fits a 320px phone at a size a 4-year-old reads. */
+  #unit{grid-auto-rows:min-content;align-content:start;overflow-y:auto;overscroll-behavior:contain;}
+  .uchars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;}
+  .uchars span{display:grid;place-items:center;min-height:44px;border-radius:12px;background:#fff;color:var(--ink);
+    font-family:var(--hz-face);font-size:clamp(1.3rem,6.5vmin,2.4rem);font-weight:800;}
+  .uacts{display:grid;grid-template-columns:minmax(0,100%);gap:16px;}
+  /* Where he stands with each character, for the grown-up. A state is never
+     colour alone: known wears a thick ring and a ✓, still-learning a thin
+     ring, not-yet-practised none — so the three read in any colour vision. */
+  .uprog{margin:0;color:#fff;font-size:1rem;font-weight:700;line-height:1.4;}
+  .uchars span{position:relative;}
+  .uchars span.known{background:#B7E4C7;box-shadow:inset 0 0 0 4px #2c7a3f;}
+  .uchars span.known::after{content:"\2713";position:absolute;top:1px;right:4px;font-size:.45em;font-family:system-ui,sans-serif;color:#1b4d28;}
+  .uchars span.shaky{background:#FFE6A3;box-shadow:inset 0 0 0 2px #8a5300;}
   .book{min-height:120px;}
   .book .ic{font-size:40px;}
   /* A finished book wears a star in its corner. The star is aria-hidden; the
@@ -729,6 +745,25 @@
   </div>
 </div>
 
+<!-- 📘 One unit of his class's list: its characters, and the ways to practise
+     just them. ✍️ writes the unit's 会写 row — the characters his class asks him
+     to WRITE, which is fewer than the ones he must read. -->
+<div class="wrap hidden" id="unit">
+  <div class="bar two">
+    <button class="back" id="uback" aria-label="Back to all the decks">&lsaquo;&nbsp; Unit</button>
+    <button class="icon snd" id="usound" aria-pressed="false" aria-label="Say each character out loud">&#128263;</button>
+  </div>
+  <p class="uprog" id="uprog"></p>
+  <div class="uchars" id="uchars" lang="zh-CN"></div>
+  <div class="uacts" id="uacts">
+    <button class="mode hz" id="ucards"><span><b lang="zh-CN">&#20013;&#25991;</b> Cards</span> <small></small></button>
+    <button class="mode hz" id="umatch"><span><b lang="zh-CN">&#37197;&#23545;</b> Match</span> <small></small></button>
+    <button class="mode hz" id="uhear"><span><b aria-hidden="true">&#128066;</b> <b lang="zh-CN">&#21548;&#19968;&#21548;</b> Hear it</span> <small></small></button>
+    <button class="mode hz" id="ubook"><span><b aria-hidden="true">&#128218;</b> <b lang="zh-CN">&#35835;&#19968;&#35835;</b> Read</span> <small></small></button>
+    <button class="mode hz" id="uwrite"><span><b aria-hidden="true">&#9997;&#65039;</b> <b lang="zh-CN">&#20250;&#20889;</b> Write</span> <small></small></button>
+  </div>
+</div>
+
 <div class="wrap" id="menu">
   <div class="mhead">
     <a class="home" href="./#home" aria-label="Back to Josh's Games">&#127968;</a>
@@ -774,7 +809,7 @@
        same style and none of the meaning. -->
   <button class="mode hz" id="writeBtn"><span><b lang="zh-CN">&#20889;&#23383;</b> Write Characters</span> <small></small></button>
   <button class="mode hz" id="matchBtn"><span><b lang="zh-CN">&#37197;&#23545;</b> Match Characters</span> <small></small></button>
-  <!-- The 96 characters from the L1 list that the 中文 cards do not have. The
+  <!-- The 98 characters from the L1 list that the 中文 cards do not have. The
        other three buttons ask him to RECALL a character; this one TEACHES one
        he has never seen, so it gets its own screen and its own lessons. -->
   <button class="mode hz" id="learnBtn"><span><b lang="zh-CN">&#26032;&#23383;</b> New Characters</span> <small></small></button>
@@ -782,6 +817,11 @@
        to write for him. One right first time takes it off again. Hidden while
        empty, like the English pile. -->
   <button class="mode hz hidden" id="hzPileBtn"><span><b aria-hidden="true">&#128257;</b> <b lang="zh-CN">&#36824;&#35201;&#32451;</b> Still learning</span> <small></small></button>
+  <!-- 📘 His class's units: the L1 认写字表, one chip a unit, in the order his
+       class teaches them. A unit opens its own page, where he practises just
+       that unit. -->
+  <h2 class="sect">Units</h2>
+  <div class="grid" id="unitGrid"></div>
   <h2 class="sect">Letter teams</h2>
   <div class="grid" id="teamGrid"></div>
   <h2 class="sect">Bossy R</h2>
@@ -808,7 +848,29 @@ const PAIRS = [["mom","dad"],["grandma","grandpa"],["boy","girl"],["hot","cold"]
   // them. 蝴/蝶 needs no entry — they share 🦋, which clash() catches by
   // picture. The flash deck gets the fix for free, which is the point of
   // putting it here rather than in a second list the matching game owns.
-  ["二","两"],["小","少"],["多","几"],["看","找"],["来","出"],["回","去"]];
+  ["二","两"],["小","少"],["多","几"],["看","找"],["来","出"],["回","去"],
+  // Once a 新字 character he has learned joins the practice games, it can sit
+  // on a board beside the 120 — and beside the other 97. Swept across all
+  // 218: every pair that glosses one idea (不/没 not, 太/很 very, 可/以/会 can,
+  // the happy family 喜/欢/乐/兴), every pair whose PICTURES a child could
+  // mix up (半 🌓 / 月 🌙, 星 ⭐ / 发 🌟, 他 🧍‍♂️ / 人 🧍, 在 📌 / 到 📍, the
+  // clocks and the paper), every word whose halves give each other away
+  // (今天, 打开, 因为, 土豆, 西瓜), and the opposites (冷/热, 黑/白, 早/晚).
+  ["不","没"],["有","没"],["天","空"],["天","日"],["云","空"],["今","天"],["太","很"],["太","也"],
+  ["地","土"],["土","豆"],["走","行"],["来","过"],["出","过"],["看","见"],
+  ["喜","欢"],["喜","乐"],["喜","兴"],["欢","乐"],["欢","兴"],
+  ["可","以"],["可","会"],["会","以"],["饭","米"],["吃","饿"],
+  ["哥","弟"],["姐","妹"],["他","人"],["们","人"],["们","都"],["说","口"],
+  ["鸡","鸟"],["鸭","鸟"],["羽","鸟"],["羽","毛"],
+  ["冷","冬"],["热","夏"],["雪","冬"],["冷","热"],["黑","白"],["早","晚"],["早","起"],
+  ["灯","光"],["光","亮"],["发","光"],["星","发"],["半","月"],["半","分"],
+  ["长","生"],["种","生"],["草","生"],["草","种"],["草","叶"],["花","朵"],["花","香"],["香","朵"],
+  ["衣","穿"],["家","房"],["家","住"],["房","住"],["在","到"],
+  ["点","起"],["点","现"],["现","起"],["现","在"],["午","中"],["中","文"],
+  ["学","校"],["学","课"],["同","学"],["课","本"],["课","书"],["课","文"],["课","写"],
+  ["本","书"],["本","文"],["本","写"],["书","文"],["书","写"],["文","写"],["字","写"],["字","文"],
+  ["最","第"],["金","第"],["打","开"],["因","为"],["为","什"],["为","么"],
+  ["西","瓜"],["黄","瓜"]];
 /* ---------- 中文: the 120 characters of the 第2级总字表 ----------
    A whole second WRITING SYSTEM, so these live in their own array and never
    join WORDS. Every English-side derivation reads WORDS — First Words, the
@@ -1212,9 +1274,10 @@ function hearChoices(word){
   return out;
 }
 
-/* ---------- 新字: the 96 NEW characters ----------
+/* ---------- 新字: the 98 NEW characters ----------
    The owner's L1 认写字表 (units 1-8), taken against the 120 on the 中文 cards:
-   these are the 96 he has NEVER seen. A flash card or a matching board can only
+   these are the 98 he has NEVER seen (unit 5 as re-sent in 2026-12 adds 后
+   and 从; 们 and 要, from the first printing, are kept). A flash card or a matching board can only
    ask him to RECALL a pairing, so neither can teach them. This mode
    INTRODUCES them, two to four at a time, each in four steps:
 
@@ -1287,7 +1350,9 @@ const XINZI = [
 ["日","☀️","xin","rì","sun; day","日出很美。","The sunrise is beautiful.",5,"日出",["pic","日，就是太阳。很久以前，它画成圆圆的太阳。","日 is the sun — long ago it was drawn as a round sun."]],
 ["见","👁️","xin","jiàn","see (看见)","我看见小鸭了。","I saw the little duck.",5,"看见",["parts","tb",[["",[0,1],"👁️"],["儿",[2,3],""]],"上面是一只大眼睛，下面是两条腿，看见了！","见: a big eye on top of two legs (儿): to see."]],
 ["们","👥","xin","men","more than one (我们 = we)","我们爱妈妈。","We love Mom.",5,"我们",["parts","lr",[["亻",[0,1],"🧍"],["门",[2,3,4],""]],"单人旁加门，门和们，读起来很像。我们，你们，好多人！","们 = 亻 (a person) + 门 (mén): it sounds like 门 and means more than one."]],
+["后","🔙","xin","hòu","after; behind (后来 = later)","后来，我回家了。","Later, I went home.",5,"后来",["word","先玩一会儿，后来再回家！","后来 means later, afterwards."]],
 ["半","🌓","xin","bàn","half","我吃一半。","I eat half.",5,"一半",["pic","中间一竖，把它切成两半！","半: one line straight down the middle — two halves."]],
+["从","👣","xin","cóng","from","我从家里来。","I come from home.",5,"从",["parts","lr",[["人",[0,1],"🧍"],["人",[2,3],"🧍"]],"一个人在前，一个人跟在后面。两个人，一个跟着一个走——从！","从 is two people (人 + 人), one walking after the other."]],
 ["要","🥺","xin","yào","want","我要喝水。","I want some water.",5,"我要",["word","我要，我要，我要吃饭！","要 means want: 我要 is I want."]],
 ["打","🥁","xin","dǎ","hit; beat (打开 = open)","我打开门。","I open the door.",5,"打鼓",["parts","lr",[["扌",[0,1,2],"✋"],["丁",[3,4],""]],"提手旁，打，要用手！","打 has 扌 (hand) on the left: you hit with your hand."]],
 ["还","⏳","xin","hái","still; more","我还要吃。","I want to eat more.",5,"还要",["word","吃完了，还要吃！","还 means still, more: 还要 — want more."]],
@@ -1350,6 +1415,22 @@ const XINZI = [
 ["叶","🍃","xin","yè","leaf","秋天树叶黄了。","In autumn the leaves turn yellow.",8,"树叶",["parts","lr",[["口",[0,1,2],""],["十",[3,4],""]],"口加十，就是叶，一片小树叶！","叶 = 口 + 十, both of which you know: a leaf."]]
 ];
 
+/* ---------- his class's units ----------
+   The L1 认写字表, unit by unit, exactly as printed: [会认 (read), 会写 (write)].
+   Units 1-5 are the list the owner re-sent in 2026-12 (unit 5 has 后, 从 and
+   又 where the first photo had 们, 要 and 去); 6-8 are the first photo. Every
+   character on it is a card — on the 中文 cards or in 新字 — and a test holds
+   this table to its own independent transcription of the photo. */
+const UNITS = [
+  ["一二三四五人六七八个我九十几岁你好喜欢是小兔虫", "一二三八人六十七小"],
+  ["爸妈哥了山水爷奶画鸟猫很大这家妹的喜有弟姐爱", "四五了山水大个"],
+  ["太阳月石也风雨雪因为出来星云天空里住白飞上下头两", "月风雨云出天白上下"],
+  ["只什么鸡鸭说蓝黑红色会可以马不黄彩羽毛吗在羊尖牙鱼", "只什么飞虫毛不羊在"],
+  ["玩和牛动为日看见后半从又打还他到海边穿衣今晚开心起", "牛也日半去衣开心"],
+  ["吃都饿香土豆瓜米果种树长多最气高种子没早中午喝肉", "今吃土米长子气早中"],
+  ["学生课校点分文书饭唱同狗本草第带给写字手发灯光", "点生分文本书百字手光"],
+  ["春听绿花甜冷热夏冬现过节做秋火走行动西房谁朵金叶", "听花冬火秋走朵叶"],
+];
 /* A lesson is two to four characters, balanced INSIDE a unit — never across
    one — in row order. Derived, so a character added to a unit re-balances it
    rather than needing a hand-cut list. */
@@ -1389,7 +1470,7 @@ const XIN_AVOID = {
   岁:"山", 喜:"十", 欢:"人", 哥:"人大口", 这:"下", 妹:"小十", 弟:"小人", 姐:"人大",
   石:"山口", 也:"十", 空:"上", 住:"人门",
   鸡:"马", 鸭:"马鱼中", 说:"口", 以:"人", 毛:"羊", 尖:"山上",
-  和:"口", 动:"二", 日:"口中", 们:"人", 半:"十二羊", 打:"十", 还:"下", 他:"人", 边:"水", 今:"人",
+  和:"口", 动:"二", 日:"口中", 们:"人", 半:"十二羊", 打:"十", 还:"下", 他:"人", 后:"口", 边:"水", 今:"人",
   都:"人", 饿:"口", 土:"十上", 豆:"口", 米:"十", 没:"水", 早:"山", 午:"十牛", 肉:"人牛羊",
   生:"牛", 校:"门", 点:"口", 分:"人", 文:"大", 同:"人门口", 给:"人口", 光:"小",
   百:"十", 甜:"口", 冷:"人", 过:"人车", 做:"人口十", 火:"人", 行:"车", 西:"口", 房:"门",
@@ -1553,8 +1634,13 @@ function speak(text, lang){ speakParts([[text, lang]]); }
 // cannot come to disagree. A character is ONE syllable: the sentence is what
 // makes its tone and the word it lives in audible, so a hanzi card says both.
 function cardSpeech(c){
-  return c[2] === "hanzi" ? [c[0] + "\u3002" + c[5], "zh-CN"] : [c[0], null];
+  return isHan(c) ? [xinBare(c) + "\u3002" + c[5], "zh-CN"] : [c[0], null];
 }
+/* A 新字 row is a Chinese card too, once he has learned it: the same first
+   seven fields, so the flash card draws, says and labels it the same way. A
+   bare 多音字 is SAID through its one-reading stand-in (为 as 位), exactly as
+   the lessons say it. */
+function isHan(c){ return !!c && (c[2] === "hanzi" || c[2] === "xin"); }
 
 const $ = id => document.getElementById(id);
 const menu=$("menu"), deckEl=$("deck"), card=$("card"), wordEl=$("word"), picEl=$("pic"),
@@ -1680,23 +1766,31 @@ for (const c of CATS){
 }
 $("allBtn").querySelector("small").textContent = WORDS.length + " cards";
 $("allBtn").addEventListener("click", () => start(WORDS.slice(), "All words", "all", "shuffle"));
-$("hanziBtn").querySelector("small").textContent = HANZI.length + " cards";
-$("hanziBtn").addEventListener("click", () => start(HANZI.slice(), "Chinese", "hanzi", "shuffle"));
+$("hanziBtn").addEventListener("click", () => start(hzRows(), "Chinese", "hanzi", "shuffle"));
 
-function start(list, name, kind, mode){
+let deckFrom = null;
+/* Every game's ‹ goes back through here. Coming back to a unit's page
+   repaints it, because a round just played may have moved a character from
+   still learning to known. */
+function showBack(el){
+  el.classList.remove("hidden");
+  if (el === unitEl) uPaint();
+}
+function start(list, name, kind, mode, from){
+  deckFrom = from || menu;
   // A picture deck is SHUFFLED so it cannot be guessed. The two teaching decks
   // are GROUPED on purpose: cat-bat-hat next to each other is the whole lesson.
   deck = mode === "grouped" ? list.slice() : teachingOrder(list, name);
   deckKind = kind; i = loadAt(deck.length);
   backBtn.innerHTML = "&lsaquo;&nbsp; " + name;
-  menu.classList.add("hidden");
+  deckFrom.classList.add("hidden");
   deckEl.classList.remove("hidden");
   unflipInstantly();
   render(true);
 }
 backBtn.addEventListener("click", () => {
   deckEl.classList.add("hidden");
-  menu.classList.remove("hidden");
+  showBack((deckFrom || menu));
   try { speechSynthesis.cancel(); } catch (e) {}
 });
 
@@ -1727,7 +1821,7 @@ function hanziCap(){ return Math.min(Math.round(card.clientHeight * 0.44), Math.
 function render(animate){
   const c = deck[i];
   const word = c[0], backText = c[1], cat = c[2];
-  const isHanzi = cat === "hanzi";
+  const isHanzi = isHan(c);
 
   // In the families deck the shared ending is underlined: seeing -at in cat,
   // bat, rat and hat is exactly how the pattern is taught.
@@ -1841,7 +1935,7 @@ function paintCardLabel(){
   const shown = card.classList.contains("flipped");
   frontFace.setAttribute("aria-hidden", shown ? "true" : "false");
   backFace.setAttribute("aria-hidden", shown ? "false" : "true");
-  if (c[2] === "hanzi"){
+  if (isHan(c)){
     // An explicit label is ONE string, so it cannot carry a lang per part —
     // a Chinese sentence inside it would be read with an English voice. So
     // the label is English throughout and the han text keeps its own lang on
@@ -1899,7 +1993,7 @@ prevBtn.addEventListener("click", () => go(-1));
    nothing (the same rule as 新字 and the writing pad). */
 nsayBtn.addEventListener("click", () => {
   const c = deck[i];
-  if (!c || c[2] !== "hanzi") return;
+  if (!isHan(c)) return;
   unmute();
   if (!card.classList.contains("flipped")){ card.classList.add("flipped"); paintCardLabel(); }
   speakParts(xinEnglish(c));
@@ -1991,8 +2085,8 @@ function writeDeck(){
    Its OWN seed, not the flash deck's: walking the 120 in the order he reads
    them would let position do the remembering instead of the character. */
 const MATCH_SIZE = 4;
-function matchRounds(){
-  const pool = teachingOrder(HANZI, "Match");
+function matchRounds(list, seedText){
+  const pool = teachingOrder(list || hzRows(), seedText || "Match");
   const out = [];
   while (pool.length){
     const round = [];
@@ -2001,6 +2095,20 @@ function matchRounds(){
       round.push(pool.splice(k, 1)[0]); k -= 1;
     }
     out.push(round);
+  }
+  // Once the 新字 he has learned join it, the deck is any size at all, and a
+  // round left short at the end would be a board of one or two pairs — a
+  // single picture is no question. So a short round is TOPPED UP with
+  // characters already dealt in an earlier round, taken in deal order and
+  // through the same clash() gate. 120 deals exactly thirty fours, so the
+  // printed table's board never needs it.
+  const dealt = out.flat();
+  for (const round of out){
+    for (let k = 0; k < dealt.length && round.length < MATCH_SIZE; k++){
+      const c = dealt[k];
+      if (round.indexOf(c) >= 0 || round.some((d) => clash(d, c))) continue;
+      round.push(c);
+    }
   }
   return out;
 }
@@ -2179,7 +2287,7 @@ $("wprev").addEventListener("click", () => wGo(-1));
 $("wsound").addEventListener("click", () => toggleSound(wSpeak));
 $("wback").addEventListener("click", () => {
   writeEl.classList.add("hidden");
-  menu.classList.remove("hidden");
+  showBack((wFrom || menu));
   try { speechSynthesis.cancel(); } catch (e) {}
 });
 $("writeBtn").querySelector("small").textContent = HANZI.length + " characters";
@@ -2191,8 +2299,9 @@ let wKey = "wc-write-at";
 // playable place and the last character is a real place to stop. (The flash
 // deck's `< n - 1` exists because its go() is CLAMPED; copying it here once
 // silently restarted him from the first character.)
-function wOpen(deck, key, label){
-  wDeck = deck; wKey = key;
+let wFrom = null;
+function wOpen(deck, key, label, from){
+  wDeck = deck; wKey = key; wFrom = from || menu;
   $("wback").innerHTML = "&lsaquo;&nbsp; " + label;
   wi = 0;
   try {
@@ -2200,14 +2309,12 @@ function wOpen(deck, key, label){
     if (v >= 0 && v < wDeck.length) wi = v;
   } catch (e) {}
   wStep = 0; wMiss = 0; wPath = []; wPid = null; wLock = false; wHelped = false;
-  menu.classList.add("hidden");
+  wFrom.classList.add("hidden");
   writeEl.classList.remove("hidden");
   wRender();
 }
 $("hzTodayWriteBtn").addEventListener("click", () => {
-  const today = hzToday().map((h) => hzBy[h]);
-  wOpen(today.map((row, n) => [row, n]).sort((a, b) => strokesOf(a[0][0]) - strokesOf(b[0][0]) || a[1] - b[1]).map((p) => p[0]),
-    "wc-write-today-at", '<span lang="zh-CN">\u4eca\u5929</span>');
+  wOpen(writeOrder(hzToday().map((h) => hzBy[h])), "wc-write-today-at", '<span lang="zh-CN">\u4eca\u5929</span>');
 });
 $("writeBtn").addEventListener("click", () => {
   wOpen(writeDeck(), "wc-write-at", "Writing");
@@ -2389,14 +2496,14 @@ function mRestart(){
   mr = 0; mLock = false;
   // REMOVED, not set to "0": the loader already defaults to the first round, so
   // a stored zero would be a second way of saying the same thing.
-  try { localStorage.removeItem("wc-match-at"); } catch (e) {}
+  try { localStorage.removeItem(mKey); } catch (e) {}
   mRender();
 }
 
 function mGo(step){
   if (!mRounds.length) return;
   mr = (mr + step + mRounds.length) % mRounds.length;
-  try { localStorage.setItem("wc-match-at", String(mr)); } catch (e) {}
+  try { localStorage.setItem(mKey, String(mr)); } catch (e) {}
   mRender();
 }
 for (const col of [mcharsEl, mpicsEl]){
@@ -2409,23 +2516,30 @@ $("msound").addEventListener("click", () => toggleSound(mSayHeld));
 holdToAct($("mreset"), mRestart);
 $("mback").addEventListener("click", () => {
   matchEl.classList.add("hidden");
-  menu.classList.remove("hidden");
+  showBack((mFrom || menu));
   try { speechSynthesis.cancel(); } catch (e) {}
 });
-$("matchBtn").querySelector("small").textContent = mDeck().length + " rounds";
-$("matchBtn").addEventListener("click", () => {
-  mDeck();
+/* One opener for every board: the whole pool from the menu, or one unit from
+   its page. Each keeps its own place and goes back to where it came from. */
+let mKey = "wc-match-at", mFrom = null;
+function mOpen(rounds, key, label, from){
+  mRounds = rounds; mKey = key; mFrom = from || menu;
+  $("mback").innerHTML = "&lsaquo;&nbsp; " + label;
   // Same reasoning as the other two modes: a stable order is only worth having
   // if you can carry on from where you stopped.
   mr = 0;
   try {
-    const v = parseInt(localStorage.getItem("wc-match-at"), 10);
+    const v = parseInt(localStorage.getItem(key), 10);
     if (v >= 0 && v < mRounds.length) mr = v;
   } catch (e) {}
   mLock = false;
-  menu.classList.add("hidden");
+  mFrom.classList.add("hidden");
   matchEl.classList.remove("hidden");
   mRender();
+}
+$("matchBtn").addEventListener("click", () => {
+  mRounds = [];
+  mOpen(mDeck(), "wc-match-at", "Matching");
 });
 
 /* ---------- 👂 Hear it, find it: the screen ----------
@@ -2467,7 +2581,56 @@ function pileDrop(w){ const p = pileRead(); const k = p.indexOf(w); if (k >= 0){
 /* The Chinese pile: the same shape as the English one, its own key, keyed by
    the CHARACTER and read back through HANZI so a character that has left the
    deck drops out. */
-const hzBy = {}; for (const c of HANZI) hzBy[c[0]] = c;
+const hzBy = {}; for (const c of HANZI.concat(XINZI)) hzBy[c[0]] = c;
+/* ---------- the characters he can PRACTISE ----------
+   The 120 he reads, and every 新字 character whose lesson he has FINISHED.
+   新字 teaches a character before anything asks him to recall it, so a new
+   one joins the flash cards, 配对, 听一听, 🌞 今天 and 还要练 the moment its
+   lesson's review is done — and not before.
+
+   wc-xin-met is the list of those characters (characters, never indices). It
+   only grows: ⏮️ starting the lessons over is a grown-up taking him back to
+   the beginning of the TEACHING, not wiping what he has practised since. A
+   save from before this list existed is read from where he had got to in
+   the lessons (wc-learn-at): every lesson whose review page is behind him. */
+function xinMetRead(){
+  try {
+    const raw = localStorage.getItem("wc-xin-met");
+    if (raw !== null){
+      const v = JSON.parse(raw);
+      return Array.isArray(v) ? v.filter((h, k) => typeof h === "string" && v.indexOf(h) === k &&
+                                                    XINZI.some((c) => c[0] === h)) : [];
+    }
+    const at = parseInt(localStorage.getItem("wc-learn-at"), 10);
+    if (!(at > 0)) return [];
+    const out = [];
+    xinPages().forEach((p, n) => { if (p.kind === "review" && n < at) for (const c of p.cards) out.push(c[0]); });
+    return out;
+  } catch (e) { return []; }
+}
+function xinMeet(cards){
+  const met = xinMetRead();
+  for (const c of cards) if (met.indexOf(c[0]) < 0) met.push(c[0]);
+  try { localStorage.setItem("wc-xin-met", JSON.stringify(met)); } catch (e) {}
+  paintHzCounts();
+}
+/* A unit's characters as cards: which = 0 for its 会认 row, 1 for its 会写 row.
+   Printed order, each character once (unit 6 prints 种 twice). */
+function unitRows(n, which){
+  return [...UNITS[n][which]].filter((h, k, a) => a.indexOf(h) === k).map((h) => hzBy[h]).filter(Boolean);
+}
+function hzRows(){
+  const met = xinMetRead();
+  return HANZI.concat(XINZI.filter((c) => met.indexOf(c[0]) >= 0));
+}
+/* Both buttons PRINT how many there are, so both move when a lesson ends. */
+function paintHzCounts(){
+  $("hanziBtn").querySelector("small").textContent = hzRows().length + " cards";
+  $("hzHearBtn").querySelector("small").textContent = hzChars().length + " characters";
+  paintBookCount();
+  mRounds = [];
+  $("matchBtn").querySelector("small").textContent = mDeck().length + " rounds";
+}
 function hzPileRead(){
   try {
     const v = JSON.parse(localStorage.getItem("wc-hzpile") || "[]");
@@ -2475,8 +2638,50 @@ function hzPileRead(){
   } catch (e) { return []; }
 }
 function hzPileWrite(list){ try { localStorage.setItem("wc-hzpile", JSON.stringify(list)); } catch (e) {} paintHzPile(); }
-function hzPileAdd(h){ if (!hzBy[h]) return; const p = hzPileRead(); if (p.indexOf(h) < 0){ p.push(h); hzPileWrite(p); } }
-function hzPileDrop(h){ const p = hzPileRead(); const k = p.indexOf(h); if (k >= 0){ p.splice(k, 1); hzPileWrite(p); } }
+function hzPileAdd(h){ if (!hzBy[h]) return; hzMark(h, false); const p = hzPileRead(); if (p.indexOf(h) < 0){ p.push(h); hzPileWrite(p); } }
+function hzPileDrop(h){ hzMark(h, true); const p = hzPileRead(); const k = p.indexOf(h); if (k >= 0){ p.splice(k, 1); hzPileWrite(p); } }
+/* ---------- where he stands with each character ----------
+   Every game that can tell right from wrong already reports it to the pile:
+   a miss (配对's wrong guess, 写字 writing a stroke FOR him, 听一听's or a
+   lesson review's wrong tap) adds, and a clean answer drops. So the pile's two
+   calls are the ONE place the record is kept too — a new game that feeds the
+   pile feeds this, and nothing can mark a character without the pile hearing.
+
+   wc-hz-seen: { char: { d: [the last few DAYS he got it right first time],
+   m: 1 if he has ever missed it } }. A character is KNOWN once he has got it
+   right on HZ_KNOWN different days and it is not on 还要练; anything he has
+   practised short of that is still being learned; the rest are not yet
+   practised. Different DAYS, not different taps: three right answers in one
+   sitting is short-term memory, and the same three across a week is learning. */
+const HZ_KNOWN = 3;
+function hzSeenRead(){
+  try {
+    const v = JSON.parse(localStorage.getItem("wc-hz-seen") || "{}");
+    if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+    const out = {};
+    for (const h of Object.keys(v)){
+      const e = v[h];
+      if (!hzBy[h] || !e || typeof e !== "object") continue;
+      const d = Array.isArray(e.d) ? e.d.filter((x, k, a) => typeof x === "string" && /^\d{4}-\d\d-\d\d$/.test(x) && a.indexOf(x) === k) : [];
+      out[h] = { d: d.slice(-HZ_KNOWN), m: e.m ? 1 : 0 };
+    }
+    return out;
+  } catch (e) { return {}; }
+}
+function hzMark(h, ok){
+  if (!hzBy[h]) return;
+  const all = hzSeenRead(), e = all[h] || { d: [], m: 0 };
+  if (ok){ const day = hzDayKey(); if (e.d.indexOf(day) < 0) e.d = e.d.concat(day).slice(-HZ_KNOWN); }
+  else e.m = 1;
+  all[h] = e;
+  try { localStorage.setItem("wc-hz-seen", JSON.stringify(all)); } catch (x) {}
+}
+/* "known", "shaky" (practised, not yet known) or "new" (not practised). */
+function hzState(h, seen, pile){
+  const e = (seen || hzSeenRead())[h];
+  if (!e) return "new";
+  return e.d.length >= HZ_KNOWN && (pile || hzPileRead()).indexOf(h) < 0 ? "known" : "shaky";
+}
 function paintHzPile(){
   const n = hzPileRead().length, b = $("hzPileBtn");
   b.classList.toggle("hidden", n === 0);
@@ -2488,9 +2693,10 @@ function paintHzPile(){
    FROZEN for the day (wc-hztoday), or a character he got right this morning
    would swap a card out from under him this afternoon, and a new day starts
    the deck from its first card again. */
-/* The 120 characters in the order the printed table teaches them: the ONE
-   place the Chinese-only extras read HANZI, so they cannot drift apart. */
-function hzChars(){ return HANZI.map((c) => c[0]); }
+/* The characters he can practise, in the order they are taught (the printed
+   table, then 新字): the ONE list the Chinese-only extras read, so they cannot
+   drift apart. */
+function hzChars(){ return hzRows().map((c) => c[0]); }
 /* 听一听's board: the character he hears and two others. A wrong answer may
    not SOUND like the right one (the same syllable in any tone — 下 and 夏 are
    both xià), may not share its picture or be one of its declared pairs (the
@@ -2689,7 +2895,7 @@ holdToAct($("hreset"), hRestart);
 $("hback").addEventListener("click", () => {
   clearTimeout(hTimer); hTimer = 0;
   hearEl.classList.add("hidden");
-  menu.classList.remove("hidden");
+  showBack((hMode.from || menu));
   try { speechSynthesis.cancel(); } catch (e) {}
 });
 $("hearBtn").querySelector("small").textContent = hDeckOnce().length + " words";
@@ -2706,14 +2912,93 @@ function hOpen(mode){
   } catch (e) {}
   // A listening game IS a request for sound — see unmute().
   unmute();
-  menu.classList.add("hidden");
+  (mode.from || menu).classList.add("hidden");
   hearEl.classList.remove("hidden");
   hRender();
   hSpeak();
 }
 $("hearBtn").addEventListener("click", () => hOpen(HEAR_EN));
-$("hzHearBtn").querySelector("small").textContent = hzChars().length + " characters";
+paintHzCounts();
 $("hzHearBtn").addEventListener("click", () => hOpen(HEAR_ZH));
+
+/* ---------- 📘 a unit of his class's list ----------
+   A chip per unit on the menu, opening a page with the unit's characters and
+   the ways to practise just them. ✍️ writes its 会写 row, easiest first — the
+   same order as every other writing deck — with its own place per unit. */
+const unitEl = $("unit");
+let uN = 0;
+function writeOrder(rows){
+  return rows.map((row, n) => [row, n]).sort((a, b) => strokesOf(a[0][0]) - strokesOf(b[0][0]) || a[1] - b[1]).map((p) => p[0]);
+}
+function uLabel(n){ return "Unit " + (n + 1); }
+/* Each unit's own seed, so its board and its deck are the same every time and
+   not the same as any other unit's. */
+function uSeed(n){ return "Unit " + (n + 1); }
+function uOpen(n){
+  uN = n;
+  uPaint();
+  menu.classList.add("hidden");
+  unitEl.classList.remove("hidden");
+}
+function uPaint(){
+  const n = uN;
+  $("uback").innerHTML = "&lsaquo;&nbsp; " + uLabel(n);
+  const box = $("uchars");
+  box.textContent = "";
+  const seen = hzSeenRead(), pile = hzPileRead(), tally = { known: 0, shaky: 0, new: 0 };
+  for (const c of unitRows(n, 0)){
+    const t = document.createElement("span"), st = hzState(c[0], seen, pile);
+    t.textContent = c[0];
+    if (st !== "new") t.className = st;
+    tally[st] += 1;
+    box.appendChild(t);
+  }
+  $("uprog").textContent = "\u2705 " + tally.known + " known \u00b7 " + tally.shaky + " still learning \u00b7 "
+    + tally.new + " not practised yet";
+  box.setAttribute("aria-label", uLabel(n) + ": " + unitRows(n, 0).length + " characters to read");
+  $("uwrite").querySelector("small").textContent = unitRows(n, 1).length + " characters";
+  $("ucards").querySelector("small").textContent = unitRows(n, 0).length + " cards";
+  $("umatch").querySelector("small").textContent = matchRounds(unitRows(n, 0), uSeed(n)).length + " rounds";
+  $("uhear").querySelector("small").textContent = unitRows(n, 0).length + " characters";
+  const bk = uBook(n);
+  $("ubook").classList.toggle("hidden", !bk);
+  if (bk) $("ubook").querySelector("small").textContent = bk.pages.length + " pages";
+}
+function uBook(n){ return HZ_STORIES.find((b) => b.unit === n + 1) || null; }
+UNITS.forEach((u, n) => {
+  chip($("unitGrid"), String(n + 1), uLabel(n), unitRows(n, 0).length, COLORS[n % COLORS.length],
+       () => uOpen(n), uLabel(n)).classList.add("team");
+});
+/* The whole unit, as printed — 新字 he has not reached in the lessons yet
+   included: the grown-up opens a unit because his class is on it, and his
+   class has taught it. */
+$("ucards").addEventListener("click", () => {
+  start(unitRows(uN, 0), uLabel(uN), "unit-" + (uN + 1), "shuffle", unitEl);
+});
+$("umatch").addEventListener("click", () => {
+  mOpen(matchRounds(unitRows(uN, 0), uSeed(uN)), "wc-match-unit-" + (uN + 1) + "-at", uLabel(uN), unitEl);
+});
+$("uhear").addEventListener("click", () => {
+  const n = uN;
+  hOpen(Object.assign({}, HEAR_ZH, { key: "wc-hzhear-unit-" + (n + 1) + "-at", back: "\u542c\u4e00\u542c " + (n + 1),
+    // printed order, like 听一听's own deck (the table's order); the board
+    // around each character is seeded, so position never answers it
+    deck: () => unitRows(n, 0), from: unitEl }));
+});
+$("ubook").addEventListener("click", () => {
+  const bk = uBook(uN);
+  if (!bk) return;
+  sShelf([bk], uLabel(uN), true, unitEl);
+  sOpen(bk.id);
+});
+$("uwrite").addEventListener("click", () => {
+  wOpen(writeOrder(unitRows(uN, 1)), "wc-write-unit-" + (uN + 1) + "-at", uLabel(uN), unitEl);
+});
+$("uback").addEventListener("click", () => {
+  unitEl.classList.add("hidden");
+  menu.classList.remove("hidden");
+  try { speechSynthesis.cancel(); } catch (e) {}
+});
 
 $("pileBtn").addEventListener("click", () => {
   const list = pileRead().map((w) => byWord[w]);
@@ -2947,6 +3232,59 @@ const HZ_STORIES = [
     ["🐕", "妈妈 回来了！"],
     ["😄", "小狗 笑了。"],
     ["😴", "小狗 睡了。"]] },
+  /* One book per UNIT of his class's list (2026-12), each built on that
+     unit's new characters. A unit book may use the 120 and the 新字 of its
+     own unit and earlier ones — never a later unit's — and it joins the 读一读
+     shelf the day every character in it is one he has learned (hzShelf). A
+     unit's page opens its book whatever the lessons say: his class is there. */
+  { id: "zh-u1", unit: 1, cover: "🎂", title: "我喜欢", pages: [
+    ["🎂", "我 五岁了。"],
+    ["🐱", "我 喜欢 小猫。"],
+    ["🐶", "我 喜欢 小狗。"],
+    ["🐰", "我 喜欢 小兔。"],
+    ["❤️", "我 喜欢 你！"]] },
+  { id: "zh-u2", unit: 2, cover: "👦", title: "我的哥哥", pages: [
+    ["👦", "这是 我的 哥哥。"],
+    ["🖼️", "哥哥 爱 画画。"],
+    ["👧", "姐姐 很 高。"],
+    ["🎀", "妹妹 很 小。"],
+    ["🏠", "我 爱 我的家！"]] },
+  { id: "zh-u3", unit: 3, cover: "🌤️", title: "天空", pages: [
+    ["🌤️", "天空 很大。"],
+    ["☀️", "太阳 出来了。"],
+    ["☁️", "天上 有 白云。"],
+    ["🌙", "月亮 也 出来了。"],
+    ["⭐", "星星 也 来了！"]] },
+  { id: "zh-u4", unit: 4, cover: "🐥", title: "小鸡小鸭", pages: [
+    ["🐥", "小鸡 是 黄色的。"],
+    ["🦆", "小鸭 在 水里。"],
+    ["💬", "小鸡 说 你好！"],
+    ["💬", "小鸭 也 说 你好！"],
+    ["❤️", "小鸡 爱 小鸭！"]] },
+  { id: "zh-u5", unit: 5, cover: "🏖️", title: "海边", pages: [
+    ["🏖️", "我们 去 海边。"],
+    ["🌊", "我 看见 大海！"],
+    ["🐟", "我 和 他 找 鱼。"],
+    ["🌆", "晚上 我们 回家。"],
+    ["😊", "今天 很 开心！"]] },
+  { id: "zh-u6", unit: 6, cover: "🍚", title: "吃饭了", pages: [
+    ["🌄", "早上 我 饿了。"],
+    ["🍚", "我 吃 米饭。"],
+    ["🥔", "土豆 好香！"],
+    ["🍎", "我 最爱 水果。"],
+    ["😋", "我 不 饿了！"]] },
+  { id: "zh-u7", unit: 7, cover: "🏫", title: "上学", pages: [
+    ["🏫", "我 去 学校。"],
+    ["📖", "我 看书。"],
+    ["✍️", "我 写字。"],
+    ["🎁", "同学 给 我 书。"],
+    ["😄", "我 爱 上学！"]] },
+  { id: "zh-u8", unit: 8, cover: "🍂", title: "秋天", pages: [
+    ["🍂", "秋天 来了。"],
+    ["🍃", "树叶 黄了。"],
+    ["🥶", "天 冷了。"],
+    ["🚪", "谁 来了？"],
+    ["👴", "爷爷 过来了！"]] }
 ];
 /* The words of a line, as the buttons show them (punctuation stays on its
    word) and as they are SAID (without it). One owner, so the button and the
@@ -2955,9 +3293,17 @@ function storyWords(line){ return line.split(/\s+/).filter(Boolean); }
 function storySay(word){ return sZh() ? word.replace(/[。！？，]/g, "") : word.replace(/[^A-Za-z']/g, ""); }
 // Which shelf is open: the English books or the Chinese ones. Everything else
 // about a book — the pages, the read-along, the star at The End — is shared.
-let sList = null;
+let sList = null, sListZh = false, sHome = null;
 function sBooks(){ return sList || STORIES; }
-function sZh(){ return sBooks() === HZ_STORIES; }
+function sZh(){ return sListZh; }
+/* The 读一读 shelf: the eight books written in the 120, and each unit's book
+   once every character in it is one he has learned (the 120 and the 新字
+   whose lessons he has finished). A book he cannot read yet is not offered. */
+function storyChars(b){ return [...(b.title + b.pages.map((p) => p[1]).join(""))].filter((h) => /[\u4e00-\u9fff]/.test(h)); }
+function hzShelf(){
+  const have = new Set(hzChars());
+  return HZ_STORIES.filter((b) => !b.unit || storyChars(b).every((h) => have.has(h)));
+}
 function sLang(){ return sZh() ? "zh-CN" : null; }
 /* A letter-team book underlines its team wherever the page's OWN splitter
    makes it one sound — so "sh" is marked in "ship" and "fish", and never in a
@@ -3091,6 +3437,7 @@ function sOpen(id){
   if (!sBook) return;
   sPage = 0;
   shelfEl.classList.add("hidden");
+  if (sHome) sHome.classList.add("hidden");
   storyEl.classList.remove("hidden");
   sRender();
 }
@@ -3098,6 +3445,7 @@ function sToShelf(){
   sStop();
   try { speechSynthesis.cancel(); } catch (e) {}
   storyEl.classList.add("hidden");
+  if (sHome){ showBack(sHome); return; }
   paintShelf();
   shelfEl.classList.remove("hidden");
 }
@@ -3121,26 +3469,34 @@ snext.addEventListener("click", () => {
 });
 $("ssound").addEventListener("click", () => toggleSound(() => { if (sLit >= 0) speak(storySay(swordsEl.children[sLit].textContent), sLang()); }));
 $("shsound").addEventListener("click", () => toggleSound(() => {}));
+// the unit page says nothing itself, but every game it opens does: sound goes on here first
+$("usound").addEventListener("click", () => toggleSound(() => {}));
 $("sback").addEventListener("click", sToShelf);
 $("shback").addEventListener("click", () => {
   shelfEl.classList.add("hidden");
   menu.classList.remove("hidden");
 });
 $("storyBtn").querySelector("small").textContent = STORIES.length + " books";
-function sShelf(list, label){
-  sList = list;
+function sShelf(list, label, zh, home){
+  sList = list; sListZh = !!zh; sHome = home || null;
   $("shback").innerHTML = "&lsaquo;&nbsp; " + label;
   $("sback").innerHTML = "&lsaquo;&nbsp; " + label;
 }
-$("hzStoryBtn").querySelector("small").textContent = HZ_STORIES.length + " books";
+/* paintHzCounts() first runs before the books exist, so the 读一读 count
+   waits for this flag (a `var`, so reading it early is undefined, not a throw). */
+var hzBooksReady = true;
+function paintBookCount(){
+  if (hzBooksReady) $("hzStoryBtn").querySelector("small").textContent = hzShelf().length + " books";
+}
+paintBookCount();
 $("hzStoryBtn").addEventListener("click", () => {
-  sShelf(HZ_STORIES, '<span lang="zh-CN">\u8bfb\u4e00\u8bfb</span>');
+  sShelf(hzShelf(), '<span lang="zh-CN">\u8bfb\u4e00\u8bfb</span>', true);
   paintShelf();
   menu.classList.add("hidden");
   shelfEl.classList.remove("hidden");
 });
 $("storyBtn").addEventListener("click", () => {
-  sShelf(STORIES, "Stories");
+  sShelf(STORIES, "Stories", false);
   paintShelf();
   menu.classList.add("hidden");
   shelfEl.classList.remove("hidden");
@@ -3399,6 +3755,9 @@ function lNext(){
 }
 function lSolve(b){
   b.classList.add("done");
+  // Right first time in the REVIEW is the lesson's own clean answer, reported
+  // like every other game's (the FIND step is a first look, not a test).
+  if (lPhase === "ask" && lMiss === 0) hzPileDrop(lCard()[0]);
   // An answered board answers nothing, and no flag is left up to find twice.
   for (const x of lrow.querySelectorAll(".mtile")){ x.setAttribute("aria-disabled", "true"); delete x.dataset.correct; }
   speak(xinHello(lCard()), "zh-CN");
@@ -3408,7 +3767,7 @@ function lSolve(b){
     if (!lLive() || lPhase !== phase) return;
     if (phase === "find") lShow("read");
     else if (lRound + 1 < lRounds.length){ lRound += 1; lShow("ask"); }
-    else lShow("cheer");
+    else { xinMeet(lPage().cards); lShow("cheer"); }
   }, LEARN_BEAT);
 }
 /* No-fail, the matching board's way: a wrong tap wiggles and asks again, and
@@ -3420,6 +3779,10 @@ function lTap(b){
   if (b.dataset.ch === c[0]){ lSolve(b); return; }
   nudge(b);
   lSpeak();
+  // A miss in the REVIEW is a character he has met and not yet got: it goes on
+  // 还要练, so it comes back in 🌞 今天. (The FIND step asks for it beside two
+  // he knows well, which is a first look, not a test.)
+  if (lPhase === "ask") hzPileAdd(c[0]);
   lMiss += 1;
   if (lMiss >= 3){
     const t = lrow.querySelector('[data-ch="' + c[0] + '"]');

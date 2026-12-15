@@ -400,9 +400,9 @@ test("games self-register into the framework registry", () => {
 });
 
 // ---------- Content shape ----------
-test("people: friends (Josh + Raegar/River/Viraj) and heroes are present", () => {
+test("people: friends (Josh + Raegar/River/Viraj/Asher) and heroes are present", () => {
   const names = (content.FRIENDS || []).map((f) => f.name);
-  for (const who of ["Raegar", "River", "Viraj"]) assert.ok(names.includes(who), `missing friend ${who}`);
+  for (const who of ["Raegar", "River", "Viraj", "Asher"]) assert.ok(names.includes(who), `missing friend ${who}`);
   for (const f of content.FRIENDS) assert.ok(f.name && f.emoji, "friend needs name + emoji");
   assert.ok(Array.isArray(content.HEROES) && content.HEROES.length >= 3, "need >= 3 heroes");
 });
@@ -3681,6 +3681,82 @@ test("guardrail: \"has this level been beaten\" has exactly ONE owner", () => {
   assert.match(main, /nextIsNew:/, "…and passes the answer to the victory screen");
 });
 
+
+/* ---------- PII-GUARD-START: nothing private ever lands in this public repo ----------
+   The owner's rule (2026-12): no personal or financial data may ever be in a
+   file or a commit here. Checked on EVERY push (CI runs this file), over every
+   tracked file and the commit being pushed. Private words are stored only as
+   SHA-256 hashes of lowercase tokens, so this test does not publish them. */
+test("guardrail: no email, money, ID number, finance phrase or private word in any file or the latest commit", () => {
+  const { execSync } = require("child_process");
+  const sh = (c) => { try { return execSync(c, { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 }); } catch (e) { return null; } };
+  const listed = sh("git ls-files");
+  assert.ok(listed, "fixture: git ls-files must work — the scan would otherwise read nothing");
+  const files = listed.split("\n").filter((f) => f && !/\.(png|jpe?g|gif|ico|webp|woff2?|ttf)$/i.test(f) && fs.existsSync(path.join(root, f)));
+  assert.ok(files.length >= 100, `fixture: only ${files.length} files scanned`);
+  const crypto = require("crypto");
+  const PRIVATE = new Set([
+    "0f27d53a9e09c7a9a80e6402665e9c2dba9a7a51e64cdfe929c61213e3969fe6",
+    "be95b1973086cfabea2af3d1a51903e84b17b4071d8ee52384fdfc5395e60382",
+    "e5565d76b3517f4255a71f3a3bedb603836e492d6349d24f3d9c206b4c29b2af",
+  ]);
+  const hash = (w) => crypto.createHash("sha256").update(w).digest("hex");
+  const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
+  const OK_EMAIL = /^(noreply@anthropic\.com|[0-9]+\+[A-Za-z0-9-]+@users\.noreply\.github\.com)$/;
+  const PHRASES = ["net worth", "credit score", "routing number", "account number", "social security",
+    "checking account", "savings account", "bank statement", "tax return"];
+  const luhn = (d) => { let s = 0; for (let i = 0; i < d.length; i += 1) { let n = +d[d.length - 1 - i]; if (i % 2) { n *= 2; if (n > 9) n -= 9; } s += n; } return s % 10 === 0; };
+  const scan = (text, where) => {
+    const out = [];
+    for (const m of text.match(EMAIL) || []) if (!OK_EMAIL.test(m)) out.push(`${where}: an email address`);
+    if (/\$\s?\d{1,3}(?:,\d{3})*\.\d{2}\b/.test(text)) out.push(`${where}: a dollar amount`);
+    if (/\b\d{3}-\d{2}-\d{4}\b/.test(text)) out.push(`${where}: an SSN-shaped number`);
+    if (/\(\d{3}\)\s?\d{3}-\d{4}|\b\d{3}-\d{3}-\d{4}\b/.test(text)) out.push(`${where}: a phone number`);
+    // a card is printed 4-4-4-x (spaces or dashes) or as one run of 15-16 digits —
+    // never "any 13 digits with spaces", which every SVG path's coordinates are
+    for (const m of text.match(/\b\d{4}([ -]?)\d{4}\1\d{4}\1\d{1,4}\b|\b\d{15,16}\b/g) || []) { const d = m.replace(/\D/g, ""); if (d.length >= 13 && luhn(d) && !/^(\d)\1+$/.test(d)) out.push(`${where}: a card-shaped number`); }
+    const low = text.toLowerCase();
+    for (const p of PHRASES) if (low.includes(p)) out.push(`${where}: "${p}"`);
+    for (const t of new Set(low.match(/[a-z0-9]+/g) || [])) if (PRIVATE.has(hash(t))) out.push(`${where}: a private word`);
+    return out;
+  };
+  const bad = [];
+  for (const f of files) {
+    let text = fs.readFileSync(path.join(root, f), "utf8");
+    // this guard's own phrase list is the one place the phrases may appear
+    if (f === "tests/site.test.js") text = text.replace(/PII-GUARD-START[\s\S]*?PII-GUARD-END/, "");
+    bad.push(...scan(text, f));
+  }
+  // the commit being pushed: its message, and who it says made it
+  const msg = sh("git log -1 --format=%B");
+  if (msg !== null) bad.push(...scan(msg, "the latest commit's message"));
+  const who = sh("git log -1 --format=%ae%n%ce");
+  if (who) for (const e of who.split("\n").filter(Boolean)) if (!OK_EMAIL.test(e)) bad.push("the latest commit's author/committer email is not a no-reply address");
+  assert.deepEqual([...new Set(bad)], [], "private data in the repo");
+  // the scanners themselves, so the check cannot pass by matching nothing
+  const probe = scan(["a" + "@" + "b.co", "$" + "12.50", "123" + "-45-" + "6789", "(206) " + "555-0100",
+    "4111 1111 " + "1111 1111", "net " + "worth"].join(" | "), "probe");
+  assert.equal(probe.length, 6, `the scanners must each catch their probe: ${probe.join("; ")}`);
+  assert.equal(PRIVATE.size, 3, "the private-word list must still hold its hashes");
+});
+/* PII-GUARD-END */
+
+/* ---------- no connector may be used in this repo ----------
+   The owner's call (2026-12): no MCP tool — no account connector — may run in
+   a session on this repo. One deny rule covers every one of them WITHOUT
+   naming any: the repo is public, so a rule naming a connector would publish
+   which ones the owner uses. A deny cannot be overridden by an allow, so this
+   also blocks the cloud session's own mcp__ tools; CI is watched with gh api. */
+test("guardrail: the repo's settings deny every MCP tool, and name none", () => {
+  const raw = read(".claude/settings.json");
+  const cfg = JSON.parse(raw);
+  const deny = (cfg.permissions && cfg.permissions.deny) || [];
+  assert.ok(deny.includes("mcp__*"), "settings.json must deny mcp__* — every connector, unnamed");
+  assert.deepEqual(deny.filter((r) => /^mcp__./.test(r) && r !== "mcp__*"), [],
+    "a deny rule names a connector — the repo is public, so use mcp__* alone");
+  assert.ok(!((cfg.permissions || {}).allow || []).some((r) => /^mcp__/.test(r)), "nothing may allow an mcp__ tool back");
+});
+
 test("guardrail: the stale-clone SessionStart hook exists AND is wired", () => {
   // This container restores its writable disk from a SNAPSHOT, so a session can
   // begin with the repo rolled back to an old commit while `git status` reads
@@ -5515,7 +5591,8 @@ test("Word Cards states no card count it has to keep up to date", () => {
     "the literal scan never reached the derived counts' own suffix");
   assert.doesNotMatch(src, /"n":\s*\d+/, "the per-category counts must not be stored, they must be counted");
   assert.match(src, /WORDS\.length \+ " cards"/, "the total must be read off WORDS");
-  assert.match(src, /HANZI\.length \+ " cards"/, "the Chinese count must be read off HANZI too");
+  assert.match(src, /hzRows\(\)\.length \+ " cards"/,
+    "the Chinese count must be read off hzRows() — the 120 and the 新字 he has learned — so it grows when a lesson ends");
   assert.match(src, /hDeckOnce\(\)\.length \+ " words"/,
     "the listening game's word count must be read off the ladder it will deal");
   assert.match(src, /mDeck\(\)\.length \+ " rounds"/,
@@ -5715,6 +5792,7 @@ test("Word Cards: no card wears another card's picture with the gender swapped",
     XIN_INK: "the two colours a 新字 card paints its parts in",
     STORIES: "read-along books: a page's picture illustrates its sentence, it is not an answer",
     HZ_STORIES: "the Chinese read-along books: as STORIES",
+    UNITS: "his class's list as strings of characters, held to the transcription; every character on it IS a card",
   };
   const declared = [...src.matchAll(/^\s*const ([A-Z][A-Z_0-9]*) = \[/gm)].map((m) => m[1]);
   assert.ok(declared.length >= 5, `only ${declared.length} arrays found — the scan failed open`);
@@ -6353,11 +6431,10 @@ test("Word Cards: the Chinese characters stay OUT of every English derivation", 
   const bare = src.replace(/<!--[\s\S]*?-->/g, "").replace(/\/\*[\s\S]*?\*\//g, "")
                   .replace(/(^|[^:])\/\/[^\n]*/g, "$1");
   const uses = (bare.match(/\bHANZI\b/g) || []).length;
-  assert.equal(uses, 8,
-    `HANZI is referenced ${uses} times; it may only be declared, counted for its own ` +
-    "reading button and handed to that button's start(), counted for the WRITING " +
-    "button and handed to writeDeck(), walked by matchRounds(), indexed by hzBy and listed in table order by hzChars() " +
-    "(the ONE reader every Chinese-only extra — the pile, 今天, 听一听 — goes through) — a ninth " +
+  assert.equal(uses, 5,
+    `HANZI is referenced ${uses} times; it may only be declared, counted for the WRITING ` +
+    "button and handed to writeDeck(), indexed by hzBy and joined to the learned 新字 in hzRows() " +
+    "(the ONE reader every Chinese practice game — the 中文 cards, 配对, the pile, 今天, 听一听 — goes through) — a sixth " +
     "derivation reading it is how a han " +
     "character gets into a phonics deck. This count is the weak structural sibling of " +
     "\"the Chinese characters stay OUT of every English derivation\", which is the claim; " +
@@ -6386,19 +6463,32 @@ test("Word Cards: a matching round cannot hold two answers for one picture", () 
   assert.ok(pairs.length >= 60, `only ${pairs.length} pairs parsed — the scan failed open`);
   const refused = new Set(pairs.flatMap(([a, b]) => [a + "|" + b, b + "|" + a]));
 
+  // Every Chinese entry must name a real card, or it guards nothing (a typo'd
+  // pair refuses a character that does not exist and lets the real one through).
+  const zh = new Set([...wcHanzi(), ...wcXinzi()].map((c) => c[0]));
+  for (const [a, b] of pairs) if (/[一-鿿]/.test(a + b))
+    assert.ok(zh.has(a) && zh.has(b), `PAIRS has [${a}, ${b}], which names a character on no card`);
   for (const [a, b] of [["二", "两"], ["小", "少"], ["多", "几"],
-                        ["看", "找"], ["来", "出"], ["回", "去"]])
+                        ["看", "找"], ["来", "出"], ["回", "去"],
+                        // and once a learned 新字 can share a board with the 120:
+                        // one idea (not, very, can, happy) ...
+                        ["不", "没"], ["太", "很"], ["可", "以"], ["会", "以"], ["喜", "乐"], ["喜", "欢"],
+                        ["天", "空"], ["地", "土"], ["走", "行"], ["饭", "米"], ["看", "见"],
+                        // ... pictures a child could mix up ...
+                        ["半", "月"], ["星", "发"], ["他", "人"], ["在", "到"], ["姐", "妹"], ["哥", "弟"],
+                        // ... and the halves of one word, which give each other away
+                        ["今", "天"], ["打", "开"], ["因", "为"], ["土", "豆"], ["西", "瓜"]])
     assert.ok(refused.has(a + "|" + b),
       `${a} and ${b} gloss the same idea, so a board holding both has two right answers`);
 
   // …and the round builder asks THAT gate rather than carrying its own. One
   // owner is the whole point: a second list is how the two come to disagree.
-  const at = bare.indexOf("function matchRounds()");
+  const at = bare.indexOf("function matchRounds(");
   assert.ok(at > 0, "matchRounds() is gone — the board deals its rounds somewhere else now");
   const body = bare.slice(at, bare.indexOf("\n}", at));
   assert.ok(body.length > 80, "fixture: matchRounds' body was not sliced");
   assert.match(body, /clash\(/, "the round builder must ask clash(), not its own rule");
-  assert.match(body, /teachingOrder\(HANZI/,
+  assert.match(body, /teachingOrder\(list \|\| hzRows\(\)/,
     "a round must be dealt from the seeded order, so the board he comes back to is the one he left");
 });
 
@@ -6414,7 +6504,7 @@ const wcPure = () => {
     "HOMOPHONES, HEAR_SKIP, HEAR_CHOICES, editDistance, HANZI, XINZI, xinLessons, " +
     "xinPages, xinFindChoices, xinReviewChoices, xinReviewOrder, xinHello, xinAsk, " +
     "xinBare, xinParts, xinWordMates, XIN_ANCHORS, XIN_AVOID, XIN_SAY_AS, XIN_INK, " +
-    "xinGloss, xinDefine, xinEnglish, joinParts, LESSON_MAX, XIN_CHOICES };")();
+    "xinGloss, xinDefine, xinEnglish, joinParts, LESSON_MAX, XIN_CHOICES, UNITS };")();
 };
 
 test("Word Cards: a listening round has exactly ONE right answer, and it takes reading to find", () => {
@@ -6779,21 +6869,28 @@ test("Word Cards: simplified Chinese is asked for BY NAME, never inherited", () 
 // ---------- 新字: the characters he has never seen ----------
 const hanOf = (s) => [...s].filter((x) => /[一-鿿]/.test(x));
 
+// The owner's photo — LingoAce 拓展版 认写字表, L1 units 1-8 — TRANSCRIBED
+// here rather than derived from the page: a character that drifts out of the
+// data needs something to disagree with. Per unit, [会认 (recognise), 会写
+// (write)], in the order printed.
+const L1 = [
+  ["一二三四五人六七八个我九十几岁你好喜欢是小兔虫", "一二三八人六十七小"],
+  ["爸妈哥了山水爷奶画鸟猫很大这家妹的喜有弟姐爱", "四五了山水大个"],
+  ["太阳月石也风雨雪因为出来星云天空里住白飞上下头两", "月风雨云出天白上下"],
+  ["只什么鸡鸭说蓝黑红色会可以马不黄彩羽毛吗在羊尖牙鱼", "只什么飞虫毛不羊在"],
+  // Unit 5 as the owner re-sent it (2026-12): 后, 从 and 又 stand where the
+  // first photo had 们, 要 and 去.
+  ["玩和牛动为日看见后半从又打还他到海边穿衣今晚开心起", "牛也日半去衣开心"],
+  ["吃都饿香土豆瓜米果种树长多最气高种子没早中午喝肉", "今吃土米长子气早中"],
+  ["学生课校点分文书饭唱同狗本草第带给写字手发灯光", "点生分文本书百字手光"],
+  ["春听绿花甜冷热夏冬现过节做秋火走行动西房谁朵金叶", "听花冬火秋走朵叶"],
+];
+
 test("Word Cards: 新字 is the owner's L1 list, less the 120 he already reads", () => {
   // The owner's photo — LingoAce 拓展版 认写字表, L1 units 1-8 — TRANSCRIBED
   // rather than derived from the deck, for the reason the 第2级 table test
   // gives: a character that drifts out of the data needs something to disagree
   // with. Per unit, [会认 (recognise), 会写 (write)], in the order printed.
-  const L1 = [
-    ["一二三四五人六七八个我九十几岁你好喜欢是小兔虫", "一二三八人六十七小"],
-    ["爸妈哥了山水爷奶画鸟猫很大这家妹的喜有弟姐爱", "四五了山水大个"],
-    ["太阳月石也风雨雪因为出来星云天空里住白飞上下头两", "月风雨云出天白上下"],
-    ["只什么鸡鸭说蓝黑红色会可以马不黄彩羽毛吗在羊尖牙鱼", "只什么飞虫毛不羊在"],
-    ["玩和牛动为日看见们半要去打还他到海边穿衣今晚开心起", "牛也日半去衣开心"],
-    ["吃都饿香土豆瓜米果种树长多最气高种子没早中午喝肉", "今吃土米长子气早中"],
-    ["学生课校点分文书饭唱同狗本草第带给写字手发灯光", "点生分文本书百字手光"],
-    ["春听绿花甜冷热夏冬现过节做秋火走行动西房谁朵金叶", "听花冬火秋走朵叶"],
-  ];
   // The transcription's own arithmetic, counted off the photo box by box, or a
   // dropped character would quietly move the bar it is compared against.
   const RECOGNISE = [23, 22, 24, 25, 25, 24, 23, 24], WRITE = [9, 7, 9, 9, 8, 9, 10, 8];
@@ -6808,8 +6905,16 @@ test("Word Cards: 新字 is the owner's L1 list, less the 120 he already reads",
   L1.forEach(([r, w], k) => { for (const ch of r + w) if (!first.has(ch)) first.set(ch, k + 1); });
   const known = new Set(wcHanzi().map((c) => c[0]));
   assert.equal(known.size, 120, "the 中文 deck did not parse, so the dedupe would be vacuous");
+  // 们 and 要 were on unit 5 of the FIRST photo and are not on the second. He
+  // may already have learned them, and both are among the commonest characters
+  // in Chinese, so they are KEPT — named here, so a third one cannot ride along
+  // unnoticed, and each must still be off the list (or it would not be "kept").
+  const KEPT = { 们: 5, 要: 5 };
+  for (const ch of Object.keys(KEPT))
+    assert.ok(!first.has(ch), `${ch} is back on the owner's list, so it is no longer a kept extra — drop it from KEPT`);
+  for (const [ch, u] of Object.entries(KEPT)) first.set(ch, u);
   const netNew = [...first.keys()].filter((ch) => !known.has(ch));
-  assert.equal(netNew.length, 96, `the list less the 中文 cards is ${netNew.length} characters, not 96`);
+  assert.equal(netNew.length, 98, `the list less the 中文 cards, plus the kept two, is ${netNew.length} characters, not 98`);
 
   // Row by row FIRST, so each way of being wrong names itself: a character he
   // already reads, one the list does not have, one filed under the wrong unit.
@@ -6835,7 +6940,7 @@ test("Word Cards: 新字 is the owner's L1 list, less the 120 he already reads",
 
 test("Word Cards: every 新字 row carries all ten of its parts, in the right script", () => {
   const deck = wcXinzi();
-  assert.equal(deck.length, 96, `only ${deck.length} rows — the parse failed open`);
+  assert.equal(deck.length, 98, `only ${deck.length} rows — the parse failed open`);
   // A story's length by kind: [kind, zh, en], or [kind, layout, parts, zh, en].
   const STORY = { pic: 3, word: 3, parts: 5 };
   for (const c of deck) {
@@ -7225,21 +7330,33 @@ test("Word Cards: everything the page says goes through ONE speaker", () => {
   assert.ok(cancel < loop, "speakParts() must cancel ONCE, before its parts — inside the loop each part cuts off the last");
 });
 
-test("Word Cards: the new characters stay OUT of the recall games", () => {
-  // The 中文 cards, 写字 and 配对 each ask him to RECALL a character, and the
-  // owner's point was that he cannot recall one he has never been taught. So
-  // the 96 live in their own array, which only the lessons read. The recall
-  // games are built from HANZI alone (pinned by "the Chinese characters stay
-  // OUT of every English derivation"), and the net-new test above proves the
-  // two arrays share no character — so the only way one reaches a recall game
-  // is new code reading XINZI there, which this count is the guard for.
+test("Word Cards: a new character reaches the recall games only through hzRows(), once it is learned", () => {
+  // The 中文 cards, 配对 and 听一听 each ask him to RECALL a character, and he
+  // cannot recall one he has never been taught. So a 新字 character joins them
+  // only once its lesson is FINISHED (the owner, 2026-12: "he needs to practice
+  // and master these new characters") — and only through hzRows(), the ONE
+  // place that reads the learned list. Any other reader of XINZI is how a
+  // character he has never met would end up in a game that tests him on it;
+  // the browser test "a 新字 character joins the practice games only once its
+  // lesson is finished" drives the behaviour, and this is its structural half.
   const bare = read("wordcards.html").replace(/<!--[\s\S]*?-->/g, "").replace(/\/\*[\s\S]*?\*\//g, "")
                   .replace(/(^|[^:])\/\/[^\n]*/g, "$1");
   const uses = (bare.match(/\bXINZI\b/g) || []).length;
-  assert.equal(uses, 4,
+  assert.equal(uses, 7,
     `XINZI is referenced ${uses} times; it may only be declared, split into lessons by xinLessons() ` +
-    "(twice) and counted for its own button. Another reader is how a character he has never been " +
-    "taught ends up in a flash card, the writing pad or the matching board.");
+    "(twice), counted for its own button, indexed by hzBy, checked in xinMetRead() and FILTERED to the " +
+    "learned ones in hzRows(). Another reader is how a character he has never been taught ends up in a " +
+    "flash card, the writing pad or the matching board.");
+  const fn = (name) => {
+    const at = bare.indexOf("function " + name + "(");
+    assert.ok(at > 0, `${name}() is gone`);
+    return bare.slice(at, bare.indexOf("\n}", at));
+  };
+  assert.match(fn("hzRows"), /XINZI\.filter\([\s\S]*xinMetRead\(\)|xinMetRead\(\)[\s\S]*XINZI\.filter\(/,
+    "hzRows() must take only the LEARNED 新字, by reading xinMetRead()");
+  assert.match(fn("hzChars"), /hzRows\(\)/, "hzChars() must read hzRows(), or 听一听 and 今天 cannot see a learned character");
+  assert.match(bare, /\$\("hanziBtn"\)\.addEventListener\("click", \(\) => start\(hzRows\(\)/,
+    "the 中文 button must deal hzRows()");
 });
 
 test("Word Cards: 新字 is its own button, under the Chinese games", () => {
@@ -7481,6 +7598,10 @@ test("Word Cards 📚 读一读: every character is one of his 120, no tile is a
   // cannot read, so every one must be on the 中文 cards.
   const have = new Set(wcHanzi().map((c) => c[0]));
   assert.ok(have.size >= 100, `fixture: only ${have.size} characters read`);
+  // A UNIT book may also use the 新字 of its own unit and earlier ones —
+  // never a later unit's, which he cannot have met yet.
+  const xin = wcXinzi();
+  const haveFor = (b) => !b.unit ? have : new Set([...have, ...xin.filter((r) => r[7] <= b.unit).map((r) => r[0])]);
   const books = wcHzStories();
   assert.ok(books.length >= 8, `only ${books.length} Chinese books`);
   const english = wcStories();
@@ -7492,13 +7613,19 @@ test("Word Cards 📚 读一读: every character is one of his 120, no tile is a
   const PUNCT = /[。！？，]/g;
   const bad = [], bare = [];
   let chars = 0;
+  // 新字 voiced through a stand-in (为 as 位) are two-reading characters too.
+  const sayAs = Object.keys(JSON.parse(read("wordcards.html").match(/const XIN_SAY_AS = (\{[^}]*\})/)[1].replace(/(\S+?):/g, '"$1":')));
+  assert.ok(sayAs.includes("为"), "fixture: XIN_SAY_AS must be read");
+  two.push(...sayAs);
+  let cur = have;
   const check = (line, where) => {
     for (const ch of line.replace(PUNCT, "").replace(/\s+/g, "")) {
       chars += 1;
-      if (!have.has(ch)) bad.push(`${ch} in "${line}" (${where})`);
+      if (!cur.has(ch)) bad.push(`${ch} in "${line}" (${where})`);
     }
   };
   for (const b of books) {
+    cur = haveFor(b);
     check(b.title, b.id + " title");
     assert.ok(/\p{Extended_Pictographic}/u.test(b.cover), `${b.id}: a cover is a picture`);
     assert.ok(b.pages.length >= 4, `${b.id}: a book is at least four pages`);
@@ -7512,14 +7639,24 @@ test("Word Cards 📚 读一读: every character is one of his 120, no tile is a
       for (const tile of line.split(/\s+/)) if (two.includes(tile.replace(PUNCT, ""))) bare.push(`${tile} in "${line}" (${b.id})`);
     }
   }
+  cur = have;
   check("好了！", "the end page");
+  // One book per unit of his class's list, each built ON that unit: it must
+  // use at least two of that unit's own new characters, or it teaches nothing new.
+  const units = [...new Set(xin.map((r) => r[7]))].sort((a, b) => a - b);
+  assert.ok(units.length >= 8, `fixture: only ${units.length} units`);
+  assert.deepEqual(books.filter((b) => b.unit).map((b) => b.unit).sort((a, b) => a - b), units, "every unit has exactly one book");
+  for (const b of books.filter((x) => x.unit)) {
+    const own = new Set([...(b.title + b.pages.map((q) => q[1]).join(""))].filter((h) => xin.some((r) => r[0] === h && r[7] === b.unit)));
+    assert.ok(own.size >= 2, `${b.id}: uses only ${own.size} of unit ${b.unit}'s new characters`);
+  }
   assert.ok(chars >= 120, `only ${chars} characters checked — the scan failed open`);
   assert.deepEqual(bad, [], "a character he has no card for");
   assert.deepEqual(bare, [], "a tile that is a bare two-reading character (a voice may read it wrongly alone)");
   // The rule itself, so the two checks above cannot pass by accepting everything.
   assert.ok(!have.has("很") && !have.has("在"), "fixture: 很 and 在 are not his characters — the rule has something to refuse");
   const src = read("wordcards.html");
-  assert.match(src, /HZ_STORIES\.length \+ " books"/, "the 读一读 count must be derived");
+  assert.match(src, /hzShelf\(\)\.length \+ " books"/, "the 读一读 count must be derived from the books he can read now");
   assert.match(src, /"好了！" : "The End!"/, "the Chinese end page is 好了！, his own two characters");
 });
 
@@ -7604,4 +7741,58 @@ test("guardrail: no SVG arc in the app is too short for its own radius (it would
   }
   assert.ok(arcs >= 5, `only ${arcs} arcs were walked — the scan failed open`);
   assert.deepEqual(bad, []);
+});
+
+// EVERY FRIEND IS EVERYWHERE THE FRIENDS ARE (2026-12: Asher joined). The
+// friends live in hand-written lists across a dozen places — the greetings, the
+// name speller, the story dice, the feelings and kindness stories, the listening
+// stories, the Game Night friends in the iPad, the Seek & Find story friends and
+// the Little Kitchen's eaters — so a new friend added to FRIENDS alone would show
+// up in the buddy menu and be missing from every game that names friends. The
+// population is DERIVED from content.js FRIENDS, so a sixth friend is checked the
+// day he is added; and each list must also name only real friends.
+test("every friend is everywhere the friends are: greetings, names, story dice, stories, Game Night, Seek & Find, the kitchen", () => {
+  const C = content;
+  const B = require("../scripts/board-data.js");
+  const SD = require("../scripts/seek-data.js");
+  const kitchen = read("scripts/town-kitchen.js");
+  const eaters = [...kitchen.matchAll(/eater: "([A-Za-z]+)"/g)].map((m) => m[1]);
+  const friends = C.FRIENDS.map((f) => f.name).filter((n) => n !== "Josh");
+  assert.ok(friends.length >= 4, "fixture: the friends list was read (" + friends.join(", ") + ")");
+  const places = {
+    "Hello Around the World": C.GREETINGS.map((g) => g.name),
+    "Spell My Name": C.NAMES.map((n) => n.name),
+    "Story Dice": C.STORY_DICE.who.filter((w) => w.friend).map((w) => w.friend),
+    "How Do They Feel?": C.FEELING_STORIES.map((s) => s.who),
+    "Kind Helpers": friends.filter((n) => C.KINDNESS.some((k) => k.say.includes(n))),
+    "Listen stories": C.LISTEN_STORIES.flatMap((s) => s.pairs.map((p) => p.cn)),
+    "Game Night (in the iPad)": B.FRIENDS.map((f) => f.face),
+    "Seek & Find stories": SD.FRIENDS,
+    "Little Kitchen": eaters,
+  };
+  const all = C.FRIENDS.map((f) => f.name);
+  for (const [place, names] of Object.entries(places)) {
+    for (const n of friends) assert.ok(names.includes(n), `${n} is missing from ${place}`);
+  }
+  // Every friend in the iPad is a real friend with a face, and his own way of playing
+  for (const f of B.FRIENDS) assert.ok(all.includes(f.face), `${f.face} is in Game Night but not in FRIENDS`);
+});
+
+test("Word Cards: the page's unit table IS the owner's list, and every character on it can be practised and written", () => {
+  // 📘 Units drills one unit of his class's list at a time, so its table must be
+  // the printed list itself — a character added, dropped or filed under the
+  // wrong unit would quietly drill the wrong week. Compared against the
+  // transcription above, not derived from the page, so the two can disagree.
+  const P = wcPure();
+  assert.deepEqual(P.UNITS, L1, "UNITS must be the owner's L1 list exactly, unit by unit, row by row, in printed order");
+  const cards = new Set([...P.HANZI, ...P.XINZI].map((c) => c[0]));
+  const win = {};
+  new Function("window", read("scripts/hanzi-strokes.js"))(win);
+  const S = win.HANZI_STROKES;
+  P.UNITS.forEach(([r, w], k) => {
+    for (const ch of r + w)
+      assert.ok(cards.has(ch), `unit ${k + 1}'s ${ch} is on no card, so its unit page would show a hole`);
+    for (const ch of w)
+      assert.ok(S[ch], `unit ${k + 1} asks him to WRITE ${ch}, and the pad has no stroke data for it`);
+  });
 });

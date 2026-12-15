@@ -860,7 +860,7 @@
 
   // A story picture: one of his friends has lost things and asks for them one
   // at a time (the next card stays a ? until the last one is found).
-  const FRIENDS = ["River", "Raegar", "Viraj"];
+  const FRIENDS = ["River", "Raegar", "Viraj", "Asher"];
 
   // Look-alikes: things of a DIFFERENT name that a quick look could mix up.
   // Never the same group (that would make a wrong answer right), and a

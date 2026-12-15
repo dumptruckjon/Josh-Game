@@ -10968,8 +10968,10 @@ tooling.
 │                               #   misses make the right word glow, a found word shows its picture
 │                               #   and closes the board, and ⏮️ — the same grown-up hold as 配对,
 │                               #   one owner (holdToAct) — goes back to the first word.
-│                               #   Then 新字 (the owner's pick, 2026-09) — the 96 characters of his
-│                               #   L1 认写字表 (units 1-8, a photo) that the 中文 cards do not have.
+│                               #   Then 新字 (the owner's pick, 2026-09) — the 98 characters of his
+│                               #   L1 认写字表 (units 1-8, a photo) that the 中文 cards do not have
+│                               #   (unit 5 as re-sent 2026-12 adds 后 and 从; 们 and 要, from the first
+│                               #   printing, are kept).
 │                               #   He has never SEEN these, so a flash card or a matching board —
 │                               #   both ask him to RECALL a pairing — cannot teach them; this
 │                               #   INTRODUCES them, two to four at a time (a lesson never crosses
@@ -11020,8 +11022,38 @@ tooling.
 │                               #   same screen (HEAR_EN / HEAR_ZH hold everything that differs). A wrong
 │                               #   answer may not sound like the right one in any tone, share its picture
 │                               #   or a declared pair, or appear in the sentence the voice reads after it
-│                               #   (hzHearOk, the ONE rule). Misses go on 还要练. hzChars() is the ONE
-│                               #   reader of HANZI every Chinese-only extra goes through.
+│                               #   (hzHearOk, the ONE rule). Misses go on 还要练.
+│                               #   WHAT he practises (2026-12): the 120 plus every 新字 whose lesson
+│                               #   he has FINISHED — hzRows() is the ONE owner, reading `wc-xin-met`
+│                               #   (characters, only grows; an older save is read from wc-learn-at).
+│                               #   The 中文 cards, 配对, 听一听, 🌞 今天 and 还要练 all read it, so a
+│                               #   character joins them the moment its lesson's review is done, and a
+│                               #   miss in that review goes on 还要练. A 新字 row is a Chinese card
+│                               #   (isHan), said through its one-reading stand-in (为 as 位). 配对 tops
+│                               #   a short last round up from earlier rounds, so every board is four.
+│                               #   📘 Units (2026-12): a chip per unit of his class's L1 认写字表
+│                               #   (UNITS, held to the test's transcription of the photo), opening a
+│                               #   page with the unit's 会认 row and ✍️, which writes its 会写 row on
+│                               #   写字's pad, easiest first, with its own place per unit
+│                               #   (wc-write-unit-N-at). The pad's ‹ returns to the page that opened it.
+│                               #   The page also opens the 中文 cards, 配对 and 听一听 on just that
+│                               #   unit's 会认 row (the whole unit, 新字 not yet reached in the lessons
+│                               #   included: his class has taught it), each with its own place per unit
+│                               #   (wc-at-unit-N, wc-match-unit-N-at, wc-hzhear-unit-N-at), each ‹ back
+│                               #   to the unit. start(), mOpen() and hOpen's mode all carry `from`.
+│                               #   And WHERE HE STANDS, for the grown-up: each character on a unit's page
+│                               #   is known (a thick ring and a ✓), still learning (a thin ring) or not
+│                               #   practised yet, with a count line. Known = right first time on 3
+│                               #   different DAYS and not on 还要练. The record (wc-hz-seen) is kept by
+│                               #   the pile's own two calls (hzPileAdd = a miss, hzPileDrop = a clean
+│                               #   answer), so every game that feeds the pile feeds it; a lesson
+│                               #   review's first-time answer counts too. A game's ‹ back to the unit
+│                               #   repaints it (showBack, the one owner of coming back).
+│                               #   And a 读一读 BOOK PER UNIT (zh-u1..zh-u8, `unit` on the book): each is
+│                               #   built on at least two of its unit's new characters and uses only the
+│                               #   120 plus 新字 of that unit or earlier. It joins the 读一读 shelf the
+│                               #   moment every character in it is one he has learned (hzShelf), and the
+│                               #   unit's page opens it always (📚 Read), coming back to the unit.
 │                               #   📚 读一读 (HZ_STORIES): eight little Chinese books on the Stories reader,
 │                               #   with their own shelf. Every character is one of his 120, a space marks a
 │                               #   word tile (小猫, 出来了), no tile is a bare two-reading character (好, 了),
@@ -11085,7 +11117,7 @@ tooling.
 │   ├── td-render.js            # 🏰 canvas renderer (reads state, never mutates; lerps between ticks) — a struck body FLASHES (warm tint via the ctx.fill interception + a reduced-motion-gated scale pop, keyed on the hit event's `id`) and a killed one POPS (the real sprite, squashed and fading, in the character pass) + TD-6 screen-shake (reduced-motion-gated) + opt-in damage numbers + TD-7 multi-lane ribbons + lever button + PER-TIER tower art (T1/T2/T3 + all 6 tier-4 branch silhouettes) built on the shared `TOY` material kit (sheen/bolt/tape/plank/tube — one toybox language a 5th line inherits; every line its own SILHOUETTE, cross-line-distinctness guardrailed) and one draw branch per enemy (both pixel-hash guardrailed); `withInk(fn, lit, flash, pens)` splits the CHEAP dark pen from the DEAR `clip()`-based lit edge, so a many-shape sprite gets a full contour without buying a clip per bolt (`setTowerPens` proves the shipped budget SATURATES)
 │   ├── td-ui.js                # 🏰 screens/HUD/overlays (opens directly from the front door's 🏰 tile — no gate; controls stay data-adult) + TD-5 star-tree/badges/endless overlays, P6's 🎒 Powers picker, TD-18's 🎖️ Challenges picker + 📅 Daily card, resume banner, achievement toast; the level grid + the power strip both DERIVE from data (grid = every shipped level; strip lives OFF the field)
 │   ├── td-main.js              # 🏰 glue: JonTD routing + jon-td-* save (meta/loadout/powers/ach/endlessBest/bests/midRun/chipsArmed/chipsWon/daily) + rAF loop + input + sfx + achievement tracking + endless/resume + window.__TD test hooks
-│   ├── hanzi-strokes.js        # 写字 + 新字: stroke-order data for the 216 characters Word Cards teaches (the 120 of the 中文 cards, then the 96 新字) — every stroke's OUTLINE and its CENTRE-LINE, so the pad can both draw a stroke and score his finger against it, and a lesson can write one in order. GENERATED (a 216-character subset of hanzi-writer-data, from Make Me a Hanzi, under the Arphic Public License — see the file's own header and ARPHICPL.TXT); never hand-edit a path, re-derive it. Loaded with a <script src> deliberately: that is what puts it inside the precache scan, the offline boot test and the page-asset walk, every one of which reads the page's src attributes and is blind to a fetch()
+│   ├── hanzi-strokes.js        # 写字 + 新字: stroke-order data for the 218 characters Word Cards teaches (the 120 of the 中文 cards, then the 98 新字) — every stroke's OUTLINE and its CENTRE-LINE, so the pad can both draw a stroke and score his finger against it, and a lesson can write one in order. GENERATED (a 216-character subset of hanzi-writer-data, from Make Me a Hanzi, under the Arphic Public License — see the file's own header and ARPHICPL.TXT); never hand-edit a path, re-derive it. Loaded with a <script src> deliberately: that is what puts it inside the precache scan, the offline boot test and the page-asset walk, every one of which reads the page's src attributes and is blind to a fetch()
 │   ├── hole-data.js            # 🕳️ Gobble Hole: ALL scene content + tuning (dual-export: window.HoleData + module.exports) — 66 places (phase 4 doubled the twelve to 24, PLAN_GOBBLE §14; phase 5 doubled them again, §17; §19 added Hero Night's six, §21 Lantern Land's first six and §23 its second six), each a BIG world (420x588 units unless it names its own: the airport is wide, the jungle tall) of ~290-430 things in five size tiers + a finale, and each with its own SHAPE (`land`: rects, circles, ovals, rings, paths and polygons, each with an optional `not` cut-out — a heart, a spiral road, a ring of islands, a music note), its own PLAN (`blocks` he walks ROUND — water, lava, hedges, fences, shelves, walls, rock — `bridges`, `tracks` things ride, `flows` that carry him, `portals`, ice, the dark) and its own CHALLENGE (item options: `ride`, a formation `at`, `solid` walls he eats through once big, `lock`/`key`, `pop`, `shake`, `chain`, `glow`); placed in DISTRICTS (zones, including BANDS measured along the way from the start) with CLUMPS and TRAILS; a district may be PRIVATE (only its own things stand in it: the airport's runways); plus the ground's features (decals: rugs, roads, ponds, a dance floor, runways…), each place's own TUNE, the RULES the engine derives every size, grow, zoom and speed from, and what Gobble SAYs (every finale carries a spoken `say` name, so a line never reads a picture). Nothing alive is ever eaten (a Unicode-range law, not a list). And §15: what Gobble WEARS in each place (`wear`, 18 kinds), its WEATHER (`air`, 15 kinds), the TASTES table (15 families, each with its own sound, look and first-time word), and the super slurp's rule (`RULES.SLURP`). And §17 (phase 5): FORTY-EIGHT places in four LANDS of twelve (`LANDS`, the ONE owner of which place is in which land and of the order ▶ walks; the older six of each land first), three of them GIANT (a sixth tier and a radius-28 finale: the Giant Kitchen, Moon Base, Giant Beanstalk), and ten new kinds of thing as data — `press` buttons, several openers of one name (`keys`), `bounce` bumpers, `hits` piñatas, `fly` cannons (one-way portals), `run` runaways, `spin` turntables (flows), `power` ups (🧲 magnet, ⚡ zoom), `sprout` seedlings and `count` mode (by 1s, 2s, 5s or 10s) — with their RULES (`KNOCK`, `PRESS`, `RUN`, `POWER`, `FLY`, `SPROUT_R`, `MEET_PX`/`MEET_IN`/`MEET_T` — a new thing is introduced only once it is on the SMALLEST screen, §18 — and `CRACK_DEEP`/`CRACK_HOP`, the hairline seams he hops), and `RULES.RELAID`, the twelve older places laid out again, whose runs from before fingerprints must be dropped. And §19: a FIFTH land, 🕸️ Hero Night, of six (Web City, Giant Web, Robot Lab, Trick or Treat, Pumpkin Patch, Haunted House) — a web hero's night and Halloween, with no character, name or logo from anyone's show — whose new things are all looks and data: the hero's `mask`, web swings (a `fly` portal with `look: "web"`), teleporters and secret passages (portal looks), picket fences, corn, wood panels, vents and lab machines (block looks), a web bridge, and friendly `ghosts`. And §20: `PRINTS`, every place's layout fingerprint, pinned (a test holds it to the real layouts both ways), so the page can tell at a glance whether a saved half-eaten run still fits its place. And §21: a SIXTH land, 🏮 Lantern Land, whose first six (New Year Street, Dumpling House, Hutong House, Panda Forest, Tea Hills, Water Town) carry what Gobble says in CHINESE as data: `finale.zh`, a place's `word: { e, en, zh }`, a `greet: { en, zh? }` (English-only is allowed), and three `signs: [{ ch, word, en, x, y, as? }]` — each sign one of Josh's own Word Cards, never one of his two-reading cards without a stand-in. And §23 (batch B): a Chinese COUNT (`count.lang: "zh"`, said through `SAY.zhNum`, his first ten 中文 cards), cloud jumps (`look: "cloud"`, which `HoleLogic.flyKind` names), round moon gates, a waterfall cave, beacon decals lit by their button, and the Great Wall, the land's GIANT place
 │   ├── hole-logic.js           # 🕳️ the PURE deterministic engine (60Hz fixed step, seeded rng, zero DOM, dual-export): a FIXED world per place (the screen has no say in it) laid out by best-candidate sampling over a grid of placed things (24-unit cells; overlap checks exact, "room around it" capped at 90 units), with the keep-outs (private districts; nothing on a track, a current, a bridge or a portal) judged by a thing's centre — the finale top-centre on its stage, 3 starters beside Gobble, trails of bites leading out, clumps grown INSIDE their district — the 3/4-view ground metric, fit / fall / magnet / too-big bump, a place's SHAPE as signed distance fields sampled once (a segment index for the shapes drawn as lines), a 5-unit walking grid and paths ROUND water and walls (planned from his own side of a hedge; he leans on a wall he cannot pass so it bumps and says why; he slides along a wall and turns out of a notch), the CHALLENGES (riders on tracks, solid walls, locks and keys, boxes that pop, trees that shake, rows that topple faster and faster, currents, ice, portals that sleep after use), `progressOf` (each grow has twice its worth reachable round every wall still standing), `outlineOf` (closed rings traced by PADDED marching squares, so the picture's edge is the walking edge), the DERIVED size ladder (R from the place's own things, each grow GROW_BITES bites of the newest tier), `viewSpan`/`zoomScale` (the camera's zoom and Gobble's speed are ONE curve, so he crosses about a screen a second at every size), the win + vortex, the hint, `goalOf` (the finale once he is big enough: the hint, the arrow and the beacon all ask it), `goldOf` (the three TREASURES, picked from the layout so nothing moves), `countOf` (a place's size from its data, for the door ring), save/restore (a layout version `v`; a run stores only WHICH things were eaten); and §15: `goalOf` is the KEY first while a locked gate shuts the finale away (which gates guard it is derived from the walking grid), the SUPER SLURP (ten in a row: for 2s the pull reaches further and pulls 2.4× as fast, through open air only, never the finale; the win ends it), the straight-line check TRACES the line rather than sampling it, and a way back through the portal end he has just come out of walks him off it first (`wakeWalk`); and §17: the OPENERS of a lock (every key and button with its name; `goalOf` → the next opener), bumpers that knock him back (never into water), piñatas that drop a share a bonk, cannon flights (`st.fly`, saved where he lands), runaways that flee, tire and stay leashed, turntables, power-ups, sprouts, counting (its count re-derived on restore), the first-time `meet` introductions, a sixth size, `twistsOf` (a place's challenge SET, which the no-reskin law compares), and a per-place layout FINGERPRINT on every run (`printOf`) — `runCouldRestore` is restore's cheap half (everything but the print), which the page's loader asks too, so a door never wears a ring for a run opening it would drop. And §18: a new thing is introduced only inside the smallest screen's view (`meetBox`), and AS it acts when it acts first (`meetNow`: a seedling sprouting, a gate's first opener); he hops a hairline seam in the ground (`crackAt`); and a save restored on a portal end puts that end to sleep, so he is not bounced back
 │   ├── hole-render.js          # 🕳️ canvas renderer (reads state, never mutates) — a CAMERA onto the big world: it follows Gobble (a short lag, no look-ahead), zooms out as he grows (`HoleLogic.viewSpan`), never looks more than a rim past the island, opens a fresh place with a look at the whole island (resting on it 0.6s before flying in) and pulls back to it for the win. An island of any SHAPE is drawn from the engine's own outline of it (`HoleLogic.outlineOf`), its blocks lying in the ground (water, lava) or standing up out of it (hedges, fences, shelves, walls, rock), then bridges, currents and slides, tracks, portals and the dark (only the ground round Gobble lit; glowing things show), each by its own pass. The ground is drawn every frame (vector floor marks per 64-unit square, fewer as the camera pulls back, never a bitmap pattern; lighting as flat bands and a nebula as stepped rings; vector decals culled by their box, `prepDecals` the one owner), a finished place that has stopped moving is not redrawn, only on-screen things are drawn, every emoji's ink is measured ONCE and sprites come in half-octave steps (a coloured ball if the font has no glyph), soft shadow sprites as one ground pass, the hole with googly eyes (one shared eye geometry, which the camera also reads so his face and 👑 stay on screen at the island's top edge), the falling clip, crumbs / rings / stars / burp, the NEVER-LOST edge arrow (which points at the finale from anywhere once he is big enough), the GOAL beacon (dark-under-white rings and a hop round the finale's foot), and the treasures' glow, twinkles and gold burst; and §15: what he WEARS (`WEAR`, each kind declaring the headroom the camera keeps; a hat gives way to the crown), the WEATHER (`AIR`, in screen space, none under reduced motion), each taste's LOOK on his face (`TASTE_LOOK`), the finale's FIREWORKS (`FIREWORKS`, all burst within 2s of the win) with a burst of the place's own weather, and the super slurp's SWIRL and streaks; and §17: nineteen new grounds, eight block looks, current / turntable / lift / tunnel looks, buttons with a gold wire to their gate, a gate's opener pips, bumper rings, piñata cracks, power-up glows, cannons and their flight, the count tally, and floor marks seeded by the PLACE (two places on one ground differ). Every frame starts from the same canvas state (a frame drawn after round line caps was 200-1800 px different). And §21: the signs' red plaques and the 福 diamonds in ONE Simplified Chinese face (`SC_FONT`, PingFang SC first — an unnamed stack falls to a Japanese face), three new grounds, the market stall, screen and bamboo looks (pandas placed by one owner, `pandaSpots`), the tiger hat, panda ears and 斗笠, paper and steam weather, the dragon's head and tail drawn on Water Town's 🛶 in the boat's own transform, and weather specks owned by `airSpecks`/`airPos` — a kind with no vertical drift is laid across the screen's own height (`band`), at least `min` of them
@@ -11099,13 +11131,13 @@ tooling.
 │   ├── seek-scenery.js         # 🔍 the WORLD a Seek & Find picture is built from (dual-export: window.SeekScenery): set pieces drawn as flat outlined SVG — lawns with mown stripes and daisies, paved walks with kerbs, ponds with reeds and lily pads, open water, shores, roads with lanes and a zebra crossing, rails, buildings with windows and awnings, skylines, hills, mountains, hedges, bushes, trees, benches, lamps, bins, fences, flower beds, blankets, a playground, market stalls, tents, rocks, seaweed, bubbles, rugs, shelves, starfields, craters, a campfire glow, and a `string` (a fishing line). A place's `ground` lists them; seek-logic.js draws them through `draw`. Pure, seeded rng handed in; never draws anything a list could ask for
 │   ├── seek-art.js             # 🔍 GENERATED by tools/seek-art.js — the 309 Noto emoji pictures Seek & Find draws, as SVG strings, copied exactly (Google, Apache License 2.0: NOTO-LICENSE.txt). Drawn as <img> data URIs, never as text, so they look the same on every device and none is ever a blank box on his iPad
 │   ├── seek-main.js            # 🔍 window.SeekFind: #seek-home (🎲 Surprise, 🔦 Night Hunt, 📒 My Finds, a door per place, its ⭐); a story's friend bubble and locked ? cards, clue badges, a decoy's "not that one", scenery that shakes and pops out what hides in it, and the night flashlight, #seek-album (a sticker for every thing a place can ask for, a ghost until found) and #seek-play (a living picture: fliers float, swimmers sway; a find flies to its card) (the picture in a native scroller, the things placed by percentages so any width fits with no resize code; the list of four cards along the bottom, two by two under 376px, beside the picture on a phone on its side; the party), routing (main.js delegates seek-*), the `josh-seek-v1` save (⭐ and pictures started only grow across tabs; a half-found picture is kept per place with its seed and layout version), the echo guard (a double tap is one tap, and the tap that opened a picture never lands on it), a wrong tap that names what he tapped, a list card that speaks and — only after 20s with no find — shows where one is, and a grown-ups ⚙️ under the doors through `JoshGate` (ONE wipe, `resetProgress`, clearing ⭐, half-found pictures and the album, and stamping a `gen` another tab takes), and the window.__SEEK test hooks
-│   ├── color-logic.js          # 🎨 Color Book's PURE geometry (dual export): shape helpers that turn every shape into a polygon (circle, ellipse, rounded rect, star, an SVG path sampler), a scanline owner grid (a later shape covers an earlier one), a distance transform that puts each number at its shape's widest visible point (avoiding ink lines), the forgiving tap judge (a finger near a shape of the chosen color paints it; one well inside another number's shape is told its number), math labels ("1+2"), and pageSvg — the one owner of how a page is drawn (thumbnails, numbers, the shared jart-lit light when finished); a PAINT is a color or a color with magic (`isPaint/paintOf/paintFill/paintOver`: rainbow replaces it, glitter/stripes/dots lie over it, drawn from index.html's `.cb-defs`) (there is no shimmer: picking a color marks no shape — the owner found it far too easy)
-│   ├── color-data.js           # 🎨 Color Book's 27 ORIGINAL pages on six SHELVES (PLAN_COLOR.md §8; `SHELVES`): the ladder of twelve (sun … monster truck, 3 colors up to 8, the last three color by MATH), 🎲 count the dots (`label: "dots"`), 🏮 一 二 三 (`label: "zh"`), ➖ take away (`diff: [a, b]`), ❓ mystery pixel pictures (`mosaic`, named only when done) and 🌟 big pictures (nine colors); each page's palette (named colors), fixed shapes (eyes, hubs), ink lines, what comes ALIVE (part + animation + pivot), its spoken name and cheer, its SOUND when it comes alive; the crayon box and the four MAGIC crayons; COLOR_ZH (a finished color is said in Chinese too); every line it says
+│   ├── color-logic.js          # 🎨 Color Book's PURE geometry (dual export): shape helpers that turn every shape into a polygon (circle, ellipse, rounded rect, star, an SVG path sampler), a scanline owner grid (a later shape covers an earlier one), a distance transform that puts each number at its shape's widest visible point (avoiding ink lines), the forgiving tap judge (a finger near a shape of the chosen color paints it; one well inside another number's shape is told its number), math labels ("1+2"), `heightOf` (a GIANT page is 200 wide and `h` tall: the raster, the viewBox and the tap all use it; its thumbnail is a square viewBox showing all of it), and pageSvg — the one owner of how a page is drawn (thumbnails, numbers, the shared jart-lit light when finished); a PAINT is a color or a color with magic (`isPaint/paintOf/paintFill/paintOver`: rainbow replaces it, glitter/stripes/dots lie over it, drawn from index.html's `.cb-defs`) (there is no shimmer: picking a color marks no shape — the owner found it far too easy)
+│   ├── color-data.js           # 🎨 Color Book's 51 ORIGINAL pages on twelve SHELVES (PLAN_COLOR.md §8-10; `SHELVES`): the ladder of twelve (sun … monster truck, 3 colors up to 8, the last three color by MATH), 🎲 count the dots (`label: "dots"`), 🏮 一 二 三 (`label: "zh"`), ➖ take away (`diff: [a, b]`), ❓ mystery pixel pictures (`mosaic` on a `grid`, named only when done; three are 12x24 and two screens tall), 🌟 big pictures (nine colors) and 🗺️ GIANT pictures (`h`: a page 200 wide and 400-540 tall that scrolls inside its frame, 38-78 shapes, 8-10 colors), then his FAVORITES on five more shelves (🕸️ web heroes of our own in our own colors, 🐶 rescue pups, 🦖 dinosaurs, 👾 friendly monsters, 🧒 Josh and his friends from their content.js portraits): fifteen pages 640-780 tall, each 78-105 shapes and 10-12 colors (a 13th pot falls off a phone on its side), built from shared kits (`hero`, `pup`, `babyDino`, `trike`, `monster`, `kid`, `web`, `bricks`, `tower`, `flower`, `palette`); each page's palette (named colors), fixed shapes (eyes, hubs), ink lines, what comes ALIVE (part + animation + pivot), its spoken name and cheer, its SOUND when it comes alive; the crayon box and the four MAGIC crayons; COLOR_ZH (a finished color is said in Chinese too); every line it says
 │   ├── color-main.js           # 🎨 window.ColorBook: #color-home (the book: a shelf heading over each set of pages, then ✏️ his own drawing page — a finger draws in any crayon, ↩️ undo and 🧽 a clean page that ↩️ brings back, saved in `save.draw`; a page per picture, white until painted, his colors once done, the next page glowing) + #color-play (the page as one SVG; paint pots that choose the next color by themselves; paint spreads from the finger; a wrong shape shows its number and its pot wiggles; a ghost finger the first time; the finished page comes alive with its own sound and becomes free paint with 4 magic crayons and 12 colors, a strip that scrolls on a phone; 🔁, 🎬 (it paints itself again in his order) and ▶; after a LONG quiet while ONE waiting shape rings and a finger points; a pick marks nothing), the `josh-color-v1` save (⭐ fold across tabs, half-painted pages, his free-paint colors; a grown-ups ⚙️ under the book through `JoshGate`, whose ONE wipe `resetProgress` stamps a `gen` another tab takes), sound via JoshAudio only, an echo guard, and window.__COLOR test hooks
-│   ├── town-main.js            # ✨ New Worlds (PLAN_TOWN.md): the hub (#town-home), each world's level doors (#town-<world>) and the ONE play screen (#town-play) — the shell every small world plays in: Town.register({ id, levels, play(api, level) }), api.next (the ONE writer of data-correct) / api.done (the ⭐, a closed board, the party), api.bump (no failure: a wiggle and a spoken hint), the hint ring after 7s, the hammer's echo, josh-town-v1 (⭐ only; two-tab fold; a grown-ups reset through JoshGate stamps a gen), timers that die with the screen, and window.__TOWN test hooks
+│   ├── town-main.js            # ✨ New Worlds (PLAN_TOWN.md): the hub (#town-home), each world's level doors (#town-<world>) and the ONE play screen (#town-play) — the shell every small world plays in: Town.register({ id, levels, play(api, level) }), api.next (the ONE writer of data-correct) / api.done (the ⭐, a closed board, the party), api.bump (no failure: a wiggle and a spoken hint), the hint ring after 7s, the hammer's echo, josh-town-v1 (⭐ and the hard-way marks a world names with its `goldIcon` — api.done(cheer, { gold }); both fold across two tabs; a grown-ups reset through JoshGate stamps a gen), timers that die with the screen, and window.__TOWN test hooks
 │   ├── town-dig.js             # 🚧 Dig Site, the first New World: Fill the Hole (scoops into JoshArt.truck, loads into the hole, a garden), Clear the Road (bulldoze four rocks, roll 1-2-3-4, cars drive), Crane Tower (stack to the plan; each colour wears a shape), Mix the Cement (the card's sand and water, mix, pour a path); its machines drawn as flat SVG
 │   ├── town-kitchen.js         # 🍳 Little Kitchen, the second New World: cook from a PICTURE recipe card (a picture and a count per step), each tap counted aloud and changing the dish; served to River, Raegar or Viraj (JoshArt.friend) who say yum; Grandma's dumplings counted in Chinese (一 二 三), then 好吃
-│   ├── town-train.js           # 🚂 Train Yard, the third New World: turn track tiles (any order, data-free) until the line lights up from the station to the end, and the train chugs there; four levels, the last loading cows first; TrainLogic (dual export) derives each tile from the path and proves every level solvable
+│   ├── town-train.js           # 🚂 Train Yard, the third New World, GROWN TWICE (2026-12) to eighteen levels: every square is track (decoys), nothing lights as it joins, ▶ sends the train as far as the route joins and it stops where it breaks; rocks, bolted tracks (clues), farm stops, 🪵 coal (a longer way that runs out), 🚅 two trains sharing the yard, and a 🎫 golden ticket for arriving on the FIRST ▶; help only after three runs, and the shell's hint ring is off (`noAutoHint`). TrainLogic (dual export): a board is CHOSEN by a solver (`solutions`) so its route is the only one and its wrong turns are dead ends that run on (`trapsOf`); follow() is the ONE rule of where a train goes, proven solvable and never solved at the start
 │   ├── town-mail.js            # 📮 Delivery Day, the fourth New World: a mail truck delivers four parcels to a street of six houses, matched by pet, letter, the WORD for a picture, or the NUMBER of dots (a dice face); a wrong house says what it is; MailLogic.street (dual export) deals six different addresses so every parcel has one house
 │   ├── town-garden.js          # 🌱 Josh's Garden, the fifth New World: its home (the shell's `banner`) shows one flower per game of his beaten and per New Worlds level finished (`Town.starCount`); Plant Flowers (dig, seed, two waters, sun, in order), Pull Carrots (as many as the sign), Pick Apples (only red; a green one wears a leaf), Butterflies (each to the flower of its colour)
 │   ├── town-shapes.js          # 🧩 Shape Builder, the sixth New World: fill a picture's dashed outline part by part, picking the shape that fits from three (circle/square/triangle/rectangle); the whole picture comes alive. ShapeLogic (dual export): a picture is data, the tray always holds exactly one right kind, and every part must LOOK like its kind (a rectangle ≥1.4 long)
@@ -11183,7 +11215,10 @@ tooling.
 ├── package.json                # `npm test` → `node --test` (runs unit + e2e + mobile + offline)
 ├── package-lock.json           # committed for reproducible `npm ci` in CI
 ├── .claude/
-│   ├── settings.json           # SessionStart hook registration (project scope)
+│   ├── settings.json           # SessionStart hook registration (project scope), and
+│                               #   `permissions.deny: ["mcp__*"]`: no connector (no MCP tool)
+│                               #   may run in a session on this repo — one rule, naming none,
+│                               #   because the repo is public
 │   └── resync-main.sh          # heals a container that came back on a STALE clone:
 │                               #   fast-forwards ONLY when strictly behind origin/main
 │                               #   with a clean tree; never touches dirty or ahead.
@@ -11231,7 +11266,7 @@ tooling.
 ├── PLAN_WORLD_9.md             # 🏭 ✅ BUILT (this line said "DESIGNED, NOT BUILT" for a release AFTER the world shipped — the "a list that outlives its contents" class, caught 2026-08 by reading DATA.LEVELS instead of the doc): World 9 "The Toy Works" — L33-L36, the loop-closing world (the step after the sort line is the factory that melts you down into a new toy). §0 records the star-ceiling blocker as CLEARED (123⭐ tree vs a 108⭐ ceiling, margin 15). §3 carries lane+pad literals for all four levels AND the arena, all output by `tools/td-map-search.js` and passing every geometry law — nothing eyeballed. It must land as ONE commit: a half-built world breaks the per-world guardrails and puts unreachable content on the grid.
 ├── PLAN_WORLD_5.md             # 🔧 ✅ BUILT: World 5 "The Garage" — L17-L20, 2 new threat shapes (slow-immune Grease Racer, capped-load Bolt Bucket), the Toolbox Titan boss, a 5th endless arena. §11 records what shipped AND the four negative results (bypass shapes, air pressure, conveyor, boss hp) with their measurements.
 ├── PLAN_TOWN.md                # ✨ BUILDING: New Worlds — why a hub (eight more front doors do not fit a phone), the shell and its contract, the eight worlds ranked and built one at a time, each starting with three or four levels for the owner to trial with Josh
-├── PLAN_COLOR.md               # 🎨 ✅ BUILT: the Color Book — research (what makes color-by-number great, what a 4-year-old changes, what was not done), the twelve-page ladder, the page step by step, the architecture and its laws, §8 the six new shelves and ✏️ draw your own
+├── PLAN_COLOR.md               # 🎨 ✅ BUILT: the Color Book — research (what makes color-by-number great, what a 4-year-old changes, what was not done), the twelve-page ladder, the page step by step, the architecture and its laws, §8 the six new shelves and ✏️ draw your own, §9 giant pictures that scroll, §10 his favorites, packed with things to color
 ├── PLAN_BOARD.md               # 🎲 BATCHES 1, 2 AND 3 BUILT (§11: 💯 Hundred Hop, 🐔 Hen House, 🧺 Picnic Lotto, 👀 Twin Spot), BATCH 4 IN PROGRESS (§12, games of skill: 🧠 Peek-a-Pair, 🚪 Shut the Doors, 🌰 Acorn Pots and 🁢 Dot Dominoes and 🏴‍☠️ Treasure Dig built — batch 4 done): Game Night — the brainstorm and the ranking (13 classics on weighted criteria), the owner's ten decisions, the turn routine, the no-lose rules, the architecture, 🍎 Apple Spin as built (§6), the batch-1 audit (§8, incl. the taller board measured and refused), and the second audit (§9: two bugs, seven fun upgrades)
 ├── PLAN_GOBBLE.md              # 🕳️ ✅ BUILT: Gobble Hole — the design (character, controls, derived growth, the first six scenes, the "super fun" checklist, architecture, tests), §9 phase 2 (BIG worlds and a camera), §11 phase 3 (worlds twice as big, twelve places, keep-outs), §12 the polish pass (what a wandering-child model measured, the finale's call, treasures, the door ring, the face at the top edge, and what was measured and not built), §13 the quality check (the win box and the home on a real phone, the meter at 320 wide, and the model moved into `tools/`), §14 phase 4 (twenty-four places, each its own shape, plan and challenge; their sounds and tunes; the 24-door home; what broke on the way and became a law), §15 making every place come alive, §16 the grown-ups reset, §17 phase 5 (forty-eight places in four lands, ten new kinds of thing, giant places, thirteen older places' new challenges, the per-place fingerprint, and what broke on the way), §18 the quality check after phase 5 (introductions only on the smallest screen and never late, the hairline cracks, a save on a portal end, two places that were the same things), §19 Hero Night (six web-hero and Halloween places in a fifth land; the mask, the web swing, friendly ghosts; the home as three lands over two; the path planner that walked him into a thin fence), §20 the quality check after Hero Night (two more stuck-for-good spots a fuzzer found, the double tap that steered, the ghost hand that fought his finger, a door ring that lied, two tabs that wiped a ⭐), §21 Lantern Land batch A (six Chinese places in a sixth land; Gobble's Chinese lines and signs; the weather band), §22 the quality check after it (a reset in one tab undone by another), §23 Lantern Land batch B (six more Chinese places; the Chinese count, cloud jumps, the ice wall, the Great Wall) and §10, what was deliberately NOT built (a 2-player mode; Sticker Book stickers)
 ├── PLAN_GOBBLE_LANTERN.md      # 🏮 ✅ BUILT — batch A shipped 2026-10-21 (§12 records what it changed, incl. 乐 → 笑 and the Writing Desk losing 大, both by the no-two-reading sign law), batch B shipped 2026-11-18 (§13: the Chinese count, cloud jumps as their own kind, the ice wall a line not a ring, the Great Wall widened for the vortex law, beacons beside their buttons). Designed (owner, 2026-10-15; grown to TWELVE places 2026-10-20, every choice settled at the owner's word): a SIXTH Gobble land, Lantern Land — New Year Street, Dumpling House, Hutong House (a grandmother's courtyard; "Grandma's" was MEASURED too wide for its door), Panda Forest, Tea Hills, Water Town, then Moon Garden (dark; counts lanterns 一..十 in Chinese), Monkey Mountain (cloud jumps, a waterfall cave; monkeys and pandas are scenery only — the alive law), Writing Desk (a giant 大 written in ink is the maze; its SIGN is 画, not 大), Ice City (Harbin), Kung Fu School, and the Great Wall (GIANT; a beacon-button quest). Gobble speaks a little Chinese: finale names, one word per place, festival greetings, and 36 character SIGNS, none repeated, all from Josh's own 中文/新字 cards (a test reads wordcards.html). Ships in TWO batches of six, each a whole land (a land holds 6 or 12). Checked while planning: 114 emoji, all 66 challenge sets, picture overlap (worst 39%), door/finale/name uniqueness, every name measured in its door, 华丽's festival table, land-door contrast. §7 is the build order (fuzzer first)
@@ -16805,3 +16840,136 @@ was matched by a window that the deploy steps' own `artifact_name:` lines
 satisfied, and `if: always()` by a STEP's condition inside the report job. Both
 now read the one step or the job header they are about. A regex window over a
 file can be satisfied by a neighbour that shares its words.
+
+**THE NEW WORLDS AUDIT (2026-12): a FIXED control drifts when its page scrolls,
+and a test that asks WHICH ELEMENT holds a thing cannot see where it is DRAWN.**
+Every level of every New World was played to its party on the iPhone 17 Pro
+geometry and screenshotted, and six defects turned up that the green suite had
+passed (PLAN_TOWN.md, the audit section). Two generalise. (1) The in-game 🔇 was
+`position: fixed` in the bar's fourth slot, which is only right while the page
+never scrolls; a party under a tall level scrolled it, the bar left and the mute
+sat on the prompt. It is `absolute` to the top of the page now, so it rides with
+its bar in every world, and a mobile test checks 🔇 and 👂 share a row at every
+party. (2) Marble Run's "the marble lands IN the bucket" test checked that the
+marble's parent held the bucket, while CSS drew it in a second grid row BELOW the
+bucket: a DOM relation is not a picture. It measures the marble against the
+bucket's box now. Also: a finished board's own ▶ hid nothing while the party's ▶
+sat beside it (two identical red pills, one dead), so a closed board hides its
+stage's big buttons, checked for every level.
+
+**TRAIN YARD, "STILL TOO EASY" (owner, 2026-12): MEASURE WHY BEFORE ADDING
+CONTENT — the features added to make it harder had made it EASIER.** The board
+already had exactly one solution on 90%+ of seeds, so ambiguity was not the
+gap. A solver over the tiles' kinds (a straight goes on, a curve turns either
+way) showed what was: the WRONG turn at a curve died within a square or two on
+most boards (The Grand Line had no wrong turn running three squares on 151 of
+200), so pressing ▶ and fixing the tile the train stopped on solved everything
+one square at a time. Rocks and bolts cut wrong turns off, so the "harder"
+levels were the most forced. Boards are now chosen best-of-N for TRAPS (wrong
+turns that run on), with a golden ticket for arriving on the first ▶ (the
+direct answer to test-and-fix), coal (two routes, one fits) and two trains
+sharing the yard. Two things worth keeping. **Difficulty in a puzzle generator
+is a measurable property of the board, not of the level's list of features** —
+count what a player must reason about (here: how far a mistake runs before it
+shows) and select for it. And **a `const` named like an outer one inside a
+callback silently shadows it**: the world's door painter declared `g` for a
+flag inside the loop that appends to the outer `g`, so every world's door page
+threw — and main.js's route catch turned that into a quiet bounce to the front
+door, with no page error for any test to catch. Only a probe that opened the
+world page saw it.
+
+
+**THE COLOR BOOK AUDIT ON THE iPHONE 17 PRO (2026-12): 51 pages played to the
+end with real touches, one defect.** Each page was opened from the book, every
+number was tapped where it sits, and the browser was asked what was on top
+there; then the finished page and its crayon box were measured. Results: every
+tap painted the shape it aimed at, no number spilled out of its shape or
+touched another, the smallest number was 15.7px, and no control was small,
+crowded or under the island or the home bar. A tap took 17-35ms at 4x slowed
+CPU. The defect: ▶'s 40px picture of the NEXT page drew a giant page whole
+inside a square, which made it an 11px-wide white strip. It now shows a square
+from the page's middle (`pageSvg({ crop: true })`). Two laws came out of the
+audit, each mutation-proven. Every number on every page must be the top thing
+under a tap, inside the safe area, on the 17 Pro (mobile.test.js). No two
+numbers on a page may overlap (color-logic.test.js). The book's own thumbnails
+still show a giant page whole; at card size that reads well, so they were not
+changed.
+
+**新字 NOW REACHES THE PRACTICE GAMES (the owner, 2026-12: "he needs to practice
+and master these new characters").** Before this, a 新字 character was met once,
+in its lesson, and nothing brought it back: every recall game read the 120. Now
+the practice pool is the 120 plus every new character whose lesson he has
+finished (`hzRows()`, the one owner), and the structural law that kept XINZI
+out of the recall games became the opposite law — XINZI reaches them only
+through hzRows(). Four things worth keeping. (1) **Widening a pool re-opens
+every fairness rule written for the old pool.** The 配对 board's "no two
+answers for one picture" was measured on 7,140 pairs of the 120; swept again
+across all 218, about 70 more pairs needed refusing — one idea (不/没, 可/以/会,
+the happy family), pictures a child could mix up (半 🌓 / 月 🌙, 星 ⭐ / 发 🌟),
+and the halves of one word (今天, 土豆, 西瓜). They went in the ONE PAIRS
+list, so the flash deck's order gets them too. (2) **A deck that grows stops
+dividing by four**: 218 left a last 配对 board of two pairs, so a short round is
+topped up from earlier rounds through the same clash() gate (120 still deals
+exactly thirty fours, so the printed table's board is unchanged). (3) **A
+learned list needs a migration**: a save from before `wc-xin-met` existed reads
+its finished lessons off wc-learn-at, so nothing he has already done is lost.
+(4) **The card walk now measures what it shows**: the real-engine clipping walk
+seeds all 98 新字 learned and checks every Chinese card's BACK, whose new
+meanings are the longest in the app; a mutation that makes the translation too
+big fails at 320px naming 72 cards.
+
+**📘 UNITS: ONE TABLE, TWO OWNERS OF ITS TRUTH (2026-12).** The class's L1
+list now lives in the page (UNITS) so a unit can be drilled on its own; the
+test keeps its OWN transcription of the photo and requires the two to be
+equal, so a character dropped or misfiled in the page has something to
+disagree with. Three things worth keeping. (1) **Code that runs at load must
+come after every constant it reads**: the unit chips are built at load from
+hzBy, and placed beside the writing code they rendered NOTHING — a
+`Cannot access 'hzBy' before initialization` that a page-error listener
+caught and the menu silently hid. (2) **A screen opened from two places must
+go back to the one that opened it**: the pad's ‹ hard-coded the menu, so the
+unit's ✍️ would have dumped him out of his unit; wOpen() now takes the screen
+to return to. (3) **A back button sits where the last screen's back button
+was**, so a test that taps ‹ then ‹ with REAL clicks is the hammer's echo by
+design and the second tap is swallowed — such a test drives DOM clicks.
+
+**WHERE HE STANDS WITH EACH CHARACTER (2026-12): the record has no writer of its
+own.** Every game that can tell right from wrong already reported to the 还要练
+pile — a miss adds, a clean answer drops — so the progress record is kept INSIDE
+those two calls rather than by a new hook in each game: a future game that feeds
+the pile feeds the record, and nothing can mark a character without the pile
+hearing. "Known" is right first time on three different DAYS, not three taps,
+because three right answers in one sitting is short-term memory. A state is never
+colour alone (a thick ring and a ✓, a thin ring, none). The test drives a real
+听一听 across three calendar days on the page clock and reads the unit page;
+six mutations each fail it. And the batch's own lesson: **a signature change
+breaks a structural scan that searched for the old spelling** —
+`indexOf("function matchRounds()")` went red the moment it took arguments, and
+only a full site-test run (not the targeted browser runs) showed it.
+
+**A FILTERED LIST BROKE EVERY "WHICH SHELF IS THIS?" CHECK THAT USED IDENTITY
+(2026-12).** The reader knew it was on the Chinese shelf by `sBooks() ===
+HZ_STORIES`; once the shelf became `hzShelf()` — the books he can read now — that
+was never true again, so it is a flag set when the shelf is opened. Two smaller
+traps from the same item: an early count painter ran before `HZ_STORIES` existed
+(a `const` read too early throws, and the whole page died silently, every test
+reading "STORIES is not defined"); and appending to an array literal with `",\n"`
+after an entry that already ended in a comma left a HOLE, which the widened
+decodability law caught as "reading 'unit' of undefined". Two mutations first
+survived and each named a missing check: the count must move when a lesson
+finishes WITHOUT a reload, and a shelf book must come back to the shelf even
+after a unit book has been read.
+
+**NO CONNECTORS, AND NOTHING PRIVATE, EVER (owner, 2026-12).** The repo's
+`.claude/settings.json` denies `mcp__*`: no account connector may run in a session
+on this public repo, and the rule names none, so it does not publish which ones
+the owner has. A deny cannot be overridden by an allow, so it also blocks the
+cloud session's own `mcp__` tools — watch CI with `gh api` instead. Two site-test
+guardrails hold it on every push: the deny rule stays and names nothing, and no
+tracked file or the commit being pushed holds an email address (only no-reply
+ones), a dollar amount, an SSN-, phone- or card-shaped number, a finance phrase,
+or a private word (kept in the test only as SHA-256 hashes). The commit's author
+and committer must be no-reply addresses too — so commit from a personal machine
+with GitHub's no-reply email, or the push goes red. An audit before it shipped
+found the full 695-commit history clean: no connector ever called, no finance data,
+and an email only as the author of two commits the owner made by hand.

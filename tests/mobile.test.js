@@ -254,6 +254,9 @@ test("the front door: eight giant world tiles, all ABOVE THE FOLD, marks equally
 });
 
 test("✨ New Worlds fits every screen: the hub, every world's levels, and every level start to party — big taps, 16px apart, no sideways scroll", async () => {
+  // a LAYOUT audit: animations off, so a sample is never a mid-flight frame
+  // (the scale-cue lesson) and a level plays out without waiting on its rides
+  await page.emulateMedia({ reducedMotion: "reduce" });
   try {
     for (const [w, h] of [[320, 568], [390, 844], [834, 1112], [844, 390], [667, 375]]) {
       await page.setViewportSize({ width: w, height: h });
@@ -270,21 +273,32 @@ test("✨ New Worlds fits every screen: the hub, every world's levels, and every
           await page.waitForTimeout(250);
           await noOverflow(page, `${wd.id}/${l}@${w}x${h}`);
           await auditActiveScreen(page, `${wd.id}/${l}@${w}x${h}`);
-          for (let i = 0; i < 40; i++) {
+          // play it out: tap what is next, then wait for the NEXT thing to tap
+          // (or the end), never a fixed beat — a fixed 700ms a tap made this
+          // the slowest test in the suite (27 min) and the eighteen-level
+          // Train Yard took it past its limit
+          for (let i = 0; i < 80; i++) {
             const more = await page.evaluate(() => { if (document.querySelector("#screen-town-play").dataset.done === "1") return false; const e = document.querySelector("#screen-town-play [data-correct]"); if (e) e.click(); return true; });
             if (!more) break;
-            await page.waitForTimeout(700);
+            await page.waitForTimeout(40);
+            await page.waitForFunction(() => document.querySelector("#screen-town-play").dataset.done === "1" || document.querySelector("#screen-town-play [data-correct]"),
+              null, { polling: 50, timeout: 15000 });
           }
-          await page.waitForTimeout(1200);
+          await page.waitForFunction(() => !document.querySelector("#screen-town-play .town-party").hidden, null, { timeout: 5000 });
           await noOverflow(page, `${wd.id}/${l} party@${w}x${h}`);
           await auditActiveScreen(page, `${wd.id}/${l} party@${w}x${h}`);
           const party = await page.evaluate(() => { const r = document.querySelector("#screen-town-play .town-next").getBoundingClientRect(); return { b: r.bottom, vh: innerHeight }; });
           assert.ok(party.b <= party.vh + 1, `${wd.id}/${l}@${w}x${h}: the party's ▶ is on screen (ends ${Math.round(party.b)} of ${party.vh})`);
+          // the party can scroll a tall level, and the 🔇 rides with its bar: a
+          // FIXED mute stayed put while the bar scrolled away, and sat on the prompt
+          const rows = await page.evaluate(() => ({ mute: document.getElementById("sound-toggle").getBoundingClientRect().top, hear: document.querySelector("#screen-town-play .town-hear").getBoundingClientRect().top, y: scrollY }));
+          assert.ok(Math.abs(rows.mute - rows.hear) <= 2, `${wd.id}/${l} party@${w}x${h}: 🔇 stays in its slot on the bar (🔇 top ${Math.round(rows.mute)}, 👂 top ${Math.round(rows.hear)}, scrolled ${Math.round(rows.y)})`);
         }
       }
     }
   } finally {
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: null });
   }
 });
 
@@ -345,8 +359,27 @@ test("🎨 Color Book fits every screen: its book, a page with its pots, and fre
       await page.waitForTimeout(150);
       await noOverflow(page, `color book@${w}x${h}`);
       await auditActiveScreen(page, `color book@${w}x${h}`);
-      // the biggest palette: the page with the most pots (nine, on a big picture)
-      const last = await page.evaluate(() => ColorData.PAGES.reduce((a, p) => (p.colors.length > a.colors.length ? p : a)).id);
+      // a GIANT picture (two or three screens tall, the most pots there are):
+      // it scrolls inside its frame, as wide as the frame, and the screen never scrolls
+      const giant = await page.evaluate(() => ColorData.PAGES.filter((p) => p.h).reduce((a, p) => (p.colors.length > a.colors.length ? p : a)).id);
+      await page.evaluate((id) => { location.hash = "#color-play"; window.__COLOR.start(id, {}); }, giant);
+      await page.locator("#screen-color-play").waitFor({ state: "visible" });
+      await page.waitForTimeout(250);
+      await noOverflow(page, `giant color page@${w}x${h}`);
+      await auditActiveScreen(page, `giant color page@${w}x${h}`);
+      const gm = await page.evaluate(() => {
+        const f = document.querySelector(".color-holder"), s = f.querySelector("svg").getBoundingClientRect(), fr = f.getBoundingClientRect();
+        const pots = [...document.querySelectorAll(".color-pot")].map((c) => c.getBoundingClientRect());
+        return { sw: s.width, sh: s.height, fw: fr.width, fh: fr.height, scroll: f.scrollHeight - f.clientHeight, potsBottom: Math.max(...pots.map((c) => c.bottom)), vh: innerHeight, doc: document.documentElement.scrollHeight };
+      });
+      assert.ok(gm.sh > gm.sw * 1.9, `a giant page is drawn tall at ${w}x${h} (${Math.round(gm.sw)}x${Math.round(gm.sh)})`);
+      assert.ok(gm.scroll > gm.fh * 0.5, `and scrolls inside its frame at ${w}x${h}`);
+      assert.ok(gm.sw <= gm.fw + 1 && gm.sw >= Math.min(gm.fw, 280) - 1, `it is as wide as its frame allows at ${w}x${h} (${Math.round(gm.sw)} in ${Math.round(gm.fw)})`);
+      assert.ok(gm.fh >= (h >= 500 ? 240 : 120), `the frame keeps room to paint (${Math.round(gm.fh)}px) at ${w}x${h}`);
+      assert.ok(gm.potsBottom <= gm.vh + 1, `every pot of a giant page is on screen at ${w}x${h} (ends at ${Math.round(gm.potsBottom)})`);
+      assert.ok(gm.doc <= gm.vh + 1, `the screen never scrolls on a giant page at ${w}x${h} (${gm.doc} in ${gm.vh})`);
+      // the biggest palette on a one-screen page (nine, on a big picture)
+      const last = await page.evaluate(() => ColorData.PAGES.filter((p) => !p.h).reduce((a, p) => (p.colors.length > a.colors.length ? p : a)).id);
       await page.evaluate((id) => { location.hash = "#color-play"; window.__COLOR.start(id, {}); }, last);
       await page.locator("#screen-color-play").waitFor({ state: "visible" });
       await page.waitForTimeout(250);
@@ -1840,6 +1873,11 @@ test("Word Cards on the real engine: no card is clipped, at any width", async ()
     p2.on("pageerror", (e) => errs.push(String(e)));
     try {
       await p2.goto(baseURL + "wordcards.html", { waitUntil: "load" });
+      // With every 新字 learned, the 中文 deck is all 218: the new characters'
+      // meanings are the longest on any card back ("air (气球 = balloon, 天气 =
+      // weather)"), so the walk must see them, not just the 120.
+      await p2.evaluate(() => localStorage.setItem("wc-xin-met", JSON.stringify(XINZI.map((c) => c[0]))));
+      await p2.reload({ waitUntil: "load" });
       await p2.waitForSelector(".chip");
 
       const r = await p2.evaluate((MIN) => {
@@ -1862,7 +1900,8 @@ test("Word Cards on the real engine: no card is clipped, at any width", async ()
         const pic = document.getElementById("pic");
         const ltr = document.getElementById("letters");
         const over = (el, box) => el.scrollWidth > box.clientWidth + 1;
-        const bad = { word: [], pic: [], strip: [] };
+        const bad = { word: [], pic: [], strip: [], back: [] };
+        let hanBacks = 0;
         const taps = [];
         let cards = 0, decks = 0, navMost = 0, ovf = 0, cardW = 0;
         for (const b of buttons) {
@@ -1873,6 +1912,18 @@ test("Word Cards on the real engine: no card is clipped, at any width", async ()
             if (over(wd, face)) bad.word.push(deck[k][0]);
             if (over(pic, backF)) bad.pic.push(deck[k][0]);
             if (over(ltr, backF)) bad.strip.push(deck[k][0]);
+            // A Chinese card's back is four lines of text (pinyin · meaning,
+            // sentence, translation) under its picture, and the learned 新字
+            // carry the longest meanings in the app: the back must hold them.
+            if (deck[k][2] === "hanzi" || deck[k][2] === "xin") {
+              const bq = backF.getBoundingClientRect();
+              for (const el of backF.querySelectorAll("*")) {
+                if (!el.getClientRects().length) continue;
+                const q = el.getBoundingClientRect();
+                if (q.right > bq.right + 1 || q.left < bq.left - 1 || q.bottom > bq.bottom + 1) { bad.back.push(deck[k][0]); break; }
+              }
+              hanBacks += 1;
+            }
           }
           cards += deck.length;
           // The tap floor on EVERY whole deck, not just the first: the 中文
@@ -1892,7 +1943,7 @@ test("Word Cards on the real engine: no card is clipped, at any width", async ()
           document.getElementById("back").click();
         }
         return {
-          bad, cards, decks, buttons: buttons.length, taps, navMost, ovf, cardW,
+          bad, cards, decks, buttons: buttons.length, taps, navMost, ovf, cardW, hanBacks,
         };
       }, MIN_TAP);
 
@@ -1902,7 +1953,8 @@ test("Word Cards on the real engine: no card is clipped, at any width", async ()
       // card added or a third deck shipped needs no edit here.
       assert.equal(r.decks, r.buttons, `${w}px: only ${r.decks} of ${r.buttons} whole-library decks were walked`);
       assert.ok(r.decks >= 2, `${w}px: ${r.decks} deck(s) — the English words and the Chinese characters are both whole decks`);
-      assert.ok(r.cards >= 600, `${w}px: the walk only saw ${r.cards} cards`);
+      assert.ok(r.cards >= 700, `${w}px: the walk only saw ${r.cards} cards — the learned 新字 must be in it`);
+      assert.equal(r.hanBacks, 218, `${w}px: the walk measured ${r.hanBacks} Chinese card backs, not all 218`);
       for (const [what, list] of Object.entries(r.bad))
         assert.deepEqual(list.slice(0, 6), [],
           `${w}px (card ${r.cardW}px): ${list.length} card(s) clip their ${what} — ` +
@@ -2523,6 +2575,11 @@ test("Word Cards 📚 Stories on the real engine: every page of every book fits 
     p2.on("pageerror", (e) => errs.push(String(e)));
     try {
       await p2.goto(baseURL + "wordcards.html", { waitUntil: "load" });
+      // Every 新字 lesson finished, so the 读一读 shelf holds every book — the
+      // unit books join it only then, and they must fit a phone like the rest.
+      await p2.evaluate(() => localStorage.setItem("wc-xin-met", JSON.stringify(XINZI.map((c) => c[0]))));
+      await p2.reload({ waitUntil: "load" });
+      assert.equal(await p2.evaluate(() => hzShelf().length), await p2.evaluate(() => HZ_STORIES.length), "fixture: every book must be on the shelf");
       for (const [btn, which] of [["#storyBtn", "en"], ["#hzStoryBtn", "zh"]]) {
       await p2.evaluate(() => { for (const id of ["shelf", "story"]) document.getElementById(id).classList.add("hidden"); document.getElementById("menu").classList.remove("hidden"); });
       await p2.click(btn);
@@ -2611,7 +2668,13 @@ test("Word Cards: nothing on any screen paints over a control, at the short size
   // picture, the lesson drawing), so a new screen inherits it.
   const SIZES = [[320, 480], [320, 568], [568, 320], [667, 375], [844, 390]];
   const OPEN = ["hanziBtn", "hzTodayBtn", "hzTodayWriteBtn", "hzHearBtn", "hzStoryBtn",
-                "storyBtn", "hearBtn", "writeBtn", "matchBtn", "learnBtn", "allBtn"];
+                "storyBtn", "hearBtn", "writeBtn", "matchBtn", "learnBtn", "allBtn",
+                // 📘 a unit's page: opened from its chip, which has no id; the
+                // last unit has the longest reading row of the eight
+                "unit:7"];
+  // How many controls each screen must offer for the walk to have measured
+  // anything (a unit's page has five: ‹, cards, 配对, 听一听 and ✍️).
+  const FLOOR = {};
   let screensSeen = 0;
   for (const [w, h] of SIZES) {
     const ctx2 = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
@@ -2619,7 +2682,9 @@ test("Word Cards: nothing on any screen paints over a control, at the short size
     try {
       for (const id of OPEN) {
         await p2.goto(baseURL + "wordcards.html", { waitUntil: "load" });
-        await p2.evaluate((id) => document.getElementById(id).click(), id);
+        await p2.evaluate((id) => id.indexOf("unit:") === 0
+          ? document.querySelectorAll("#unitGrid .chip")[+id.slice(5)].click()
+          : document.getElementById(id).click(), id);
         await p2.waitForTimeout(250);
         if (id === "storyBtn" || id === "hzStoryBtn") {
           await p2.evaluate(() => document.querySelector("#books .book").click());
@@ -2644,7 +2709,7 @@ test("Word Cards: nothing on any screen paints over a control, at the short size
           return { scr: scr.id, n: els.length, bad };
         });
         assert.ok(r.scr, `${w}x${h}: ${id} opened no screen`);
-        assert.ok(r.n >= 3, `${w}x${h}: ${id} found only ${r.n} controls on #${r.scr} — the walk measured nothing`);
+        assert.ok(r.n >= (FLOOR[id] || 3), `${w}x${h}: ${id} found only ${r.n} controls on #${r.scr} — the walk measured nothing`);
         screensSeen += 1;
         assert.deepEqual(r.bad, [], `${w}x${h}: on #${r.scr} (via ${id}) something paints over a control`);
       }
@@ -2891,6 +2956,48 @@ test("📱 iPhone 17 Pro: the screens that are not games fit too — launcher, G
   } finally {
     await ctx.close();
   }
+});
+
+test("📱 iPhone 17 Pro: on EVERY Color Book page, each number he taps is his own shape, inside the safe area — and ▶ shows a giant page he can see", async () => {
+  // The audit (2026-12) played all 51 pages here to the end with real taps; this
+  // is its cheap, every-number half. For each numbered shape: bring it into view
+  // the way a finger's tap does, then ask the BROWSER what is on top at its
+  // number. Only the browser can see an ink line, a label or a later shape
+  // covering it; the engine's owner grid cannot.
+  const { ctx, p } = await ip17Page();
+  try {
+    await p.goto(baseURL, { waitUntil: "load" });
+    await p.evaluate(() => window.__COLOR.reset());
+    const bad = [];
+    let checked = 0;
+    for (const id of await p.evaluate(() => ColorData.PAGES.map((x) => x.id))) {
+      await p.evaluate((id) => { location.hash = "#color-play"; window.__COLOR.start(id, {}); }, id);
+      await p.locator("#screen-color-play").waitFor({ state: "visible" });
+      const r = await p.evaluate(({ top, h, bottom }) => {
+        const out = [];
+        for (const t of window.__COLOR.todo()) {
+          const q = window.__COLOR.pointOf(t.i);
+          const e = document.elementFromPoint(q.x, q.y);
+          if (q.y < top || q.y > h - bottom) out.push("#" + t.i + " at y" + Math.round(q.y));
+          else if (!e || e.getAttribute("data-i") !== String(t.i)) out.push("#" + t.i + " is under " + (e ? e.tagName + (e.getAttribute("data-i") ? "#" + e.getAttribute("data-i") : "." + e.className) : "nothing"));
+        }
+        return { out, n: window.__COLOR.todo().length };
+      }, IP17);
+      checked += r.n;
+      for (const x of r.out) bad.push(id + ": " + x);
+    }
+    assert.ok(checked >= 2000, "fixture: the walk reached the numbers (" + checked + ")");
+    assert.deepEqual(bad, [], "a number on the iPhone 17 Pro that a tap cannot reach:\n" + bad.slice(0, 20).join("\n"));
+    // ▶ on a finished page shows the NEXT page: for a giant one, a square from
+    // its middle, never the whole page squeezed to an 11px strip
+    const pair = await p.evaluate(() => { const P = ColorData.PAGES; const k = P.findIndex((x, j) => j + 1 < P.length && P[j + 1].h); return [P[k].id, P[k + 1].id]; });
+    await p.evaluate((id) => { const s = JSON.parse(localStorage.getItem("josh-color-v1") || "{}"); s.stars = { [id]: 1 }; s.runs = {}; localStorage.setItem("josh-color-v1", JSON.stringify(s)); }, pair[0]);
+    await p.reload({ waitUntil: "load" });
+    await p.evaluate((id) => { location.hash = "#color-play"; window.__COLOR.start(id, {}); }, pair[0]);
+    await p.locator(".color-next").waitFor({ state: "visible" });
+    const vb = await p.evaluate(() => document.querySelector(".color-next__pic svg").getAttribute("viewBox").split(" ").map(Number));
+    assert.ok(vb[0] === 0 && vb[2] === vb[3], pair[1] + ": ▶'s picture is a square of the page, not the whole tall page in a square (" + vb.join(" ") + ")");
+  } finally { await ctx.close(); }
 });
 
 test("📱 iPhone 17 Pro: the games that GROW still fit in their later rounds", async () => {

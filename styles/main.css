@@ -478,9 +478,14 @@ body.in-game .game__stage { flex: 1 1 auto; justify-content: safe center; align-
    into a FOURTH slot the game bar keeps empty for it, top-right where it always
    was, and the game bar rises into the bar's place. Off a game nothing changes.
    `right` follows #screens' own 720px column, so on a tablet the button still
-   lands in that slot rather than at the far edge of the screen. */
+   lands in that slot rather than at the far edge of the screen.
+   ABSOLUTE, never fixed (2026-12): a game that grows taller than the screen
+   (a New Worlds party under a five-row train yard) scrolls the page, and a
+   FIXED mute stayed put while the bar it belongs to scrolled away, so it sat
+   on the prompt strip. Absolute to the top of the page, it rides with its bar. */
 body.in-game:not(.td-mode) .topbar {
-  position: fixed;
+  position: absolute;
+  top: 0;
   left: auto;
   right: max(calc(env(safe-area-inset-right, 0px) + var(--pad)), calc((100% - 720px) / 2 + var(--pad)));
   padding: calc(env(safe-area-inset-top, 0px) + var(--pad)) 0 0 0;
@@ -2363,6 +2368,7 @@ body.hl-mode .brand { color: #ffe9b0; }
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
 }
 .hello__grid { max-width: 340px; margin: 0 auto; }
+.hello__grid > :last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 8px); } /* five friends: the last in the middle */
 .hello__friend { padding: 8px; }
 .hello__friend svg { width: 100%; height: 100%; max-height: 120px; }
 .hello__friend--wave { animation: helloWave 600ms ease-in-out; transform-origin: 50% 90%; }
@@ -3386,6 +3392,8 @@ body.board-mode { background: linear-gradient(165deg, #fff3e2 0%, #ffeef6 55%, #
 
 /* the people: 3 across, an even grid (3 friends, or 6 people) */
 .bn-people { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--pad); }
+.bn-people[data-n="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } /* four friends in the iPad: two by two */
+.bn-people > :last-child:nth-child(3n+1) { grid-column: 2; } /* seven people: the last one in the middle */
 .bn-person {
   min-height: 120px;
   border: none;
@@ -5327,6 +5335,19 @@ body.in-game .screen.color-play { flex: 1 1 auto; display: flex; flex-direction:
   place-items: center;
   touch-action: manipulation;
 }
+/* A GIANT page (two or three screens tall) scrolls up and down inside the
+   field; the pots and the bar stay put. pan-y: a finger slides the page, and
+   a tap still paints (a click never fires after a scroll). */
+.color-holder--tall {
+  display: block;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  border-radius: 18px;
+}
+.color-holder--tall svg { margin: 0 auto; }
 .color-holder svg {
   display: block;
   width: 100%;
@@ -5565,6 +5586,8 @@ body.town-mode { background: linear-gradient(165deg, #e8f6ff 0%, #fffaf0 55%, #f
 .town-mark--n2 .town-mark { font-size: 0.55em; }
 .town-bar { margin-bottom: 16px; }
 .town-doors, .town-levels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+/* an odd last door sits in the MIDDLE of its row, the size of the others (no ragged row) */
+.town-levels > :last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 8px); }
 .town-door {
   position: relative;
   display: grid;
@@ -5590,14 +5613,20 @@ body.town-mode { background: linear-gradient(165deg, #e8f6ff 0%, #fffaf0 55%, #f
 .town-reset { display: block; margin: 24px auto 8px; }
 @media (min-width: 600px) {
   .town-doors, .town-levels { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .town-levels > :last-child:nth-child(odd) { grid-column: auto; justify-self: stretch; width: auto; }
+  .town-levels > :last-child:nth-child(4n+1) { grid-column: 2 / span 2; justify-self: center; width: calc(50% - 8px); }
 }
 /* A level: the bar, the prompt strip, the stage (the world draws here), the
    party row. The stage fills what is left and centres the play. */
 body.in-game .screen.town-play { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
 .town-prompt { min-height: 48px; margin: 0 0 12px; text-align: center; font-size: clamp(2rem, 9vw, 2.6rem); line-height: 1.3; }
 .town-stage { flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 100%); align-content: safe center; }
+/* The level is finished: the stage's own big buttons (the yard's ▶, the band's ▶)
+   answer nothing now, and beside the party's ▶ one looked like the other. */
+.town-play--closed .town-stage .btn-big { visibility: hidden; }
 .town-party { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: center; margin: 16px 0 8px; scroll-margin-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); }
-.town-party__star { font-size: 3rem; line-height: 1; }
+.town-party__star { font-size: 3rem; line-height: 1; text-align: center; }
+.town-party__gold { display: block; font-size: 2rem; }
 .town-party .btn-big { min-width: 0; padding: 0 12px; }
 /* the hint: what to tap next breathes a ring (never a scale: a ring paints
    outside layout, so the 16px between taps is never eaten) */
@@ -5752,31 +5781,48 @@ body.in-game .screen.town-play { flex: 1 1 auto; display: flex; flex-direction: 
 }
 
 /* ---------- 🚂 Train Yard (town-train.js) ---------- */
-.trn-scene { display: grid; grid-template-columns: minmax(0, 100%); gap: 10px; }
+.trn-scene { --tile: clamp(76px, calc((100vh - 430px) / var(--rows, 4) - 16px), 112px); display: grid; grid-template-columns: minmax(0, 100%); gap: 16px; width: min(100%, calc(var(--cols, 3) * var(--tile) + (var(--cols, 3) - 1) * 16px)); margin: 0 auto; }
 .trn-end { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: 16px; font-size: 2.6rem; line-height: 1; text-align: center; }
 .trn-end span { border-radius: 16px; padding: 4px 0; }
-.trn-end--to.trn-end--lit span { box-shadow: 0 0 0 4px #1f6b34; background: #e6f8e0; }
 .trn-gridwrap { position: relative; }
 .trn-grid { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 16px; }
-.trn-cell { min-height: clamp(80px, 12vh, 118px); border-radius: 16px; }
-.trn-cell--scene { display: grid; place-items: center; background: #c9ecb6; font-size: 2.2rem; }
+.trn-cell { height: var(--tile); min-height: 76px; border-radius: 16px; }
+.trn-cell--rock { display: grid; place-items: center; background: #cdbfa8; font-size: 2.4rem; box-shadow: inset 0 0 0 3px #8c7b62; }
 .trn-tile { --grass: #8fd16f; position: relative; padding: 0; border: none; overflow: hidden; background: var(--grass); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.14); }
 .trn-tile__in { display: block; width: 100%; height: 100%; transition: transform 220ms ease-out; }
 .trn-tile svg { display: block; width: 100%; height: 100%; }
 .trn-ties { stroke: #b9b2a6; }
 .trn-rail { stroke: #7d7d88; }
 .trn-gap { stroke: var(--grass); }
-.trn-tile--lit { --grass: #ffe38a; box-shadow: 0 0 0 4px #b26a00, 0 6px 14px rgba(0, 0, 0, 0.14); }
-.trn-tile--lit .trn-ties { stroke: #8b5a2b; }
-.trn-tile--lit .trn-rail { stroke: #2b2b3a; }
+/* a bolted track is a different OBJECT (set when the yard is built, never toggled): greyer ground and a bolt */
+.trn-tile--bolt { --grass: #a7b59c; box-shadow: inset 0 0 0 4px #55604c, 0 6px 14px rgba(0, 0, 0, 0.14); }
+.trn-bolt { position: absolute; right: 4px; bottom: 4px; font-size: 1.3rem; line-height: 1; }
+.trn-stop { position: absolute; left: 4px; top: 4px; padding: 2px 4px; border-radius: 10px; background: #e0b65c; box-shadow: 0 0 0 2px #8a6a2a; font-size: 1.25rem; line-height: 1; } /* a hay bale: a white sheep on a white badge was invisible */
+/* help after three runs that didn't get there: a ring, never only a tint */
+.trn-tile--help { box-shadow: 0 0 0 5px #ffd24d, 0 0 0 9px #8a4f00, 0 6px 14px rgba(0, 0, 0, 0.14); }
 .trn-train { position: absolute; left: 0; top: -56px; font-size: 2.6rem; line-height: 1; z-index: 5; visibility: hidden; }
 .trn-train--on { visibility: visible; }
-.trn-cargo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: center; }
-.trn-pen { min-height: 90px; border: none; border-radius: 18px; background: #e6f8e0; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.14); font-size: 2rem; line-height: 1.2; overflow-wrap: anywhere; }
-.trn-cars { font-size: 1.9rem; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+.trn-end--from { margin-bottom: -6px; font-size: 2.3rem; } /* the station is a picture, not a tap: it may sit closer to the yard */
+.trn-end--to { align-items: center; }
+.trn-train__riders { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); white-space: nowrap; font-size: 1rem; line-height: 1; } /* the animals ride on the train */
+.trn-end .trn-go { justify-self: stretch; width: 100%; min-width: 0; min-height: 76px; padding: 0; font-size: 2rem; }
+
+.trn-end > span { position: relative; }
+/* two trains: each waits at its own station, and its end wears its picture */
+.trn-end .trn-badge { position: absolute; right: -4px; bottom: -6px; padding: 1px 3px; border-radius: 10px; background: #fff; box-shadow: 0 0 0 2px #3d3d4a; font-size: 1.35rem; line-height: 1; }
+/* 🪵 coal: a log for every track the train can drive; it burns one a track */
+.trn-coal { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); justify-items: center; padding: 4px 8px; border-radius: 14px; background: #4a3a2a; font-size: 1.35rem; line-height: 1.2; }
+.trn-log { transition: opacity 200ms ease-out, transform 200ms ease-out; }
+.trn-log--burnt { opacity: 0.18; transform: scale(0.6); } /* burnt: gone small and faint, not only a colour */
+/* a puff of steam as the train drives */
+.trn-puff { position: absolute; left: 0; top: -56px; font-size: 1.6rem; line-height: 1; pointer-events: none; z-index: 4; animation: trnPuff 800ms ease-out forwards; }
+@keyframes trnPuff { from { opacity: 0.9; margin-top: 0; } to { opacity: 0; margin-top: -30px; } }
+/* the Train Yard home: how many golden tickets he has won */
+.trn-tickets { text-align: center; font-size: 1.6rem; font-weight: 900; color: #3d3d4a; }
 
 @media (prefers-reduced-motion: reduce) {
-  .trn-tile__in { transition: none; }
+  .trn-tile__in, .trn-log { transition: none; }
+  .trn-puff { animation: none; display: none; }
 }
 
 /* ---------- 📮 Delivery Day (town-mail.js) ---------- */
@@ -5887,17 +5933,33 @@ body.in-game .screen.town-play { flex: 1 1 auto; display: flex; flex-direction: 
 
 /* ---------- ⚙️ Marble Run (town-marble.js) ---------- */
 .mrb-scene { display: grid; grid-template-columns: minmax(0, 100%); gap: 16px; }
-.mrb-board { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 6px; padding: 10px; border-radius: 20px; background: #dfe7f2; box-shadow: inset 0 0 0 4px #9aa8bd; }
+.mrb-board { justify-self: center; width: min(100%, calc(var(--cols) * 92px)); display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 6px; padding: 10px; border-radius: 20px; background: #dfe7f2; box-shadow: inset 0 0 0 4px #9aa8bd; }
 .mrb-cell { display: grid; place-items: center; min-height: clamp(56px, 8vh, 80px); border-radius: 12px; background: #f4f7fb; }
 .mrb-cell--top, .mrb-cell--bottom { background: transparent; }
 .mrb-cell--now { box-shadow: 0 0 0 4px #b85500; background: #fff3c4; }
 .mrb-cell--placed { background: #fff6e6; box-shadow: inset 0 0 0 3px #8b5a2b; } /* a filled gap is RINGED, never only a warmer tint */
-.mrb-placed { display: block; width: 70%; }
+.mrb-placed { display: block; width: 70%; max-width: 60px; } /* by the cell's WIDTH alone, a landscape piece was 161px tall */
 .mrb-placed svg { display: block; width: 100%; height: auto; }
 .mrb-bucket { font-size: 2.6rem; line-height: 1; }
+/* the marble lands IN the bucket: both share one grid cell, the marble's lower
+   half behind the bucket's front (it shipped in a second grid row, BELOW it) */
+.mrb-cell--bottom > * { grid-area: 1 / 1; }
+.mrb-cell--bottom .mrb-bucket { position: relative; z-index: 1; }
+.mrb-cell--bottom .mrb-marble { margin-bottom: 44px; } /* sits up in the bucket's mouth */
 .mrb-marble { display: block; width: 40px; height: 40px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffffff, #5ec8ff 45%, #1d6fb0); box-shadow: 0 3px 6px rgba(0, 0, 0, 0.3); }
 .mrb-cell--bottom .mrb-marble { width: 28px; height: 28px; }
 .mrb-tray { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .mrb-piece { min-height: clamp(90px, 13vh, 120px); padding: 8px; border: none; border-radius: 20px; background: #fffdf6; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.14); }
 .mrb-piece svg { display: block; width: 100%; max-width: 90px; height: auto; margin: 0 auto; }
 .mrb-piece--off { opacity: 0.3; }
+/* a short screen (a phone on its side): the whole run and its ▶ on one screen */
+@media (max-height: 520px) {
+  .mrb-scene { display: grid; gap: 10px; }
+  .mrb-board { display: grid; gap: 4px; padding: 6px; width: min(100%, calc(var(--cols) * 64px)); }
+  .mrb-cell { min-height: 34px; }
+  .mrb-placed { max-width: 30px; }
+  .mrb-bucket { font-size: 1.6rem; }
+  .mrb-marble { width: 26px; height: 26px; }
+  .mrb-piece { min-height: 76px; padding: 4px; }
+  .mrb-piece svg { max-width: 60px; }
+}

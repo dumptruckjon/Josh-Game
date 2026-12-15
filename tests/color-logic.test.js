@@ -180,7 +180,7 @@ test("what comes alive is on the page, and every animation it asks for exists (w
       assert.ok(p.regions.some((r) => r.part === a.part), `${p.id}: the part "${a.part}" is drawn`);
       assert.ok(css.includes(".cb-anim--" + a.anim + " {"), `${p.id}: the "${a.anim}" animation exists`);
       assert.ok(reduced.includes(".cb-anim--" + a.anim), `${p.id}: "${a.anim}" stops under reduced motion`);
-      if (a.origin) assert.ok(a.origin.every((v) => v >= 0 && v <= 200), p.id + ": its pivot is on the page");
+      if (a.origin) assert.ok(a.origin[0] >= 0 && a.origin[0] <= L.W && a.origin[1] >= 0 && a.origin[1] <= L.heightOf(p), p.id + ": its pivot is on the page");
     }
   }
 });
@@ -293,7 +293,7 @@ test("his Chinese: a finished color is said in English, then in Chinese — each
   };
   assert.deepEqual(D.COLOR_ZH, TRUTH);
   // colors with no plain everyday Chinese word a four-year-old would hear stay English
-  const ENGLISH_ONLY = ["cream", "tan", "teal", "mint"];
+  const ENGLISH_ONLY = ["cream", "tan", "teal", "mint", "peach"];
   const used = new Set(PAGES.flatMap((p) => p.colors.map((c) => c.name)));
   for (const name of used) assert.ok(D.COLOR_ZH[name] || ENGLISH_ONLY.includes(name), "the color '" + name + "' has no Chinese and is not declared English-only");
   for (const e of ENGLISH_ONLY) assert.ok(used.has(e), "'" + e + "' is declared English-only but no page uses it (a dead carve-out)");
@@ -307,7 +307,7 @@ test("his Chinese: a finished color is said in English, then in Chinese — each
 
 test("the book's shelves: every page on exactly one, in shelf order, at least three to a shelf", () => {
   const ids = D.SHELVES.map((s) => s.id);
-  assert.deepEqual(ids, ["numbers", "dots", "zh", "minus", "mystery", "big"]);
+  assert.deepEqual(ids, ["numbers", "dots", "zh", "minus", "mystery", "big", "giant", "heroes", "pups", "dinos", "monsters", "friends"]);
   for (const sh of D.SHELVES) {
     assert.ok(sh.title && sh.icon && sh.say, sh.id + " is named");
     assert.ok(PAGES.filter((p) => p.shelf === sh.id).length >= 3, sh.id + " holds at least three pages");
@@ -315,7 +315,7 @@ test("the book's shelves: every page on exactly one, in shelf order, at least th
   const order = PAGES.map((p) => ids.indexOf(p.shelf));
   assert.ok(order.every((k) => k >= 0), "every page is on a shelf");
   for (let i = 1; i < order.length; i++) assert.ok(order[i] >= order[i - 1], "the pages run shelf by shelf");
-  assert.ok(PAGES.length >= 27, "the book has its new pages (" + PAGES.length + ")");
+  assert.ok(PAGES.length >= 36, "the book has its new pages (" + PAGES.length + ")");
 });
 
 test("🎲 count the dots: each shape shows a die's dots for its number — every dot inside its shape, none touching", () => {
@@ -390,10 +390,13 @@ test("❓ mystery pictures: a grid of squares; painted squares take their own co
   assert.throws(() => L.mosaic(["ax"], { a: 1 }), /no key/);
   for (const p of ms) {
     const k = PAGES.indexOf(p), all = {};
+    // a square is square: the page's grid (columns, rows) fits its width and height exactly
+    const [C, R] = p.grid, sq = L.W / C;
+    assert.ok(Math.abs(L.heightOf(p) - sq * R) < 1e-9, p.id + ": " + C + "x" + R + " squares fill the page");
     for (const reg of p.regions) {
       const xs = reg.pts.map((q) => q[0]), ys = reg.pts.map((q) => q[1]);
       assert.equal(reg.pts.length, 4, p.id + ": every shape is a rectangle of squares");
-      for (const v of xs.concat(ys)) assert.ok(Math.abs(v / 20 - Math.round(v / 20)) < 1e-9, p.id + ": on the 10x10 grid");
+      for (const v of xs.concat(ys)) assert.ok(Math.abs(v / sq - Math.round(v / sq)) < 1e-6, p.id + ": on its " + C + "x" + R + " grid");
     }
     L.numbered(p).forEach((i) => { all[i] = p.colors.find((c) => c.n === p.regions[i].n).hex; });
     const done = L.pageSvg(p, { fills: all, shade: true });
@@ -413,4 +416,95 @@ test("🌟 big pictures: nine colors and at least twenty shapes each, more than 
     assert.ok(p.colors.length === 9 && p.colors.length > ladderMax, p.id + ": nine colors (the ladder tops out at " + ladderMax + ")");
     assert.ok(L.numbered(p).length >= 20, p.id + ": at least twenty shapes (" + L.numbered(p).length + ")");
   }
+});
+
+// ---- 🗺️ Giant pictures (the owner, 2026-12: "much bigger or more complex
+// boards … he wants to spend more time on them"). A giant page is as wide as
+// every other page and two or three screens tall, so it holds far more
+// shapes with every number exactly as big as the size law asks.
+test("🗺️ giant pictures: two screens tall or more, many more shapes than any one-screen page, scrolling never shrinks a number", () => {
+  const giant = PAGES.filter((p) => p.shelf === "giant");
+  assert.ok(giant.length >= 6, "at least six giant pictures (" + giant.length + ")");
+  const square = PAGES.filter((p) => L.heightOf(p) === L.H);
+  assert.ok(square.length >= 27, "the one-screen pages are still square");
+  const most = Math.max(...square.map((p) => L.numbered(p).length));
+  for (const p of giant) {
+    assert.ok(L.heightOf(p) >= 2 * L.W, p.id + ": at least two screens tall (" + L.heightOf(p) + ")");
+    assert.ok(L.numbered(p).length > most, p.id + ": more shapes (" + L.numbered(p).length + ") than any one-screen page (" + most + ")");
+    assert.ok(p.colors.length >= 8, p.id + ": eight colors or more");
+    // every shape's number sits ON the page (a tall raster really is tall)
+    const k = PAGES.indexOf(p);
+    for (const i of L.numbered(p)) assert.ok(GEO[k].labels[i].y > 0 && GEO[k].labels[i].y < L.heightOf(p), p.id + ": #" + i + " is on the page");
+    // something sits in the bottom screen too: a giant page is not a tall empty sky
+    assert.ok(L.numbered(p).some((i) => GEO[k].labels[i].y > L.heightOf(p) - L.W / 2), p.id + ": there is something to paint at the bottom");
+  }
+  const mean = giant.reduce((t, p) => t + L.numbered(p).length, 0) / giant.length;
+  assert.ok(mean >= 2 * most, "on average a giant picture has at least twice the shapes of the biggest one-screen page (" + mean.toFixed(0) + " vs " + most + ")");
+  // the giant mysteries: as tall, as many squares
+  for (const p of PAGES.filter((q) => q.mystery && L.heightOf(q) > L.H)) assert.ok(L.numbered(p).length > most, p.id + ": a giant mystery has more shapes than any one-screen page");
+});
+
+// ---- His favorites (the owner, 2026-12: Spidey-like web heroes, rescue pups,
+// dinosaurs, monsters and his friends; then "Those all look way too simple …
+// He needs many many items to find and color or else he will finish in 30s").
+// So a favorites page is a GIANT page packed with shapes: the first cut had
+// 11-19 shapes on one screen and he finished each in seconds.
+const FAVORITES = ["heroes", "pups", "dinos", "monsters", "friends"];
+test("🕸️🐶🦖👾🧒 the favorites shelves: every page tall and packed with things to color", () => {
+  const square = PAGES.filter((p) => L.heightOf(p) === L.H);
+  const most = Math.max(...square.map((p) => L.numbered(p).length));
+  const fav = PAGES.filter((p) => FAVORITES.includes(p.shelf));
+  assert.equal(fav.length, 15, "three pages on each of the five shelves");
+  for (const p of fav) {
+    const n = L.numbered(p).length;
+    assert.ok(L.heightOf(p) >= 3 * L.W, p.id + ": at least three screens tall (" + L.heightOf(p) + ")");
+    assert.ok(n >= 75, p.id + ": " + n + " shapes; a favorites page has at least 75 (he finished the 15-shape cut in seconds)");
+    assert.ok(n >= 2.5 * most, p.id + ": at least two and a half times the biggest one-screen page (" + n + " vs " + most + ")");
+    assert.ok(p.colors.length >= 10, p.id + ": ten colors or more");
+    const k = PAGES.indexOf(p);
+    assert.ok(L.numbered(p).some((i) => GEO[k].labels[i].y > L.heightOf(p) - L.W / 2), p.id + ": something to paint at the bottom");
+  }
+  const mean = fav.reduce((t, p) => t + L.numbered(p).length, 0) / fav.length;
+  assert.ok(mean >= 85, "on average a favorites page has 85 shapes or more (" + mean.toFixed(0) + ")");
+  // original art only: no page is named for a show's character
+  for (const p of fav) assert.ok(!/spider-?man|spidey|paw patrol|chase|marshall|rubble|skye/i.test(p.name + " " + p.say + " " + p.cheer), p.id + ": original, never a show's name");
+});
+
+test("no two numbers on a page overlap, so every number reads on its own", () => {
+  // measured over all 51 pages on the iPhone 17 Pro (the font's ink boxes):
+  // none touch. A width of 0.62em a digit is the bold face's advance, with room.
+  PAGES.forEach((p, k) => {
+    const box = L.numbered(p).map((i) => {
+      const reg = p.regions[i], lab = GEO[k].labels[i], fs = L.fontSize(reg, lab, p);
+      const w = fs * 0.62 * [...L.labelText(reg, p)].length, h = fs * 0.72;
+      return { i, x0: lab.x - w / 2, x1: lab.x + w / 2, y0: lab.y - h / 2, y1: lab.y + h / 2 };
+    });
+    for (let a = 0; a < box.length; a++) for (let b = a + 1; b < box.length; b++) {
+      const A = box[a], B = box[b];
+      assert.ok(A.x1 <= B.x0 || B.x1 <= A.x0 || A.y1 <= B.y0 || B.y1 <= A.y0, `${p.id}: the numbers of shapes #${A.i} and #${B.i} overlap`);
+    }
+  });
+});
+
+test("a giant page's raster, viewBox and thumbnail all use its own height", () => {
+  const p = PAGES.find((q) => q.shelf === "giant"), h = L.heightOf(p);
+  const r = L.raster(p);
+  assert.equal(r.gh, h * L.GRID, "the owner grid runs the whole height");
+  assert.match(L.pageSvg(p, {}), new RegExp('viewBox="0 0 200 ' + h + '"'), "the page's viewBox is its real size");
+  // in the book a tall page stands centered in a square card, whole
+  const pad = (200 - h) / 2;
+  assert.match(L.pageSvg(p, { thumb: true }), new RegExp('viewBox="' + pad + " 0 " + h + " " + h + '"'), "the thumbnail is a square showing all of it");
+  assert.match(L.pageSvg(PAGES[0], { thumb: true }), /viewBox="0 0 200 200"/, "a square page's thumbnail is unchanged");
+  // ▶'s 40px picture of the NEXT page is a square cut from the middle: the whole
+  // of a giant page there was an 11px-wide strip (the iPhone 17 Pro audit)
+  for (const q of PAGES.filter((x) => x.h)) {
+    const m = /viewBox="([-\d.]+) ([-\d.]+) ([\d.]+) ([\d.]+)"/.exec(L.pageSvg(q, { thumb: true, crop: true }));
+    const [x, y, w, hh] = m.slice(1).map(Number);
+    assert.ok(x === 0 && w === 200 && hh === 200, q.id + ": the cropped thumbnail is a full-width square (" + m[0] + ")");
+    assert.ok(y > 0 && y + hh <= L.heightOf(q), q.id + ": cut from inside the page, not off its top or bottom");
+  }
+  assert.match(L.pageSvg(PAGES[0], { thumb: true, crop: true }), /viewBox="0 0 200 200"/, "cropping a square page changes nothing");
+  // a tap on the bottom screen is judged on the bottom screen
+  const low = L.numbered(p).map((i) => [i, L.labels(p, r)[i]]).find(([, lab]) => lab.y > h - 100);
+  assert.deepEqual(L.judge(p, r, low[1].x, low[1].y, p.regions[low[0]].n, new Set()), { kind: "fill", i: low[0] });
 });

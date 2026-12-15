@@ -43,7 +43,7 @@ One owner of everything a world must never re-invent:
 |---|---|---|
 | 1 | 🚧 Dig Site | Fill the Hole · Clear the Road · Crane Tower · Mix the Cement — BUILT |
 | 2 | 🍳 Little Kitchen | Fruit Salad · Pancakes · Pizza · Grandma's Dumplings — BUILT |
-| 3 | 🚂 Train Yard | First Track · Round the Bend · Zig Zag · Animal Train — BUILT |
+| 3 | 🚂 Train Yard | eighteen levels: dead ends, 🪵 coal, two trains, 🎫 golden tickets — BUILT, GROWN TWICE 2026-12 |
 | 4 | 📮 Delivery Day | Pets · Letters · Words · Numbers — BUILT |
 | 5 | 🌱 Josh's Garden | Plant Flowers · Pull Carrots · Pick Apples · Butterflies — BUILT |
 | 6 | 🧩 Shape Builder | House · Car · Rocket · Robot — BUILT |
@@ -75,6 +75,7 @@ fills with pancakes, the pizza gets its toppings). The dish goes to a friend
 - **Fruit Salad** for River: strawberries, bananas, grapes, a stir.
 - **Pancakes** for Raegar: eggs, milk, flour, a stir, cook in the pan.
 - **Pizza** for Viraj: sauce, cheese, mushrooms, olives, the oven.
+- **Ice Cream Sundae** for Asher (added 2026-12, when Asher joined the friends): scoops of ice cream (🍦, never the finished 🍨: the card showed the dish as its first step), chocolate, cherries on top — and no stir (nobody stirs a sundae).
 - **Grandma's Dumplings:** skins, then each dumpling filled is counted in
   CHINESE (一 二 三 …), into the pot, and Grandma says 好吃 (and what it means).
 
@@ -85,23 +86,82 @@ cooking, which is his Montessori school's.
 
 ### 🚂 Train Yard (scripts/town-train.js)
 
-A track puzzle: the station is at the top, the end (a house, a castle, the
-fair, the farm) at the bottom, and between them a grid of track tiles, each
-turned the wrong way. A tap turns a tile a quarter; the track lights up from the
-station as far as it joins, so he SEES how far it reaches, and when it reaches
-the end the train chugs the whole way and stops on it. Any tile may be turned in
-any order (`data-free`: a move, never a wrong tap); the hint ring only suggests
-the first one that does not join yet.
+**Grown (the owner, 2026-12: "Josh likes train yard … it must be significantly
+harder. It's way too easy … he finds that pattern too quickly and just looks for
+the colored box vs thinking or strategizing").** The first version lit each
+tile as it joined, so the puzzle was "turn whatever isn't lit yet", and every
+square that wasn't on the route was scenery, so the route was given away too.
+Both are gone:
 
-- **First Track:** three straight tiles, one tap each.
-- **Round the Bend / Zig Zag:** curves, five and six tiles.
-- **Animal Train:** load two to four cows first, counted, then turn the track
-  to the farm. A track tapped before they are on says so.
+- **Every square is track.** Decoy tracks fill the yard, so finding the ROUTE
+  is the puzzle, and any route that joins counts.
+- **Nothing lights up.** He lays a route and presses ▶; the train drives as far
+  as the track joins and STOPS where it breaks (or bumps a rock, or runs off
+  the edge), says why, and goes back to the station. Testing an idea is the
+  feedback, not a colour.
+- **No automatic hint ring** (`noAutoHint`, a shell switch this world sets):
+  the ring after a pause would be the answer. After THREE runs that don't get
+  there, the next broken track on a real route shines — help, never a start.
 
-A level is DATA (the path's cells); each tile's kind and right turns are
-DERIVED from its neighbours, and `TrainLogic.check` proves in node that every
-level can be solved. Every tile starts turned wrong (`data-fits`), so there is
-always a puzzle.
+Twelve levels, each adding one thing: First Track, Round the Bend, Zig Zag, The
+Long Way (longer routes up a 3x4 yard); Rocky Road (🪨 to go round); Big Yard
+(3x5); Bolted Down (🔩 tracks that can't turn, bolted the right way, so they are
+clues to build to); Pick Up the Cows (a stop the train must pass — arriving
+without it is not done); Rocks and Bolts; Farm Run; Two Stops (cows AND sheep);
+The Grand Line (everything, the longest route). Three columns is the widest
+yard that keeps a track at the 75px tap floor on a 320px phone, so it grows
+DOWN (up to five rows) and in what is on it.
+
+A puzzle is GENERATED from the level and the shell's seeded rng: a random
+route, its tiles derived from their neighbours, rocks off it, bolts and stops
+on its middle, every other square a random track, everything turned wrong.
+`TrainLogic.follow` is the ONE rule of where the train goes, used by the game
+and by the test, which proves over 120 seeds a level that every level is made
+as asked, never solved at the start and solved once its route is laid. Eight
+mutations, each red (a track that changes look when it joins among them).
+
+**Grown again (the owner, 2026-12: "Train game is still too easy for him. How
+to make it more challenging and exciting?").** Measured first, and the answer
+was not more levels or a bigger yard:
+
+- **Why it was easy.** On a typical board every wrong turn died within a
+  square or two (the edge of a three-wide yard, a rock), so he could press ▶,
+  fix the tile the train stopped on, and press again, never thinking more than
+  one square ahead. The board's route was nearly always the only one (no
+  ambiguity to resolve); what was missing was a wrong turn that LOOKS right.
+  Rocks and bolts made it EASIER: both cut wrong turns off. The Grand Line had
+  no long dead end on 151 of 200 boards.
+- **A bigger yard is not available.** The five-row yard already fills Josh's
+  phone exactly (402x874), and a fourth column cannot keep 75px tracks at 320.
+  The challenge has to come from what a board asks.
+
+What changed:
+
+- **Dead ends (traps).** A solver (`TrainLogic.solutions`) finds every way the
+  tiles can be laid, and a board is CHOSEN (best of up to 400 candidates) so
+  its route is the only one and its wrong turns run on for three squares or
+  more before they fail (`trapsOf`, `TRAP_RUN`). He has to notice that the
+  mistake was back where he turned. Each level asks for a number of traps; the
+  test holds every level to it on at least 70% of boards and never more than
+  one short.
+- **🎫 Golden ticket.** Arriving on the FIRST ▶ wins a ticket, kept on the
+  level's door, with a count on the Train Yard's home. It is the direct answer
+  to "press ▶ and fix": the hard way is working the route out in his head. No
+  failure: a level won after a miss still wins its ⭐. The shell grew `gold`
+  for it (`api.done(cheer, { gold })`, a world's `goldIcon`), saved, folded
+  across tabs and cleared by the grown-ups reset like ⭐.
+- **🪵 Coal.** A coal level lays a SECOND, longer way between the same station
+  and end; the strip of logs is exactly as long as the short way, and the
+  train burns a log a track. Both routes work, only one fits: he counts.
+- **🚅 Two trains.** Each has its own station and end (the end wears its
+  train), their routes share the yard and never a square, and ▶ sends one then
+  the other. A train that reaches the other's end says so.
+- A puff of steam as it drives and a toot as it arrives.
+
+Six new levels after The Grand Line: Dead Ends (three traps), Coal Run, Two
+Trains, Coal and Cows, Two Trains Rocky, and The Big Puzzle (two stops, three
+traps, the longest route). Every board is still proven solvable, never solved
+at the start, and now proven to have exactly one way to lay it.
 
 ### 📮 Delivery Day (scripts/town-mail.js)
 
@@ -202,5 +262,31 @@ would roll it off the board is greyed and says so if tapped. A level is DATA
 (columns, gaps, where the marble starts, where the bucket is);
 `MarbleLogic.ok` is the ONE rule of which pieces are right, and the test
 proves it equals "a path to the bucket still exists" by brute force over every
-gap, column and piece, and that every level is solvable.
+gap, column and piece, and that every level is solvable. Every level is at
+least three gaps (the shared law: a level is more than a tap or two). Five
+mutations, each red.
+
+## The audit of 2026-12 (all eight worlds, played and screenshotted on the iPhone 17 Pro)
+
+Every level of every world was played start to party on the real phone geometry
+and looked at. Six defects, none of which a green suite had seen:
+
+- **The party scrolled the page, and 🔇 stayed behind.** A taller level (a
+  five-row train yard, the crane tower) grows past the screen when the party
+  appears; the in-game mute was `position: fixed`, so the bar scrolled away and
+  the mute sat on the prompt strip. It is absolute now and rides with its bar
+  (main.css; a mobile test checks 🔇 and 👂 share a row at every party).
+- **A finished board kept its own ▶** (Train Yard, Band Room) beside the
+  party's ▶, the same red pill: one answered nothing. A closed board hides its
+  stage's big buttons (`.town-play--closed`), checked for every level.
+- **The marble came to rest UNDER the bucket.** The bottom cell is a grid and the
+  marble landed in a second row; the test asked which element held the marble,
+  not where it was drawn. Both share one cell now, the marble in the bucket's
+  mouth, and the test measures the picture.
+- **The sheep at a train stop were invisible**: white sheep on a white badge.
+  The badge is hay now, and a test holds it off white.
+- **"First Track" went to 🏡 "house" and the farm levels to the same 🏡 "farm".**
+  First Track goes to the 🏞️ park; one picture, one place, tested.
+- **The sundae's first step was the 🍨 it makes**, and its last step stirred it.
+  Scoops are 🍦 and there is no stir; no recipe's card may show its own dish.
 

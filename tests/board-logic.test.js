@@ -74,7 +74,13 @@ test("data: every box opens a real board, every board is a real grid, every pers
   assert.equal(new Set(DATA.PEOPLE.map((p) => p.id)).size, DATA.PEOPLE.length, "people ids are unique");
   assert.equal(new Set([DATA.JOSH, ...DATA.PEOPLE].map((p) => p.colour)).size, DATA.PEOPLE.length + 1,
     "every token colour is different, so two tokens are never the same");
-  assert.equal(DATA.PEOPLE.length % 3, 0, "the people picker fills its 3-across grid evenly");
+  // the people picker is 3 across: rows fill evenly, or a lone last person stands
+  // in the MIDDLE of its row (four friends + three grown-ups is seven) — never a
+  // ragged row of two, and the centring rule must be in the stylesheet
+  const css = require("node:fs").readFileSync(require("node:path").join(__dirname, "../styles/main.css"), "utf8");
+  assert.ok(DATA.PEOPLE.length % 3 !== 2, "the people picker never leaves a ragged row of two");
+  if (DATA.PEOPLE.length % 3 === 1) assert.match(css, /\.bn-people > :last-child:nth-child\(3n\+1\) \{ grid-column: 2; \}/, "a lone last person is centred");
+  if (DATA.FRIENDS.length === 4) assert.match(css, /\.bn-people\[data-n="4"\] \{ grid-template-columns: repeat\(2, /, "four friends in the iPad stand two by two");
   for (const f of DATA.FRIENDS) assert.ok(DATA.PEOPLE.some((p) => p.id === f.id), `${f.id} can also sit beside him`);
 });
 

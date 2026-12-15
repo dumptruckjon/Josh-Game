@@ -6778,6 +6778,439 @@ test("Word Cards: leaving 新字 mid-step leaves nothing running behind it", asy
   }
 });
 
+test("Word Cards: a 新字 character joins the practice games only once its lesson is finished", async () => {
+  // The owner (2026-12): "He needs to practice and master these new
+  // characters." 新字 TEACHES a character he has never seen; the 中文 cards,
+  // 配对, 听一听, 🌞 今天 and 还要练 ask him to RECALL one. So a new character
+  // must reach the recall games — and before this change it never did: he met
+  // each one once, in its lesson, and nothing brought it back. It joins them
+  // the moment its lesson's REVIEW is done, and not before.
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  const pg = await ctx.newPage();
+  const errs = [];
+  pg.on("pageerror", (e) => errs.push(e.message));
+  try {
+    await pg.goto(baseURL + "wordcards.html", { waitUntil: "load" });
+    await pg.clock.pauseAt(new Date("2026-01-01T09:00:00"));
+    await pg.evaluate(() => { try { localStorage.clear(); } catch (e) {} });
+    await pg.reload({ waitUntil: "load" });
+    assert.ok(await wcStubSpeech(pg), "fixture: the speech stub never installed");
+    const counts = () => pg.evaluate(() => ({
+      rows: hzRows().length, xin: hzRows().filter((c) => c[2] === "xin").map((c) => c[0]),
+      cards: document.querySelector("#hanziBtn small").textContent,
+      hear: document.querySelector("#hzHearBtn small").textContent,
+      match: document.querySelector("#matchBtn small").textContent,
+      met: localStorage.getItem("wc-xin-met"), pile: JSON.parse(localStorage.getItem("wc-hzpile") || "[]"),
+    }));
+
+    // ── 1. before any lesson: the 120, and only the 120 ─────────────────────
+    let c = await counts();
+    assert.equal(c.rows, 120, `a fresh start must practise exactly the 120 (saw ${c.rows})`);
+    assert.deepEqual(c.xin, [], "no 新字 character may be practised before he has been taught it");
+    assert.equal(c.cards, "120 cards");
+    assert.equal(c.hear, "120 characters");
+    assert.equal(c.match, "30 rounds");
+
+    // ── 2. play lesson 1's REVIEW for real, with one miss ───────────────────
+    await pg.click("#learnBtn");
+    const lesson = await pg.evaluate(() => {
+      const k = lPages.findIndex((p) => p.kind === "review" && p.lesson === 0);
+      lp = k; lRender();
+      return lPages[k].cards.map((x) => x[0]);
+    });
+    assert.ok(lesson.length >= 2, `fixture: lesson 1 has ${lesson.length} characters`);
+    const beat = await pg.evaluate(() => LEARN_BEAT);
+    const tapTile = (right) => pg.evaluate((r) => {
+      const ts = [...document.querySelectorAll("#lrow .mtile")];
+      const t = ts.find((b) => (b.dataset.correct === "1") === r);
+      t.click();
+      return t.dataset.ch;
+    }, right);
+    const asked = await pg.evaluate(() => lCard()[0]);
+    await tapTile(false);
+    c = await counts();
+    assert.deepEqual(c.pile, [asked],
+      `a miss in the REVIEW is a character he has met and not yet got, so it goes on 还要练 (saw ${JSON.stringify(c.pile)})`);
+    assert.equal(c.rows, 120, "a character is not learned while its review is still going");
+    for (let k = 0; k < lesson.length; k++) {
+      const st = await wcLearnState(pg);
+      assert.equal(st.phase, "ask", `fixture: review step ${k + 1} is ${st.phase}`);
+      await tapTile(true);
+      await pg.clock.runFor(beat + 50);
+    }
+    assert.equal((await wcLearnState(pg)).phase, "cheer", "fixture: the review never reached its cheer");
+    // …and the review's answers are on his record like any game's: the one he
+    // missed is marked missed, the ones he got first time are marked right.
+    const seen = await pg.evaluate(() => JSON.parse(localStorage.getItem("wc-hz-seen") || "{}"));
+    assert.equal(seen[asked] && seen[asked].m, 1, `the review miss on ${asked} must be on his record`);
+    for (const h of lesson.filter((x) => x !== asked))
+      assert.equal(seen[h] && seen[h].d.length, 1, `${h}, right first time in the review, must count as a right answer today`);
+
+    // ── 3. …and now its characters are his to practise ──────────────────────
+    c = await counts();
+    assert.deepEqual([...c.xin].sort(), [...lesson].sort(),
+      `finishing lesson 1 must add exactly its characters (${lesson.join("")}), saw ${c.xin.join("")}`);
+    const n = 120 + lesson.length;
+    assert.equal(c.rows, n);
+    assert.equal(c.cards, n + " cards", "the 中文 button must count what it now deals");
+    assert.equal(c.hear, n + " characters", "听一听 must count them too");
+    const more = await pg.evaluate(() => ({
+      hear: hzChars(), today: hzTodayPick("2026-01-01", lPages.find((p) => p.kind === "review").cards.map((x) => x[0])),
+      dealt: matchRounds().flat().map((x) => x[0]),
+    }));
+    for (const h of lesson) {
+      assert.ok(more.hear.includes(h), `听一听 never asks for ${h}`);
+      assert.ok(more.dealt.includes(h), `配对 never deals ${h}`);
+    }
+    assert.ok(lesson.some((h) => more.today.includes(h)),
+      "🌞 今天 must be able to pick a learned character off his pile");
+
+    // ── 4. a learned 新字 card IS a Chinese card: drawn, said and labelled so ─
+    await pg.click("#lback");
+    await pg.click("#hanziBtn");
+    await pg.waitForSelector("#deck:not(.hidden)");
+    const card = await pg.evaluate((h) => {
+      i = deck.findIndex((x) => x[0] === h); unflipInstantly(); render(false);
+      window.__said.splice(0);
+      document.getElementById("card").click();
+      return { at: i, lang: document.getElementById("word").getAttribute("lang"),
+        label: document.getElementById("card").getAttribute("aria-label"),
+        said: window.__said.slice(), sentence: deck[i][5] };
+    }, lesson[0]);
+    assert.ok(card.at >= 0, `the 中文 deck does not deal ${lesson[0]}`);
+    assert.equal(card.lang, "zh-CN", "a 新字 card must be drawn as a Chinese character");
+    assert.ok(card.said.some((x) => x.lang === "zh-CN" && x.text.includes(card.sentence)),
+      `turning it over must say its sentence in Chinese: ${JSON.stringify(card.said)}`);
+    assert.ok(/meaning/.test(card.label), "its turned-over label must say what it means");
+    // A bare 多音字 is said through its one-reading stand-in, as in the lessons.
+    const [wei, weiSentence] = await pg.evaluate(() => [cardSpeech(hzBy["为"]), hzBy["为"][5]]);
+    assert.equal(wei[1], "zh-CN");
+    assert.ok(wei[0].indexOf("位") === 0 && wei[0].includes(weiSentence),
+      `为 alone is wéi to a voice; the card must say it as 位, then its sentence (said "${wei[0]}")`);
+
+    // ── 5. the learned list only grows; an old save is read from its place ──
+    const kept = await pg.evaluate(() => { lRestart(); return hzRows().length; });
+    assert.equal(kept, n, "⏮️ starts the TEACHING over; it must not forget what he has practised since");
+    const legacy = await pg.evaluate(() => {
+      localStorage.removeItem("wc-xin-met");
+      const k = lPages.findIndex((p) => p.kind === "review" && p.lesson === 1);
+      localStorage.setItem("wc-learn-at", String(k + 1));
+      const want = lPages.filter((p, j) => p.kind === "review" && j <= k).flatMap((p) => p.cards.map((x) => x[0]));
+      return { got: xinMetRead(), want };
+    });
+    assert.deepEqual(legacy.got, legacy.want,
+      "a save from before the learned list existed must be read from where he had got to in the lessons");
+    const hostile = await pg.evaluate(() => ["{\"a\":1}", "7", "nonsense", JSON.stringify(["岁", "岁", "x", 3, "一"])]
+      .map((v) => { localStorage.setItem("wc-xin-met", v); return xinMetRead(); }));
+    assert.deepEqual(hostile, [[], [], [], ["岁"]],
+      "a damaged list must read as the 新字 characters it really names, once each — never a crash, never a stranger");
+
+    // ── 6. with EVERY 新字 learned, every board is still fair ───────────────
+    const all = await pg.evaluate(() => {
+      localStorage.setItem("wc-xin-met", JSON.stringify(XINZI.map((x) => x[0])));
+      const rows = hzRows(), rounds = matchRounds();
+      const seen = new Set(), bad = [], twice = [];
+      rounds.forEach((rd, k) => {
+        const chars = rd.map((x) => x[0]);
+        if (new Set(chars).size !== chars.length) twice.push(k + 1);
+        chars.forEach((h) => seen.add(h));
+        for (let a = 0; a < rd.length; a++) for (let b = a + 1; b < rd.length; b++)
+          if (clash(rd[a], rd[b])) bad.push(rd[a][0] + rd[b][0]);
+      });
+      const hear = [];
+      for (const h of hzChars()) {
+        const b = hzHearChoices(h), x = hzBy[h];
+        if (b.length !== 3 || b.indexOf(h) < 0 || b.some((o) => o !== h && !hzHearOk(x, hzBy[o]))) hear.push(h);
+      }
+      return { rows: rows.length, sizes: [...new Set(rounds.map((r) => r.length))], missing: rows.filter((x) => !seen.has(x[0])).length,
+        bad, twice, hear };
+    });
+    assert.equal(all.rows, 218, "all 98 新字 learned is 218 characters to practise");
+    assert.deepEqual(all.sizes, [4], `every 配对 board is four pairs, even when the deck does not divide by four (saw ${all.sizes})`);
+    assert.equal(all.missing, 0, "every learned character is dealt");
+    assert.deepEqual(all.twice, [], "no board holds the same character twice");
+    assert.deepEqual(all.bad, [], `a board holds two cards that could answer for each other: ${all.bad.slice(0, 6).join(" ")}`);
+    assert.deepEqual(all.hear, [], `an unfair 听一听 board once everything is learned: ${all.hear.join(" ")}`);
+    assert.deepEqual(errs, [], "page errors");
+  } finally {
+    await ctx.close();
+  }
+});
+
+test("Word Cards 📘 a unit: its characters, and ✍️ writes its 会写 row, easiest first, with its own place", async () => {
+  // His class's list splits each unit into 会认 (read) and 会写 (write), and the
+  // owner wants him to practise writing what his class asks him to write. A
+  // chip per unit opens a page with that unit's characters; ✍️ opens the pad on
+  // its 会写 row. Every count and every list here is read from UNITS, so the
+  // test cannot agree with a page that has drifted from itself.
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  const pg = await ctx.newPage();
+  const errs = [];
+  pg.on("pageerror", (e) => errs.push(e.message));
+  try {
+    await pg.goto(baseURL + "wordcards.html", { waitUntil: "load" });
+    await pg.evaluate(() => { try { localStorage.clear(); } catch (e) {} });
+    await pg.reload({ waitUntil: "load" });
+    // A DOM click: back buttons sit where the last screen's back button was,
+    // and a real tap that quick would be the hammer's echo by design.
+    const tap = (id) => pg.evaluate((x) => document.getElementById(x).click(), id);
+    const vis = (id) => pg.evaluate((x) => !document.getElementById(x).classList.contains("hidden"), id);
+
+    // ── the chips: one per unit, in order, counting what the page shows ─────
+    const chips = await pg.evaluate(() => [...document.querySelectorAll("#unitGrid .chip")].map((b) => b.getAttribute("aria-label")));
+    const units = await pg.evaluate(() => UNITS.map((u) => [[...new Set(u[0])].join(""), [...new Set(u[1])].join("")]));
+    assert.equal(chips.length, units.length, `one chip per unit: ${chips.length} chips for ${units.length} units`);
+    assert.ok(units.length >= 8, `fixture: only ${units.length} units`);
+    chips.forEach((c, k) => assert.equal(c, `Unit ${k + 1}, ${[...units[k][0]].length} cards`, `chip ${k + 1} says "${c}"`));
+
+    // ── a unit's page: its 会认 row, each character once ────────────────────
+    const N = 2; // Unit 3: 两 is on its reading row and NOT on the 中文 cards' first ten — a real mix
+    await pg.evaluate((n) => document.querySelectorAll("#unitGrid .chip")[n].click(), N);
+    assert.ok(await vis("unit") && !(await vis("menu")), "a unit chip must open its own page");
+    const page = await pg.evaluate(() => ({ back: document.getElementById("uback").textContent,
+      chars: [...document.querySelectorAll("#uchars span")].map((s) => s.textContent).join(""),
+      write: document.querySelector("#uwrite small").textContent }));
+    assert.match(page.back, new RegExp("Unit " + (N + 1) + "$"), `the back button names the unit (saw "${page.back}")`);
+    assert.equal(page.chars, units[N][0], "the page shows the unit's 会认 row, in printed order");
+    assert.equal(page.write, [...units[N][1]].length + " characters", "✍️ counts the unit's 会写 row");
+
+    // ── ✍️: the 会写 row, easiest first, on its own place ─────────────────
+    await tap("uwrite");
+    assert.ok(await vis("write"), "✍️ must open the writing pad");
+    const pad = await pg.evaluate(() => ({ chars: wDeck.map((c) => c[0]), n: wDeck.map((c) => window.HANZI_STROKES[c[0]].s.length),
+      key: wKey, back: document.getElementById("wback").textContent }));
+    assert.deepEqual([...pad.chars].sort(), [...units[N][1]].sort(), "the pad deals exactly the unit's 会写 characters");
+    for (let k = 1; k < pad.n.length; k++)
+      assert.ok(pad.n[k] >= pad.n[k - 1], `easiest first: ${pad.chars[k]} (${pad.n[k]} strokes) comes after ${pad.chars[k - 1]} (${pad.n[k - 1]})`);
+    assert.equal(pad.key, "wc-write-unit-" + (N + 1) + "-at", "each unit keeps its own place");
+    assert.match(pad.back, new RegExp("Unit " + (N + 1) + "$"));
+    await tap("wnext");
+    assert.equal(await pg.evaluate((k) => localStorage.getItem(k), pad.key), "1", "moving on saves the unit's place");
+
+    // ‹ goes back to the UNIT, not to the menu: he came from there
+    await tap("wback");
+    assert.ok(await vis("unit") && !(await vis("write")) && !(await vis("menu")),
+      "the pad's ‹ must return to the unit page that opened it");
+    await tap("uwrite");
+    assert.equal(await pg.evaluate(() => wi), 1, "reopening the unit's pad carries on where he stopped");
+    await tap("wback");
+    await tap("uback");
+    assert.ok(await vis("menu") && !(await vis("unit")), "the unit's ‹ returns to the menu");
+
+    // another unit starts at its own beginning, and the main ladder is untouched
+    await pg.evaluate(() => document.querySelectorAll("#unitGrid .chip")[3].click());
+    await tap("uwrite");
+    assert.equal(await pg.evaluate(() => [wi, wKey].join(" ")), "0 wc-write-unit-4-at", "unit 4 has its own place, from the start");
+    await tap("wback");
+    await tap("uback");
+    await tap("writeBtn");
+    assert.equal(await pg.evaluate(() => [wDeck.length, wKey].join(" ")), "120 wc-write-at", "写字 still writes the 120 on its own place");
+    await tap("wback");
+    assert.ok(await vis("menu") && !(await vis("unit")), "写字 opened from the menu goes back to the menu");
+    assert.deepEqual(errs, [], "page errors");
+  } finally {
+    await ctx.close();
+  }
+});
+
+test("Word Cards 📘 a unit's cards, 配对 and 听一听 practise just that unit, each on its own place, and come back to it", async () => {
+  // The owner wants him to drill whatever unit his class is on. Each of the
+  // three recall games, opened from a unit's page, must deal THAT unit's 会认
+  // row and nothing else, keep its own place per unit (never the main game's),
+  // and its ‹ must return to the unit. Every expectation is read from UNITS.
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  const pg = await ctx.newPage();
+  const errs = [];
+  pg.on("pageerror", (e) => errs.push(e.message));
+  try {
+    await pg.goto(baseURL + "wordcards.html", { waitUntil: "load" });
+    await pg.evaluate(() => { try { localStorage.clear(); } catch (e) {} });
+    await pg.reload({ waitUntil: "load" });
+    assert.ok(await wcStubSpeech(pg), "fixture: the speech stub never installed");
+    // DOM clicks: each ‹ sits where the last screen's ‹ was (see the unit test above)
+    const tap = (id) => pg.evaluate((x) => document.getElementById(x).click(), id);
+    const vis = (id) => pg.evaluate((x) => !document.getElementById(x).classList.contains("hidden"), id);
+    const N = 4; // Unit 5: holds 后 and 从, and 新字 he has not reached in the lessons
+    const want = await pg.evaluate((n) => [...new Set(UNITS[n][0])], N);
+    await pg.evaluate((n) => document.querySelectorAll("#unitGrid .chip")[n].click(), N);
+    const smalls = await pg.evaluate(() => ["ucards", "umatch", "uhear"].map((x) => document.querySelector("#" + x + " small").textContent));
+    assert.equal(smalls[0], want.length + " cards");
+    assert.equal(smalls[2], want.length + " characters");
+
+    // ── 中文 cards ──────────────────────────────────────────────────────────
+    await tap("ucards");
+    let r = await pg.evaluate(() => ({ chars: deck.map((c) => c[0]), kind: deckKind, han: deck.every((c) => c[2] === "hanzi" || c[2] === "xin") }));
+    assert.deepEqual([...r.chars].sort(), [...want].sort(), "the unit's cards are exactly its 会认 row — 新字 not yet reached included");
+    assert.ok(r.han, "every card in a unit deck is a Chinese card");
+    assert.equal(r.kind, "unit-" + (N + 1));
+    await tap("next");
+    assert.equal(await pg.evaluate((k) => localStorage.getItem(k), "wc-at-unit-" + (N + 1)), "1", "the unit's deck keeps its own place");
+    assert.equal(await pg.evaluate(() => localStorage.getItem("wc-at-hanzi")), null, "…and never moves the 中文 deck's place");
+    await tap("back");
+    assert.ok(await vis("unit") && !(await vis("deck")), "the deck's ‹ returns to the unit page");
+
+    // ── 配对 ────────────────────────────────────────────────────────────────
+    await tap("umatch");
+    r = await pg.evaluate(() => {
+      const bad = [];
+      mRounds.forEach((rd, k) => { for (let a = 0; a < rd.length; a++) for (let b = a + 1; b < rd.length; b++)
+        if (clash(rd[a], rd[b]) || rd[a] === rd[b]) bad.push(k + 1 + ":" + rd[a][0] + rd[b][0]); });
+      return { chars: [...new Set(mRounds.flat().map((c) => c[0]))], sizes: [...new Set(mRounds.map((x) => x.length))],
+        n: mRounds.length, key: mKey, bad, label: document.querySelector("#umatch small") && document.getElementById("mback").textContent };
+    });
+    assert.deepEqual([...r.chars].sort(), [...want].sort(), "the unit's board deals exactly its 会认 row");
+    assert.deepEqual(r.sizes, [4], `every board in a unit is four pairs (saw ${r.sizes})`);
+    assert.deepEqual(r.bad, [], `a unit board holds two answers for one picture: ${r.bad.join(" ")}`);
+    assert.equal(smalls[1], r.n + " rounds", "the unit's 配对 button counts the rounds it deals");
+    assert.equal(r.key, "wc-match-unit-" + (N + 1) + "-at");
+    await tap("mback");
+    assert.ok(await vis("unit") && !(await vis("match")), "配对's ‹ returns to the unit page");
+
+    // ── 听一听 ──────────────────────────────────────────────────────────────
+    await tap("uhear");
+    r = await pg.evaluate(() => {
+      const bad = [];
+      for (const c of hDeck) {
+        const b = hzHearChoices(c[0]);
+        if (b.length !== 3 || b.indexOf(c[0]) < 0 || b.some((o) => o !== c[0] && !hzHearOk(c, hzBy[o]))) bad.push(c[0]);
+      }
+      return { chars: hDeck.map((c) => c[0]), key: hMode.key, bad };
+    });
+    assert.deepEqual(r.chars, want, "the unit's 听一听 asks for its 会认 row, in printed order");
+    assert.deepEqual(r.bad, [], `an unfair board in the unit: ${r.bad.join(" ")}`);
+    assert.equal(r.key, "wc-hzhear-unit-" + (N + 1) + "-at");
+    await tap("hback");
+    assert.ok(await vis("unit") && !(await vis("hear")), "听一听's ‹ returns to the unit page");
+
+    // ── the main games are untouched, and still go back to the menu ─────────
+    await tap("uback");
+    await tap("matchBtn");
+    r = await pg.evaluate(() => ({ n: mRounds.length, key: mKey }));
+    assert.deepEqual(r, { n: 30, key: "wc-match-at" }, "the main 配对 still deals the 120 on its own place");
+    await tap("mback");
+    assert.ok(await vis("menu"), "the main 配对's ‹ returns to the menu");
+    await tap("hanziBtn");
+    assert.equal(await pg.evaluate(() => deck.length), 120);
+    await tap("back");
+    assert.ok(await vis("menu"), "the 中文 deck's ‹ returns to the menu");
+
+    // ── every unit's board is fair and four-wide ────────────────────────────
+    const all = await pg.evaluate(() => UNITS.map((u, n) => {
+      const rows = unitRows(n, 0), rounds = matchRounds(rows, uSeed(n)), dealt = new Set(rounds.flat().map((c) => c[0]));
+      const ok = rounds.every((rd) => rd.length === 4 && rd.every((a, i) => rd.every((b, j) => i === j || (a !== b && !clash(a, b)))));
+      return ok && rows.every((c) => dealt.has(c[0])) ? "" : "unit " + (n + 1);
+    }).filter(Boolean));
+    assert.deepEqual(all, [], "every unit's 配对 deals all of its characters, four to a fair board");
+    assert.deepEqual(errs, [], "page errors");
+  } finally {
+    await ctx.close();
+  }
+});
+
+test("Word Cards 📘 progress: a character is KNOWN once he gets it right on three different days, and the unit page shows where he stands", async () => {
+  // The owner wants to see, per unit, which characters Josh knows, which are
+  // shaky and which he hasn't met. Every game that can tell right from wrong
+  // already reports to the 还要练 pile; the pile's two calls keep the record
+  // too, so this drives a REAL game (听一听 on a unit, by real taps) across
+  // three calendar days and reads the unit page — never a hand-seeded record.
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  const pg = await ctx.newPage();
+  const errs = [];
+  pg.on("pageerror", (e) => errs.push(e.message));
+  try {
+    await pg.clock.install({ time: new Date("2026-03-02T09:00:00") });
+    await pg.goto(baseURL + "wordcards.html", { waitUntil: "load" });
+    await pg.evaluate(() => { try { localStorage.clear(); } catch (e) {} });
+    await pg.reload({ waitUntil: "load" });
+    assert.ok(await wcStubSpeech(pg), "fixture: the speech stub never installed");
+    const tap = (id) => pg.evaluate((x) => document.getElementById(x).click(), id);
+    const N = 2;
+    const openUnit = async () => {
+      await pg.goto(baseURL + "wordcards.html", { waitUntil: "load" });
+      await wcStubSpeech(pg);
+      await pg.evaluate((n) => document.querySelectorAll("#unitGrid .chip")[n].click(), N);
+    };
+    const page = () => pg.evaluate(() => ({
+      prog: document.getElementById("uprog").textContent,
+      tiles: Object.fromEntries([...document.querySelectorAll("#uchars span")].map((t) => [t.textContent, t.className || "new"])),
+    }));
+    const beat = await pg.evaluate(() => HEAR_BEAT);
+    // Answer the first board of the unit's 听一听, right or wrong, then come back
+    const answer = async (right) => {
+      // always the unit's FIRST character: 听一听 moves on after a right answer
+      await pg.evaluate((n) => localStorage.removeItem("wc-hzhear-unit-" + (n + 1) + "-at"), N);
+      await tap("uhear");
+      const r = await pg.evaluate((ok) => {
+        const h = hDeck[hi][0];
+        const t = [...document.querySelectorAll("#hchoices .mtile")].find((b) => (b.dataset.word === h) === ok);
+        t.click();
+        return h;
+      }, right);
+      await pg.clock.runFor(beat + 100);
+      await tap("hback");
+      return r;
+    };
+
+    // ── a fresh start: nothing practised ───────────────────────────────────
+    await openUnit();
+    const n0 = await pg.evaluate((n) => unitRows(n, 0).length, N);
+    let p = await page();
+    assert.equal(p.prog, `✅ 0 known · 0 still learning · ${n0} not practised yet`);
+    assert.ok(Object.values(p.tiles).every((c) => c === "new"), "no tile may wear a state before he has practised");
+
+    // ── day 1: right first time — practised, not yet known ──────────────────
+    const h = await answer(true);
+    p = await page();
+    assert.equal(p.tiles[h], "shaky", `one right answer is not KNOWING ${h} — it is still being learned`);
+    assert.equal(p.prog, `✅ 0 known · 1 still learning · ${n0 - 1} not practised yet`,
+      "coming back from a game must repaint the unit page");
+    // the same day again does not count twice
+    await answer(true);
+    assert.equal(await pg.evaluate((x) => JSON.parse(localStorage.getItem("wc-hz-seen"))[x].d.length, h), 1,
+      "two right answers on ONE day are one day");
+
+    // ── days 2 and 3: known ────────────────────────────────────────────────
+    for (const day of ["2026-03-03T09:00:00", "2026-03-05T18:00:00"]) {
+      await pg.clock.setSystemTime(new Date(day));
+      await openUnit();
+      await answer(true);
+    }
+    p = await page();
+    assert.equal(p.tiles[h], "known", `right on three different days: ${h} is known`);
+    assert.equal(p.prog, `✅ 1 known · 0 still learning · ${n0 - 1} not practised yet`);
+    const look = await pg.evaluate((x) => {
+      const t = [...document.querySelectorAll("#uchars span")].find((s) => s.textContent === x);
+      const a = getComputedStyle(t), b = getComputedStyle(t, "::after");
+      return { ring: a.boxShadow, tick: b.content };
+    }, h);
+    assert.match(look.tick, /✓/, "a known character wears a ✓, so the state is not colour alone");
+    assert.notEqual(look.ring, "none", "a known character wears a ring");
+
+    // ── a miss after knowing it: back to still learning, until he gets it again ─
+    await answer(false);
+    p = await page();
+    assert.equal(p.tiles[h], "shaky", "a miss puts it on 还要练, and a character on the pile is not known");
+    await pg.clock.setSystemTime(new Date("2026-03-06T09:00:00"));
+    await openUnit();
+    await answer(true);
+    p = await page();
+    assert.equal(p.tiles[h], "known", "getting it right again takes it off the pile, and it is known again");
+
+    // ── the record only keeps what it needs, and survives a damaged save ────
+    const rec = await pg.evaluate((x) => JSON.parse(localStorage.getItem("wc-hz-seen"))[x], h);
+    assert.equal(rec.d.length, 3, "only the last three days are kept");
+    assert.equal(rec.m, 1, "a miss is remembered");
+    const hostile = await pg.evaluate(() => ["[1,2]", "7", "nonsense",
+      JSON.stringify({ 太: { d: ["2026-01-01", "2026-01-01", "x", 4, "2026-01-02"], m: "yes" }, cat: { d: [] }, 月: 3 })]
+      .map((v) => { localStorage.setItem("wc-hz-seen", v); return hzSeenRead(); }));
+    assert.deepEqual(hostile, [{}, {}, {}, { 太: { d: ["2026-01-01", "2026-01-02"], m: 1 } }],
+      "a damaged record reads as the real characters' real days, once each — never a crash");
+    assert.deepEqual(errs, [], "page errors");
+  } finally {
+    await ctx.close();
+  }
+});
+
 test("Word Cards: the brush travels, and under reduced motion each stroke simply appears", async () => {
   // Watching it written IS the lesson, so the brush draws each stroke in the
   // direction it goes. Under prefers-reduced-motion it must not travel — each
@@ -7543,8 +7976,11 @@ test("Word Cards 📚 读一读: Chinese books he reads word by word, in a Chine
     await pg.evaluate(() => { try { localStorage.clear(); } catch (e) {} });
     await pg.reload({ waitUntil: "load" });
     assert.ok(await stub(), "fixture: the speech stub never installed");
-    const want = await pg.evaluate(() => ({ zh: HZ_STORIES.map((b) => b.id), en: STORIES.map((b) => b.id) }));
-    assert.equal(await pg.textContent("#hzStoryBtn small"), want.zh.length + " books", "the button counts the Chinese books");
+    // A fresh save: only the books written in the 120 — each unit's book waits
+    // for its lesson characters (hzShelf), so he is never handed one he cannot read.
+    const want = await pg.evaluate(() => ({ zh: HZ_STORIES.filter((b) => !b.unit).map((b) => b.id), en: STORIES.map((b) => b.id) }));
+    assert.ok(want.zh.length >= 8, `fixture: only ${want.zh.length} books in the 120`);
+    assert.equal(await pg.textContent("#hzStoryBtn small"), want.zh.length + " books", "the button counts the Chinese books he can read");
 
     // 1. Its own shelf: the Chinese books only, titles marked Chinese.
     await pg.click("#hzStoryBtn");
@@ -7851,6 +8287,75 @@ test("Robot Talk: the blend a correct tap replays never says the NEXT round's wo
     const back = await pg.evaluate(() => window.__heard.filter((h) => h[0] === "tone").length);
     assert.ok(back >= 3, `▶ must play the blend again after coming back (${back} tones)`);
     assert.deepEqual(errs, [], "no uncaught page errors");
+  } finally {
+    await ctx.close();
+  }
+});
+
+test("Word Cards 📘 读一读 unit books: each unit has a book built on its new characters, on the shelf once he has learned them, and on its unit's page always", async () => {
+  // His class reads its own unit; the shelf offers a book only when every
+  // character in it is one he has learned (the 120 plus finished 新字 lessons).
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const pg = await ctx.newPage();
+  const errs = [];
+  pg.on("pageerror", (e) => errs.push(e.message));
+  try {
+    await pg.goto(baseURL + "wordcards.html", { waitUntil: "load" });
+    await pg.evaluate(() => { try { localStorage.clear(); } catch (e) {} });
+    await pg.reload({ waitUntil: "load" });
+    const info = await pg.evaluate(() => HZ_STORIES.filter((b) => b.unit).map((b) => ({ id: b.id, unit: b.unit,
+      need: [...new Set(storyChars(b).filter((h) => XINZI.some((c) => c[0] === h)))] })));
+    assert.equal(info.length, 8, "one book per unit");
+    const shelfIds = async () => {
+      await pg.evaluate(() => { for (const id of ["shelf", "story", "unit"]) document.getElementById(id).classList.add("hidden");
+        document.getElementById("menu").classList.remove("hidden"); document.getElementById("hzStoryBtn").click(); });
+      await pg.waitForSelector("#shelf:not(.hidden)");
+      return pg.evaluate(() => [...document.querySelectorAll("#books .book")].map((b) => b.dataset.book));
+    };
+    // fresh: no unit book on the shelf
+    assert.ok((await shelfIds()).every((x) => !/^zh-u/.test(x)), "a fresh shelf holds no unit book");
+
+    // learn unit 3's book's characters EXCEPT one: still not on the shelf
+    const u3 = info.find((b) => b.unit === 3);
+    await pg.evaluate((c) => localStorage.setItem("wc-xin-met", JSON.stringify(c)), u3.need.slice(1));
+    await pg.reload({ waitUntil: "load" });
+    assert.ok(!(await shelfIds()).includes(u3.id), `${u3.id} must wait while ${u3.need[0]} is unlearned`);
+    // …and all of them: it joins, and the count follows
+    await pg.evaluate((c) => localStorage.setItem("wc-xin-met", JSON.stringify(c)), u3.need);
+    await pg.reload({ waitUntil: "load" });
+    const ids = await shelfIds();
+    assert.ok(ids.includes(u3.id), `${u3.id} joins the shelf once its characters are learned`);
+    assert.equal(await pg.textContent("#hzStoryBtn small"), ids.length + " books", "the count follows the shelf");
+    // …and finishing a lesson moves the count at once, with no reload
+    const u1 = info.find((b) => b.unit === 1);
+    await pg.evaluate((c) => xinMeet(c.map((h) => XINZI.find((r) => r[0] === h))), u1.need);
+    assert.equal(await pg.textContent("#hzStoryBtn small"), (ids.length + 1) + " books", "a finished lesson puts its unit's book on the shelf at once");
+
+    // the unit page opens its own book whatever the lessons say, and ‹ goes back to the unit
+    await pg.evaluate(() => { localStorage.clear(); });
+    await pg.reload({ waitUntil: "load" });
+    await pg.evaluate(() => document.querySelectorAll("#unitGrid .chip")[6].click());
+    await pg.waitForSelector("#unit:not(.hidden)");
+    assert.match(await pg.textContent("#ubook small"), /^\d+ pages$/);
+    await pg.evaluate(() => document.getElementById("ubook").click());
+    await pg.waitForSelector("#story:not(.hidden)");
+    const first = await pg.evaluate(() => [...document.querySelectorAll("#swords .sw")].map((w) => w.textContent).join(""));
+    const u7 = await pg.evaluate(() => HZ_STORIES.find((b) => b.unit === 7).pages[0][1].replace(/\s+/g, ""));
+    assert.equal(first, u7, "the unit page opens THAT unit's book");
+    assert.ok(await pg.evaluate(() => document.getElementById("unit").classList.contains("hidden")), "the unit page hides under the book");
+    await pg.evaluate(() => document.getElementById("sback").click());
+    await pg.waitForSelector("#unit:not(.hidden)");
+    assert.ok(await pg.evaluate(() => document.getElementById("shelf").classList.contains("hidden")), "‹ goes back to the unit, not to a shelf");
+    // and the 读一读 shelf afterwards is the full shelf again, not the one book
+    const after = await shelfIds();
+    assert.ok(after.length >= 8 && !after.includes("zh-u7"), "the shelf after a unit book is the real shelf");
+    // and a book opened from that shelf goes back to the SHELF, not to the unit it last came from
+    await pg.evaluate((x) => document.querySelector(`#books [data-book="${x}"]`).click(), after[0]);
+    await pg.waitForSelector("#story:not(.hidden)");
+    await pg.evaluate(() => document.getElementById("sback").click());
+    await pg.waitForSelector("#shelf:not(.hidden)");
+    assert.ok(await pg.evaluate(() => document.getElementById("unit").classList.contains("hidden")), "a shelf book never comes back to the unit page");
+    assert.deepEqual(errs, [], "page errors");
   } finally {
     await ctx.close();
   }

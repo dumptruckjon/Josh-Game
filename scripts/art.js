@@ -329,7 +329,7 @@
     );
   }
 
-  // A simple friend kid avatar (rotate skin/shirt for Raegar/River/Viraj/Josh).
+  // A simple friend kid avatar (rotate skin/shirt for Raegar/River/Viraj/Asher/Josh).
   function kid(skin, shirt) {
     skin = skin || "#e8b98c";
     shirt = shirt || "#5ec8ff";
@@ -343,7 +343,7 @@
 
   // A friendly kid PORTRAIT with hair, so Josh and each friend are clearly
   // DIFFERENT people (distinct skin + hair style/colour + shirt). spec:
-  // { skin, hair, style: fringe|wavy|bowl|curly|short, shirt }. Original art —
+  // { skin, hair, style: fringe|wavy|bowl|curly|spiky|short, shirt }. Original art —
   // just a warm cartoon face, chosen to gently reflect each kid so the helpers
   // "look like him and his friends" (JOSH_PROFILE).
   function hairFor(style, hair) {
@@ -356,6 +356,8 @@
         return '<path d="M26 39 Q26 15 50 15 Q74 15 74 39 Q68 30 50 30 Q32 30 26 39 Z" fill="' + hair + '"/><path d="M50 16 V29" stroke="rgba(255,255,255,0.18)" stroke-width="1.6"/>';
       case "curly": // bumpy curls around the crown
         return '<path d="M27 39 Q23 31 29 27 Q28 19 36 20 Q38 13 46 17 Q50 12 55 17 Q63 13 65 20 Q73 19 72 27 Q77 31 73 39 Q66 29 50 29 Q34 29 27 39 Z" fill="' + hair + '"/>';
+      case "spiky": // short hair standing up in little spikes on top
+        return '<path d="M27 40 Q26 22 34 19 L36 11 L41 18 L45 9 L50 17 L55 9 L59 18 L64 11 L66 19 Q74 22 73 40 Q67 30 50 30 Q33 30 27 40 Z" fill="' + hair + '"/>';
       default: // short neat cap
         return '<path d="M28 37 Q28 16 50 16 Q72 16 72 37 Q65 27 50 27 Q35 27 28 37 Z" fill="' + hair + '"/>';
     }

@@ -16,9 +16,9 @@
   "use strict";
   const MOVES = [{ id: "left", d: -1, say: "a ramp to the left" }, { id: "down", d: 0, say: "a chute straight down" }, { id: "right", d: 1, say: "a ramp to the right" }];
   const LEVELS = [
-    { id: "first", name: "First Drop", icon: "⚪", cols: 3, gaps: 2, s: 1, t: 1 },
-    { id: "slide", name: "Slide Over", icon: "↘️", cols: 3, gaps: 2, s: 0, t: 2 },
-    { id: "zigzag", name: "Zig Zag", icon: "〰️", cols: 4, gaps: 3, s: 0, t: 1 },
+    { id: "first", name: "First Drop", icon: "⚪", cols: 3, gaps: 3, s: 1, t: 1 },
+    { id: "slide", name: "Slide Over", icon: "↘️", cols: 3, gaps: 3, s: 0, t: 2 },
+    { id: "zigzag", name: "Zig Zag", icon: "〰️", cols: 4, gaps: 4, s: 0, t: 1 },
     { id: "long", name: "Long Drop", icon: "⬇️", cols: 4, gaps: 4, s: 3, t: 0 },
   ];
   // Can the marble at column p, with `left` gaps still to go, reach the bucket?
