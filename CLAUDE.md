@@ -16973,3 +16973,17 @@ and committer must be no-reply addresses too — so commit from a personal machi
 with GitHub's no-reply email, or the push goes red. An audit before it shipped
 found the full 695-commit history clean: no connector ever called, no finance data,
 and an email only as the author of two commits the owner made by hand.
+
+**THE UNIT PAGES ON THE iPHONE 17 PRO (2026-12): every button works, and the
+picture had two defects no box measurement saw.** All 8 units × 5 buttons were
+driven on the 17 Pro geometry (each opens its screen and ‹ comes back to the same
+unit), in three progress states, with no page errors and nothing small, crowded or
+under the island. The screenshots found the rest: the known ✓ was drawn INSIDE the
+tile's top right and ran into any character with ink up there (冷, 甜, 节, 动), and
+the progress line left "yet" alone on a line. The ✓ is a badge on the tile's
+corner now (a 54px tile against a 26px glyph clears the ink by construction), and
+each count is its own no-wrap span. A 17 Pro test measures the badge against the
+glyph's ink (a Range) for every known character of every unit, checks no badge is
+clipped by the page edge and no count breaks across lines; three mutations each
+fail it. Recorded, not changed: the page scrolls 179-231px, so ✍️ Write starts
+below the fold; Read is cut by the screen edge, which shows there is more.

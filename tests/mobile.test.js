@@ -3000,6 +3000,74 @@ test("📱 iPhone 17 Pro: on EVERY Color Book page, each number he taps is his o
   } finally { await ctx.close(); }
 });
 
+test("📱 iPhone 17 Pro: every Chinese UNIT page — the ✓ never touches a character, no count breaks apart, every button reachable", async () => {
+  // The audit on the 17 Pro found the known ✓ drawn INSIDE the tile's top
+  // right, running into 冷, 甜, 节, 动 — any character with ink up there — and
+  // the progress line leaving "yet" alone on a line. Walked here for every
+  // unit with every character known (the most ✓s) and with a mix of states.
+  const { ctx, p } = await ip17Page();
+  const errs = []; p.on("pageerror", (e) => errs.push(e.message));
+  try {
+    await p.goto(baseURL + "wordcards.html", { waitUntil: "load" });
+    const bad = []; let badges = 0, units = 0;
+    for (const mix of [false, true]) {
+      await p.evaluate((mix) => {
+        localStorage.clear();
+        const days = ["2026-12-01", "2026-12-02", "2026-12-03"], seen = {}, pile = [];
+        [...new Set(UNITS.map((u) => u[0]).join(""))].forEach((h, k) => {
+          if (!mix || k % 3 === 0) seen[h] = { d: days, m: 0 };
+          else if (k % 3 === 1) { seen[h] = { d: days.slice(0, 1), m: 1 }; pile.push(h); }
+        });
+        localStorage.setItem("wc-hz-seen", JSON.stringify(seen));
+        localStorage.setItem("wc-hzpile", JSON.stringify(pile));
+      }, mix);
+      await p.reload({ waitUntil: "load" });
+      const n = await p.evaluate(() => UNITS.length);
+      for (let u = 0; u < n; u++) {
+        await p.evaluate((u) => [...document.querySelectorAll("#unitGrid .chip")][u].click(), u);
+        await p.waitForTimeout(120);
+        const r = await p.evaluate(([T, B, Hh]) => {
+          const out = [], unit = document.getElementById("unit"), sq = unit.getBoundingClientRect();
+          let badges = 0;
+          for (const t of unit.querySelectorAll(".uchars span.known")) {
+            const a = getComputedStyle(t, "::after"), tr = t.getBoundingClientRect();
+            const w = parseFloat(a.width), h = parseFloat(a.height);
+            const bx = { l: tr.right + parseFloat(a.right) * -1 - w, t: tr.top + parseFloat(a.top), r: tr.right - parseFloat(a.right), b: tr.top + parseFloat(a.top) + h };
+            const rg = document.createRange(); rg.selectNodeContents(t); const ink = rg.getBoundingClientRect();
+            badges++;
+            if (bx.l < ink.right && bx.r > ink.left && bx.t < ink.bottom && bx.b > ink.top) out.push(t.textContent + "'s ✓ touches the character");
+            if (bx.r > sq.right || bx.l < sq.left) out.push(t.textContent + "'s ✓ is clipped by the page edge");
+          }
+          for (const s of document.querySelectorAll("#uprog span"))
+            if (s.getClientRects().length > 1) out.push('"' + s.textContent + '" breaks across lines');
+          const btns = [...unit.querySelectorAll("button")].filter((b) => b.getClientRects().length);
+          for (const b of btns) {
+            const q = b.getBoundingClientRect();
+            if (q.width < 75 || q.height < 75) out.push(b.id + " is " + Math.round(q.width) + "x" + Math.round(q.height));
+            if (q.top < T - 1) out.push(b.id + " under the island");
+          }
+          unit.scrollTop = unit.scrollHeight;
+          const last = btns[btns.length - 1].getBoundingClientRect();
+          if (last.bottom > Hh - B + 1) out.push(btns[btns.length - 1].id + " ends at " + Math.round(last.bottom) + ", under the home bar, even scrolled");
+          unit.scrollTop = 0;
+          return { out, badges, prog: document.querySelectorAll("#uprog span").length };
+        }, [IP17.top, IP17.bottom, IP17.h]);
+        units++; badges += r.badges;
+        if (r.prog !== 3) bad.push("unit " + (u + 1) + ": the progress line has " + r.prog + " counts, not 3");
+        for (const o of r.out) bad.push("unit " + (u + 1) + (mix ? " (mixed)" : "") + ": " + o);
+        await p.evaluate(() => document.getElementById("uback").click());
+        await p.waitForTimeout(120);
+      }
+    }
+    // a walk that drew no ✓ would pass on nothing
+    assert.ok(units >= 16 && badges >= 200, `fixture: ${units} unit pages, ${badges} ✓ badges measured`);
+    assert.deepEqual(bad, [], "a unit page on the iPhone 17 Pro:\n" + bad.join("\n"));
+    assert.deepEqual(errs, [], "no page errors");
+  } finally {
+    await ctx.close();
+  }
+});
+
 test("📱 iPhone 17 Pro: the games that GROW still fit in their later rounds", async () => {
   // A first-round audit cannot see a game that grows. Walking all 200 games
   // round by round on the 17 Pro found four that outgrew the screen: Find the
