@@ -3857,8 +3857,15 @@ test("Word Cards: the card grows with the screen, and the MENU deliberately does
     try {
       await pg.goto(baseURL + "wordcards.html", { waitUntil: "load" });
       const menu = await pg.evaluate(() => document.getElementById("menu").clientWidth);
+      // The word is sized to fit, so its px depends on WHICH word: open the deck
+      // on "pig" by its saved place, never on whatever the shuffle puts first —
+      // adding flashlight reshuffled "All words" from pig to flower, and the
+      // pin below moved with no layout change at all.
+      await pg.evaluate(() => localStorage.setItem("wc-at-all",
+        String(teachingOrder(WORDS.slice(), "All words").findIndex((w) => w[0] === "pig"))));
       await pg.click("#allBtn");
       await pg.waitForSelector(".card");
+      assert.equal(await pg.textContent("#word"), "pig", "fixture: the deck opened on pig");
       await pg.click(".card");                       // the picture lives on the back
       const r = await pg.evaluate(() => {
         const card = document.querySelector(".card");

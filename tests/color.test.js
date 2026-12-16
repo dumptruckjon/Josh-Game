@@ -343,9 +343,19 @@ test("🎬 watch it paint: the page paints itself again from white in the order 
   await openPage("fish");
   const order = [];
   for (let g = 0; g < 60; g++) {
-    const s = await state();
+    // After a tap the pots move on to the next color a beat later; under the
+    // full suite's load the next read could still see the finished color, with
+    // no shape left of it (a red run read `undefined.i`). Wait for them.
+    let s, t;
+    for (let w = 0; w < 40; w++) {
+      s = await state();
+      if (s.free) break;
+      t = (await page.evaluate(() => window.__COLOR.todo())).find((x) => x.n === s.sel);
+      if (t) break;
+      await page.waitForTimeout(50);
+    }
     if (s.free) break;
-    const t = (await page.evaluate(() => window.__COLOR.todo())).find((x) => x.n === s.sel);
+    assert.ok(t, "the selected pot " + s.sel + " still has a shape to paint");
     order.push(t.i);
     await tapShape(t.i);
   }
