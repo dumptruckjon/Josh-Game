@@ -216,6 +216,7 @@ module.exports = {
   "five": ["F AY1 V"],
   "flag": ["F L AE1 G"],
   "flamingo": ["F L AH0 M IH1 NG G OW0"],
+  "flashlight": ["F L AE1 SH L AY2 T"],
   "flower": ["F L AW1 ER0"],
   "foot": ["F UH1 T"],
   "for": ["F AO1 R", "F ER0", "F R ER0"],

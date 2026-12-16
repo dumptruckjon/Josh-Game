@@ -4278,7 +4278,7 @@ test("Word Cards: every letter team he is learning has its own deck", async () =
 
     // 1. THE POPULATION IS DERIVED. A chip exists for exactly the teams that
     //    clear the bar — so a team that reaches it when a card is added gets a
-    //    deck with no code change, and a thin one (tch, wh, ay, igh, oi, oy) is
+    //    deck with no code change, and a thin one (tch, wh, ay, oi, oy) is
     //    excluded by the count rather than by being left off a list.
     //    That deepEqual is a WIRING check and it FLATTENS: both sides read
     //    TEAM_MIN, so moving the bar moves both and it stays green. It proves
@@ -4291,7 +4291,9 @@ test("Word Cards: every letter team he is learning has its own deck", async () =
       "the Letter teams grid is not the non-bossy teams the data says clear the bar");
     assert.ok(r.eligible.length >= 10,
       `only ${r.eligible.length} letter teams have a deck — the section is barely a section`);
-    for (const p of ["sh", "ch", "th", "ck", "ng", "ee", "oo", "ow"])
+    // igh joined with flashlight 🔦 (2026-12): light, lightning, firefighter
+    // left it one card short of the bar, and a missing picture kept it there.
+    for (const p of ["sh", "ch", "th", "ck", "ng", "ee", "oo", "ow", "igh"])
       assert.ok(r.eligible.includes(p), `${p} has no deck of its own`);
 
     // 2. EVERY DECK IS DERIVED FROM THE SPLITTER, which is what stops a chip

@@ -3000,7 +3000,7 @@ test("📱 iPhone 17 Pro: on EVERY Color Book page, each number he taps is his o
   } finally { await ctx.close(); }
 });
 
-test("📱 iPhone 17 Pro: every Chinese UNIT page — the ✓ never touches a character, no count breaks apart, every button reachable", async () => {
+test("📱 iPhone 17 Pro: every Chinese UNIT page — the ✓ never touches a character, no count breaks apart, every button on the first screen", async () => {
   // The audit on the 17 Pro found the known ✓ drawn INSIDE the tile's top
   // right, running into 冷, 甜, 节, 动 — any character with ink up there — and
   // the progress line leaving "yet" alone on a line. Walked here for every
@@ -3046,13 +3046,22 @@ test("📱 iPhone 17 Pro: every Chinese UNIT page — the ✓ never touches a ch
             if (q.width < 75 || q.height < 75) out.push(b.id + " is " + Math.round(q.width) + "x" + Math.round(q.height));
             if (q.top < T - 1) out.push(b.id + " under the island");
           }
-          unit.scrollTop = unit.scrollHeight;
-          const last = btns[btns.length - 1].getBoundingClientRect();
-          if (last.bottom > Hh - B + 1) out.push(btns[btns.length - 1].id + " ends at " + Math.round(last.bottom) + ", under the home bar, even scrolled");
+          // Every button on the FIRST screen, no scrolling: one to a row put
+          // ✍️ Write 133-185px past the bottom, so he had to scroll for it.
           unit.scrollTop = 0;
-          return { out, badges, prog: document.querySelectorAll("#uprog span").length };
+          for (const b of btns) {
+            const q = b.getBoundingClientRect();
+            if (q.bottom > Hh - B + 1) out.push(b.id + " ends at " + Math.round(q.bottom) + ", below the screen (the home bar starts at " + (Hh - B) + ")");
+            // two across makes each label three short lines: none may leave its button
+            for (const s of b.querySelectorAll("span, small, b, i")) {
+              const rg = document.createRange(); rg.selectNodeContents(s); const k = rg.getBoundingClientRect();
+              if (k.width && (k.left < q.left || k.right > q.right || k.top < q.top || k.bottom > q.bottom)) out.push(b.id + ": \"" + s.textContent + "\" leaves its button");
+            }
+          }
+          return { out, badges, buttons: btns.filter((b) => b.closest(".uacts")).length, prog: document.querySelectorAll("#uprog span").length };
         }, [IP17.top, IP17.bottom, IP17.h]);
         units++; badges += r.badges;
+        if (r.buttons !== 5) bad.push("unit " + (u + 1) + ": " + r.buttons + " buttons, not 5 (a page with fewer would fit by losing one)");
         if (r.prog !== 3) bad.push("unit " + (u + 1) + ": the progress line has " + r.prog + " counts, not 3");
         for (const o of r.out) bad.push("unit " + (u + 1) + (mix ? " (mixed)" : "") + ": " + o);
         await p.evaluate(() => document.getElementById("uback").click());

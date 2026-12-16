@@ -7326,9 +7326,10 @@ rate. **Bossy-r is the single biggest win available for two-syllable words** (er
 substring matching is about half wrong (bear, hare, pear, heart, earth all carry
 "ar"), and doing it properly means teaching `ear`, `air` and `oar` as teams too
 — a content pass with its own verification, scoped out loud rather than
-half-built. `igh` is one word short of a deck (light, firefighter, lightning)
-and stays short by DATA rather than by design: night has no picture a
-four-year-old names "night" at Emoji ≤ 13.0, since 🌃 is a city skyline. `wh`
+half-built. `igh` was one word short of a deck (light, firefighter, lightning)
+— night has no picture a four-year-old names "night" at Emoji ≤ 13.0, since 🌃
+is a city skyline — and got its deck in 2026-12 with flashlight 🔦 (`TEAM_LIKE`
+"like light"; the e2e test now names igh). `wh`
 (2), `ay` (2), `oi` (3), `oy` (1) and `tch` (1) are all correct in the splitter
 and simply below the bar — named by nothing, so a card added later creates the
 chip with no code change.
@@ -10897,7 +10898,7 @@ tooling.
 ```
 .
 ├── index.html                  # The whole site: front door (#screen-start, 6 world tiles) + Josh's launcher shell; all other screens injected. Also carries the ONE shared `.jart-defs` block — 3 ALPHA-ONLY shading gradients (jart-lit/dome/ground) that every JoshArt picture references by stable id (per-picture defs collapse — see the learnings)
-├── wordcards.html              # 🃏 Word Cards — a 623-card flash-card deck and the
+├── wordcards.html              # 🃏 Word Cards — a 624-card flash-card deck and the
 │                               #   reading tool Josh actually practises on. Self-contained page,
 │                               #   opened from the 76px slot in Josh's home bar. Four DERIVED
 │                               #   reading decks (First Words = 3-letter CVC · Word Families =
@@ -10983,7 +10984,7 @@ tooling.
 │                               #   and READ it marked in a sentence. Each lesson ends on a REVIEW
 │                               #   among its own new characters, asked in a seeded order that is
 │                               #   never the order he met them, then a cheer. XINZI is its own array
-│                               #   (a card is NOT a flash card, so the 623 count excludes it), read
+│                               #   (a card is NOT a flash card, so the 624 count excludes it), read
 │                               #   only by the lessons; every board is dealt in node by the page's
 │                               #   own rules and proven to hold exactly one answer. Sentences and
 │                               #   shown words use only characters he has met. A bare 多音字 is
@@ -11155,7 +11156,7 @@ tooling.
 │   │                           #   plus three SIMULATIONS of what the sandbox has and Josh's iOS 14.2 iPad does not:
 │   │                           #   flex `gap` dropped, `aspect-ratio` forced to auto, and every scale-above-1 keyframe
 │   │                           #   applied to the tap target it lands on (a cue may claim the gap, never the neighbour).
-│   │                           #   Also the one file that renders 🃏 Word Cards on a real engine — the whole 623-card
+│   │                           #   Also the one file that renders 🃏 Word Cards on a real engine — the whole 624-card
 │   │                           #   library for clipping, and 写字's row, whose words sit in a `minmax(0,1fr)` between two
 │   │                           #   emoji tracks and so VANISH rather than overflow when a glyph is wider than here.
 │   │                           #   And 🕳️ Gobble Hole on a REAL phone: the win box's cheer, count, treasures, 🔁 and ▶
@@ -17015,3 +17016,19 @@ bounded, named; unwrapping `reload` turns it red. Lesson: when a guard wraps one
 of doing a thing, list the other ways (goto, reload, back, a form post) before calling
 it closed — and a cascade of identical "undefined" errors in one file is one bad page,
 not 88 bugs.
+
+**THE UNIT PAGE FITS THE PHONE, AND IGH HAS A DECK (owner, 2026-12: "2 and 5.
+Carefully").** (1) On the iPhone 17 Pro the unit page's five buttons, one to a
+row, ended 133-185px past the bottom, so ✍️ Write needed a scroll: each `.mode`
+carried the menu's 20px margin ON TOP of the 16px grid gap. Inside `.uacts`
+they are now two across (Write across the bottom), each label three short lines
+(the Chinese, the English word in its own `<i>`, the count), and the margin is
+gone: the last button ends at 735-787 of 840 on the 17 Pro and fits a 390x844
+phone too. The 17 Pro test now asserts every button on the FIRST screen, no
+scrolling, and that no label leaves its button; the one-column layout, the
+margin put back and oversized labels each fail it. Small phones (375x667,
+320x568) still scroll, less. (2) `igh` got its fourth card, flashlight 🔦 (in
+the English deck only; 🔦 is also 新字 光's picture, which is the allowed
+cross-deck case). The card count is 624, derived, so only the repo tree's
+header had to move.
+
