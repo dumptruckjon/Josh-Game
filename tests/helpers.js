@@ -159,13 +159,20 @@ async function missingScripts(page) {
   }
 }
 
-function retryNavigation(page) {
-  const real = page.goto.bind(page);
-  page.goto = async function (url, opts) {
+// A RELOAD is a navigation too, and it was the hole: this guard wrapped only
+// `page.goto`, so a live run (#617) went red on 88 tests in one file — tests
+// 1-90 passed, then the Moon Call test called `page.reload()`, one script did
+// not arrive from the CDN, and every later test on that shared page found
+// `__BOARD` and `JoshAudio` undefined. One navigation's flake became 88 reds
+// that named no script. So `goto` and `reload` share ONE guarded loop: two
+// copies of a retry are how one of them goes stale.
+function guardNav(page, name, real) {
+  return async function (...args) {
+    const what = name === "reload" ? "reload of " + (page.url ? page.url() : "the page") : String(args[0]);
     let last;
     for (let i = 1; i <= NAV_ATTEMPTS; i++) {
       try {
-        const res = await real(url, opts);
+        const res = await real(...args);
         // …and then the same question one layer down. A script that fetched
         // NOTHING is the transport shape, so it is retried exactly like a
         // connection that never opened — and a script genuinely missing from
@@ -175,7 +182,7 @@ function retryNavigation(page) {
         if (!gone.length) return res;
         last = new Error(`the page loaded but these scripts did not run: ${gone.join(", ")}`);
         if (i === NAV_ATTEMPTS) break;
-        console.warn(`  ⚠️  ${url} booted without ${gone.join(", ")} — ` +
+        console.warn(`  ⚠️  ${what} booted without ${gone.join(", ")} — ` +
           `attempt ${i} of ${NAV_ATTEMPTS}, retrying`);
         await new Promise((r) => setTimeout(r, 1000 * i));
         continue;
@@ -183,13 +190,18 @@ function retryNavigation(page) {
         last = err;
         if (!TRANSIENT.test(String(err && err.message))) throw err;   // a real failure, unmasked
         if (i === NAV_ATTEMPTS) break;
-        console.warn(`  ⚠️  navigation to ${url} failed (${String(err.message).split("\n")[0]}) — ` +
+        console.warn(`  ⚠️  ${what} failed (${String(err.message).split("\n")[0]}) — ` +
           `attempt ${i} of ${NAV_ATTEMPTS}, retrying`);
         await new Promise((r) => setTimeout(r, 1000 * i));
       }
     }
     throw last;
   };
+}
+
+function retryNavigation(page) {
+  page.goto = guardNav(page, "goto", page.goto.bind(page));
+  if (typeof page.reload === "function") page.reload = guardNav(page, "reload", page.reload.bind(page));
   return page;
 }
 

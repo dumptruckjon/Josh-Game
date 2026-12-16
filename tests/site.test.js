@@ -5207,6 +5207,26 @@ test("a page that loads WITHOUT one of its scripts is retried, then named", asyn
   const bare = await p4.goto("https://example.test/");
   assert.ok(bare && bare.ok, "a page that cannot be asked must not be failed");
   assert.equal(n, 1, "…and must not be retried");
+
+  // 5. A RELOAD is guarded the same way. Run #617 lost 88 tests to ONE reload
+  //    whose script never arrived: the guard wrapped goto only, so the page
+  //    stayed half-built for every later test on it.
+  let r = 0;
+  const rp = { goto: async () => ({ ok: true }), reload: async () => { if (++r > RUNAWAY) throw new Error("RUNAWAY: retried past any sane bound"); return { ok: true }; },
+    evaluate: async () => (r === 1 ? ["/scripts/board-main.js"] : []) };
+  const p5 = await H.withNavRetries(fakeBrowser(rp)).newPage();
+  console.warn = () => {};
+  try { await p5.reload(); } finally { console.warn = warn; }
+  assert.equal(r, 2, "a reload that boots without a script must be retried, not left half-built for every test after it");
+  r = 0;
+  const rp2 = { goto: async () => ({ ok: true }), reload: async () => { if (++r > RUNAWAY) throw new Error("RUNAWAY: retried past any sane bound"); return { ok: true }; },
+    evaluate: async () => ["/scripts/board-main.js"] };
+  const p6 = await H.withNavRetries(fakeBrowser(rp2)).newPage();
+  console.warn = () => {};
+  try {
+    await assert.rejects(() => p6.reload(), /did not run: \/scripts\/board-main\.js/, "a reload whose script never arrives must say WHICH");
+  } finally { console.warn = warn; }
+  assert.equal(r, H.NAV_ATTEMPTS, "…after exactly the bounded number of tries");
 });
 
 test("guardrail: a badge announcement has ONE owner", () => {

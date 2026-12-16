@@ -17001,3 +17001,17 @@ closed by `.github/workflows/branch-guard.yml`: it runs from main every six hour
 reads every branch through the API, and goes red naming any branch without the
 rule — a test on the pushed branch can never see a branch nobody pushes. It only
 reads, and fails loudly when it cannot look (no branches, an unreadable file).
+
+**A RELOAD IS A NAVIGATION TOO (verify-live run #617, 2026-12).** The live run went
+red on 88 tests, every one in `board.test.js`: tests 1-90 passed, the Moon Call test
+called `page.reload()`, one script did not arrive from the CDN edge, and every later
+test on that shared page found `__BOARD` and `JoshAudio` undefined. The site was fine
+(test and deploy green, every other file green live). The run-#415 guard — retry a
+transport failure, and retry a page that boots without one of its scripts — wrapped
+`page.goto` only, and the suite calls `reload` 164 times. `goto` and `reload` now share
+ONE guarded loop (`guardNav` in helpers.js), so one cannot go stale beside the other,
+and a fake-page clause proves a reload that boots without a script is retried and,
+bounded, named; unwrapping `reload` turns it red. Lesson: when a guard wraps one way
+of doing a thing, list the other ways (goto, reload, back, a form post) before calling
+it closed — and a cascade of identical "undefined" errors in one file is one bad page,
+not 88 bugs.
