@@ -7721,6 +7721,12 @@ test("Word Cards 📚 Stories: every book is whole, and every page fits two rows
   // A letter-team book teaches its team on EVERY page, or it is not that book.
   const teamBooks = books.filter((b) => b.team);
   assert.ok(teamBooks.length >= 6, `only ${teamBooks.length} letter-team books`);
+  // …and only a team the page TEACHES: a book on a team with no deck chip is
+  // a book he has no way to practise first. TEAM_LIKE names the deck teams.
+  const src = read("wordcards.html");
+  const deckTeams = Object.keys(new Function(src.match(/const TEAM_LIKE = (\{[\s\S]*?\});/)[0] + "; return TEAM_LIKE;")());
+  assert.ok(deckTeams.length >= 15, `fixture: only ${deckTeams.length} deck teams read`);
+  for (const b of teamBooks) assert.ok(deckTeams.includes(b.team), `${b.id}: the team "${b.team}" has no deck to practise it`);
   for (const b of teamBooks) {
     for (const [, line] of b.pages)
       assert.ok(line.toLowerCase().includes(b.team), `${b.id} (${b.team}): "${line}" has no ${b.team} in it`);
@@ -7752,6 +7758,8 @@ test("Word Cards 📚 读一读: every character is one of his 120, no tile is a
   const english = wcStories();
   const ids = books.map((b) => b.id).concat(english.map((b) => b.id));
   assert.equal(new Set(ids).size, ids.length, "a Chinese book shares an id with another book (their ⭐ would be shared)");
+  const titles = books.map((b) => b.title);
+  assert.equal(new Set(titles).size, titles.length, "two Chinese books share a title, so the shelf shows two the same");
   // The bare characters a voice may read the wrong way when alone — the same
   // list the 中文 cards pin (只 zhī/zhǐ, 了 le/liǎo, 好 hǎo/hào …).
   const two = ["只", "了", "少", "地", "的", "兴", "乐", "中", "什", "好", "几", "大"];

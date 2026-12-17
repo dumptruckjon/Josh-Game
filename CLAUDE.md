@@ -10898,7 +10898,7 @@ tooling.
 ```
 .
 ├── index.html                  # The whole site: front door (#screen-start, 6 world tiles) + Josh's launcher shell; all other screens injected. Also carries the ONE shared `.jart-defs` block — 3 ALPHA-ONLY shading gradients (jart-lit/dome/ground) that every JoshArt picture references by stable id (per-picture defs collapse — see the learnings)
-├── wordcards.html              # 🃏 Word Cards — a 624-card flash-card deck and the
+├── wordcards.html              # 🃏 Word Cards — a 626-card flash-card deck and the
 │                               #   reading tool Josh actually practises on. Self-contained page,
 │                               #   opened from the 76px slot in Josh's home bar. Four DERIVED
 │                               #   reading decks (First Words = 3-letter CVC · Word Families =
@@ -11162,7 +11162,7 @@ tooling.
 │   │                           #   plus three SIMULATIONS of what the sandbox has and Josh's iOS 14.2 iPad does not:
 │   │                           #   flex `gap` dropped, `aspect-ratio` forced to auto, and every scale-above-1 keyframe
 │   │                           #   applied to the tap target it lands on (a cue may claim the gap, never the neighbour).
-│   │                           #   Also the one file that renders 🃏 Word Cards on a real engine — the whole 624-card
+│   │                           #   Also the one file that renders 🃏 Word Cards on a real engine — the whole 626-card
 │   │                           #   library for clipping, and 写字's row, whose words sit in a `minmax(0,1fr)` between two
 │   │                           #   emoji tracks and so VANISH rather than overflow when a glyph is wider than here.
 │   │                           #   And 🕳️ Gobble Hole on a REAL phone: the win box's cheer, count, treasures, 🔁 and ▶
@@ -17055,3 +17055,8 @@ Four 读一读 review books, each mixing two or more units' new characters.
 `hzShelf` no longer special-cases unit books: it offers any book whose
 characters he has all learned, which a review book needed and which is simply
 the rule the shelf was always stating.
+**And the new "a team book needs a deck" law found a shipped gap on its first
+run**: Whisk It! (2026-11) teaches wh, and wh had two cards (whale, white),
+below the four a deck needs, so there was no chip for him to practise it on.
+Rather than loosen the law, wh got wheat 🌾 and wheelchair 🦽 (626 cards) and
+the exemplar "wh like whale".

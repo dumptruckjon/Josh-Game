@@ -536,6 +536,8 @@ module.exports = {
   "we": ["W IY1"],
   "web": ["W EH1 B"],
   "whale": ["W EY1 L", "HH W EY1 L"],
+  "wheat": ["W IY1 T", "HH W IY1 T"],
+  "wheelchair": ["W IY1 L CH EH2 R", "HH W IY1 L CH EH2 R"],
   "white": ["W AY1 T", "HH W AY1 T"],
   "wind": ["W AY1 N D", "W IH1 N D"],
   "window": ["W IH1 N D OW0"],

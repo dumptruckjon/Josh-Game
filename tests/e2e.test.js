@@ -4285,7 +4285,7 @@ test("Word Cards: every letter team he is learning has its own deck", async () =
 
     // 1. THE POPULATION IS DERIVED. A chip exists for exactly the teams that
     //    clear the bar — so a team that reaches it when a card is added gets a
-    //    deck with no code change, and a thin one (tch, wh, ay, oi, oy) is
+    //    deck with no code change, and a thin one (tch, ay, oi, oy) is
     //    excluded by the count rather than by being left off a list.
     //    That deepEqual is a WIRING check and it FLATTENS: both sides read
     //    TEAM_MIN, so moving the bar moves both and it stays green. It proves
@@ -6568,6 +6568,13 @@ test("Word Cards: 新字's 🇺🇸 button SAYS what the character means, and it
     assert.deepEqual(await say(),
       [["happy.", "en-US"], ["喜欢", "zh-CN"], ["means like. I like puppies.", "en-US"]],
       "the button must say the CURRENT character, and the word it lives in (喜欢) in a Chinese voice");
+    // …and 喜's SEE step, whose note is a PARTS note: the drum (壴) and the
+    // mouth (口) each said in a Chinese voice between the English words.
+    await tap("#lgo");
+    assert.equal((await S()).phase, "see", "fixture: 喜's see step");
+    assert.deepEqual(await say(), [["喜", "zh-CN"], ["was drawn as a drum", "en-US"], ["壴", "zh-CN"],
+      ["over a mouth", "en-US"], ["口", "zh-CN"], ["drumming and singing, happy!", "en-US"]],
+      "a parts note is said part by part, each character in a Chinese voice");
 
     // ── the lesson's CHEER: each character, then what it means ─────────────
     await pg.evaluate(() => { lp = lPages.findIndex((p) => p.kind === "review"); lRender(); lShow("cheer"); });
