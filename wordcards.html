@@ -1604,6 +1604,39 @@ function xinDefine(c, said){
   return out;
 }
 function xinEnglish(c){ return joinParts([...xinDefine(c), [c[6], "en-US"]]); }
+/* The SEE step's English: how the character is BUILT (its note), said rather
+   than left as the grown-up's text. The note mixes languages — "鸡 = 又 + 鸟:
+   a chicken is a kind of bird (鸟)" — so each run of characters is said in a
+   Chinese voice and the rest in English. Three things a voice would trip on
+   are rewritten for the EAR only, the text on screen is unchanged:
+   a radical that is not a character of its own (亻, 讠, 氵…) is said as the
+   character it comes from, a bare 多音字 through its one-reading stand-in, and
+   a pinyin word is dropped, because an English voice reads mǎ as letters and
+   the Chinese voice has just said the character. "=" and "+" read as "is" and
+   "and"; brackets and dashes are punctuation, not words. */
+const XIN_RADICAL_SAY = { 亻:"人", 讠:"言", 扌:"手", 氵:"水", 灬:"火", 饣:"食", 冫:"冰", 辶:"走", 艹:"草", 宀:"宝盖" };
+const XIN_HAN_RUN = /([\u3400-\u9fff]+)/;
+function xinSeeEnglish(c){
+  const s = c[9], note = s[s.length - 1], out = [];
+  for (const run of note.split(XIN_HAN_RUN)){
+    if (!run) continue;
+    if (XIN_HAN_RUN.test(run)){
+      out.push([run.length === 1 ? (XIN_RADICAL_SAY[run] || XIN_SAY_AS[run] || run) : run, "zh-CN"]);
+      continue;
+    }
+    const t = run
+      .replace(/[a-zü]*[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ][a-zü]*,?/gi, "")
+      .replace(/\s=\s/g, " is ").replace(/\s\+\s/g, " and ")
+      .replace(/[()]/g, " ").replace(/\s*[—–]\s*/g, ", ")
+      .replace(/\s+([,.:;!?])/g, "$1").replace(/([,:;])\1+/g, "$1")
+      .replace(/^[\s,.:;!?]+/, "").replace(/[\s,:;]+$/, "").replace(/\s{2,}/g, " ").trim();
+    if (/[a-z]/i.test(t)) out.push([t, "en-US"]);
+    // Only punctuation between two runs of characters ("吃, 喝", "口. 因为"):
+    // keep the pause, or the two runs merge into one breathless line.
+    else if (out.length && /[.,:;!?]/.test(run)) out[out.length - 1][0] += /[.!?]/.test(run) ? "。" : "，";
+  }
+  return joinParts(out);
+}
 /* A part's colour. Blue and orange rather than red and green: the one pair
    every common colour-vision deficiency still tells apart. Both clear 4.5:1 on
    the white stage (6.70 and 7.31), because the same colour prints the part's
@@ -3664,12 +3697,14 @@ function lLine(){
   return lWords(p);
 }
 function lSpeak(){ const t = lLine(); if (t) speak(t, "zh-CN"); }
-/* The 🇺🇸 button: what this character MEANS, and its sentence, in English. On
+/* The 🇺🇸 button: what this character MEANS, and its sentence, in English —
+   on the SEE step, how it is built (xinSeeEnglish). On
    the lesson's cheer it goes round the lesson — each character, then what it
    means — saying a word two of them share (喜欢) once. */
 function lEnglish(){
   const p = lPage();
   if (!p) return [];
+  if (lPhase === "see") return xinSeeEnglish(lCard());
   if (lPhase !== "cheer") return xinEnglish(lCard());
   const out = [], said = new Set();
   for (const c of p.cards) out.push([xinBare(c), "zh-CN"], ...xinDefine(c, said));

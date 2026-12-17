@@ -6573,7 +6573,7 @@ const wcPure = () => {
     "HOMOPHONES, HEAR_SKIP, HEAR_CHOICES, editDistance, HANZI, XINZI, xinLessons, " +
     "xinPages, xinFindChoices, xinReviewChoices, xinReviewOrder, xinHello, xinAsk, " +
     "xinBare, xinParts, xinWordMates, XIN_ANCHORS, XIN_AVOID, XIN_SAY_AS, XIN_INK, " +
-    "xinGloss, xinDefine, xinEnglish, joinParts, LESSON_MAX, XIN_CHOICES, UNITS };")();
+    "xinGloss, xinDefine, xinEnglish, xinSeeEnglish, XIN_RADICAL_SAY, joinParts, LESSON_MAX, XIN_CHOICES, UNITS };")();
 };
 
 test("Word Cards: a listening round has exactly ONE right answer, and it takes reading to find", () => {
@@ -7375,6 +7375,65 @@ test("Word Cards: 新字 and the 中文 cards SAY each character's meaning and s
     "的 is said as a meaning, never as a bare 's");
   assert.deepEqual(card("阳"), [["太阳", "zh-CN"], ["means sun. The sun is big.", "en-US"]]);
   assert.deepEqual(card("奶"), [["grandma.", "en-US"], ["牛奶", "zh-CN"], ["means milk. Grandma loves me.", "en-US"]]);
+});
+
+test("Word Cards: 新字's SEE step SAYS how each character is built, in voices that can say it", () => {
+  // The owner (2026-12): the SEE step's English note — "鸡 = 又 + 鸟: a
+  // chicken is a kind of bird" — was the grown-up's text, and he cannot read.
+  // The 🇺🇸 button now SAYS it there (xinSeeEnglish). The note mixes two
+  // languages and a notation, so this walks all of them:
+  //  - an English part is only what an English voice can say: no han, no
+  //    tone-marked pinyin (it reads mǎ as letters), none of = + ( ) —;
+  //  - a Chinese part is characters and the pauses between them, never a
+  //    radical that is not a word on its own (亻 讠 氵 …), and never a bare
+  //    多音字 that has a one-reading stand-in (为 is said as 位);
+  //  - the note is said WHOLE: every English word it shows (pinyin aside) and
+  //    every run of characters is heard, so the voice and the screen cannot
+  //    drift.
+  const P = wcPure();
+  const EN = /^[A-Za-z0-9 ,.!?:;'-]+$/;
+  const PINYIN = /[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/;
+  const words = (t) => t.toLowerCase().match(/[a-z']+/g) || [];
+  const bad = [];
+  let han = 0, radicals = 0;
+  for (const c of P.XINZI) {
+    const note = c[9][c[9].length - 1];
+    const parts = P.xinSeeEnglish(c);
+    if (!parts.length) { bad.push(`${c[0]}: says nothing`); continue; }
+    for (const [t, l] of parts) {
+      if (l === "en-US") {
+        if (!EN.test(t)) bad.push(`${c[0]}: an English voice would be handed "${t}"`);
+      } else if (l === "zh-CN") {
+        if (!/^[一-鿿。， ]+$/.test(t)) bad.push(`${c[0]}: a Chinese voice would be handed "${t}"`);
+        for (const r of Object.keys(P.XIN_RADICAL_SAY)) if (t.includes(r)) bad.push(`${c[0]}: a Chinese voice would be handed the radical ${r}`);
+        for (const run of t.split(/[。， ]+/)) if (P.XIN_SAY_AS[run]) bad.push(`${c[0]}: says ${run} bare, not through ${P.XIN_SAY_AS[run]}`);
+      } else bad.push(`${c[0]}: a part in "${l}"`);
+    }
+    const saidEn = new Set(parts.filter((p) => p[1] === "en-US").flatMap((p) => words(p[0])));
+    const saidZh = parts.filter((p) => p[1] === "zh-CN").flatMap((p) => p[0].split(/[。， ]+/)).filter(Boolean);
+    for (const w of words(note.split(/\s+/).filter((x) => !PINYIN.test(x)).join(" ")))
+      if (!saidEn.has(w)) bad.push(`${c[0]}'s note shows "${w}", which is never said`);
+    for (const run of note.match(/[一-鿿]+/g) || []) {
+      han++;
+      const want = run.length === 1 ? (P.XIN_RADICAL_SAY[run] || P.XIN_SAY_AS[run] || run) : run;
+      if (P.XIN_RADICAL_SAY[run]) radicals++;
+      if (!saidZh.includes(want)) bad.push(`${c[0]}'s note shows ${run}, which is never said (as ${want})`);
+    }
+  }
+  assert.deepEqual(bad, [], "the SEE step's 🇺🇸 line must say the note the screen shows, in a voice that can say it");
+  // Floors, because a derivation fails OPEN. Measured at 217 runs and 16 radicals.
+  assert.ok(han >= 170, `only ${han} runs of characters in the notes — the scan failed open`);
+  assert.ok(radicals >= 10, `only ${radicals} radicals were rewritten — the radical branch guards nothing`);
+  // The shapes, restated literally rather than read back from the derivation.
+  const see = (ch) => P.xinSeeEnglish(P.XINZI.find((r) => r[0] === ch));
+  assert.deepEqual(see("鸡"), [["鸡", "zh-CN"], ["is", "en-US"], ["又", "zh-CN"], ["and", "en-US"], ["鸟", "zh-CN"],
+    ["a chicken is a kind of bird", "en-US"], ["鸟。", "zh-CN"]], "the closing full stop is kept as a pause");
+  assert.deepEqual(see("吗"), [["吗", "zh-CN"], ["is", "en-US"], ["口", "zh-CN"], ["mouth and", "en-US"], ["马", "zh-CN"],
+    ["it sounds like", "en-US"], ["马", "zh-CN"], ["and asks a question.", "en-US"]], "a pinyin word is dropped, not spelled out");
+  assert.deepEqual(see("住"), [["住", "zh-CN"], ["has", "en-US"], ["人", "zh-CN"],
+    ["a person on the left: where a person lives.", "en-US"]], "亻 is said as the 人 it comes from");
+  assert.deepEqual(see("长"), [["常", "zh-CN"], ["was drawn as an old man with long, long hair.", "en-US"]],
+    "a bare 多音字 is said through its stand-in");
 });
 
 test("Word Cards: everything the page says goes through ONE speaker", () => {

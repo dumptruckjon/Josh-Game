@@ -6534,7 +6534,13 @@ test("Word Cards: 新字's 🇺🇸 button SAYS what the character means, and it
     await tap("#lgo");
     assert.equal((await S()).phase, "see");
     assert.ok(await offered(), "the see step must offer the English button");
-    assert.deepEqual(await say(), EN1, "…and on the see step, the same character's line");
+    // The SEE step teaches how the character is built, so there the button
+    // says THAT note — the one on the screen — mixing voices as it goes.
+    const note = await pg.evaluate(() => document.querySelector("#lview .lnote").textContent);
+    assert.equal(note, "几岁 means how old: 你几岁了? How old are you?", "fixture: the see step shows 岁's note");
+    assert.deepEqual(await say(),
+      [["几岁", "zh-CN"], ["means how old", "en-US"], ["你几岁了", "zh-CN"], ["How old are you?", "en-US"]],
+      "on the see step the English button must say how the character is built, the Chinese in a Chinese voice");
 
     // ── FIND: the row is the three tiles, so it gives way ─────────────────
     await run(20000);
