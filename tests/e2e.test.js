@@ -7993,7 +7993,7 @@ test("Word Cards 📚 读一读: Chinese books he reads word by word, in a Chine
     assert.ok(await stub(), "fixture: the speech stub never installed");
     // A fresh save: only the books written in the 120 — each unit's book waits
     // for its lesson characters (hzShelf), so he is never handed one he cannot read.
-    const want = await pg.evaluate(() => ({ zh: HZ_STORIES.filter((b) => !b.unit).map((b) => b.id), en: STORIES.map((b) => b.id) }));
+    const want = await pg.evaluate(() => ({ zh: HZ_STORIES.filter((b) => !b.unit && !b.review).map((b) => b.id), en: STORIES.map((b) => b.id) }));
     assert.ok(want.zh.length >= 8, `fixture: only ${want.zh.length} books in the 120`);
     assert.equal(await pg.textContent("#hzStoryBtn small"), want.zh.length + " books", "the button counts the Chinese books he can read");
 
@@ -8345,6 +8345,14 @@ test("Word Cards 📘 读一读 unit books: each unit has a book built on its ne
     const u1 = info.find((b) => b.unit === 1);
     await pg.evaluate((c) => xinMeet(c.map((h) => XINZI.find((r) => r[0] === h))), u1.need);
     assert.equal(await pg.textContent("#hzStoryBtn small"), (ids.length + 1) + " books", "a finished lesson puts its unit's book on the shelf at once");
+    // A REVIEW book follows the same rule: it waits for every new character
+    // in it, from every unit it reviews, and joins the moment they are learned.
+    const r4 = await pg.evaluate(() => [...new Set(storyChars(HZ_STORIES.find((b) => b.id === "zh-r4"))
+      .filter((h) => XINZI.some((c) => c[0] === h)))]);
+    assert.ok(r4.length >= 2, `fixture: zh-r4 reviews only ${r4.length} new characters`);
+    assert.ok(!(await shelfIds()).includes("zh-r4"), "a review book waits while its characters are unlearned");
+    await pg.evaluate((c) => xinMeet(c.map((h) => XINZI.find((r) => r[0] === h))), r4);
+    assert.ok((await shelfIds()).includes("zh-r4"), "a review book joins the shelf once its characters are learned");
 
     // the unit page opens its own book whatever the lessons say, and ‹ goes back to the unit
     await pg.evaluate(() => { localStorage.clear(); });

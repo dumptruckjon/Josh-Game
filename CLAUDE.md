@@ -9548,8 +9548,8 @@ matches by class now. My first comment on it also claimed `"len"` sat inside the
 new button's class; its control mutation stayed red and showed it did not —
 renaming the class to `lsayn` had already closed that one. **When a control
 mutation disagrees with your comment, the comment is what is wrong.**
-Recorded, not built (not picked): the SEE step's English note — how a character
-is made — is still text only (the button says the meaning there, not the story).
+The SEE step's English note — how a character is made — is SAID now too
+(2026-12, xinSeeEnglish; see the end of this block).
 The 中文 flash cards' half of this gap is built now (next entry).
 
 **THE 中文 CARDS GOT THE SAME 🇺🇸 SPEAKER, AND READING ALL 120 LINES ALOUD
@@ -11007,6 +11007,9 @@ tooling.
 #   The second eight are letter-team books (sh, ch, th, ck, ee): every page
 │                               #   carries the book's team, and the reader underlines it wherever the page's
 │                               #   own sound splitter makes it one sound; the rule admits ee and qu/thr.
+│                               #   And four vowel-team books (2026-12: oo, ow, ai, igh), each team with the
+│                               #   ONE sound its deck names (oo like moon, ow like cow) — the rule refuses a
+│                               #   word whose team says the other sound (book, snow, said).
 │                               #   And 🔁 Still learning (2026-11): a word whose FIRST tap in 👂 was wrong
 │                               #   goes on a pile (`wc-pile`, words not indices); found first time later,
 │                               #   it leaves. The pile is a flash deck of its own, and its button shows
@@ -11055,6 +11058,9 @@ tooling.
 │                               #   120 plus 新字 of that unit or earlier. It joins the 读一读 shelf the
 │                               #   moment every character in it is one he has learned (hzShelf), and the
 │                               #   unit's page opens it always (📚 Read), coming back to the unit.
+│                               #   And four REVIEW books (zh-r2..zh-r8, `review: n`): each mixes new
+│                               #   characters from two or more units up to n, and joins the shelf by the
+│                               #   same rule — hzShelf offers ANY book whose characters he has all learned.
 │                               #   📚 读一读 (HZ_STORIES): eight little Chinese books on the Stories reader,
 │                               #   with their own shelf. Every character is one of his 120, a space marks a
 │                               #   word tile (小猫, 出来了), no tile is a bare two-reading character (好, 了),
@@ -17032,3 +17038,20 @@ the English deck only; 🔦 is also 新字 光's picture, which is the allowed
 cross-deck case). The card count is 624, derived, so only the repo tree's
 header had to move.
 
+**新字's SEE STEP SPEAKS, AND THE BOOKS GREW (owner, 2026-12: "2, 3, 4").** (2)
+The SEE step's 🇺🇸 said the meaning again while the note on screen (鸡 = 又 + 鸟:
+a chicken is a kind of bird) stayed text. `xinSeeEnglish` says the note: each
+run of characters in a zh-CN voice, the rest in English; a radical that is not a
+word (亻 讠 氵) as the character it comes from, a bare 多音字 through its
+stand-in, pinyin dropped (an English voice spells mǎ), = and + as "is" and
+"and", and punctuation between two runs kept as a pause or 口. 因为 run together.
+A node law walks all 98 notes, both voices. (4) Four vowel-team books (oo, ow,
+ai, igh). Each team has two sounds somewhere (moon/book, cow/snow), so the
+reading rule admits only the sound its deck names and refuses the other: a
+child applying "oo like moon" reads book wrong. An igh-coda limit was written
+and deleted: no real word could make it fail. Two pages measured 17.6px in
+DejaVu at 320x480 and were shortened (the Chocolate lesson, fifth time). (3)
+Four 读一读 review books, each mixing two or more units' new characters.
+`hzShelf` no longer special-cases unit books: it offers any book whose
+characters he has all learned, which a review book needed and which is simply
+the rule the shelf was always stating.

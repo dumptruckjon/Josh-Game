@@ -7744,7 +7744,9 @@ test("Word Cards 📚 读一读: every character is one of his 120, no tile is a
   // A UNIT book may also use the 新字 of its own unit and earlier ones —
   // never a later unit's, which he cannot have met yet.
   const xin = wcXinzi();
-  const haveFor = (b) => !b.unit ? have : new Set([...have, ...xin.filter((r) => r[7] <= b.unit).map((r) => r[0])]);
+  // A REVIEW book likewise, up to its `review` unit — and never both.
+  const haveFor = (b) => { const lim = b.unit || b.review;
+    return !lim ? have : new Set([...have, ...xin.filter((r) => r[7] <= lim).map((r) => r[0])]); };
   const books = wcHzStories();
   assert.ok(books.length >= 8, `only ${books.length} Chinese books`);
   const english = wcStories();
@@ -7792,6 +7794,16 @@ test("Word Cards 📚 读一读: every character is one of his 120, no tile is a
   for (const b of books.filter((x) => x.unit)) {
     const own = new Set([...(b.title + b.pages.map((q) => q[1]).join(""))].filter((h) => xin.some((r) => r[0] === h && r[7] === b.unit)));
     assert.ok(own.size >= 2, `${b.id}: uses only ${own.size} of unit ${b.unit}'s new characters`);
+  }
+  // A review book reviews: it uses new characters from at least two units,
+  // one of them its own last unit, and it is never also a unit book.
+  const reviews = books.filter((b) => b.review);
+  assert.ok(reviews.length >= 4, `only ${reviews.length} review books`);
+  for (const b of reviews) {
+    assert.ok(!b.unit, `${b.id}: a review book is not a unit book`);
+    const us = new Set([...(b.title + b.pages.map((q) => q[1]).join(""))]
+      .map((h) => (xin.find((r) => r[0] === h) || [])[7]).filter(Boolean));
+    assert.ok(us.size >= 2 && us.has(b.review), `${b.id}: reviews units ${[...us].join(",")} — needs two, including ${b.review}`);
   }
   assert.ok(chars >= 120, `only ${chars} characters checked — the scan failed open`);
   assert.deepEqual(bad, [], "a character he has no card for");

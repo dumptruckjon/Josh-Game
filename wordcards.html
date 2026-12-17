@@ -3369,7 +3369,38 @@ const HZ_STORIES = [
     ["🍃", "树叶 黄了。"],
     ["🥶", "天 冷了。"],
     ["🚪", "谁 来了？"],
-    ["👴", "爷爷 过来了！"]] }
+    ["👴", "爷爷 过来了！"]] },
+  /* Review books (2026-12): each mixes the new characters of SEVERAL units,
+     up to `review`, so a character he met weeks ago turns up again beside the
+     ones he met last. Like a unit book it joins the shelf the day every
+     character in it is one he has learned; unlike one it has no unit page. */
+  { id: "zh-r2", review: 2, cover: "👶", title: "我的弟弟", pages: [
+    ["👶", "这是 我的 弟弟。"],
+    ["🎂", "弟弟 两岁了。"],
+    ["🐶", "弟弟 喜欢 小狗。"],
+    ["🖼️", "哥哥 画 小狗。"],
+    ["😄", "弟弟 笑了！"]] },
+  { id: "zh-r4", review: 4, cover: "🐱", title: "黑猫", pages: [
+    ["🐱", "我 有 一只 黑猫。"],
+    ["🐦", "黑猫 看 小鸟。"],
+    ["🕊️", "小鸟 会 飞。"],
+    ["🙀", "黑猫 不会 飞！"],
+    ["🌙", "小鸟 睡了。"],
+    ["😴", "黑猫 也 睡了。"]] },
+  { id: "zh-r6", review: 6, cover: "🌷", title: "种花", pages: [
+    ["🌄", "早上 我们 种花。"],
+    ["🌱", "我 和 爸爸 种花。"],
+    ["💧", "花 要 喝水。"],
+    ["☀️", "太阳 出来了。"],
+    ["🌷", "花 开了！"],
+    ["😄", "我 好高兴！"]] },
+  { id: "zh-r8", review: 8, cover: "🎂", title: "生日", pages: [
+    ["🎂", "今天 是 生日！"],
+    ["🎁", "同学 都来了。"],
+    ["🍉", "我们 吃 西瓜。"],
+    ["😋", "西瓜 很甜！"],
+    ["🎈", "我 六岁了！"],
+    ["😄", "我 好高兴！"]] }
 ];
 /* The words of a line, as the buttons show them (punctuation stays on its
    word) and as they are SAID (without it). One owner, so the button and the
@@ -3381,13 +3412,14 @@ function storySay(word){ return sZh() ? word.replace(/[。！？，]/g, "") : wo
 let sList = null, sListZh = false, sHome = null;
 function sBooks(){ return sList || STORIES; }
 function sZh(){ return sListZh; }
-/* The 读一读 shelf: the eight books written in the 120, and each unit's book
-   once every character in it is one he has learned (the 120 and the 新字
-   whose lessons he has finished). A book he cannot read yet is not offered. */
+/* The 读一读 shelf: every book whose characters are ALL ones he has learned
+   (the 120 and the 新字 whose lessons he has finished) — so the books written
+   in the 120 always, and each unit or review book once he can read it. A book
+   he cannot read yet is not offered. */
 function storyChars(b){ return [...(b.title + b.pages.map((p) => p[1]).join(""))].filter((h) => /[\u4e00-\u9fff]/.test(h)); }
 function hzShelf(){
   const have = new Set(hzChars());
-  return HZ_STORIES.filter((b) => !b.unit || storyChars(b).every((h) => have.has(h)));
+  return HZ_STORIES.filter((b) => storyChars(b).every((h) => have.has(h)));
 }
 function sLang(){ return sZh() ? "zh-CN" : null; }
 /* A letter-team book underlines its team wherever the page's OWN splitter
