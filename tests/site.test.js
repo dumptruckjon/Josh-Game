@@ -8040,3 +8040,66 @@ test("Word Cards: the page's unit table IS the owner's list, and every character
       assert.ok(S[ch], `unit ${k + 1} asks him to WRITE ${ch}, and the pad has no stroke data for it`);
   });
 });
+
+test("写字's judge, over EVERY stroke of every character he can write: a careful trace counts, a slightly off one counts, a backwards or wrong stroke never does", () => {
+  // The browser tests drag a handful of strokes; this proves the judge's
+  // promises for all 1452 strokes of the 218 characters, in node, through the
+  // page's own traceCost/judgeStroke (sliced out of wordcards.html, never
+  // retyped). A finger path is the stroke's centre-line sampled every 20 units,
+  // which is what the pad keeps (it drops points closer than that).
+  const src = read("wordcards.html");
+  const a = src.indexOf("function d2(a, b)"), b = src.indexOf("const SVGNS");
+  assert.ok(a > 0 && b > a, "the stroke judge could not be found — the scan failed open");
+  const { judgeStroke } = new Function(src.slice(a, b) + "; return { judgeStroke };")();
+  const win = {};
+  new Function("window", read("scripts/hanzi-strokes.js"))(win);
+  const S = win.HANZI_STROKES;
+  const dens = (m) => {
+    const o = [m[0]];
+    for (let i = 1; i < m.length; i++) {
+      const [x0, y0] = m[i - 1], [x1, y1] = m[i];
+      const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 20));
+      for (let k = 1; k <= n; k++) o.push([x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n]);
+    }
+    return o;
+  };
+  let strokes = 0, longs = 0;
+  const bad = { own: [], off: [], back: [], other: [] };
+  for (const ch of Object.keys(S)) {
+    const m = S[ch].m;
+    for (let i = 0; i < m.length; i++) {
+      strokes++;
+      const path = dens(m[i]);
+      // (1) The stroke's own trace always counts, or the hint would ask for a
+      // stroke nobody can draw and only the ✍ rescue could get past it.
+      if (!judgeStroke(path, m, i)) bad.own.push(ch + (i + 1));
+      // (2) Forgiveness: the same trace shifted 30 units (3% of the box) in any
+      // of eight directions still counts. Measured: everything passes at 30;
+      // at 40 the four most crowded strokes (夏 and 最) start to fail, because
+      // there the trace is nearer a neighbouring stroke than its own.
+      for (let t = 0; t < 8; t++) {
+        const dx = 30 * Math.cos(t * Math.PI / 4), dy = 30 * Math.sin(t * Math.PI / 4);
+        if (!judgeStroke(path.map(([x, y]) => [x + dx, y + dy]), m, i)) { bad.off.push(ch + (i + 1)); break; }
+      }
+      // (3) Direction is half of stroke order: any stroke longer than 300
+      // units drawn backwards is refused. (A short one, a dot, may pass —
+      // there is no direction to see.)
+      const span = Math.hypot(m[i][0][0] - m[i][m[i].length - 1][0], m[i][0][1] - m[i][m[i].length - 1][1]);
+      if (span > 300) {
+        longs++;
+        if (judgeStroke(path.slice().reverse(), m, i)) bad.back.push(ch + (i + 1));
+      }
+      // (4) Order: tracing ANY other stroke of the character perfectly, while
+      // this one is asked for, is refused.
+      for (let k = 0; k < m.length; k++) {
+        if (k !== i && judgeStroke(dens(m[k]), m, i)) bad.other.push(ch + (k + 1) + "→" + (i + 1));
+      }
+    }
+  }
+  assert.ok(strokes >= 1400, `only ${strokes} strokes walked — the stroke data was not read`);
+  assert.ok(longs >= 800, `only ${longs} long strokes — the backwards check is not reaching the data`);
+  assert.deepEqual(bad.own, [], "a stroke's own careful trace was refused");
+  assert.deepEqual(bad.off, [], "a trace 30 units off its stroke was refused — the judge lost its forgiveness");
+  assert.deepEqual(bad.back, [], "a long stroke drawn backwards was accepted — direction no longer counts");
+  assert.deepEqual(bad.other, [], "tracing a different stroke was accepted — stroke order no longer counts");
+});

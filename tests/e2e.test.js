@@ -9287,3 +9287,218 @@ test("a wrong tap's shake never MOVES the button — in every game, with motion 
   assert.ok(measured >= 300, `fixture: wrong taps measured in both motion settings (saw ${measured})`);
   assert.ok(centred >= 40, `fixture: transform-centred buttons were among them (saw ${centred})`);
 });
+
+test("Word Cards: 句子 — EVERY sentence on a full shelf can be built, in order, and the board walks round to the first again", async () => {
+  // The screen test above builds one sentence; this builds all of them, the
+  // way the harness plays every game: tap the one tile flagged data-correct,
+  // and check after each tap that the flag was the word the sentence needed,
+  // the blank it filled is the right one, and the built line reads as the
+  // sentence. A full shelf (every 新字 lesson done) puts every book's
+  // sentences in the pool. Then a REAL double tap — a four-year-old's — on a
+  // wrong tile must count as one miss, not two.
+  const ctx = await browser.newContext({ viewport: { width: 402, height: 874 }, reducedMotion: "reduce" });
+  const pg = await ctx.newPage();
+  const errs = [];
+  pg.on("pageerror", (e) => errs.push(e.message));
+  try {
+    await pg.clock.install({ time: new Date("2026-01-01T08:00:00") });
+    await pg.goto(baseURL + "wordcards.html", { waitUntil: "load" });
+    await pg.clock.pauseAt(new Date("2026-01-01T09:00:00"));
+    await pg.evaluate(() => { try { localStorage.clear(); localStorage.setItem("wc-xin-met", JSON.stringify(XINZI.map((x) => x[0]))); } catch (e) {} });
+    await pg.reload({ waitUntil: "load" });
+    assert.ok(await wcStubSpeech(pg), "fixture: the speech stub never installed");
+    const full = await pg.evaluate(() => ({ shelf: hzShelf().length, all: HZ_STORIES.length,
+      n: sentPool(hzShelf()).length, every: sentPool(HZ_STORIES).length }));
+    assert.equal(full.shelf, full.all, "fixture: with every lesson done, every 读一读 book must be on his shelf");
+    assert.equal(full.n, full.every, "a full shelf must offer every sentence the books can make");
+    assert.ok(full.n >= 55, `only ${full.n} sentences — the pool shrank`);
+    await pg.evaluate(() => document.getElementById("sentBtn").click());
+
+    const step = () => pg.evaluate(() => {
+      const st = jCur(), want = st.words[jNext];
+      const flagged = [...document.querySelectorAll("#jtiles .jtile[data-correct]")];
+      const out = { ji, n: flagged.length, word: flagged[0] && flagged[0].dataset.w, want, at: jNext };
+      if (flagged[0]) flagged[0].click();
+      out.placed = [...document.querySelectorAll("#jline .jslot.in")].map((x) => x.textContent);
+      out.built = document.getElementById("jstage").classList.contains("done");
+      out.line = document.getElementById("jline").textContent;
+      return out;
+    });
+    const texts = new Set();
+    const bad = [];
+    for (let k = 0; k < full.n; k++) {
+      const cur = await pg.evaluate(() => ({ ji, st: jCur(), count: document.getElementById("jcount").textContent,
+        tiles: [...document.querySelectorAll("#jtiles .jtile")].map((b) => b.dataset.w),
+        said: window.__said.splice(0) }));
+      assert.equal(cur.ji, k, `after sentence ${k} the board must be on the next one`);
+      assert.equal(cur.count, `${k + 1} / ${full.n}`);
+      texts.add(cur.st.text);
+      if (JSON.stringify(cur.tiles.slice().sort()) !== JSON.stringify(cur.st.words.slice().sort())) bad.push(`${cur.st.text}: tiles ${cur.tiles}`);
+      if (!cur.said.some((x) => x.text === cur.st.text && x.lang === "zh-CN")) bad.push(`${cur.st.text}: not said in Chinese when shown`);
+      for (let w = 0; w < cur.st.words.length; w++) {
+        const s = await step();
+        if (s.n !== 1) { bad.push(`${cur.st.text}: ${s.n} tiles flagged at word ${w + 1}`); break; }
+        if (s.word !== s.want || s.at !== w) bad.push(`${cur.st.text}: flagged ${s.word} where ${s.want} was needed`);
+        if (JSON.stringify(s.placed) !== JSON.stringify(cur.st.words.slice(0, w + 1).map((x, i, a) => i === a.length - 1 && w === cur.st.words.length - 1 ? x + cur.st.end : x)))
+          bad.push(`${cur.st.text}: after word ${w + 1} the line reads ${s.placed.join("|")}`);
+        if (s.built !== (w === cur.st.words.length - 1)) bad.push(`${cur.st.text}: built=${s.built} after word ${w + 1}`);
+        if (w === cur.st.words.length - 1 && s.line !== cur.st.text + cur.st.end) bad.push(`${cur.st.text}: built line reads "${s.line}"`);
+      }
+      await pg.clock.runFor(1600);
+    }
+    assert.deepEqual(bad, [], "a sentence could not be built cleanly by following its flag");
+    assert.equal(texts.size, full.n, "the walk must meet every sentence once");
+    assert.equal(await pg.evaluate(() => ji), 0, "after the last sentence the board must come round to the first");
+
+    // ── the same word twice: no shipped sentence has one yet (measured: 0 of
+    // the pool), so the "either tile" rule is proven on an injected sentence a
+    // future book could write. Exactly one tile is flagged, and the OTHER copy
+    // of the needed word counts too — refusing it would mark a right answer
+    // wrong.
+    const dup = await pg.evaluate(() => {
+      const keep = jPool;
+      jPool = [{ book: "t", pic: "🐱", words: ["小猫", "看", "小猫"], end: "。", text: "小猫看小猫" }]; ji = 0; jRender();
+      const flags = () => document.querySelectorAll("#jtiles .jtile[data-correct]").length;
+      const out = { flags0: flags() };
+      const cats = [...document.querySelectorAll("#jtiles .jtile")].filter((b) => b.dataset.w === "小猫");
+      const other = cats.find((b) => !b.dataset.correct);
+      other.click();
+      out.after1 = jNext; out.flags1 = flags();
+      document.querySelector("#jtiles .jtile[data-correct]").click();
+      document.querySelector("#jtiles .jtile[data-correct]").click();
+      out.line = document.getElementById("jline").textContent;
+      out.built = document.getElementById("jstage").classList.contains("done");
+      clearTimeout(jTimer); jPool = keep; ji = 0; jRender();
+      return out;
+    });
+    assert.equal(dup.flags0, 1, "a sentence with a word twice must flag exactly ONE tile");
+    assert.equal(dup.after1, 1, "the unflagged copy of the needed word must count — it is the same word");
+    assert.equal(dup.flags1, 1, "after one copy is used, exactly one tile must be flagged again");
+    assert.ok(dup.built && dup.line === "小猫看小猫。", `the repeated-word sentence must build: "${dup.line}"`);
+
+    // ── a real double tap on a wrong tile is ONE miss ─────────────────────
+    const box = await pg.evaluate(() => {
+      const b = [...document.querySelectorAll("#jtiles .jtile")].find((t) => !t.dataset.correct);
+      const r = b.getBoundingClientRect(); window.__said.splice(0);
+      return [r.x + r.width / 2, r.y + r.height / 2];
+    });
+    await pg.mouse.click(box[0], box[1]);
+    await pg.mouse.click(box[0], box[1]);            // the echo, 0ms later on the page clock
+    let m = await pg.evaluate(() => ({ miss: jMiss, said: window.__said.splice(0).length }));
+    assert.equal(m.miss, 1, "a doubled tap on a wrong tile counted twice — the echo reached 句子");
+    assert.equal(m.said, 1, "a doubled wrong tap must say the sentence once");
+    await pg.clock.runFor(400);
+    await pg.mouse.click(box[0], box[1]);            // a deliberate second tap gets through
+    m = await pg.evaluate(() => ({ miss: jMiss }));
+    assert.equal(m.miss, 2, "a deliberate tap after a pause must count");
+    assert.deepEqual(errs, [], "no page errors");
+  } finally { await ctx.close(); }
+});
+
+test("Word Cards 📚 every book on both shelves can be read to The End through its own buttons, and every word says ITSELF in the right voice", async () => {
+  // The Stories tests above read one book; the mobile walk lays every page
+  // out. This READS every book, the way he does — the book's chip, ▶ page by
+  // page, a tap on every word — and asks of each page: does each word say its
+  // own text (punctuation off, no empty word, nothing a voice would spell
+  // out), in a Chinese voice on the 读一读 shelf and an English one on
+  // Stories; does the page count; and does The End earn the ⭐ the shelf then
+  // shows. The read-along on each book's first page lights and says every
+  // word in order.
+  const ctx = await browser.newContext({ viewport: { width: 402, height: 874 }, reducedMotion: "reduce" });
+  const pg = await ctx.newPage();
+  const errs = [];
+  pg.on("pageerror", (e) => errs.push(e.message));
+  try {
+    await pg.clock.install({ time: new Date("2026-01-01T08:00:00") });
+    await pg.goto(baseURL + "wordcards.html", { waitUntil: "load" });
+    await pg.clock.pauseAt(new Date("2026-01-01T09:00:00"));
+    await pg.evaluate(() => { try { localStorage.clear(); localStorage.setItem("wc-xin-met", JSON.stringify(XINZI.map((x) => x[0]))); } catch (e) {} });
+    await pg.reload({ waitUntil: "load" });
+    assert.ok(await wcStubSpeech(pg), "fixture: the speech stub never installed");
+    const bad = [];
+    let books = 0, pages = 0, words = 0;
+    for (const [btn, zh] of [["storyBtn", false], ["hzStoryBtn", true]]) {
+      const ids = await pg.evaluate((b) => {
+        for (const id of ["shelf", "story"]) document.getElementById(id).classList.add("hidden");
+        document.getElementById("menu").classList.remove("hidden");
+        document.getElementById(b).click();
+        return [...document.querySelectorAll("#books .book")].map((x) => x.dataset.book);
+      }, btn);
+      const want = await pg.evaluate((z) => (z ? HZ_STORIES : STORIES).map((b) => b.id), zh);
+      assert.deepEqual(ids, want, `${btn}: the shelf must offer every book (a full save)`);
+      for (const id of ids) {
+        books++;
+        const r = await pg.evaluate(({ id, zh }) => {
+          const out = { pages: 0, words: 0, bad: [] };
+          window.__said.splice(0);
+          document.querySelector(`#books .book[data-book="${id}"]`).click();
+          const b = sBooks().find((x) => x.id === id);
+          if (document.getElementById("story").classList.contains("hidden")) { out.bad.push(id + ": the book did not open"); return out; }
+          if (document.getElementById("sprev").getAttribute("aria-disabled") !== "true") out.bad.push(id + ": ‹ is live on page 1");
+          for (let p = 0; p < b.pages.length; p++) {
+            out.pages++;
+            const count = document.getElementById("scount").textContent;
+            if (count !== `${p + 1} / ${b.pages.length}`) out.bad.push(`${id}/${p + 1}: count reads "${count}"`);
+            const ws = [...document.querySelectorAll("#swords .sw")];
+            const line = ws.map((w) => w.textContent).join(" ");
+            if (line !== b.pages[p][1].split(/\s+/).filter(Boolean).join(" ")) out.bad.push(`${id}/${p + 1}: the page shows "${line}"`);
+            for (const w of ws) {
+              out.words++;
+              window.__said.splice(0);
+              w.click();
+              const said = window.__said.splice(0);
+              const text = w.textContent, spoken = said.length === 1 ? said[0].text : null;
+              const lang = said.length === 1 ? said[0].lang : "none";
+              const plain = zh ? /^[\u4e00-\u9fff]+$/ : /^[A-Za-z']+$/;
+              if (said.length !== 1) out.bad.push(`${id}/${p + 1}: "${text}" said ${said.length} lines`);
+              else if (!spoken || !plain.test(spoken)) out.bad.push(`${id}/${p + 1}: "${text}" is said as "${spoken}"`);
+              else if (spoken !== text.replace(zh ? /[。！？，]/g : /[^A-Za-z']/g, "")) out.bad.push(`${id}/${p + 1}: "${text}" said as "${spoken}"`);
+              if (zh ? lang !== "zh-CN" : lang === "zh-CN") out.bad.push(`${id}/${p + 1}: "${text}" said in voice ${lang}`);
+              if (w.getAttribute("aria-label") !== spoken) out.bad.push(`${id}/${p + 1}: "${text}" is labelled "${w.getAttribute("aria-label")}"`);
+            }
+            document.getElementById("snext").click();
+          }
+          // The End: the star is stored at once, and ▶ goes back to the shelf.
+          const end = [...document.querySelectorAll("#swords .sw")].map((w) => w.textContent).join(" ");
+          if (end !== (zh ? "好了！" : "The End!")) out.bad.push(`${id}: the last page reads "${end}"`);
+          if (sDone().indexOf(id) < 0) out.bad.push(`${id}: The End did not earn its ⭐`);
+          document.getElementById("snext").click();
+          const chip = document.querySelector(`#books .book[data-book="${id}"]`);
+          if (document.getElementById("shelf").classList.contains("hidden")) out.bad.push(`${id}: ▶ at The End did not return to the shelf`);
+          else if (!chip || !chip.querySelector(".done") || !/, read$/.test(chip.getAttribute("aria-label")))
+            out.bad.push(`${id}: the shelf does not show it as read`);
+          return out;
+        }, { id, zh });
+        pages += r.pages; words += r.words; bad.push(...r.bad);
+      }
+      // The read-along, once per book on its first page: every word lit and
+      // said in order, then nothing lit.
+      for (const id of ids) {
+        await pg.evaluate((id) => { window.__said.splice(0); document.querySelector(`#books .book[data-book="${id}"]`).click(); document.getElementById("sread").click(); }, id);
+        // Stepped by the page's own beat per word, so each sample lands on the
+        // word that should be lit; a fixed step drifts across short words.
+        const beats = await pg.evaluate(() => [...document.querySelectorAll("#swords .sw")].map((w) => storyBeat(w.textContent)));
+        const n = beats.length, lit = [];
+        for (let k = 0; k < n; k++) {
+          lit.push(await pg.evaluate(() => sLit));
+          await pg.clock.runFor(beats[k]);
+        }
+        await pg.clock.runFor(50);
+        const r = await pg.evaluate(() => ({ said: window.__said.splice(0).map((x) => x.text),
+          want: [...document.querySelectorAll("#swords .sw")].map((w) => w.getAttribute("aria-label")), lit: sLit }));
+        if (JSON.stringify(lit) !== JSON.stringify([...Array(n).keys()])) bad.push(`${id}: the read-along lit ${lit}`);
+        if (JSON.stringify(r.said) !== JSON.stringify(r.want)) bad.push(`${id}: the read-along said ${r.said.join("|")}`);
+        if (r.lit !== -1) bad.push(`${id}: a word stays lit after the read-along`);
+        await pg.evaluate(() => document.getElementById("sback").click());
+      }
+    }
+    assert.deepEqual(bad, [], "a book could not be read cleanly");
+    // Derived, so a walk that silently skipped a book or a page cannot pass.
+    const all = await pg.evaluate(() => { const L = STORIES.concat(HZ_STORIES);
+      return { books: L.length, pages: L.reduce((a, b) => a + b.pages.length, 0) }; });
+    assert.equal(books, all.books, "the walk must open every book on both shelves");
+    assert.equal(pages, all.pages, "the walk must turn every page of every book");
+    assert.ok(words >= 900, `only ${words} words tapped — the walk measured little`);
+    assert.deepEqual(errs, [], "no page errors");
+  } finally { await ctx.close(); }
+});

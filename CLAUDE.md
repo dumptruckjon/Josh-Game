@@ -17086,3 +17086,21 @@ in size, and takes 320x568 from 200px to 284px; the test measures there. Which
 characters he writes is the class's 会写 row, derived (24 of 98); the sentence
 pool is the 读一读 pages that make a fair board (62 of 114), each excluded page
 for a stated reason the test re-derives.
+
+**DEEPER TESTS FOR THE NEW CHINESE AND STORY WORK (owner, 2026-12: "test all new
+work deeper and broader").** Three tests that walk the WHOLE population where the
+first tests sampled one. (1) The writing pad's judge, over all 1452 strokes of the
+218 characters, in node: a careful trace counts, a trace 30 units (3% of the box)
+off counts, any stroke longer than 300 drawn backwards is refused, and tracing a
+different stroke is refused. Measured: everything passes at 30 units; at 40 the
+four most crowded strokes (夏, 最) fail, because there a shifted trace is nearer
+its neighbour. (2) 句子, every sentence on a full shelf built by following its
+flag, the board coming round to the first, and a real double tap on a wrong tile
+counting once. No shipped sentence repeats a word, so the "either copy counts"
+rule could not fail on the data; it is proven on an injected 小猫看小猫. (3) Every
+book on both shelves read to The End through its own buttons, every word tapped
+(it must say its own text, in the right voice, matching its label), the ⭐ shown
+on the shelf, and the read-along stepped by the page's own `storyBeat`. Its
+totals are derived from the data, so a skipped book or page fails. Two fixture
+bugs on the way, both the test's: the built line carries its end mark, which the
+sentence's `text` does not, and a fixed 2s step drifts across short words.
