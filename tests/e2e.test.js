@@ -6495,6 +6495,155 @@ test("Word Cards: 新字 introduces a character in four steps, and a lesson ends
   }
 });
 
+test("Word Cards: a 新字 lesson has him WRITE a character his class writes, on the same pad, and then goes on", async () => {
+  // Meeting, seeing, finding and reading a character never asked him to WRITE
+  // it. After he reads a character his class asks him to write (a 会写 row), ▶
+  // opens the 写字 pad on that ONE character — the same pad and the same judge
+  // as everywhere else — and when it is written the lesson moves on. Every
+  // clause is driven through the real screens, strokes by a real mouse.
+  const ctx = await browser.newContext({ viewport: { width: 402, height: 874 }, reducedMotion: "reduce" });
+  const pg = await ctx.newPage();
+  const errs = [];
+  pg.on("pageerror", (e) => errs.push(e.message));
+  try {
+    await pg.goto(baseURL + "wordcards.html", { waitUntil: "load" });
+    await pg.evaluate(() => { try { localStorage.clear(); } catch (e) {} });
+    await pg.reload();
+    assert.ok(await wcStubSpeech(pg), "fixture: the speech stub never installed");
+    const fx = await pg.evaluate(() => {
+      document.getElementById("learnBtn").click();
+      const w = lPages.findIndex((p) => p.kind === "meet" && xinWrites(p.card));
+      const n = lPages.findIndex((p) => p.kind === "meet" && !xinWrites(p.card));
+      return { w, n, ch: lPages[w].card[0], bare: xinBare(lPages[w].card), hello: xinHello(lPages[w].card) };
+    });
+    assert.ok(fx.w >= 0 && fx.n >= 0, "fixture: needs a page that writes and one that does not");
+    const toRead = (k) => pg.evaluate((k) => { lp = k; lRender(); lShow("read"); window.__said.splice(0); }, k);
+    const S = () => pg.evaluate(() => {
+      const vis = (id) => !document.getElementById(id).classList.contains("hidden");
+      const w = document.getElementById("write"), pad = document.getElementById("wpad");
+      return {
+        lp, phase: lPhase, write: vis("write"), learn: vis("learn"), solo: w.classList.contains("wsolo"),
+        nav: getComputedStyle(w.querySelector(":scope > .nav")).display,
+        meter: getComputedStyle(w.querySelector(":scope > .meter")).display,
+        back: document.getElementById("wback").textContent,
+        ch: (pad.getAttribute("aria-label") || "").split(",")[0], done: pad.classList.contains("done"),
+        inked: document.getElementById("wdone").children.length,
+        said: window.__said.splice(0), pile: localStorage.getItem("wc-hzpile"), seen: localStorage.getItem("wc-hz-seen"),
+      };
+    });
+    const hintPath = () => pg.evaluate(() => {
+      const pl = document.querySelector("#whint polyline");
+      if (!pl) return null;
+      const m = document.getElementById("wglyph").getScreenCTM();
+      return pl.getAttribute("points").split(" ").map((t) => {
+        const [x, y] = t.split(",").map(Number);
+        const p = new DOMPoint(x, y).matrixTransform(m);
+        return [p.x, p.y];
+      });
+    });
+    const drag = async (pts) => {
+      await pg.mouse.move(pts[0][0], pts[0][1]);
+      await pg.mouse.down();
+      for (const [x, y] of pts.slice(1)) await pg.mouse.move(x, y, { steps: 4 });
+      await pg.mouse.up();
+      await pg.waitForTimeout(40);
+    };
+
+    // ── a character he only READS: ▶ goes straight to the next page ───────
+    await toRead(fx.n);
+    await pg.evaluate(() => document.getElementById("lgo").click());
+    let s = await S();
+    assert.ok(!s.write && s.learn, "a character his class does not ask him to write must not open the pad");
+    assert.equal(s.lp, fx.n + 1, "…▶ after reading it moves to the next page");
+
+    // ── one he WRITES: the pad, on that one character ─────────────────────
+    await toRead(fx.w);
+    await pg.evaluate(() => document.getElementById("lgo").click());
+    s = await S();
+    assert.ok(s.write && !s.learn, `after reading ${fx.ch}, ▶ must open the writing pad`);
+    assert.equal(s.ch, fx.ch, `the pad must be on ${fx.ch} (saw ${s.ch})`);
+    assert.ok(s.solo && s.nav === "none" && s.meter === "none",
+      `one character: no ◀ ▶ to another and no "1 / 1" meter (nav ${s.nav}, meter ${s.meter})`);
+    assert.ok(s.back.includes("新字"), `‹ must say where it goes back to (saw "${s.back}")`);
+    assert.deepEqual(s.said.map((x) => [x.text, x.lang]), [["写一写，" + fx.bare + "！", "zh-CN"]],
+      "opening the pad must ask him to write it, in Chinese");
+
+    // every stroke traced for real, the way the hint goes
+    const total = await pg.evaluate((ch) => STROKES[ch].s.length, fx.ch);
+    for (let k = 0; k < total; k++) {
+      const path = await hintPath();
+      assert.ok(path && path.length >= 2, `stroke ${k + 1}: the pad must hint it`);
+      await drag(path);
+      s = await S();
+      assert.equal(s.inked, k + 1, `stroke ${k + 1} of ${total}, traced right, must ink`);
+      if (k < total - 1) assert.deepEqual(s.said, [], `stroke ${k + 1} is not the last: nothing is said yet`);
+      if (k === 0 && total > 1) {
+        // A one-card deck stays on the same card whatever an arrow does, so the
+        // claim is read off the STROKES: an arrow must not start it over.
+        await pg.keyboard.press("ArrowRight");
+        s = await S();
+        assert.ok(s.ch === fx.ch && s.inked === 1, `an arrow key must not move or restart a lesson's one character (inked ${s.inked})`);
+      }
+    }
+    assert.ok(s.write && s.done, "the finished character stays up for the beat, so he sees it whole");
+    assert.deepEqual(s.said.map((x) => x.text), [fx.hello], "finishing it must say the character");
+    assert.equal(s.pile, null, "a lesson's first try is not a test: writing it puts nothing on 还要练");
+    assert.equal(s.seen, null, "…and records nothing in his progress");
+    await pg.waitForTimeout(2000);
+    s = await S();
+    assert.ok(s.learn && !s.write && !s.solo, "after the beat the lesson takes him back");
+    assert.equal(s.lp, fx.w + 1, `…on to the next page (saw ${s.lp}, wanted ${fx.w + 1})`);
+    assert.equal(s.phase, "look", "…which starts at MEET");
+
+    // ── ✍ in a lesson writes it for him, and still puts nothing on the pile ─
+    await toRead(fx.w);
+    await pg.evaluate(() => document.getElementById("lgo").click());
+    for (let k = 0; k < total; k++) { await pg.evaluate(() => document.getElementById("wshow").click()); await pg.waitForTimeout(470); }
+    s = await S();
+    assert.ok(s.done, "✍ must be able to write every stroke");
+    assert.equal(s.pile, null, "✍ in a lesson is help on a first try, not a miss — nothing goes on 还要练");
+    // ‹ in the beat goes on ONCE: the stale beat must not move him a second page
+    await pg.evaluate(() => document.getElementById("wback").click());
+    await pg.waitForTimeout(2000);
+    s = await S();
+    assert.ok(s.learn && !s.write, "‹ goes back into the lesson");
+    assert.equal(s.lp, fx.w + 1, `‹ during the beat must move on exactly one page (saw ${s.lp})`);
+    // …and a beat left behind must not reach a pad opened SINCE: finish, ‹ in
+    // the beat, open the pad again at once — the old beat must leave it alone.
+    await toRead(fx.w);
+    await pg.evaluate(() => document.getElementById("lgo").click());
+    for (let k = 0; k < total; k++) { await pg.evaluate(() => document.getElementById("wshow").click()); await pg.waitForTimeout(470); }
+    await pg.evaluate(() => document.getElementById("wback").click());
+    await toRead(fx.w);
+    await pg.evaluate(() => document.getElementById("lgo").click());
+    await pg.waitForTimeout(2000);
+    s = await S();
+    assert.ok(s.write && !s.done && s.lp === fx.w,
+      `a beat from a pad he already left must not close the one he opened since (write ${s.write}, lp ${s.lp})`);
+    await pg.evaluate(() => document.getElementById("wback").click());
+
+    // ── ‹ before writing anything: the lesson carries on (nothing is failed) ─
+    await toRead(fx.w);
+    await pg.evaluate(() => document.getElementById("lgo").click());
+    await pg.evaluate(() => document.getElementById("wback").click());
+    s = await S();
+    assert.ok(s.learn && !s.write && !s.solo, "‹ from the pad must return to the lesson, not the menu");
+    assert.equal(s.lp, fx.w + 1, "…and the lesson carries on");
+
+    // ── the ordinary 写字 deck afterwards is the ordinary one ─────────────
+    await pg.evaluate(() => { document.getElementById("lback").click(); document.getElementById("writeBtn").click(); });
+    s = await S();
+    assert.ok(s.write && !s.solo && s.nav !== "none" && s.meter !== "none",
+      "the 写字 deck after a lesson must have its ◀ ▶ and meter back");
+    await pg.evaluate(() => document.getElementById("wshow").click());
+    await pg.waitForTimeout(470);
+    s = await S();
+    assert.ok(s.pile && JSON.parse(s.pile).includes(s.ch),
+      `outside a lesson ✍ still puts the character on 还要练 (pile ${s.pile}, ${s.ch})`);
+    assert.deepEqual(errs, [], "no page errors");
+  } finally { await ctx.close(); }
+});
+
 test("Word Cards: 新字's 🇺🇸 button SAYS what the character means, and its sentence, in English", async () => {
   // The owner (2026-09): "Remember he's only 4 so he can't even read English
   // yet by himself. He also needs to know the English translation of each

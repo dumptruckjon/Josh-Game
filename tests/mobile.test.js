@@ -3077,6 +3077,77 @@ test("📱 iPhone 17 Pro: every Chinese UNIT page — the ✓ never touches a ch
   }
 });
 
+test("📱 iPhone 17 Pro: a 新字 lesson's WRITE step — one character on the pad, every control big, nothing off the screen", async () => {
+  // After he reads a character his class asks him to write, ▶ opens the 写字
+  // pad on that one character, with no ◀ ▶ and no meter. Walked for EVERY such
+  // character (derived from the page), so a long meaning on one of them cannot
+  // hide below the fold or crowd the bar.
+  const { ctx, p } = await ip17Page();
+  const errs = []; p.on("pageerror", (e) => errs.push(e.message));
+  try {
+    await p.goto(baseURL + "wordcards.html", { waitUntil: "load" });
+    await p.evaluate(() => { localStorage.clear(); document.getElementById("learnBtn").click(); });
+    const pages = await p.evaluate(() => lPages.map((x, k) => [x, k]).filter(([x]) => x.kind === "meet" && xinWrites(x.card)).map(([, k]) => k));
+    const bad = []; let walked = 0, smallest = Infinity;
+    for (const k of pages) {
+      const r = await p.evaluate(([k, T, B, Hh]) => {
+        lp = k; lRender(); lShow("read");
+        document.getElementById("lgo").click();
+        const out = [], w = document.getElementById("write");
+        const ch = lCard()[0];
+        if (w.classList.contains("hidden")) return { ch, out: ["the pad did not open"], pad: 0 };
+        const btns = [...w.querySelectorAll("button")].filter((b) => b.getClientRects().length).map((b) => [b, b.getBoundingClientRect()]);
+        for (const [b, q] of btns) {
+          if (q.width < 75 || q.height < 75) out.push(b.id + " is " + Math.round(q.width) + "x" + Math.round(q.height));
+          if (q.top < T - 1) out.push(b.id + " under the island");
+          if ((q.top + q.bottom) / 2 > Hh - B) out.push(b.id + " in the home bar");
+        }
+        for (let i = 0; i < btns.length; i++) for (let j = i + 1; j < btns.length; j++) {
+          const a = btns[i][1], c = btns[j][1];
+          const gap = Math.max(c.left - a.right, a.left - c.right, c.top - a.bottom, a.top - c.bottom);
+          if (gap < 16) out.push(btns[i][0].id + " and " + btns[j][0].id + " are " + Math.round(gap) + "px apart");
+        }
+        const pad = document.getElementById("wpad").getBoundingClientRect();
+        if (pad.bottom > Hh - B + 1) out.push("the pad runs into the home bar (" + Math.round(pad.bottom) + ")");
+        for (const id of ["wpy", "wmean"]) {
+          const e = document.getElementById(id);
+          if (e.scrollWidth > e.clientWidth + 1) out.push(id + " is clipped: \"" + e.textContent + "\"");
+        }
+        if (document.documentElement.scrollHeight > Hh + 1) out.push("the page scrolls " + (document.documentElement.scrollHeight - Hh) + "px");
+        if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 1) out.push("scrolls sideways");
+        document.getElementById("wback").click();
+        return { ch, out, pad: Math.min(pad.width, pad.height) };
+      }, [k, IP17.top, IP17.bottom, IP17.h]);
+      walked++; smallest = Math.min(smallest, r.pad);
+      for (const o of r.out) bad.push(r.ch + ": " + o);
+    }
+    assert.ok(walked >= 20, `fixture: only ${walked} write steps walked`);
+    assert.ok(smallest >= 300, `the pad he writes on is only ${Math.round(smallest)}px on the 17 Pro`);
+    assert.deepEqual(bad, [], "a 新字 write step on the iPhone 17 Pro:\n" + bad.join("\n"));
+    // On a small phone the pad's row is what lets it grow past its 200px floor:
+    // measured 284px at 320x568 and 252 at 320x480 with the solo row template,
+    // 200 at both without it (the meter's and the nav's rows were left standing).
+    for (const [w, h, min] of [[320, 568, 260], [320, 480, 230]]) {
+      const c2 = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
+      const q = await c2.newPage();
+      try {
+        await q.goto(baseURL + "wordcards.html", { waitUntil: "load" });
+        const pad = await q.evaluate(() => {
+          document.getElementById("learnBtn").click();
+          lp = lPages.findIndex((x) => x.kind === "meet" && xinWrites(x.card)); lRender(); lShow("read");
+          document.getElementById("lgo").click();
+          const r = document.getElementById("wpad").getBoundingClientRect();
+          return Math.min(r.width, r.height);
+        });
+        assert.ok(pad >= min, `at ${w}x${h} the lesson's pad is only ${Math.round(pad)}px — its row is not giving it the room`);
+      } finally { await c2.close(); }
+    }
+    assert.deepEqual(errs, [], "no page errors");
+  } finally {
+    await ctx.close();
+  }
+});
+
 test("📱 iPhone 17 Pro: the games that GROW still fit in their later rounds", async () => {
   // A first-round audit cannot see a game that grows. Walking all 200 games
   // round by round on the 17 Pro found four that outgrew the screen: Find the

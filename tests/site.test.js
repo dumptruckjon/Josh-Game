@@ -6573,7 +6573,7 @@ const wcPure = () => {
     "HOMOPHONES, HEAR_SKIP, HEAR_CHOICES, editDistance, HANZI, XINZI, xinLessons, " +
     "xinPages, xinFindChoices, xinReviewChoices, xinReviewOrder, xinHello, xinAsk, " +
     "xinBare, xinParts, xinWordMates, XIN_ANCHORS, XIN_AVOID, XIN_SAY_AS, XIN_INK, " +
-    "xinGloss, xinDefine, xinEnglish, xinSeeEnglish, XIN_RADICAL_SAY, joinParts, LESSON_MAX, XIN_CHOICES, UNITS };")();
+    "xinGloss, xinDefine, xinEnglish, xinSeeEnglish, XIN_RADICAL_SAY, joinParts, LESSON_MAX, XIN_CHOICES, UNITS, xinWrites };")();
 };
 
 test("Word Cards: a listening round has exactly ONE right answer, and it takes reading to find", () => {
@@ -6954,6 +6954,31 @@ const L1 = [
   ["学生课校点分文书饭唱同狗本草第带给写字手发灯光", "点生分文本书百字手光"],
   ["春听绿花甜冷热夏冬现过节做秋火走行动西房谁朵金叶", "听花冬火秋走朵叶"],
 ];
+
+test("Word Cards: a 新字 lesson asks him to WRITE exactly the characters his class asks him to write", () => {
+  // The class's table has two rows per unit: 会认 (recognise) and 会写 (write).
+  // A lesson teaches every new character to READ, and asks him to write only
+  // the ones on a 会写 row — the class's own line, read off the transcription
+  // above rather than the page, so the page's UNITS cannot drift and agree with
+  // itself. 也 is the case that proves "any 会写 row": recognised in unit 3,
+  // written in unit 5.
+  const P = wcPure();
+  const writes = new Set(L1.map(([, w]) => w).join(""));
+  const deck = P.XINZI;
+  assert.equal(deck.length, 98, "fixture: the 新字 deck did not parse");
+  const asked = deck.filter((c) => P.xinWrites(c)).map((c) => c[0]);
+  for (const c of deck)
+    assert.equal(P.xinWrites(c), writes.has(c[0]),
+      `${c[0]}: the lesson ${P.xinWrites(c) ? "asks him to write it" : "skips writing it"}, but it is ${writes.has(c[0]) ? "" : "not "}on a 会写 row`);
+  // The size, counted off the photo, so a predicate that quietly asked for every
+  // character (or none) cannot pass by agreeing with a mirror of itself.
+  assert.equal(asked.length, 24, `${asked.length} new characters are written in their lessons, not 24: ${asked.join("")}`);
+  assert.ok(asked.includes("也"), "也 is recognised in unit 3 and written in unit 5 — it must be written");
+  // Every one of them must be writable on the pad: its strokes ship.
+  const strokes = read("scripts/hanzi-strokes.js");
+  for (const ch of asked) assert.ok(strokes.includes(JSON.stringify(ch) + ":{s:"),
+    `${ch} is written in its lesson but has no strokes on the pad`);
+});
 
 test("Word Cards: 新字 is the owner's L1 list, less the 120 he already reads", () => {
   // The owner's photo — LingoAce 拓展版 认写字表, L1 units 1-8 — TRANSCRIBED

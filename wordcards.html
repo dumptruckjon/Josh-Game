@@ -257,6 +257,11 @@
      painted over ◀ ▶ — hidden outright on a phone on its side, half-covered at
      320x480. Too short a screen now scrolls to the nav instead of burying it. */
   #write{grid-template-rows:auto auto auto minmax(200px,1fr) auto;}
+  /* A 新字 lesson's one character (.wsolo): no ◀ ▶ to another character and no
+     "1 / 1" meter, so the rows are the bar, the word and the pad — and the pad
+     keeps its own floor. */
+  #write.wsolo{grid-template-rows:auto auto minmax(200px,1fr);}
+  #write.wsolo > .meter, #write.wsolo > .nav{display:none;}
   /* The WORD is the say-it button. Everything else on this screen speaks only
      when the character changes or is finished, so mid-character the only way to
      hear it again was to navigate away — which throws the strokes away. It is
@@ -1465,6 +1470,10 @@ function xinLessons(){
   }
   return out;
 }
+/* Which new characters he WRITES in his lesson: the ones on a 会写 row of his
+   class's table. The class asks him to recognise all of them and to write only
+   these, so the lesson asks the same — derived from UNITS, never a hand list. */
+function xinWrites(c){ return UNITS.some((u) => u[1].indexOf(c[0]) >= 0); }
 /* Every character is a MEET page and every lesson ends on a REVIEW page. */
 function xinPages(){
   const out = [];
@@ -2249,10 +2258,23 @@ function wInk(){
   wStep += 1; wMiss = 0; wPath = [];
   wRender();
   if (wStep >= d.s.length){
+    if (wOpts.done){ wFinish(); return; }
     // Every stroke his own, no rescue: he can write this one now.
     if (!wHelped) hzPileDrop(wDeck[wi][0]);
     wSpeak();
   }
+}
+/* A lesson's write step: the character is said, the finished pad stays up for
+   the beat so he sees it whole, and then the lesson takes him back. The token
+   is how a stale beat knows he has already left. */
+function wFinish(){
+  const tok = wTok, done = wOpts.done;
+  speak(xinHello(wCard()), "zh-CN");
+  setTimeout(() => {
+    if (tok !== wTok || writeEl.classList.contains("hidden")) return;
+    wClose();
+    done();
+  }, LEARN_BEAT);
 }
 /* ONE owner for "write this stroke for him": the ✍ button, the three-miss
    rescue, and the only way through a character for anyone who cannot drag. */
@@ -2260,8 +2282,11 @@ function wShow(){
   const d = wData();
   if (!d || wLock || wStep >= d.s.length) return;
   wLock = true;
-  // A stroke written FOR him (the rescue, or ✍) puts the character on the pile.
-  wHelped = true; hzPileAdd(wDeck[wi][0]);
+  // A stroke written FOR him (the rescue, or ✍) puts the character on the pile —
+  // except in a lesson, where it is his first try at a character he has only
+  // just met: the lesson's own rule (the FIND step is not a test either).
+  wHelped = true;
+  if (!wOpts.done) hzPileAdd(wDeck[wi][0]);
   wdoneEl.appendChild(svgEl("path", { d: d.s[wStep], class: "winkin" }));
   whint.textContent = "";
   setTimeout(() => {
@@ -2275,7 +2300,7 @@ function wGo(step){
   if (!wDeck.length) return;
   wi = (wi + step + wDeck.length) % wDeck.length;
   wStep = 0; wMiss = 0; wPath = []; wPid = null; wLock = false; wHelped = false;
-  try { localStorage.setItem(wKey, String(wi)); } catch (e) {}
+  if (wKey) try { localStorage.setItem(wKey, String(wi)); } catch (e) {}
   wRender();
   wSpeak();
 }
@@ -2339,10 +2364,18 @@ $("wsaybtn").addEventListener("click", () => { unmute(); wSpeak(); });
 $("wnext").addEventListener("click", () => wGo(1));
 $("wprev").addEventListener("click", () => wGo(-1));
 $("wsound").addEventListener("click", () => toggleSound(wSpeak));
-$("wback").addEventListener("click", () => {
+/* Leaving the pad. In a lesson ‹ goes back INTO the lesson, which carries on
+   (nothing is failed by not writing it). */
+function wClose(){
+  wTok++;
   writeEl.classList.add("hidden");
-  showBack((wFrom || menu));
+  writeEl.classList.remove("wsolo");
   try { speechSynthesis.cancel(); } catch (e) {}
+}
+$("wback").addEventListener("click", () => {
+  const done = wOpts.done;
+  wClose();
+  if (done) done(); else showBack((wFrom || menu));
 });
 $("writeBtn").querySelector("small").textContent = HANZI.length + " characters";
 /* The pad writes one of two decks: all 120 easiest-first, or today's six (the
@@ -2353,12 +2386,16 @@ let wKey = "wc-write-at";
 // playable place and the last character is a real place to stop. (The flash
 // deck's `< n - 1` exists because its go() is CLAMPED; copying it here once
 // silently restarted him from the first character.)
-let wFrom = null;
-function wOpen(deck, key, label, from){
+let wFrom = null, wOpts = {}, wTok = 0;
+/* opts.done: a LESSON's one character — no ◀ ▶, no place kept, nothing put on
+   the pile, and done() runs when it is written (or when he goes back). */
+function wOpen(deck, key, label, from, opts){
+  wOpts = opts || {}; wTok++;
   wDeck = deck; wKey = key; wFrom = from || menu;
+  writeEl.classList.toggle("wsolo", !!wOpts.done);
   $("wback").innerHTML = "&lsaquo;&nbsp; " + label;
   wi = 0;
-  try {
+  if (key) try {
     const v = parseInt(localStorage.getItem(key), 10);
     if (v >= 0 && v < wDeck.length) wi = v;
   } catch (e) {}
@@ -3870,7 +3907,20 @@ function lRestart(){
 function lNext(){
   if (lPhase === "look") lShow("see");
   else if (lPhase === "see") lShow("find");
+  else if (lPhase === "read" && xinWrites(lCard())) lWritePad();
   else if (lPhase === "read" || lPhase === "cheer") lGo(1);
+}
+/* WRITE — after he has read it, a character his class asks him to write is
+   written on the 写字 pad, the same pad and the same judge as everywhere else,
+   one character, and then the lesson goes on. */
+function lWritePad(){
+  const c = lCard();
+  lPhase = "write"; lAnim++;
+  clearTimeout(lTimer); lTimer = 0;
+  wOpen([c], null, '<span lang="zh-CN">\u65b0\u5b57</span>', learnEl, {
+    done(){ learnEl.classList.remove("hidden"); lGo(1); },
+  });
+  speak("\u5199\u4e00\u5199\uff0c" + xinBare(c) + "\uff01", "zh-CN");
 }
 function lSolve(b){
   b.classList.add("done");
@@ -3948,6 +3998,7 @@ $("learnBtn").addEventListener("click", () => {
 
 document.addEventListener("keydown", e => {
   if (!writeEl.classList.contains("hidden")){
+    if (wOpts.done) return;               // a lesson's one character: nowhere to go
     if (e.key === "ArrowRight") wGo(1);
     if (e.key === "ArrowLeft")  wGo(-1);
     return;
