@@ -7653,7 +7653,13 @@ const STORY_ODD = new Set(["full","pull","bull","put","push","bush","was","want"
 const STORY_BOSSY_W = /^w(ar|or)/;
 // The vowel teams' OTHER sounds: short oo (book, good, foot), long ow (snow,
 // grow, own), and ai that is not "ay" (said, again). Refused, conservatively.
-const STORY_TEAM_ODD = /^(book|look|cook|hook|took|shook|brook|crook|good|wood|hood|stood|foot|wool|blood|flood|door|floor|poor|said|plaid|again|own|owns|bowl|bowls|blown|grown|shown|flown|sown|known|(sn|gr|sl|sh|bl|fl|gl|kn|thr|cr|st|l|r|t|m|s|b|)ows?)$/;
+// oa like boat: broad says "aw". ou like house has the most other sounds of
+// any team — soup and group (oo), touch and young (u), could (short oo), four
+// and your (or), tough and cough, though and through — and its codas are
+// limited below, so most of these are refused twice over.
+const STORY_TEAM_ODD = /^(book|look|cook|hook|took|shook|brook|crook|good|wood|hood|stood|foot|wool|blood|flood|door|floor|poor|said|plaid|again|own|owns|bowl|bowls|blown|grown|shown|flown|sown|known|(sn|gr|sl|sh|bl|fl|gl|kn|thr|cr|st|l|r|t|m|s|b|)ows?|broad|abroad|soup|group|touch|youth|you|your|four|pour|could|would|should|wound|young|tough|rough|cough|though|through|dough)$/;
+// The endings ou says /ow/ before (out, loud, round, couch, mouth, house).
+const STORY_OU_CODAS = ["t", "d", "nd", "nt", "ch", "th", "se", "ts", "ds", "nds", "nts"];
 function storyDecodable(w) {
   if (STORY_LONG.test(w) || STORY_ODD.has(w)) return false;
   const r = /^([b-df-hj-np-tv-z]*)(ar|er|ir|or|ur)([b-df-hj-np-tv-z]*)$/.exec(w);
@@ -7664,18 +7670,20 @@ function storyDecodable(w) {
       (co.length > 1 && co.endsWith("s") && STORY_CODAS.includes(co.slice(0, -1)));
   }
   // One short vowel, or a vowel team the letter-team shelf teaches (ee, oo,
-  // ai, ow, igh), each with the ONE sound its deck names: oo like moon, ow
+  // oa, ai, ou, ow, igh), each with the ONE sound its deck names: oo like moon, ow
   // like cow. A word whose team says the OTHER sound (book, snow) is refused,
   // because a child applying the deck's sound would read it wrong. A team
   // may end a word with no consonant after it (see, zoo, cow, high) — except
-  // ai, which never does.
+  // ai, oa and ou, which never do.
   if (STORY_TEAM_ODD.test(w)) return false;
-  const m = /^([b-df-hj-np-tv-z]*?|qu)(igh|ee|oo|ai|ow|[aeiou])([b-df-hj-np-tv-z]*)$/.exec(w);
+  const m = /^([b-df-hj-np-tv-z]*?|qu)(igh|ee|oo|oa|ai|ou|ow|[aeiou])([b-df-hj-np-tv-z]*|se)$/.exec(w);
   if (!m) return false;
   const [, on, nuc, co] = m;
   if (on && !STORY_ONSETS.includes(on)) return false;
   if (!co) return ["ee", "oo", "ow", "igh"].includes(nuc);
   if (nuc === "ow") return ["n", "l", "ns", "ls", "nd"].includes(co);
+  // "se" (house, mouse) is only ever an ou ending: no other coda list holds it.
+  if (nuc === "ou") return STORY_OU_CODAS.includes(co);
   return STORY_CODAS.includes(co) || (co.length > 1 && co.endsWith("s") && STORY_CODAS.includes(co.slice(0, -1)));
 }
 const wcStories = () => {
@@ -7703,6 +7711,12 @@ test("Word Cards 📚 Stories: every word in every book is one he can sound out 
     assert.ok(storyDecodable(w), `the rule must accept the vowel-team word "${w}"`);
   // …and never the other sound, which a child using that sound reads wrong.
   for (const w of ["book", "good", "foot", "door", "snow", "grow", "slow", "own", "bowl", "said", "again", "low", "row"])
+    assert.ok(!storyDecodable(w), `the rule must refuse "${w}" (the team's other sound, or not a word it makes)`);
+  // oa like boat and ou like house…
+  for (const w of ["boat", "goat", "coat", "road", "soap", "loaf", "toad", "coach", "oak", "house", "mouse", "out", "shout", "cloud", "proud", "couch", "round", "mouth"])
+    assert.ok(storyDecodable(w), `the rule must accept the vowel-team word "${w}"`);
+  // …never their other sounds, and never a silent e anywhere but ou's /s/.
+  for (const w of ["broad", "soup", "group", "touch", "you", "your", "four", "could", "young", "tough", "boa", "hour", "soul", "rose", "base"])
     assert.ok(!storyDecodable(w), `the rule must refuse "${w}" (the team's other sound, or not a word it makes)`);
 
   const sight = new Set(wcWords().filter((c) => c[2] === "sight").map((c) => c[0].toLowerCase()));

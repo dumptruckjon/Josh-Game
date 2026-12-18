@@ -10994,6 +10994,10 @@ tooling.
 │                               #   meaning and its sentence in English (xinEnglish, derived from the
 │                               #   meaning the screen shows; a Chinese word inside it — "西瓜 means
 │                               #   watermelon" — is said in a Chinese voice, via speakParts).
+│                               #   And a character on a 会写 row of his class's table (24 of the 98, xinWrites)
+│                               #   is WRITTEN in its lesson: after READ, ▶ opens the 写字 pad on that one
+│                               #   character (wOpen's `done` option: no ◀ ▶, no meter, no place kept, nothing
+│                               #   put on 还要练 — a first try, like FIND), and writing it goes on to the next page.
 │                               #   Then 📚 Stories (2026-11) — sixteen little books he READS: every word of
 │                               #   every title and page is one he can sound out (a short vowel between
 │                               #   consonants he knows, with blends, doubles and letter teams) or one of
@@ -11009,7 +11013,9 @@ tooling.
 │                               #   own sound splitter makes it one sound; the rule admits ee and qu/thr.
 │                               #   And four vowel-team books (2026-12: oo, ow, ai, igh), each team with the
 │                               #   ONE sound its deck names (oo like moon, ow like cow) — the rule refuses a
-│                               #   word whose team says the other sound (book, snow, said).
+│                               #   word whose team says the other sound (book, snow, said). Then oa (a goat on a
+│                               #   boat) and ou (a mouse in a house; "se" is an ending only ou may have). No ph
+│                               #   book: the only ph words he can sound out are names (Phil, Ralph) and "graph".
 │                               #   And 🔁 Still learning (2026-11): a word whose FIRST tap in 👂 was wrong
 │                               #   goes on a pile (`wc-pile`, words not indices); found first time later,
 │                               #   it leaves. The pile is a flash deck of its own, and its button shows
@@ -11065,6 +11071,10 @@ tooling.
 │                               #   with their own shelf. Every character is one of his 120, a space marks a
 │                               #   word tile (小猫, 出来了), no tile is a bare two-reading character (好, 了),
 │                               #   six characters a page at most, said in a zh-CN voice, ending on 好了！
+│                               #   🧩 句子 (sentPool/sentTiles): he HEARS a sentence from a 读一读 book on his
+│                               #   shelf and taps its word tiles into order (no-fail, ⏮ for a grown-up, place
+│                               #   kept by the sentence, `wc-sent-at`). Left out where the board is unfair:
+│                               #   under three tiles, a 和 (both sides swap), punctuation inside, a repeat.
 │                               #   Every count is counted,
 │                               #   and every control
 │                               #   SAYS what it is — the chips name their deck and its size, the card
@@ -17060,3 +17070,19 @@ run**: Whisk It! (2026-11) teaches wh, and wh had two cards (whale, white),
 below the four a deck needs, so there was no chip for him to practise it on.
 Rather than loosen the law, wh got wheat 🌾 and wheelchair 🦽 (626 cards) and
 the exemplar "wh like whale".
+
+**新字 WRITES, 句子 BUILDS, AND TWO MORE TEAM BOOKS (owner, 2026-12: "1,2,4.
+Carefully and well tested").** Three lessons from the mutations. (1) **A guard
+that two others already deliver is dead code, and the mutations found three**:
+句子's beat guard (every tile is disabled once a sentence is built), its
+`jLive()` check (‹ is the only way off and it clears the timer), and the story
+rule's silent-e line ("se" is in no coda list but ou's). Each was deleted and the
+remaining guard pinned by a test that can fail. (2) **A one-card deck cannot
+show an arrow key moving it on** — wGo(1) on one card lands on the same card —
+so the lesson pad's arrow guard is proven by STROKES: an arrow must not restart
+the character. (3) **A layout rule that changes nothing on the target phone can
+still be load-bearing**: the solo pad's row template moves the 17 Pro's pad by 0
+in size, and takes 320x568 from 200px to 284px; the test measures there. Which
+characters he writes is the class's 会写 row, derived (24 of 98); the sentence
+pool is the 读一读 pages that make a fair board (62 of 114), each excluded page
+for a stated reason the test re-derives.
