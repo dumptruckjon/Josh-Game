@@ -6573,7 +6573,7 @@ const wcPure = () => {
     "HOMOPHONES, HEAR_SKIP, HEAR_CHOICES, editDistance, HANZI, XINZI, xinLessons, " +
     "xinPages, xinFindChoices, xinReviewChoices, xinReviewOrder, xinHello, xinAsk, " +
     "xinBare, xinParts, xinWordMates, XIN_ANCHORS, XIN_AVOID, XIN_SAY_AS, XIN_INK, " +
-    "xinGloss, xinDefine, xinEnglish, xinSeeEnglish, XIN_RADICAL_SAY, joinParts, LESSON_MAX, XIN_CHOICES, UNITS, xinWrites };")();
+    "xinGloss, xinDefine, xinEnglish, xinSeeEnglish, XIN_RADICAL_SAY, joinParts, LESSON_MAX, XIN_CHOICES, UNITS, xinWrites, sentPool, sentTiles, SENT_MIN };")();
 };
 
 test("Word Cards: a listening round has exactly ONE right answer, and it takes reading to find", () => {
@@ -7766,6 +7766,48 @@ const wcHzStories = () => {
   assert.ok(a > 0 && b > a, "fixture: HZ_STORIES must be found on the page");
   return new Function(src.slice(a, b) + "; return HZ_STORIES;")();
 };
+
+test("Word Cards: 句子 — every sentence is a fair board: one right order, made of a page he can read", () => {
+  // He HEARS a sentence from his 读一读 books and puts its word tiles in order.
+  // A board is only fair if the order he heard is the ONLY right one, the tiles
+  // do not give it away, and it is a real sentence from a real page. Dealt over
+  // every page in node, from the page's own rules.
+  const P = wcPure(), books = wcHzStories();
+  const pool = P.sentPool(books);
+  const pages = books.flatMap((b) => b.pages.map((pg) => [b.id, pg[1]]));
+  assert.ok(pages.length >= 100, `fixture: only ${pages.length} book pages read`);
+  // Every page is either IN, or out for one of the stated reasons — so a page
+  // cannot vanish for a reason nobody wrote down.
+  const seen = new Set(), why = { short: 0, and: 0, inner: 0, dup: 0 };
+  for (const [, text] of pages) {
+    const w = text.split(" "), last = w[w.length - 1].replace(/[。！？]+$/, "");
+    const words = w.slice(0, -1).concat(last), key = words.join("");
+    const reason = words.length < P.SENT_MIN ? "short" : words.includes("和") ? "and"
+      : words.some((x) => /[。！？，]/.test(x)) ? "inner" : seen.has(key) ? "dup" : null;
+    if (reason) why[reason]++; else seen.add(key);
+    // a duplicate is IN — its first copy is — so only the other reasons keep a page out
+    assert.equal(pool.some((st) => st.words.join(" ") === words.join(" ")), reason === null || reason === "dup",
+      `"${text}" is ${reason ? "out (" + reason + ")" : "in"} by the stated rules, and the pool disagrees`);
+  }
+  assert.equal(pool.length, seen.size, `the pool holds ${pool.length} sentences; the stated rules leave ${seen.size}`);
+  // Each rule must be doing work, or it is a rule nobody can see fail.
+  assert.ok(why.short > 0 && why.and > 0 && why.dup > 0, `fixture: every exclusion must bite on the shipped books ${JSON.stringify(why)}`);
+  assert.ok(pool.length >= 55, `only ${pool.length} sentences to build`);
+  for (const st of pool) {
+    assert.ok(st.words.length >= 3, `"${st.text}" has only ${st.words.length} tiles — a coin toss, not a sentence`);
+    assert.ok(!st.words.includes("和"), `"${st.text}" has a 和 tile: its two sides swap and both orders are right`);
+    for (const w of st.words) assert.ok(w && !/[。！？，]/.test(w), `"${st.text}": the tile "${w}" carries punctuation, which gives its place away`);
+    assert.ok(["。", "！", "？"].includes(st.end), `"${st.text}" ends with "${st.end}"`);
+    // the round-trip: the words and the end mark ARE the page, nothing lost or invented
+    assert.ok(pages.some(([id, t]) => id === st.book && t === st.words.join(" ") + st.end),
+      `"${st.text}" is not a page of ${st.book}`);
+    const t = P.sentTiles(st);
+    assert.deepEqual(t.slice().sort(), st.words.slice().sort(), `"${st.text}": the tiles are not its words`);
+    assert.notDeepEqual(t, st.words, `"${st.text}": the tiles come already in order — solved before he starts`);
+    assert.deepEqual(P.sentTiles(st), t, `"${st.text}": the tiles must be the same every time`);
+  }
+  assert.equal(new Set(pool.map((st) => st.text)).size, pool.length, "the same sentence is in the pool twice");
+});
 
 test("Word Cards 📚 读一读: every character is one of his 120, no tile is a bare two-reading character, and every page fits", () => {
   // Reading, not being read to: a character he has no card for is a word he

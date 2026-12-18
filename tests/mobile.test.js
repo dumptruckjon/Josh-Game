@@ -3148,6 +3148,60 @@ test("📱 iPhone 17 Pro: a 新字 lesson's WRITE step — one character on the 
   }
 });
 
+test("Word Cards: 句子 fits every sentence — the card holds its picture and its words, the tiles are big — on a phone, a short phone, an iPad and on its side", async () => {
+  // Walked for EVERY sentence his books can make (all of them, not only a fresh
+  // save's), built to the end so the line is at its longest. Measured as INK
+  // (a Range over the text), because a box can fit while the glyph spills: at
+  // 320x480 a width-sized picture once ran out of the top of its card.
+  const SIZES = [[402, 874], [390, 844], [320, 568], [320, 480], [834, 1112], [844, 390], [568, 320]];
+  const bad = []; let walked = 0;
+  for (const [w, h] of SIZES) {
+    const c2 = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
+    const q = await c2.newPage();
+    const errs = []; q.on("pageerror", (e) => errs.push(e.message));
+    try {
+      await q.goto(baseURL + "wordcards.html", { waitUntil: "load" });
+      const r = await q.evaluate(() => {
+        localStorage.clear();
+        document.getElementById("sentBtn").click();
+        jPool = sentPool(HZ_STORIES);
+        const out = [], ink = (el) => { const rg = document.createRange(); rg.selectNodeContents(el); return rg.getBoundingClientRect(); };
+        const portrait = innerHeight > innerWidth;
+        for (ji = 0; ji < jPool.length; ji++) {
+          jRender();
+          const st = jCur(), stage = document.getElementById("jstage").getBoundingClientRect();
+          const tiles = [...document.querySelectorAll("#jtiles .jtile")];
+          const rs = tiles.map((b) => b.getBoundingClientRect());
+          rs.forEach((t, k) => {
+            if (t.width < 75 || t.height < 75) out.push(st.text + ": a tile is " + Math.round(t.width) + "x" + Math.round(t.height));
+            const g = ink(tiles[k].querySelector(".jword"));
+            if (g.left < t.left || g.right > t.right) out.push(st.text + ": " + tiles[k].dataset.w + " spills out of its tile");
+            for (let j = k + 1; j < rs.length; j++) {
+              const u = rs[j], gap = Math.max(u.left - t.right, t.left - u.right, u.top - t.bottom, t.top - u.bottom);
+              if (gap < 16) out.push(st.text + ": two tiles are " + Math.round(gap) + "px apart");
+            }
+          });
+          // built to the end, the longest the line gets
+          document.querySelectorAll("#jline .jslot").forEach((x, k, all) => { x.classList.add("in"); if (k === all.length - 1) x.textContent += st.end; });
+          for (const [what, el] of [["picture", document.getElementById("jpic")], ["sentence", document.getElementById("jline")]]) {
+            const g = ink(el);
+            if (g.top < stage.top || g.bottom > stage.bottom || g.left < stage.left || g.right > stage.right)
+              out.push(st.text + ": the " + what + " runs out of the card");
+          }
+          if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 1) out.push(st.text + ": scrolls sideways");
+          if (portrait && document.documentElement.scrollHeight > innerHeight + 1) out.push(st.text + ": the page scrolls");
+        }
+        return { out, n: jPool.length };
+      });
+      walked += r.n;
+      for (const o of r.out.slice(0, 6)) bad.push(w + "x" + h + " " + o);
+      if (errs.length) bad.push(w + "x" + h + " page errors: " + errs.join("; "));
+    } finally { await c2.close(); }
+  }
+  assert.ok(walked >= 55 * SIZES.length, `fixture: only ${walked} sentence screens measured`);
+  assert.deepEqual(bad, [], "句子 on a phone or a tablet:\n" + bad.join("\n"));
+});
+
 test("📱 iPhone 17 Pro: the games that GROW still fit in their later rounds", async () => {
   // A first-round audit cannot see a game that grows. Walking all 200 games
   // round by round on the 17 Pro found four that outgrew the screen: Find the

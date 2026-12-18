@@ -6644,6 +6644,159 @@ test("Word Cards: a 新字 lesson has him WRITE a character his class writes, on
   } finally { await ctx.close(); }
 });
 
+test("Word Cards: 句子 — he hears a sentence from his books and builds it, tile by tile, and cannot fail", async () => {
+  // Driven through the real screen on a paused clock, so "after the beat" means
+  // exactly that. Every expectation is asked of the page's own rules.
+  const ctx = await browser.newContext({ viewport: { width: 402, height: 874 }, reducedMotion: "reduce" });
+  const pg = await ctx.newPage();
+  const errs = [];
+  pg.on("pageerror", (e) => errs.push(e.message));
+  try {
+    await pg.clock.install({ time: new Date("2026-01-01T08:00:00") });
+    await pg.goto(baseURL + "wordcards.html", { waitUntil: "load" });
+    await pg.clock.pauseAt(new Date("2026-01-01T09:00:00"));
+    await pg.evaluate(() => { try { localStorage.clear(); } catch (e) {} });
+    await pg.reload({ waitUntil: "load" });
+    assert.ok(await wcStubSpeech(pg), "fixture: the speech stub never installed");
+    const run = (ms) => pg.clock.runFor(ms);
+    const S = () => pg.evaluate(() => {
+      const vis = (id) => !document.getElementById(id).classList.contains("hidden");
+      return {
+        shown: vis("sent"), menu: vis("menu"), ji, n: jPool.length, cur: jCur(),
+        count: document.getElementById("jcount").textContent,
+        line: document.getElementById("jline").textContent,
+        placed: [...document.querySelectorAll("#jline .jslot.in")].map((x) => x.textContent),
+        slots: document.querySelectorAll("#jline .jslot").length,
+        done: document.getElementById("jstage").classList.contains("done"),
+        tiles: [...document.querySelectorAll("#jtiles .jtile")].map((b) => ({ w: b.dataset.w, ok: b.dataset.correct === "1",
+          used: b.classList.contains("done"), off: b.getAttribute("aria-disabled") === "true", miss: b.classList.contains("miss"),
+          glow: b.classList.contains("hintme"), label: b.getAttribute("aria-label"), lang: b.querySelector(".jword").getAttribute("lang") })),
+        said: window.__said.splice(0), stored: localStorage.getItem("wc-sent-at"), pile: localStorage.getItem("wc-hzpile"), sound: soundOn,
+      };
+    });
+    const tap = (which) => pg.evaluate((w) => {
+      const ts = [...document.querySelectorAll("#jtiles .jtile")].filter((b) => b.getAttribute("aria-disabled") !== "true");
+      const t = w === "right" ? ts.find((b) => b.dataset.correct === "1") : ts.find((b) => b.dataset.correct !== "1");
+      t.click(); return t.dataset.w;
+    }, which);
+
+    // ── the button counts what he can build NOW, from the shelf he has ────
+    const counts = await pg.evaluate(() => ({ small: document.querySelector("#sentBtn small").textContent,
+      n: sentPool(hzShelf()).length, all: sentPool(HZ_STORIES).length, sound: soundOn }));
+    assert.equal(counts.small, counts.n + " sentences", `the button says "${counts.small}"; his shelf makes ${counts.n}`);
+    assert.ok(counts.n < counts.all, "fixture: a fresh save must have books still locked, or the shelf clause below proves nothing");
+    assert.equal(counts.sound, false, "fixture: sound must start OFF (RULE 5)");
+    await pg.evaluate(() => document.getElementById("sentBtn").click());
+    let s = await S();
+    assert.ok(s.shown && !s.menu, "句子 must open its own screen");
+    assert.equal(s.sound, true, "he builds what he HEARS — opening it must turn sound on, as the listening game does");
+    assert.equal(s.count, `1 / ${s.n}`);
+    const first = s.cur;
+    assert.deepEqual(s.said.map((x) => [x.text, x.lang]), [[first.text, "zh-CN"]], "a new sentence must be said, in Chinese");
+    assert.equal(s.slots, first.words.length, "one blank per word");
+    assert.deepEqual(s.placed, [], "nothing is placed yet");
+    assert.deepEqual(s.tiles.map((t) => t.w).sort(), first.words.slice().sort(), "the tiles are exactly its words");
+    assert.notDeepEqual(s.tiles.map((t) => t.w), first.words, "the tiles must not already be in order");
+    assert.equal(s.tiles.filter((t) => t.ok).length, 1, "exactly ONE tile is the next right one");
+    for (const t of s.tiles) {
+      assert.equal(t.lang, "zh-CN", `the tile ${t.w} is not marked Chinese`);
+      assert.equal(t.label, null, `the tile ${t.w} carries a label — the word IS its name`);
+    }
+    const line0 = await pg.evaluate(() => getComputedStyle(document.querySelector("#jline .jslot")).color);
+    assert.equal(line0, "rgba(0, 0, 0, 0)", "an empty blank must not show its word — that would be the answer");
+
+    // ── a wrong tile costs nothing ────────────────────────────────────────
+    const w1 = await tap("wrong");
+    s = await S();
+    assert.ok(s.tiles.find((t) => t.w === w1).miss, "a wrong tile must wiggle");
+    assert.ok(s.tiles.every((t) => !t.used && !t.off), "a wrong tile must not place or lock anything");
+    assert.deepEqual(s.said.map((x) => x.text), [first.text], "a wrong tile must say the sentence again");
+    assert.ok(!s.tiles.some((t) => t.glow), "one miss must not give the answer away");
+    await tap("wrong"); await tap("wrong");
+    s = await S();
+    assert.ok(s.tiles.find((t) => t.ok).glow, "three misses must make the next right tile glow");
+    assert.equal(s.pile, null, "sentences are not characters: nothing goes on 还要练");
+
+    // ── right tiles fill the blanks in order, each word said ──────────────
+    for (let k = 0; k < first.words.length; k++) {
+      const w = await tap("right");
+      s = await S();
+      assert.equal(w, first.words[k], `the flagged tile must be word ${k + 1} (${first.words[k]}), was ${w}`);
+      assert.deepEqual(s.placed, first.words.slice(0, k).concat(k === first.words.length - 1 ? [first.words[k] + first.end] : [first.words[k]]),
+        `after ${k + 1} right tiles the blanks read ${JSON.stringify(s.placed)}`);
+      assert.ok(s.tiles.filter((t) => t.used).length === k + 1 && s.tiles.filter((t) => t.used).every((t) => t.off), "a used tile stays, green and dead");
+      if (k < first.words.length - 1) assert.deepEqual(s.said.map((x) => x.text), [w], "a right tile says its word");
+    }
+    assert.ok(s.done, "a built sentence must show it is done");
+    assert.equal(s.line, first.text + first.end, "the end mark comes back once it is built");
+    assert.deepEqual(s.said.map((x) => [x.text, x.lang]), [[first.text, "zh-CN"]], "the whole sentence is said");
+    assert.equal(s.tiles.filter((t) => t.ok).length, 0, "an answered board carries no flag");
+    await run(1000);
+    s = await S();
+    assert.equal(s.ji, 0, "the built sentence stays up for the beat");
+    await run(600);
+    s = await S();
+    assert.equal(s.ji, 1, "after the beat, the next sentence");
+    assert.equal(s.stored, s.cur.text, "his place is kept by the SENTENCE");
+    assert.equal(s.count, `2 / ${s.n}`);
+
+    // ── a reload carries on where he was, by the sentence itself ──────────
+    const at = s.cur.text;
+    await pg.reload({ waitUntil: "load" });
+    assert.ok(await wcStubSpeech(pg), "fixture: stub after reload");
+    await pg.evaluate(() => document.getElementById("sentBtn").click());
+    s = await S();
+    assert.equal(s.cur.text, at, `coming back must reopen "${at}", not "${s.cur.text}"`);
+
+    // ── a lesson finished elsewhere brings its book's sentences ───────────
+    const before = s.n;
+    const grown = await pg.evaluate(() => {
+      document.getElementById("jback").click();
+      xinMeet(XINZI.filter((c) => c[7] === 1));
+      return { small: document.querySelector("#sentBtn small").textContent, n: sentPool(hzShelf()).length,
+        u1: hzShelf().some((b) => b.id === "zh-u1") };
+    });
+    assert.ok(grown.u1, "fixture: unit 1's book must join the shelf once its characters are met");
+    assert.ok(grown.n > before, `learning unit 1 must bring more sentences (${before} → ${grown.n})`);
+    assert.equal(grown.small, grown.n + " sentences", "…and the button must say so without a reload");
+    await pg.evaluate(() => document.getElementById("sentBtn").click());
+    s = await S();
+    assert.equal(s.n, grown.n, "the screen must deal from the shelf he has now");
+    assert.equal(s.cur.text, at, "…and still carry on where he was");
+
+    // ── only a grown-up starts it over: a keyboard acts at once, a tap does not ─
+    await pg.evaluate(() => document.getElementById("jreset").click());
+    assert.equal((await S()).ji, s.ji, "a plain tap on ⏮ must do nothing");
+    await pg.focus("#jreset");
+    await pg.keyboard.press("Enter");
+    s = await S();
+    assert.equal(s.ji, 0, "⏮ must go back to the first sentence");
+    assert.equal(s.stored, null, "…and forget the place");
+
+    // ── ‹ in the beat after a built sentence: the beat must not go on ─────
+    const here = (await S()).ji;
+    for (let k = 0; k < (await S()).cur.words.length; k++) await tap("right");
+    await S();
+    await pg.evaluate(() => document.getElementById("jback").click());
+    await run(3000);
+    s = await S();
+    assert.equal(s.ji, here, "‹ during the beat must stop it — the next sentence must not be dealt behind him");
+    assert.deepEqual(s.said, [], "…and nothing may be said after he has left");
+    await pg.evaluate(() => document.getElementById("sentBtn").click());
+    await S();
+
+    // ── ‹ goes back, and nothing is left running ──────────────────────────
+    await tap("right");
+    await S();                                          // drain the word it said
+    await pg.evaluate(() => document.getElementById("jback").click());
+    await run(3000);
+    s = await S();
+    assert.ok(!s.shown && s.menu, "‹ must go back to the menu");
+    assert.deepEqual(s.said, [], "nothing may speak after he has left");
+    assert.deepEqual(errs, [], "no page errors");
+  } finally { await ctx.close(); }
+});
+
 test("Word Cards: 新字's 🇺🇸 button SAYS what the character means, and its sentence, in English", async () => {
   // The owner (2026-09): "Remember he's only 4 so he can't even read English
   // yet by himself. He also needs to know the English translation of each

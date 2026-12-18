@@ -335,6 +335,40 @@
      this comment guessed the board fitted 320x480 outright; measured, it ran
      14px past the fold, and a comment cannot go red.) */
   #match{grid-template-rows:auto auto minmax(0,1fr);}
+  /* 句子. The stage is the whole sentence card and one big say-it button; the
+     tiles sit below it two across, because a three-character word at the
+     tile's size needs half the row (three across ran 123px of ink into a 112px
+     tile at 402). Grid gap, never flex: Safari 14 drops flex gap. */
+  #sent{grid-template-rows:auto auto minmax(0,1fr) auto;}
+  .jstage{position:relative;display:grid;align-content:center;justify-items:center;gap:clamp(6px,1.6vh,14px);
+          min-height:0;width:100%;border:0;border-radius:28px;
+          padding:clamp(10px,2.5vh,18px) 16px clamp(12px,2.6vh,22px);
+          background:#fff;color:var(--ink);font:inherit;cursor:pointer;
+          box-shadow:0 10px 0 rgba(0,0,0,.22);}
+  .jstage:focus-visible{outline:4px solid #fff;outline-offset:4px;}
+  /* Both sized by the HEIGHT as well, because the card is what gives on a short
+     screen: at 320x480 a width-sized picture ran out of the top of its card. */
+  .jpic{font-size:clamp(2.2rem,min(18vmin,9vh),6rem);line-height:1;}
+  .jline{font-family:var(--hz-face);font-weight:800;font-size:clamp(1.6rem,min(9vmin,6.4vh),3rem);line-height:1.5;
+         text-align:center;}
+  /* An empty slot is a gap as wide as its word, so he can see how many words
+     are left — an underline, not a box, so it reads as a blank to fill. */
+  .jslot{display:inline-block;min-width:1em;margin:0 .12em;border-bottom:5px solid var(--ink);
+         color:transparent;}
+  .jslot.in{color:var(--ink);border-bottom-color:transparent;}
+  .jstage.done .jline{color:#2c7a3f;}
+  .jstage.done .jslot.in{color:#2c7a3f;}
+  .jear{position:absolute;top:12px;right:14px;}
+  .jtiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(76px,auto);gap:16px;}
+  .jword{font-family:var(--hz-face);font-weight:800;font-size:clamp(1.9rem,9vmin,2.6rem);line-height:1.1;}
+  /* A phone on its side has no height for the card above the tiles, so they
+     stand side by side: the card on the left, the tiles on the right. */
+  @media (orientation:landscape) and (max-height:600px){
+    #sent{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);column-gap:16px;}
+    #sent > .bar, #sent > .meter{grid-column:1 / -1;}
+    #sent > .jstage{grid-column:1;}
+    #sent > .jtiles{grid-column:2;grid-row:3;align-content:start;}
+  }
   /* Grid gap, never flex: Safari 14 DROPS gap inside a flex container, and on
      a matching board that is every tile touching its neighbours. */
   .mboard{display:grid;grid-template-columns:1fr 1fr;gap:16px;min-height:0;}
@@ -688,6 +722,24 @@
   </div>
 </div>
 
+<div class="wrap hidden" id="sent">
+  <div class="bar">
+    <button class="back" id="jback" aria-label="Back to all the decks">&lsaquo;&nbsp; <span lang="zh-CN">&#21477;&#23376;</span></button>
+    <button class="icon snd" id="jsound" aria-pressed="false" aria-label="Say each sentence out loud">&#128263;</button>
+    <button class="icon hold" id="jreset" aria-label="For a grown-up: hold this down to go back to the first sentence">&#9198;&#65039;</button>
+  </div>
+  <div class="meter">
+    <div class="track"><div class="fill" id="jfill"></div></div>
+    <span class="count" id="jcount"></span>
+  </div>
+  <button class="jstage" id="jstage" type="button" aria-label="Hear the sentence again">
+    <span class="jpic" id="jpic" aria-hidden="true"></span>
+    <span class="jline" id="jline" lang="zh-CN"></span>
+    <span class="wear jear" aria-hidden="true">&#128483;&#65039;</span>
+  </button>
+  <div class="jtiles" id="jtiles"></div>
+</div>
+
 <div class="wrap hidden" id="match">
   <div class="bar">
     <button class="back" id="mback" aria-label="Back to all the decks">&lsaquo;&nbsp; Matching</button>
@@ -829,6 +881,8 @@
        Chinese twin of Hear it, find it, on the same screen. -->
   <!-- 📚 读一读: little books written only with his 120 characters. -->
   <button class="mode hz" id="hzStoryBtn"><span><b aria-hidden="true">&#128218;</b> <b lang="zh-CN">&#35835;&#19968;&#35835;</b> Little stories</span> <small></small></button>
+  <!-- 🧩 句子: hear a sentence from his books and put its words in order. -->
+  <button class="mode hz" id="sentBtn"><span><b aria-hidden="true">&#129513;</b> <b lang="zh-CN">&#21477;&#23376;</b> Build a sentence</span> <small></small></button>
   <button class="mode hz" id="hzHearBtn"><span><b aria-hidden="true">&#128066;</b> <b lang="zh-CN">&#21548;&#19968;&#21548;</b> Hear it, find it</span> <small></small></button>
   <!-- `.mode`, not `.all`: `.all` means "opens a whole-library card DECK" to two
        derived test walks, and this opens the writing pad instead. It takes the
@@ -1705,6 +1759,48 @@ function cardSpeech(c){
    the lessons say it. */
 function isHan(c){ return !!c && (c[2] === "hanzi" || c[2] === "xin"); }
 
+/* ---------- 句子: build a sentence he can read ----------
+   Its sentences are the 读一读 pages — so every character in them is one he has
+   learned, and every word tile already passes the books' own laws (no tile is a
+   bare two-reading character). He HEARS the sentence and puts its word tiles in
+   order. Pure (it takes the books as an argument) so a test deals every round
+   in node.
+
+   Three kinds of page are left out, each because the board would be unfair:
+     - fewer than SENT_MIN tiles: two tiles are a coin toss, not a sentence;
+     - a 和 tile: "我 和 他" is exactly as right as "他 和 我", so the board
+       would refuse a correct answer;
+     - punctuation INSIDE the sentence: a tile ending in "，" gives its place
+       away. The END mark is kept off the tiles for the same reason and shown
+       once the sentence is built.
+   The same words twice (又 来 一只。 and 又 来 一只！) are one sentence. */
+const SENT_MIN = 3, SENT_END = /[。！？]+$/;
+function sentPool(books){
+  const out = [], seen = new Set();
+  for (const b of books) for (const pg of b.pages){
+    const words = pg[1].split(" ");
+    const last = words[words.length - 1], end = (last.match(SENT_END) || [""])[0];
+    words[words.length - 1] = last.replace(SENT_END, "");
+    if (words.length < SENT_MIN || words.indexOf("\u548c") >= 0) continue;
+    if (words.some((w) => !w || /[。！？，]/.test(w))) continue;
+    const text = words.join("");
+    if (seen.has(text)) continue;
+    seen.add(text);
+    out.push({ book: b.id, pic: pg[0], words, end, text });
+  }
+  return out;
+}
+/* The tiles, seeded by the sentence so a round is the same every time — and
+   NEVER already in order, or the round would be solved before he starts. */
+function sentTiles(st){
+  const r = rngFrom(seedOf("Sentence:" + st.text)), want = st.words.join("|");
+  for (let n = 0; n < 12; n++){
+    const t = st.words.slice();
+    for (let k = t.length - 1; k > 0; k--){ const j = Math.floor(r() * (k + 1)); const x = t[k]; t[k] = t[j]; t[j] = x; }
+    if (t.join("|") !== want) return t;
+  }
+  return st.words.slice(1).concat(st.words[0]);
+}
 const $ = id => document.getElementById(id);
 const menu=$("menu"), deckEl=$("deck"), card=$("card"), wordEl=$("word"), picEl=$("pic"),
       lettersEl=$("letters"), countEl=$("count"), fillEl=$("fill"),
@@ -3640,7 +3736,9 @@ function sShelf(list, label, zh, home){
    waits for this flag (a `var`, so reading it early is undefined, not a throw). */
 var hzBooksReady = true;
 function paintBookCount(){
-  if (hzBooksReady) $("hzStoryBtn").querySelector("small").textContent = hzShelf().length + " books";
+  if (!hzBooksReady) return;
+  $("hzStoryBtn").querySelector("small").textContent = hzShelf().length + " books";
+  $("sentBtn").querySelector("small").textContent = sentPool(hzShelf()).length + " sentences";
 }
 paintBookCount();
 $("hzStoryBtn").addEventListener("click", () => {
@@ -3654,6 +3752,125 @@ $("storyBtn").addEventListener("click", () => {
   paintShelf();
   menu.classList.add("hidden");
   shelfEl.classList.remove("hidden");
+});
+/* ---------- 句子: the screen ----------
+   The rules (which pages, the tile order) are pure and live with the others;
+   this is the drawing and the taps. No-fail, the matching board's way: a wrong
+   tile wiggles and the sentence is said again, three misses make the right one
+   glow, and nothing is removed or scored. Sentences are not characters, so
+   nothing here touches 还要练 or his progress. */
+const sentEl = $("sent"), jstage = $("jstage"), jline = $("jline"), jtiles = $("jtiles");
+const SENT_KEY = "wc-sent-at", SENT_BEAT = 1500;
+let jPool = [], ji = 0, jNext = 0, jMiss = 0, jTimer = 0;
+function jCur(){ return jPool[ji] || null; }
+function jSay(){ const st = jCur(); if (st) speak(st.text, "zh-CN"); }
+function jSave(){ const st = jCur(); try { if (st) localStorage.setItem(SENT_KEY, st.text); } catch (e) {} }
+function jRender(){
+  const st = jCur();
+  clearTimeout(jTimer); jTimer = 0;
+  jNext = 0; jMiss = 0;
+  jline.textContent = ""; jtiles.textContent = "";
+  jstage.classList.remove("done");
+  if (!st) return;
+  $("jpic").textContent = st.pic;
+  for (const w of st.words){
+    const slot = document.createElement("span");
+    slot.className = "jslot"; slot.textContent = w;
+    jline.appendChild(slot);
+  }
+  for (const w of sentTiles(st)){
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "mtile jtile"; b.dataset.w = w;
+    // No label: the word IS its name, and lang gives it a Chinese voice.
+    const t = document.createElement("span");
+    t.className = "jword"; t.lang = "zh-CN"; t.textContent = w;
+    b.appendChild(t);
+    jtiles.appendChild(b);
+  }
+  jFlag();
+  $("jcount").textContent = (ji + 1) + " / " + jPool.length;
+  $("jfill").style.width = Math.max(1, Math.round(((ji + 1) / jPool.length) * 100)) + "%";
+  jSay();
+}
+/* Exactly one tile carries data-correct: the first unused tile with the word
+   the sentence needs next. The same word twice is either tile. */
+function jFlag(){
+  const st = jCur(), want = st && st.words[jNext];
+  let flagged = false;
+  for (const b of jtiles.querySelectorAll(".jtile")){
+    delete b.dataset.correct;
+    if (!flagged && want !== undefined && b.dataset.w === want && b.getAttribute("aria-disabled") !== "true"){
+      b.dataset.correct = "1"; flagged = true;
+    }
+  }
+}
+function jTap(b){
+  const st = jCur();
+  // (No beat guard: a built sentence has every tile used and disabled.)
+  if (!st || b.getAttribute("aria-disabled") === "true") return;
+  if (b.dataset.w !== st.words[jNext]){
+    nudge(b);
+    jSay();
+    jMiss += 1;
+    if (jMiss >= 3){ const t = jtiles.querySelector("[data-correct]"); if (t) glow(t); }
+    return;
+  }
+  b.classList.add("done");
+  b.setAttribute("aria-disabled", "true");
+  const slot = jline.children[jNext];
+  slot.classList.add("in");
+  jNext += 1; jMiss = 0;
+  jFlag();
+  if (jNext < st.words.length){ speak(b.dataset.w, "zh-CN"); return; }
+  // Built: the end mark comes back, the whole sentence is said, and after the
+  // beat the next one. An answered board answers nothing.
+  slot.textContent += st.end;
+  jstage.classList.add("done");
+  jSay();
+  // ‹ is the only way off this screen and it clears this timer, so the beat
+  // cannot fire behind him.
+  jTimer = setTimeout(() => { jTimer = 0; jGo(1); }, SENT_BEAT);
+}
+/* Modular, like the other boards: every sentence is a real place to stop. */
+function jGo(step){
+  if (!jPool.length) return;
+  ji = (ji + step + jPool.length) % jPool.length;
+  jSave();
+  jRender();
+}
+function jRestart(){
+  if (!jPool.length) return;
+  ji = 0;
+  try { localStorage.removeItem(SENT_KEY); } catch (e) {}
+  jRender();
+}
+jtiles.addEventListener("click", (ev) => { const b = ev.target.closest(".jtile"); if (b) jTap(b); });
+// A tap on the card is a deliberate request for sound — see unmute().
+jstage.addEventListener("click", () => { unmute(); jSay(); });
+$("jsound").addEventListener("click", () => toggleSound(jSay));
+holdToAct($("jreset"), jRestart);
+$("jback").addEventListener("click", () => {
+  clearTimeout(jTimer); jTimer = 0;
+  sentEl.classList.add("hidden");
+  menu.classList.remove("hidden");
+  try { speechSynthesis.cancel(); } catch (e) {}
+});
+$("sentBtn").addEventListener("click", () => {
+  // The pool is the shelf he has NOW, so a book that joined it since brings its
+  // sentences. His place is kept by the SENTENCE, not a number: a number would
+  // point somewhere else the moment a new book joins the list.
+  jPool = sentPool(hzShelf());
+  ji = 0;
+  try {
+    const k = jPool.findIndex((st) => st.text === localStorage.getItem(SENT_KEY));
+    if (k >= 0) ji = k;
+  } catch (e) {}
+  // He builds what he HEARS — the voice is what makes the order the answer —
+  // so opening this is a request for audio, as the listening game is.
+  unmute();
+  menu.classList.add("hidden");
+  sentEl.classList.remove("hidden");
+  jRender();
 });
 /* ---------- 新字: the screen ----------
    The rules — the lessons, what may share a board, what is said — live with the
