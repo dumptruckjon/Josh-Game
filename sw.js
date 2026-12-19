@@ -66,6 +66,7 @@ const CORE = [
   "./styles/td.css",
   "./scripts/main.js",
   "./scripts/hanzi-strokes.js",
+  "./scripts/hz-units.js",
   "./manifest.webmanifest",
   "./assets/apple-touch-icon.png",
   "./assets/icon-192.png",

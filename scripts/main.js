@@ -655,11 +655,31 @@
       words: progStrings("wc-pile"),
       chars: progStrings("wc-hzpile"),
       stories: progStrings("wc-story-done").length,
+      units: null,
       gobble: null,
       night: null,
       seek: null,
       color: null,
     };
+    // His class's units, from Word Cards' own record (wc-hz-seen) through the
+    // ONE shared rule and checker (HzUnits), so this page and the unit pages in
+    // Word Cards always count the same characters as known.
+    try {
+      const HU = window.HzUnits;
+      if (HU && HU.UNITS) {
+        const raw = progRead("wc-hz-seen");
+        const rec = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+        const pile = out.chars;
+        out.units = HU.UNITS.map((u, n) => {
+          const chars = HU.unitChars(n), t = { n: n + 1, total: chars.length, known: 0, shaky: 0 };
+          chars.forEach((h) => {
+            const s = HU.stateOf(Object.prototype.hasOwnProperty.call(rec, h) ? HU.cleanEntry(rec[h]) : null, pile.indexOf(h) >= 0);
+            if (s === "known") t.known += 1; else if (s === "shaky") t.shaky += 1;
+          });
+          return t;
+        });
+      }
+    } catch (e) { /* the page still shows the rest */ }
     try {
       const HD = window.HoleData;
       if (HD && HD.SCENES) {
@@ -783,6 +803,14 @@
       line(w, d.chars.length ? "Chinese still learning (missed in 配对 or 听一听, or helped in 写字):" :
         "No Chinese characters on the still-learning pile.");
       if (d.chars.length) chips(w, d.chars, "zh-CN");
+      if (d.units) {
+        line(w, "📘 His class's Chinese units — known means right first time on " +
+          window.HzUnits.HZ_KNOWN + " different days:");
+        d.units.forEach((u) => {
+          bar2(w, "📘 Unit " + u.n, u.known, u.total);
+          if (u.shaky) line(w, "Unit " + u.n + ": " + u.shaky + " more still being learned", "progress__last");
+        });
+      }
       line(w, "📚 Stories read to The End: " + d.stories);
       line(w, "Last opened: " + lastSeen("words", now), "progress__last");
 

@@ -4361,7 +4361,9 @@ test("Word Cards: every letter team he is learning has its own deck", async () =
         assert.ok(len[k] >= len[k - 1],
           `the ${p} deck steps back down in length at ${r.decks[p][k + 1]}`);
     }
-    assert.equal(r.ck[r.ck.length - 1], "backpack", "the ck deck should end on its longest word");
+    // (joystick joined at backpack's length, so the claim is the LENGTH, not one word.)
+    assert.equal(r.ck[r.ck.length - 1].length, Math.max(...r.ck.map((w) => w.length)), "the ck deck should end on its longest word");
+    assert.ok(r.ck.includes("backpack"), "backpack, the word with ck twice, must stay in the ck deck");
 
     // 7. THE TEAM IS MARKED ON THE FRONT OF THE CARD, on exactly the tiles the
     //    strip will show a moment later — never on a substring that merely
@@ -7991,6 +7993,9 @@ test("📊 Grown-ups: the progress page reads every world's own save, writes not
     return {
       text: sc.innerText,
       rows: [...sc.querySelectorAll(".progress__row")].map((r) => [r.querySelector(".progress__label").textContent, r.querySelector(".progress__num").textContent]),
+      // his own games' card, found by its heading: its rows are the categories
+      cats: [...(([...sc.querySelectorAll(".progress__card")].find((c) => /^⭐/.test(c.querySelector(".progress__h").textContent)) || sc).querySelectorAll(".progress__row"))]
+        .map((r) => [r.querySelector(".progress__label").textContent, r.querySelector(".progress__num").textContent]),
       chips: [...sc.querySelectorAll(".progress__chip")].map((c) => [c.textContent, c.lang || ""]),
     };
   });
@@ -8034,12 +8039,13 @@ test("📊 Grown-ups: the progress page reads every world's own save, writes not
     // passes this clause too (measured) — the per-category sum below is what
     // ties every row to the registry, and a 201st game moves both.
     assert.ok(r.text.includes("2 of " + want.josh + " games won"), "the total must be the registry's own count — saw: " + r.text.slice(0, 200));
-    // the category rows are his; the other worlds' bars (Gobble, Seek & Find,
-    // 华丽) are named, so they are left out by NAME — a position from the end
-    // went stale the day a sixth world added its bar
-    const catSum = r.rows.filter(([l]) => !/Gobble|Seek|Color Book|华丽/.test(l)).reduce((n, [, v]) => n + Number(v.split(" / ")[1]), 0);
+    // the category rows are the rows of HIS card, found by its heading — a
+    // list of other rows to leave out went stale twice (a sixth world's bar,
+    // then the Chinese units' rows in the Word Cards card)
+    assert.ok(r.cats.length >= 7 && r.cats.length < r.rows.length, `fixture: ${r.cats.length} category rows of ${r.rows.length}`);
+    const catSum = r.cats.reduce((n, [, v]) => n + Number(v.split(" / ")[1]), 0);
     assert.equal(catSum, want.josh, "the category rows must add up to every game he has");
-    assert.equal(r.rows.filter(([l]) => !/Gobble|Seek|Color Book|华丽/.test(l)).reduce((n, [, v]) => n + Number(v.split(" / ")[0]), 0), 2, "the category rows must add up to his two wins");
+    assert.equal(r.cats.reduce((n, [, v]) => n + Number(v.split(" / ")[0]), 0), 2, "the category rows must add up to his two wins");
     assert.deepEqual(r.chips, [["cat", ""], ["ship", ""], ["大", "zh-CN"]], "the piles must be shown once each, junk dropped, Chinese marked as Chinese");
     assert.ok(r.text.includes("Stories read to The End: 2"), "a story finished twice is one story");
     const gob = r.rows.find(([l]) => l.includes("Gobble"));
@@ -9499,6 +9505,192 @@ test("Word Cards 📚 every book on both shelves can be read to The End through 
     assert.equal(books, all.books, "the walk must open every book on both shelves");
     assert.equal(pages, all.pages, "the walk must turn every page of every book");
     assert.ok(words >= 900, `only ${words} words tapped — the walk measured little`);
+    assert.deepEqual(errs, [], "no page errors");
+  } finally { await ctx.close(); }
+});
+
+test("Word Cards 🧩 Build a sentence (English): EVERY sentence from his Stories can be built by following its flag, in an English voice, with its own place", async () => {
+  // The English twin of 句子, over the 📚 Stories pages. Every sentence is
+  // built by tapping the one flagged tile, checking after each tap that the
+  // flag was the word needed, the blank filled is the right one, and the built
+  // line reads exactly as the page. Its place is its own: building English
+  // sentences must not move 句子's place, and the other way round.
+  const ctx = await browser.newContext({ viewport: { width: 402, height: 874 }, reducedMotion: "reduce" });
+  const pg = await ctx.newPage();
+  const errs = [];
+  pg.on("pageerror", (e) => errs.push(e.message));
+  try {
+    await pg.clock.install({ time: new Date("2026-01-01T08:00:00") });
+    await pg.goto(baseURL + "wordcards.html", { waitUntil: "load" });
+    await pg.clock.pauseAt(new Date("2026-01-01T09:00:00"));
+    await pg.evaluate(() => { try { localStorage.clear(); localStorage.setItem("wc-sent-at", sentPool(hzShelf())[1].text); } catch (e) {} });
+    await pg.reload({ waitUntil: "load" });
+    assert.ok(await wcStubSpeech(pg), "fixture: the speech stub never installed");
+    const info = await pg.evaluate(() => ({ n: sentPool(STORIES, true).length, small: document.querySelector("#sentEnBtn small").textContent,
+      zhAt: localStorage.getItem("wc-sent-at") }));
+    assert.ok(info.n >= 90, `only ${info.n} English sentences`);
+    assert.equal(info.small, info.n + " sentences", "the button's count is the pool's size");
+    await pg.evaluate(() => document.getElementById("sentEnBtn").click());
+    const look = await pg.evaluate(() => ({ en: jEn, cls: document.getElementById("sent").classList.contains("en"),
+      back: document.getElementById("jback").textContent, line: document.getElementById("jline").lang,
+      font: getComputedStyle(document.querySelector("#jtiles .jword")).fontFamily, ji }));
+    assert.ok(look.en && look.cls, "the English button opens the board in English");
+    assert.match(look.back, /Sentences/, "its back button says where it is");
+    assert.equal(look.line, "en", "the line is marked English");
+    assert.doesNotMatch(look.font, /PingFang|Hiragino Sans GB|Noto Sans SC/i, "English words must not be set in the Chinese face");
+    assert.equal(look.ji, 0, "a fresh English board starts at its first sentence, whatever 句子's place is");
+
+    const step = () => pg.evaluate(() => {
+      const st = jCur(), want = st.words[jNext];
+      const flagged = [...document.querySelectorAll("#jtiles .jtile[data-correct]")];
+      const out = { n: flagged.length, word: flagged[0] && flagged[0].dataset.w, want, at: jNext };
+      if (flagged[0]) flagged[0].click();
+      out.placed = [...document.querySelectorAll("#jline .jslot.in")].map((x) => x.textContent);
+      out.built = document.getElementById("jstage").classList.contains("done");
+      out.said = window.__said.slice(-1)[0];
+      return out;
+    });
+    const bad = [], texts = new Set();
+    for (let k = 0; k < info.n; k++) {
+      const cur = await pg.evaluate(() => ({ ji, st: jCur(), count: document.getElementById("jcount").textContent,
+        tiles: [...document.querySelectorAll("#jtiles .jtile")].map((b) => b.dataset.w),
+        langs: [...document.querySelectorAll("#jtiles .jword")].map((b) => b.lang),
+        said: window.__said.splice(0) }));
+      assert.equal(cur.ji, k, `after sentence ${k} the board must be on the next one`);
+      assert.equal(cur.count, `${k + 1} / ${info.n}`);
+      texts.add(cur.st.text);
+      if (JSON.stringify(cur.tiles.slice().sort()) !== JSON.stringify(cur.st.words.slice().sort())) bad.push(`${cur.st.text}: tiles ${cur.tiles}`);
+      if (cur.langs.some((l) => l !== "en")) bad.push(`${cur.st.text}: a tile is not marked English`);
+      if (!cur.said.some((x) => x.text === cur.st.text && x.lang !== "zh-CN")) bad.push(`${cur.st.text}: not said in an English voice when shown`);
+      for (let w = 0; w < cur.st.words.length; w++) {
+        const s = await step();
+        if (s.n !== 1) { bad.push(`${cur.st.text}: ${s.n} tiles flagged at word ${w + 1}`); break; }
+        if (s.word !== s.want || s.at !== w) bad.push(`${cur.st.text}: flagged ${s.word} where ${s.want} was needed`);
+        const last = w === cur.st.words.length - 1;
+        const want = cur.st.shown.slice(0, w + 1).map((x, i) => (last && i === w ? x + cur.st.end : x));
+        if (JSON.stringify(s.placed) !== JSON.stringify(want)) bad.push(`${cur.st.text}: after word ${w + 1} the line reads ${s.placed.join("|")}`);
+        if (s.built !== last) bad.push(`${cur.st.text}: built=${s.built} after word ${w + 1}`);
+        if (!s.said || s.said.lang === "zh-CN") bad.push(`${cur.st.text}: word ${w + 1} was said in a Chinese voice`);
+      }
+      await pg.clock.runFor(1600);
+    }
+    assert.deepEqual(bad, [], "an English sentence could not be built cleanly by following its flag");
+    assert.equal(texts.size, info.n, "the walk must meet every sentence once");
+    assert.equal(await pg.evaluate(() => ji), 0, "after the last sentence the board comes round to the first");
+
+    // Its own place: go on two, leave, come back to the same sentence — and
+    // 句子's place never moved.
+    await pg.evaluate(() => { jGo(1); jGo(1); });
+    const here = await pg.evaluate(() => jCur().text);
+    await pg.evaluate(() => document.getElementById("jback").click());
+    const keys = await pg.evaluate(() => ({ en: localStorage.getItem("wc-sent-en-at"), zh: localStorage.getItem("wc-sent-at") }));
+    assert.equal(keys.en, here, "the English place is kept by the sentence");
+    assert.equal(keys.zh, info.zhAt, "building English sentences must not move 句子's place");
+    await pg.evaluate(() => document.getElementById("sentEnBtn").click());
+    assert.equal(await pg.evaluate(() => jCur().text), here, "coming back opens the same English sentence");
+    await pg.evaluate(() => document.getElementById("jback").click());
+    await pg.evaluate(() => document.getElementById("sentBtn").click());
+    const zh = await pg.evaluate(() => ({ text: jCur().text, en: jEn, cls: document.getElementById("sent").classList.contains("en"),
+      back: document.getElementById("jback").textContent, line: document.getElementById("jline").lang }));
+    assert.equal(zh.text, info.zhAt, "句子 opens on its own place");
+    assert.ok(!zh.en && !zh.cls && zh.line === "zh-CN" && /句子/.test(zh.back), "句子 opens in Chinese again after the English board");
+    assert.deepEqual(errs, [], "no page errors");
+  } finally { await ctx.close(); }
+});
+
+test("Word Cards 🌞 今天 is the SPACED plan: the deck it deals is the page's own plan for today's record, and a due known character comes back", async () => {
+  // The planner is proven over hand-built days in node (site.test.js); this
+  // proves the BUTTON deals it: the six on the deck are exactly the plan for
+  // today's date, his record and his pile — not the old shuffle.
+  const ctx = await browser.newContext({ viewport: { width: 402, height: 874 }, reducedMotion: "reduce" });
+  const pg = await ctx.newPage();
+  const errs = [];
+  pg.on("pageerror", (e) => errs.push(e.message));
+  try {
+    await pg.clock.install({ time: new Date("2026-03-20T08:00:00") });
+    await pg.goto(baseURL + "wordcards.html", { waitUntil: "load" });
+    await pg.clock.pauseAt(new Date("2026-03-20T09:00:00"));
+    const seed = await pg.evaluate(() => {
+      localStorage.clear();
+      const h = HANZI.map((c) => c[0]), seen = {};
+      // twenty known, last right 2 days ago (not due); one known, last right 30 days ago (due)
+      h.slice(0, 20).forEach((x) => { seen[x] = { d: ["2026-03-10", "2026-03-14", "2026-03-18"], m: 0 }; });
+      seen[h[20]] = { d: ["2026-02-10", "2026-02-15", "2026-02-18"], m: 0 };
+      // ten still being learned, practised on different days
+      h.slice(30, 40).forEach((x, k) => { seen[x] = { d: ["2026-03-" + String(5 + k).padStart(2, "0")], m: 1 }; });
+      localStorage.setItem("wc-hz-seen", JSON.stringify(seen));
+      localStorage.setItem("wc-hzpile", JSON.stringify([h[50]]));
+      return { due: h[20], recent: h.slice(0, 20), shaky: h.slice(30, 40), pile: h[50] };
+    });
+    await pg.reload({ waitUntil: "load" });
+    await pg.evaluate(() => document.getElementById("hzTodayBtn").click());
+    await pg.waitForSelector("#deck:not(.hidden)");
+    const r = await pg.evaluate(() => ({ deck: deck.map((c) => c[0]), day: hzDayKey(),
+      plan: hzTodayPlan(hzDayKey(), hzChars(), hzPileRead(), hzSeenRead()) }));
+    assert.equal(r.day, "2026-03-20", "fixture: the page clock is on the planned day");
+    assert.deepEqual(r.deck.slice().sort(), r.plan.slice().sort(), "the 今天 deck must be the spaced plan");
+    assert.ok(r.deck.includes(seed.pile), "the missed character comes first");
+    assert.ok(r.deck.includes(seed.due), "the known character last right a month ago comes back");
+    assert.equal(r.deck.filter((x) => seed.recent.includes(x)).length, 0, "known characters practised two days ago wait");
+    // the stalest still-learning ones: 03-05, 03-06, 03-07 (one new takes a slot)
+    for (const x of seed.shaky.slice(0, 3)) assert.ok(r.deck.includes(x), `${x} was practised longest ago and must be today's`);
+    assert.equal(r.deck.filter((x) => seed.shaky.slice(3).includes(x)).length, 0, "the recently practised still-learning ones wait");
+    assert.deepEqual(errs, [], "no page errors");
+  } finally { await ctx.close(); }
+});
+
+test("📊 Grown-ups: each Chinese unit shows how many of its characters he KNOWS, counted by Word Cards' own rule, and junk counts as nothing", async () => {
+  const ctx = await browser.newContext({ viewport: { width: 402, height: 874 }, reducedMotion: "reduce" });
+  const pg = await ctx.newPage();
+  const errs = [];
+  pg.on("pageerror", (e) => errs.push(e.message));
+  const H = require("../scripts/hz-units.js");
+  const read = () => pg.evaluate(() => {
+    const sc = document.getElementById("screen-progress");
+    return { rows: [...sc.querySelectorAll(".progress__row")].map((r) => [r.querySelector(".progress__label").textContent, r.querySelector(".progress__num").textContent]),
+      text: sc.innerText };
+  });
+  try {
+    await pg.goto(baseURL + "#home", { waitUntil: "load" });
+    const u1 = H.unitChars(0), u3 = H.unitChars(2);
+    const days = ["2026-01-01", "2026-01-02", "2026-01-03"];
+    const seen = {};
+    u1.slice(0, 7).forEach((h) => { seen[h] = { d: days, m: 0 }; });           // 7 known
+    u1.slice(7, 10).forEach((h) => { seen[h] = { d: days.slice(0, 1), m: 1 }; }); // 3 still learning
+    seen[u1[10]] = { d: days, m: 1 };                                            // known by days, but on the pile
+    seen[u3[0]] = { d: ["2026-01-01", "2026-01-01", "2026-01-01"], m: 0 };     // one day, three times: still learning
+    seen[u3[1]] = { d: "2026-01-01" };                                          // junk: not a record
+    seen[u3[2]] = 7;                                                            // junk
+    await pg.evaluate(([s, p]) => { localStorage.setItem("wc-hz-seen", JSON.stringify(s)); localStorage.setItem("wc-hzpile", JSON.stringify(p)); },
+      [seen, [u1[10]]]);
+    await pg.evaluate(() => { location.hash = "#progress"; });
+    await pg.waitForSelector("#screen-progress:not([hidden])");
+    let r = await read();
+    const units = r.rows.filter(([l]) => /Unit \d/.test(l));
+    assert.equal(units.length, H.UNITS.length, `one row per unit (saw ${units.length})`);
+    units.forEach(([l, num], n) => {
+      assert.equal(l, "📘 Unit " + (n + 1));
+      // The expectation is counted here by hand, never by the shared rule.
+      const total = H.unitChars(n).length;
+      const known = n === 0 ? 7 : 0;
+      assert.equal(num, known + " / " + total, `unit ${n + 1}`);
+    });
+    assert.match(r.text, /Unit 1: 4 more still being learned/, "unit 1 has three learning and one known-but-missed: four still being learned");
+    assert.match(r.text, /Unit 3: 1 more still being learned/, "a character right three times on ONE day is still being learned, junk is nothing");
+    assert.doesNotMatch(r.text, /Unit 2: /, "a unit he has not practised says nothing more");
+    assert.match(r.text, /right first time on 3 different days/, "the page says what known means");
+
+    // Junk in the record or the pile shows smaller numbers, never a broken page.
+    for (const junk of ["{nope", "[1,2]", "null", JSON.stringify({ x: { d: [1, 2, 3] } })]) {
+      await pg.evaluate((j) => { localStorage.setItem("wc-hz-seen", j); localStorage.setItem("wc-hzpile", "{bad"); }, junk);
+      await pg.evaluate(() => { location.hash = "#home"; });
+      await pg.evaluate(() => { location.hash = "#progress"; });
+      await pg.waitForSelector("#screen-progress:not([hidden])");
+      r = await read();
+      const rows = r.rows.filter(([l]) => /Unit \d/.test(l));
+      assert.equal(rows.length, H.UNITS.length, "junk must still show every unit — " + junk);
+      assert.ok(rows.every(([, num]) => /^0 \/ \d+$/.test(num)), "junk counts as nothing known — " + junk);
+    }
     assert.deepEqual(errs, [], "no page errors");
   } finally { await ctx.close(); }
 });

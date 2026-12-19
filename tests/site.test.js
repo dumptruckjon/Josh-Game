@@ -6568,12 +6568,14 @@ const wcPure = () => {
   const src = read("wordcards.html");
   const at = src.indexOf("const WORDS = "), end = src.indexOf("const $ = id =>");
   assert.ok(at > 0 && end > at, "the page's pure section could not be found — the scan failed open");
-  return new Function(src.slice(at, end) +
+  // UNITS and the known rule live in scripts/hz-units.js, which the page loads
+  // first (<script src>), so it is evaluated first here too.
+  return new Function("const window = {};\n" + read("scripts/hz-units.js") + "\n" + src.slice(at, end) +
     "; return { WORDS, sounds, firstWords, hearDeck, hearChoices, hearPool, " +
     "HOMOPHONES, HEAR_SKIP, HEAR_CHOICES, editDistance, HANZI, XINZI, xinLessons, " +
     "xinPages, xinFindChoices, xinReviewChoices, xinReviewOrder, xinHello, xinAsk, " +
     "xinBare, xinParts, xinWordMates, XIN_ANCHORS, XIN_AVOID, XIN_SAY_AS, XIN_INK, " +
-    "xinGloss, xinDefine, xinEnglish, xinSeeEnglish, XIN_RADICAL_SAY, joinParts, LESSON_MAX, XIN_CHOICES, UNITS, xinWrites, sentPool, sentTiles, SENT_MIN };")();
+    "xinGloss, xinDefine, xinEnglish, xinSeeEnglish, XIN_RADICAL_SAY, joinParts, LESSON_MAX, XIN_CHOICES, UNITS, xinWrites, sentPool, sentTiles, SENT_MIN, hzTodayPlan, hzStateOf, hzDayNum, HZ_TODAY_N, HZ_REVIEW, HZ_KNOWN };")();
 };
 
 test("Word Cards: a listening round has exactly ONE right answer, and it takes reading to find", () => {
@@ -7657,9 +7659,13 @@ const STORY_BOSSY_W = /^w(ar|or)/;
 // any team — soup and group (oo), touch and young (u), could (short oo), four
 // and your (or), tough and cough, though and through — and its codas are
 // limited below, so most of these are refused twice over.
-const STORY_TEAM_ODD = /^(book|look|cook|hook|took|shook|brook|crook|good|wood|hood|stood|foot|wool|blood|flood|door|floor|poor|said|plaid|again|own|owns|bowl|bowls|blown|grown|shown|flown|sown|known|(sn|gr|sl|sh|bl|fl|gl|kn|thr|cr|st|l|r|t|m|s|b|)ows?|broad|abroad|soup|group|touch|youth|you|your|four|pour|could|would|should|wound|young|tough|rough|cough|though|through|dough)$/;
+const STORY_TEAM_ODD = /^(says|book|look|cook|hook|took|shook|brook|crook|good|wood|hood|stood|foot|wool|blood|flood|door|floor|poor|said|plaid|again|own|owns|bowl|bowls|blown|grown|shown|flown|sown|known|(sn|gr|sl|sh|bl|fl|gl|kn|thr|cr|st|l|r|t|m|s|b|)ows?|broad|abroad|soup|group|touch|youth|you|your|four|pour|could|would|should|wound|young|tough|rough|cough|though|through|dough)$/;
 // The endings ou says /ow/ before (out, loud, round, couch, mouth, house).
 const STORY_OU_CODAS = ["t", "d", "nd", "nt", "ch", "th", "se", "ts", "ds", "nds", "nts"];
+// ay and oy end a word (day, boy) or take a plural s (days, toys) and nothing
+// else; oi sits INSIDE one, before these endings (coin, oil, point, join).
+// "says" is ay's one other sound in a child's reading, refused above.
+const STORY_OI_CODAS = ["l", "n", "nt", "ls", "ns", "nts"];
 function storyDecodable(w) {
   if (STORY_LONG.test(w) || STORY_ODD.has(w)) return false;
   const r = /^([b-df-hj-np-tv-z]*)(ar|er|ir|or|ur)([b-df-hj-np-tv-z]*)$/.exec(w);
@@ -7676,11 +7682,13 @@ function storyDecodable(w) {
   // may end a word with no consonant after it (see, zoo, cow, high) — except
   // ai, oa and ou, which never do.
   if (STORY_TEAM_ODD.test(w)) return false;
-  const m = /^([b-df-hj-np-tv-z]*?|qu)(igh|ee|oo|oa|ai|ou|ow|[aeiou])([b-df-hj-np-tv-z]*|se)$/.exec(w);
+  const m = /^([b-df-hj-np-tv-z]*?|qu)(igh|ee|oo|oa|ai|ay|oi|oy|ou|ow|[aeiou])([b-df-hj-np-tv-z]*|se)$/.exec(w);
   if (!m) return false;
   const [, on, nuc, co] = m;
   if (on && !STORY_ONSETS.includes(on)) return false;
-  if (!co) return ["ee", "oo", "ow", "igh"].includes(nuc);
+  if (!co) return ["ee", "oo", "ow", "igh", "ay", "oy"].includes(nuc);
+  if (nuc === "ay" || nuc === "oy") return co === "s";
+  if (nuc === "oi") return STORY_OI_CODAS.includes(co);
   if (nuc === "ow") return ["n", "l", "ns", "ls", "nd"].includes(co);
   // "se" (house, mouse) is only ever an ou ending: no other coda list holds it.
   if (nuc === "ou") return STORY_OU_CODAS.includes(co);
@@ -7718,6 +7726,12 @@ test("Word Cards 📚 Stories: every word in every book is one he can sound out 
   // …never their other sounds, and never a silent e anywhere but ou's /s/.
   for (const w of ["broad", "soup", "group", "touch", "you", "your", "four", "could", "young", "tough", "boa", "hour", "soul", "rose", "base"])
     assert.ok(!storyDecodable(w), `the rule must refuse "${w}" (the team's other sound, or not a word it makes)`);
+  // ay and oy end a word or take an s, oi sits inside one…
+  for (const w of ["day", "play", "stay", "days", "yay", "boy", "toy", "toys", "joy", "coin", "oil", "soil", "join", "point", "coins"])
+    assert.ok(storyDecodable(w), `the rule must accept the vowel-team word "${w}"`);
+  // …and never anything else: ay's other sound, a coda ay/oy never takes, oi at the end.
+  for (const w of ["says", "dayt", "boyd", "oink", "oi", "toyk"])
+    assert.ok(!storyDecodable(w), `the rule must refuse "${w}" (not a word that team makes)`);
 
   const sight = new Set(wcWords().filter((c) => c[2] === "sight").map((c) => c[0].toLowerCase()));
   assert.ok(sight.size >= 40, `fixture: only ${sight.size} sight words read`);
@@ -8102,4 +8116,185 @@ test("写字's judge, over EVERY stroke of every character he can write: a caref
   assert.deepEqual(bad.off, [], "a trace 30 units off its stroke was refused — the judge lost its forgiveness");
   assert.deepEqual(bad.back, [], "a long stroke drawn backwards was accepted — direction no longer counts");
   assert.deepEqual(bad.other, [], "tracing a different stroke was accepted — stroke order no longer counts");
+});
+
+test("Word Cards 🌞 今天: the day's six are SPACED — a missed one first, a due known one back, one new, the stalest of the rest", () => {
+  // Spaced practice is what turns "met once" into "knows it": a character
+  // comes back just before it would be forgotten. Planned in node from the
+  // page's own pure function, over hand-built days whose answer is known.
+  const P = wcPure();
+  const chars = P.HANZI.map((c) => c[0]);
+  const N = P.HZ_TODAY_N, day = "2026-12-19";
+  const ago = (n) => new Date(P.hzDayNum(day) * 864e5 - n * 864e5).toISOString().slice(0, 10);
+  const rec = (...days) => ({ d: days.map(ago), m: 0 });
+  const plan = (pile, seen, d) => P.hzTodayPlan(d || day, chars, pile, seen);
+  const shape = (out) => {
+    assert.equal(out.length, N, `a day is ${N} characters (got ${out.length})`);
+    assert.equal(new Set(out).size, out.length, "a character twice in one day");
+    for (const h of out) assert.ok(chars.includes(h), `${h} is not one he can practise`);
+  };
+
+  // A fresh start: six he has never practised, the same all day, not the same every day.
+  const fresh = plan([], {});
+  shape(fresh);
+  assert.deepEqual(plan([], {}), fresh, "a day must plan the same six every time it is asked");
+  assert.notDeepEqual(plan([], {}, "2026-12-20"), fresh, "two days must not plan the same six");
+
+  // The pile comes first, and takes at most half the day.
+  const pile = chars.slice(10, 15);
+  const withPile = plan(pile, {});
+  shape(withPile);
+  assert.equal(withPile.filter((h) => pile.includes(h)).length, N / 2, "half the day from 还要练, no more");
+
+  // Still-learning characters, the one practised LONGEST ago first; one known
+  // and DUE (right last HZ_REVIEW+ days ago) comes back; one he has never done.
+  const seen = {};
+  const shaky = chars.slice(20, 30);           // right on one or two days, at various ages
+  shaky.forEach((h, k) => { seen[h] = rec(1 + k); });
+  seen[chars[31]] = { d: [], m: 1 };           // missed, never right: the most urgent of all
+  const known = chars.slice(40, 46);
+  known.forEach((h, k) => { seen[h] = rec(3 + k, 2 + k, 1 + k); });   // last right 1..6 days ago: none due
+  const due = chars[47];
+  seen[due] = rec(12, 11, P.HZ_REVIEW + 2);    // last right HZ_REVIEW+2 days ago
+  const out = plan([], seen);
+  shape(out);
+  assert.ok(out.includes(due), `${due} is known and due (last right ${P.HZ_REVIEW + 2} days ago) — it must come back`);
+  assert.equal(out.filter((h) => known.includes(h)).length, 0, "a known character that is not yet due must wait");
+  assert.equal(out.filter((h) => !seen[h]).length, 1, "exactly one never-practised character, so every day brings something new");
+  assert.ok(out.includes(chars[31]), "a character missed and never yet right comes first among those still being learned");
+  // The other three are the three still-learning characters practised longest ago.
+  const stalest = shaky.slice().sort((a, b) => seen[a].d[0] < seen[b].d[0] ? -1 : 1).slice(0, 3);
+  for (const h of stalest) assert.ok(out.includes(h), `${h} was practised longest ago (${seen[h].d[0]}) — it must be today's`);
+  for (const h of shaky.filter((x) => !stalest.includes(x))) assert.ok(!out.includes(h), `${h} was practised recently and must wait for a staler one`);
+
+  // A character he knows but that is on 还要练 is NOT known: it comes back as a missed one.
+  const missedKnown = known[0];
+  assert.ok(plan([missedKnown], seen).includes(missedKnown), "a known character on 还要练 must come back");
+
+  // When everything is known, the day is the six practised longest ago.
+  const all = {};
+  chars.forEach((h, k) => { all[h] = rec(k + 3, k + 2, k + 1); });
+  const late = plan([], all);
+  shape(late);
+  const oldest = chars.slice().sort((a, b) => all[a].d[2] < all[b].d[2] ? -1 : 1).slice(0, N);
+  assert.deepEqual(late.slice().sort(), oldest.slice().sort(), "with everything known, the six he has gone longest without");
+});
+
+test("Word Cards 🌞 今天: played every day, spaced practice teaches EVERY character, and no known one is left behind", () => {
+  // The whole loop, simulated: each day plan the six, he gets every one right,
+  // and the record grows exactly as the page's hzMark grows it (a day once,
+  // the last HZ_KNOWN days kept). The claims a parent cares about: everything
+  // he can practise reaches "known", and on any day a known character is due,
+  // one comes back.
+  const P = wcPure();
+  const chars = P.HANZI.map((c) => c[0]);
+  const seen = {}, start = P.hzDayNum("2026-01-01");
+  let allKnownBy = -1, dueSkipped = 0, dueDays = 0;
+  for (let t = 0; t < 400; t++) {
+    const day = new Date((start + t) * 864e5).toISOString().slice(0, 10);
+    const dueNow = chars.filter((h) => P.hzStateOf(seen[h], false) === "known" &&
+      t - (P.hzDayNum(seen[h].d[seen[h].d.length - 1]) - start) >= P.HZ_REVIEW);
+    const out = P.hzTodayPlan(day, chars, [], seen);
+    if (dueNow.length) { dueDays += 1; if (!out.some((h) => dueNow.includes(h))) dueSkipped += 1; }
+    for (const h of out) { const e = seen[h] || { d: [], m: 0 }; e.d = e.d.concat(day).slice(-P.HZ_KNOWN); seen[h] = e; }
+    if (allKnownBy < 0 && chars.every((h) => P.hzStateOf(seen[h], false) === "known")) allKnownBy = t + 1;
+  }
+  assert.ok(allKnownBy > 0, "after 400 days of practice some character never became known");
+  // 120 characters, three right days each, six a day: 60 days is the floor.
+  // Measured: spaced, day 71; the old picker (half the pile, then a seeded
+  // shuffle of everything) took 160. 100 sits between the two.
+  assert.ok(allKnownBy <= 100, `every character known only by day ${allKnownBy} — spaced practice took 71, a random pick 160`);
+  assert.ok(dueDays >= 30, `fixture: only ${dueDays} days had a known character due — the review rule was never exercised`);
+  assert.equal(dueSkipped, 0, `on ${dueSkipped} of ${dueDays} days a known character was due and none came back`);
+});
+
+test("Word Cards 🧩 Build a sentence (English): every Stories page is a fair board or out for a stated reason, and no capital gives a tile away", () => {
+  // The same game as 句子, over the 📚 Stories he can read. Dealt over every
+  // page in node, from the page's own rule.
+  const P = wcPure(), books = wcStories();
+  const pool = P.sentPool(books, true);
+  const pages = books.flatMap((b) => b.pages.map((pg) => [b.id, pg[0], pg[1]]));
+  assert.ok(pages.length >= 120, `fixture: only ${pages.length} Stories pages read`);
+  // Names, from the books themselves: capital somewhere that does not start a
+  // sentence. "Joy! The boy…" is a new sentence, not evidence that The is a name.
+  const names = new Set(["I"]);
+  for (const [, , t] of pages) t.split(" ").forEach((w, k, all) => {
+    const x = w.replace(/[.!?,]+$/, "");
+    if (k > 0 && !/[.!?]$/.test(all[k - 1]) && /^[A-Z]/.test(x)) names.add(x);
+  });
+  assert.ok(names.has("Josh"), "fixture: Josh must be read as a name");
+  for (const w of ["The", "A", "It"]) assert.ok(!names.has(w), `"${w}" is read as a name — a capital after . ! ? is a new sentence`);
+  const seen = new Set(), why = { short: 0, and: 0, inner: 0, dup: 0 }, mine = [];
+  for (const [id, pic, text] of pages) {
+    const w = text.split(" "), endM = w[w.length - 1].match(/[.!?]+$/), end = endM ? endM[0] : "";
+    const shown = w.slice(0, -1).concat(w[w.length - 1].replace(/[.!?]+$/, ""));
+    if (shown.length < P.SENT_MIN) { why.short += 1; continue; }
+    if (shown.some((x) => /[.!?,]/.test(x))) { why.inner += 1; continue; }
+    if (shown.some((x) => /^(and|or)$/i.test(x))) { why.and += 1; continue; }
+    const key = shown.join(" ");
+    if (seen.has(key)) { why.dup += 1; continue; }
+    seen.add(key);
+    mine.push({ id, pic, shown, end, key });
+  }
+  assert.equal(pool.length, mine.length, `the pool has ${pool.length} sentences, the stated rules leave ${mine.length}`);
+  assert.ok(pool.length >= 60, `only ${pool.length} English sentences — too few to be worth a game`);
+  // (No English page is under three words today, so "short" is carried by the
+  // Chinese test; the other two rules are live here.)
+  for (const r of ["inner", "and"]) assert.ok(why[r] > 0, `fixture: no page is left out as "${r}", so that rule is untested`);
+  pool.forEach((st, k) => {
+    const m = mine[k];
+    assert.deepEqual(st.shown, m.shown, `${m.key}: the slots must show the page exactly as written`);
+    assert.equal(st.text, m.key);
+    assert.equal(st.end, m.end);
+    assert.equal(st.book, m.id);
+    // The tiles are the page's words, with ONLY the first word lowered — and
+    // only when it is not a name.
+    assert.equal(st.words.length, st.shown.length);
+    st.words.forEach((w, i) => {
+      if (i > 0 || names.has(st.shown[0])) assert.equal(w, st.shown[i], `${m.key}: tile ${i} must be the word as written`);
+      else assert.equal(w, st.shown[0].toLowerCase(), `${m.key}: the first tile must be lower case, or its capital gives its place away`);
+    });
+    // No tile but a name starts with a capital.
+    st.words.forEach((w) => { if (/^[A-Z]/.test(w)) assert.ok(names.has(w), `${m.key}: "${w}" is capitalised but is not a name — it gives its place away`); });
+    // Never already in order.
+    assert.notDeepEqual(P.sentTiles(st), st.words, `${m.key}: the tiles start already in order`);
+  });
+  // A name first keeps its capital (Josh), a common word first does not (The).
+  assert.ok(pool.some((st) => st.shown[0] === "Josh" && st.words[0] === "Josh"), "fixture: a sentence starting with Josh");
+  assert.ok(pool.some((st) => st.shown[0] === "The" && st.words[0] === "the"), "fixture: a sentence starting with The");
+  // And the Chinese pool is untouched by the English rule.
+  const zh = P.sentPool(wcHzStories());
+  assert.ok(zh.length >= 55 && zh.every((st) => st.words.join("") === st.text && st.shown.join("") === st.text),
+    "句子's Chinese sentences must read as before");
+});
+
+test("guardrail: his class's units and the known rule have ONE owner, which Word Cards and the 📊 page both read", () => {
+  // scripts/hz-units.js holds UNITS, HZ_KNOWN, the record checker and the
+  // known/shaky/new rule. A second copy anywhere is how the unit pages in Word
+  // Cards and the grown-ups' 📊 counts would come to disagree.
+  const strip = (t) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1").replace(/<!--[\s\S]*?-->/g, "");
+  const wc = strip(read("wordcards.html")), main = strip(read("scripts/main.js")), hu = strip(read("scripts/hz-units.js"));
+  assert.match(hu, /const UNITS = \[/, "hz-units.js must declare UNITS");
+  assert.match(hu, /const HZ_KNOWN = 3;/, "hz-units.js must declare HZ_KNOWN");
+  assert.doesNotMatch(wc, /const UNITS\s*=\s*\[/, "Word Cards must not keep its own UNITS");
+  assert.doesNotMatch(wc, /HZ_KNOWN\s*=\s*\d/, "Word Cards must not keep its own HZ_KNOWN");
+  assert.doesNotMatch(wc, /function hzStateOf/, "Word Cards must not keep its own known rule");
+  assert.match(wc, /=\s*window\.HzUnits;/, "Word Cards must read the shared file");
+  assert.match(wc, /<script src="scripts\/hz-units\.js\?v=__BUILD__"><\/script>\s*<script>/, "Word Cards must load hz-units.js before its script");
+  assert.match(read("index.html"), /<script src="scripts\/hz-units\.js\?v=__BUILD__" defer><\/script>[\s\S]*scripts\/main\.js/, "Josh's page must load hz-units.js before main.js");
+  assert.match(main, /HU\.stateOf\(/, "the 📊 page must count through the shared rule");
+  assert.match(main, /HU\.cleanEntry\(/, "the 📊 page must check a record through the shared checker");
+  assert.doesNotMatch(main, /\.d\.length\s*>=/, "the 📊 page must not re-derive \"known\" itself");
+  // The shared rule, against answers known by hand.
+  const H = require("../scripts/hz-units.js");
+  const e3 = H.cleanEntry({ d: ["2026-01-01", "2026-01-02", "2026-01-03"] });
+  assert.equal(H.stateOf(e3, false), "known");
+  assert.equal(H.stateOf(e3, true), "shaky", "on 还要练 is never known");
+  assert.equal(H.stateOf(H.cleanEntry({ d: ["2026-01-01", "2026-01-01", "x", 7, "2026-01-02"] }), false), "shaky", "the same day twice is one day, junk is dropped");
+  assert.equal(H.stateOf(null, false), "new");
+  for (const junk of [null, 5, "x", [], { d: "2026-01-01" }, { d: [7, "nope"] }, {}])
+    assert.equal(H.cleanEntry(junk), null, `junk ${JSON.stringify(junk)} must check to nothing`);
+  assert.equal(H.stateOf(H.cleanEntry({ d: "x", m: 1 }), false), "shaky", "a miss alone is a record: still being learned");
+  assert.equal(H.cleanEntry({ d: ["2026-01-01", "2026-01-02", "2026-01-03", "2026-01-04"] }).d.length, H.HZ_KNOWN, "only the last HZ_KNOWN days are kept");
+  assert.deepEqual(H.unitChars(1), [...new Set([...H.UNITS[1][0]])], "a unit's characters, each once");
 });

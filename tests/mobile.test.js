@@ -3148,23 +3148,28 @@ test("📱 iPhone 17 Pro: a 新字 lesson's WRITE step — one character on the 
   }
 });
 
-test("Word Cards: 句子 fits every sentence — the card holds its picture and its words, the tiles are big — on a phone, a short phone, an iPad and on its side", async () => {
+test("Word Cards: 句子 fits every sentence, Chinese AND English — the card holds its picture and its words, the tiles are big — on a phone, a short phone, an iPad and on its side", async () => {
   // Walked for EVERY sentence his books can make (all of them, not only a fresh
   // save's), built to the end so the line is at its longest. Measured as INK
   // (a Range over the text), because a box can fit while the glyph spills: at
   // 320x480 a width-sized picture once ran out of the top of its card.
+  // The English board (🧩 Build a sentence, over the 📚 Stories) is walked
+  // twice: in the page's font and with its words forced into DejaVu Sans, the
+  // wider face CI's WebKit draws them in (the "Chocolate" lesson).
   const SIZES = [[402, 874], [390, 844], [320, 568], [320, 480], [834, 1112], [844, 390], [568, 320]];
-  const bad = []; let walked = 0;
-  for (const [w, h] of SIZES) {
+  const LANGS = [[false, false], [true, false], [true, true]];
+  const bad = []; let walked = 0, walkedEn = 0;
+  for (const [en, dejavu] of LANGS) for (const [w, h] of SIZES) {
     const c2 = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
     const q = await c2.newPage();
     const errs = []; q.on("pageerror", (e) => errs.push(e.message));
     try {
       await q.goto(baseURL + "wordcards.html", { waitUntil: "load" });
-      const r = await q.evaluate(() => {
+      const r = await q.evaluate(([en, dejavu]) => {
         localStorage.clear();
-        document.getElementById("sentBtn").click();
-        jPool = sentPool(HZ_STORIES);
+        if (dejavu) { const st = document.createElement("style"); st.textContent = "#sent .jline, #sent .jword { font-family: 'DejaVu Sans' !important; }"; document.head.appendChild(st); }
+        document.getElementById(en ? "sentEnBtn" : "sentBtn").click();
+        jPool = en ? sentPool(STORIES, true) : sentPool(HZ_STORIES);
         const out = [], ink = (el) => { const rg = document.createRange(); rg.selectNodeContents(el); return rg.getBoundingClientRect(); };
         const portrait = innerHeight > innerWidth;
         for (ji = 0; ji < jPool.length; ji++) {
@@ -3192,13 +3197,14 @@ test("Word Cards: 句子 fits every sentence — the card holds its picture and 
           if (portrait && document.documentElement.scrollHeight > innerHeight + 1) out.push(st.text + ": the page scrolls");
         }
         return { out, n: jPool.length };
-      });
-      walked += r.n;
-      for (const o of r.out.slice(0, 6)) bad.push(w + "x" + h + " " + o);
+      }, [en, dejavu]);
+      walked += r.n; if (en) walkedEn += r.n;
+      for (const o of r.out.slice(0, 6)) bad.push((en ? (dejavu ? "EN/DejaVu " : "EN ") : "") + w + "x" + h + " " + o);
       if (errs.length) bad.push(w + "x" + h + " page errors: " + errs.join("; "));
     } finally { await c2.close(); }
   }
   assert.ok(walked >= 55 * SIZES.length, `fixture: only ${walked} sentence screens measured`);
+  assert.ok(walkedEn >= 2 * 90 * SIZES.length, `fixture: only ${walkedEn} English sentence screens measured`);
   assert.deepEqual(bad, [], "句子 on a phone or a tablet:\n" + bad.join("\n"));
 });
 
