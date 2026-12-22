@@ -11070,7 +11070,7 @@ tooling.
 │                               #   And four REVIEW books (zh-r2..zh-r8, `review: n`): each mixes new
 │                               #   characters from two or more units up to n, and joins the shelf by the
 │                               #   same rule — hzShelf offers ANY book whose characters he has all learned.
-│                               #   📚 读一读 (HZ_STORIES): eight little Chinese books on the Stories reader,
+│                               #   📚 读一读 (HZ_STORIES): 69 little Chinese books (36 in the 120 alone) on the Stories reader,
 │                               #   with their own shelf. Every character is one of his 120, a space marks a
 │                               #   word tile (小猫, 出来了), no tile is a bare two-reading character (好, 了),
 │                               #   six characters a page at most, said in a zh-CN voice, ending on 好了！
@@ -17159,3 +17159,14 @@ names were derived from a capital in mid-sentence and Mom only ever STARTS one.
 The test derived names the same way, so it agreed; print the whole population
 and read it. `SENT_NAMES` declares them. Clean in the same check: 1,600 random
 taps over all 64 menu buttons, twelve kinds of corrupted save, storage blocked.
+
+**读一读 TRIPLED (owner, 2026-12-22: "he's already finished all of them and wants
+more"): 23 books became 69.** A book joins his shelf only when he knows every
+character in it, so what counts is the books in the 120 alone: those went 11 →
+36, on the shelf at once; the other 21 new ones are review books (units 2-8,
+three each) that join as lessons finish. Adding more: write in the 120 first
+(no 在 很 也 会 和 们 这 没 there), six characters a page, no bare two-reading tile,
+and no noun whose measure word is not his (朵 条 颗 棵 辆 匹 are not in the 120, so
+say 有 小鱼, not 一只 鱼). Laws in site.test.js: covers unique, at most half a
+book's pages may be in an earlier book, and the 36/69 floors. They also feed 🧩
+句子, which grew with them.

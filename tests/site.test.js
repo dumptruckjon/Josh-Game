@@ -7838,6 +7838,7 @@ test("Word Cards: 句子 — every sentence is a fair board: one right order, ma
   assert.equal(new Set(pool.map((st) => st.text)).size, pool.length, "the same sentence is in the pool twice");
 });
 
+const PUNCT_ALL = /[。！？，\s]/g;
 test("Word Cards 📚 读一读: every character is one of his 120, no tile is a bare two-reading character, and every page fits", () => {
   // Reading, not being read to: a character he has no card for is a word he
   // cannot read, so every one must be on the 中文 cards.
@@ -7856,6 +7857,21 @@ test("Word Cards 📚 读一读: every character is one of his 120, no tile is a
   assert.equal(new Set(ids).size, ids.length, "a Chinese book shares an id with another book (their ⭐ would be shared)");
   const titles = books.map((b) => b.title);
   assert.equal(new Set(titles).size, titles.length, "two Chinese books share a title, so the shelf shows two the same");
+  // Two books wearing one picture look like the same book on the shelf.
+  const covers = books.map((b) => b.cover);
+  assert.deepEqual(covers.filter((c, k) => covers.indexOf(c) !== k), [], "two Chinese books share a cover");
+  // He had read every book on his shelf (2026-12-22), so the shelf he can read
+  // with no 新字 at all tripled from 11, and the whole list from 23.
+  assert.ok(books.filter((b) => !b.unit && !b.review).length >= 33, "the books in the 120 alone must be at least three times the first eleven");
+  assert.ok(books.length >= 69, `${books.length} Chinese books — three times the first 23 is 69`);
+  // A new book must bring something to READ, not the same pages reshuffled.
+  const met = new Set();
+  for (const b of books) {
+    const own = b.pages.map((q) => q[1].replace(PUNCT_ALL, ""));
+    const old = own.filter((t) => met.has(t)).length;
+    assert.ok(old <= own.length / 2, `${b.id}: ${old} of ${own.length} pages are in an earlier book`);
+    own.forEach((t) => met.add(t));
+  }
   // The bare characters a voice may read the wrong way when alone — the same
   // list the 中文 cards pin (只 zhī/zhǐ, 了 le/liǎo, 好 hǎo/hào …).
   const two = ["只", "了", "少", "地", "的", "兴", "乐", "中", "什", "好", "几", "大"];
