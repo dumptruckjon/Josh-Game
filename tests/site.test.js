@@ -5858,6 +5858,7 @@ test("Word Cards: no card wears another card's picture with the gender swapped",
     HEAR_SKIP: "words the listening game never SAYS (read aloud as letters)",
     HOMOPHONES: "words that may not share a listening board (they sound the same)",
     XIN_ANCHORS: "the familiar characters a 新字 board deals its wrong answers from",
+    SENT_NAMES: "the names the English sentence board keeps capital",
     XIN_INK: "the two colours a 新字 card paints its parts in",
     STORIES: "read-along books: a page's picture illustrates its sentence, it is not an answer",
     HZ_STORIES: "the Chinese read-along books: as STORIES",
@@ -8180,6 +8181,46 @@ test("Word Cards 🌞 今天: the day's six are SPACED — a missed one first, a
   assert.deepEqual(late.slice().sort(), oldest.slice().sort(), "with everything known, the six he has gone longest without");
 });
 
+test("Word Cards 🌞 今天: a child who only FLIPS the cards is not dealt the same ones every day", () => {
+  // Flipping a card records nothing, because only a game can tell right from
+  // wrong. On the record alone, "practised longest ago" then never moved: the
+  // same four characters came back ten days running. So a day he was shown one
+  // counts as a day it came back.
+  const P = wcPure(), chars = P.HANZI.map((c) => c[0]);
+  const start = P.hzDayNum("2026-12-20"), dayOf = (t) => new Date((start + t) * 864e5).toISOString().slice(0, 10);
+  const run = (seen, pool, days) => {
+    const shown = {}, times = {};
+    let repeats = 0, prev = [];
+    for (let t = 0; t < days; t++) {
+      const out = P.hzTodayPlan(dayOf(t), chars, [], seen, shown);
+      assert.equal(new Set(out).size, P.HZ_TODAY_N);
+      repeats += out.filter((h) => prev.includes(h)).length;
+      for (const h of out) { shown[h] = dayOf(t); if (pool.includes(h)) times[h] = (times[h] || 0) + 1; }
+      prev = out;
+    }
+    return { times, repeats };
+  };
+  // Thirty still being learned, never practised again: each comes round.
+  const shaky = chars.slice(0, 30), seen = {};
+  shaky.forEach((h, k) => { seen[h] = { d: [dayOf(-1 - (k % 9))], m: 0 }; });
+  const a = run(seen, shaky, 10);
+  assert.equal(Object.keys(a.times).length, 30, `only ${Object.keys(a.times).length} of 30 still-learning characters came up in ten days`);
+  assert.ok(Math.max(...Object.values(a.times)) <= 2, `one character came up ${Math.max(...Object.values(a.times))} times in ten days`);
+  assert.equal(a.repeats, 0, "a card from yesterday was dealt again today while staler ones waited");
+  // Five known and long overdue, only ever flipped: each gets its turn.
+  const known = chars.slice(40, 45), kSeen = {};
+  known.forEach((h) => { kSeen[h] = { d: [dayOf(-60), dayOf(-50), dayOf(-40)], m: 0 }; });
+  const b = run(kSeen, known, 5);
+  assert.deepEqual(Object.keys(b.times).sort(), known.slice().sort(), "every overdue known character must come back in turn, not the same one daily");
+  // A day in the future (the clock was once wrong) counts for nothing: it may
+  // not bury a character until that day arrives.
+  const h = chars[0], far = { [h]: "2031-01-01" };
+  const one = Object.assign({}, seen, { [h]: { d: ["2031-01-01"], m: 0 } });
+  assert.ok(P.hzTodayPlan(dayOf(0), chars, [], one, far).includes(h), "a character stamped with a future day must still come back");
+  const kf = Object.assign({}, kSeen, { [h]: { d: ["2031-01-01", "2031-01-02", "2031-01-03"], m: 0 } });
+  assert.ok(P.hzTodayPlan(dayOf(0), chars, [], kf, {}).includes(h), "a known character stamped only with future days is due");
+});
+
 test("Word Cards 🌞 今天: played every day, spaced practice teaches EVERY character, and no known one is left behind", () => {
   // The whole loop, simulated: each day plan the six, he gets every one right,
   // and the record grows exactly as the page's hzMark grows it (a day once,
@@ -8217,7 +8258,8 @@ test("Word Cards 🧩 Build a sentence (English): every Stories page is a fair b
   assert.ok(pages.length >= 120, `fixture: only ${pages.length} Stories pages read`);
   // Names, from the books themselves: capital somewhere that does not start a
   // sentence. "Joy! The boy…" is a new sentence, not evidence that The is a name.
-  const names = new Set(["I"]);
+  // Mom and Dad are names here wherever they stand (Mom only ever starts one).
+  const names = new Set(["I", "Mom", "Dad"]);
   for (const [, , t] of pages) t.split(" ").forEach((w, k, all) => {
     const x = w.replace(/[.!?,]+$/, "");
     if (k > 0 && !/[.!?]$/.test(all[k - 1]) && /^[A-Z]/.test(x)) names.add(x);
@@ -8262,6 +8304,13 @@ test("Word Cards 🧩 Build a sentence (English): every Stories page is a fair b
   // A name first keeps its capital (Josh), a common word first does not (The).
   assert.ok(pool.some((st) => st.shown[0] === "Josh" && st.words[0] === "Josh"), "fixture: a sentence starting with Josh");
   assert.ok(pool.some((st) => st.shown[0] === "The" && st.words[0] === "the"), "fixture: a sentence starting with The");
+  // Mom is a name exactly as Dad is: "mom has a big hat" beside "Dad has a big
+  // bus" teaches the capital wrong.
+  for (const n of ["Mom", "Dad"]) {
+    const first = pool.filter((st) => st.shown[0] === n);
+    assert.ok(first.length > 0, `fixture: a sentence starting with ${n}`);
+    for (const st of first) assert.equal(st.words[0], n, `${st.text}: ${n} is a name and keeps its capital`);
+  }
   // And the Chinese pool is untouched by the English rule.
   const zh = P.sentPool(wcHzStories());
   assert.ok(zh.length >= 55 && zh.every((st) => st.words.join("") === st.text && st.shown.join("") === st.text),

@@ -11028,7 +11028,7 @@ tooling.
 │                               #   takes it off. It opens as a 中文 flash deck.
 │                               #   🌞 今天 (`wc-hztoday`): six characters a day, SPACED (hzTodayPlan, pure): up to three
 │                               #   from that pile, one known character DUE (right last 7+ days ago), one never practised,
-│                               #   the rest those still being learned, practised longest ago first — frozen for
+│                               #   the rest those still being learned, practised longest ago first (or SHOWN: `wc-hzshown`) — frozen for
 │                               #   the day, a new day starting from its first card. ✍️ 写今天的字 puts the same six on 写字's pad,
 │                               #   easiest first, with their own place (`wc-write-today-at`, cleared on a new day).
 │                               #   👂 听一听 (`wc-hzhear-at`): the Chinese twin of Hear it, find it, on the
@@ -17144,3 +17144,18 @@ leaving other rows out by NAME (it went stale a second time when the unit rows
 arrived — it now reads the rows of HIS card, found by its heading), and an
 injected 句子 sentence with no `shown`, which crashed the board — a sentence one
 field short now shows its words.
+
+**A SIMULATION THAT ASSUMES THE CHILD USES THE GOOD PATH PROVES ONLY THAT PATH
+(2026-12-22).** 🌞 今天's plan was proven by simulating every day with every
+answer right. But flipping a flash card records NOTHING (only a game can tell
+right from wrong), so for a child who only flips the cards "practised longest
+ago first" never moved: 上 十 一 阳 came back ten days running. The page now
+keeps the day each character was last one of the six (`wc-hzshown`), "longest
+ago" is the later of right and shown, and a day in the future (a clock once
+wrong) counts for nothing. When a plan reads a record, ask which of his ways of
+using it writes that record. Found by reading, as was the second: the English
+sentence board showed "mom has a big hat" beside "Dad has a big bus", because
+names were derived from a capital in mid-sentence and Mom only ever STARTS one.
+The test derived names the same way, so it agreed; print the whole population
+and read it. `SENT_NAMES` declares them. Clean in the same check: 1,600 random
+taps over all 64 menu buttons, twelve kinds of corrupted save, storage blocked.

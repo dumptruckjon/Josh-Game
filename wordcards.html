@@ -1783,11 +1783,13 @@ function isHan(c){ return !!c && (c[2] === "hanzi" || c[2] === "xin"); }
    place of 和 and . ! ? , as the marks. One more: a CAPITAL gives the first
    tile away, so the first word's tile is lower case — unless the word is a
    name, which is capital anywhere (it is capital somewhere in these books that
-   does not start a sentence, or it is "I"). The slots show the page exactly as
+   does not start a sentence, or it is on SENT_NAMES: Mom only ever STARTS a
+   sentence, so the books alone showed "mom" beside "Dad"). The slots show the page exactly as
    written (`shown`); the tiles carry `words`. */
+const SENT_NAMES = ["I", "Mom", "Dad", "Josh"];
 const SENT_MIN = 3, SENT_END = /[。！？]+$/, SENT_END_EN = /[.!?]+$/;
 function sentPool(books, en){
-  const out = [], seen = new Set(), names = new Set(["I"]);
+  const out = [], seen = new Set(), names = new Set(SENT_NAMES);
   if (en) for (const b of books) for (const pg of b.pages)
     pg[1].split(" ").forEach((w, k, all) => {
       // A capital after . ! ? starts a new sentence ("Joy! The boy…"): that is
@@ -1843,22 +1845,30 @@ function hzDayNum(day){ const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(day || ""); ret
      5. then more never practised, then known ones, longest ago first.
    Ties fall to a shuffle seeded on the date, so a day is the same all day and
    two days differ. `chars` is what he can practise, in teaching order; `pile`
-   and `seen` are read and checked by the caller. */
-function hzTodayPlan(day, chars, pile, seen){
+   and `seen` are read and checked by the caller.
+   `shown` is { char: the last day it was one of the six }. Flipping a card
+   records nothing (only a game can tell right from wrong), so on the record
+   alone a child who only flips the cards got the SAME stalest characters every
+   day. "Longest ago" is therefore the later of right and shown. A day after
+   `day` (the clock was once wrong) counts for nothing. */
+function hzTodayPlan(day, chars, pile, seen, shown){
   const r = rngFrom(seedOf("hztoday:" + day));
   const rank = {};
   const order = chars.filter((h, k) => chars.indexOf(h) === k);
   for (let k = order.length - 1; k > 0; k--){ const j = Math.floor(r() * (k + 1)); const t = order[k]; order[k] = order[j]; order[j] = t; }
   order.forEach((h, k) => { rank[h] = k; });
   const inPile = new Set(pile), today = hzDayNum(day);
-  const last = (h) => { const d = seen[h] ? seen[h].d : []; return d.length ? d.slice().sort()[d.length - 1] : ""; };
+  const last = (h) => {
+    const d = (seen[h] ? seen[h].d : []).concat((shown && shown[h]) || []).filter((x) => x <= day).sort();
+    return d.length ? d[d.length - 1] : "";
+  };
   const byLast = (a, b) => (last(a) < last(b) ? -1 : last(a) > last(b) ? 1 : rank[a] - rank[b]);
   const state = (h) => hzStateOf(seen[h], inPile.has(h));
   const out = [];
   const add = (list, n) => { for (const h of list){ if (out.length >= HZ_TODAY_N || n <= 0) break; if (out.indexOf(h) < 0){ out.push(h); n -= 1; } } };
   add(order.filter((h) => inPile.has(h)), HZ_TODAY_N / 2);
   const known = order.filter((h) => state(h) === "known").sort(byLast);
-  add(known.filter((h) => today - hzDayNum(last(h)) >= HZ_REVIEW), 1);
+  add(known.filter((h) => !last(h) || today - hzDayNum(last(h)) >= HZ_REVIEW), 1);
   const fresh = order.filter((h) => state(h) === "new");
   add(fresh, 1);
   add(order.filter((h) => state(h) === "shaky").sort(byLast), HZ_TODAY_N);
@@ -2979,7 +2989,17 @@ function hzDayKey(d){
 }
 function hzTodayPick(day, pile){
   const chars = hzChars();
-  return hzTodayPlan(day, chars, pile.filter((h) => chars.indexOf(h) >= 0), hzSeenRead());
+  return hzTodayPlan(day, chars, pile.filter((h) => chars.indexOf(h) >= 0), hzSeenRead(), hzShownRead());
+}
+/* wc-hzshown: { char: the last day it was one of today's six }, checked like
+   every stored thing: only his characters, only real-looking days. */
+function hzShownRead(){
+  try {
+    const v = JSON.parse(localStorage.getItem("wc-hzshown") || "{}"), out = {};
+    if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+    for (const h of Object.keys(v)) if (hzBy[h] && typeof v[h] === "string" && !isNaN(hzDayNum(v[h]))) out[h] = v[h];
+    return out;
+  } catch (e) { return {}; }
 }
 function hzToday(){
   const day = hzDayKey();
@@ -2991,6 +3011,9 @@ function hzToday(){
   const chars = hzTodayPick(day, hzPileRead());
   try {
     localStorage.setItem("wc-hztoday", JSON.stringify({ day, chars }));
+    const shown = hzShownRead();
+    for (const h of chars) shown[h] = day;
+    localStorage.setItem("wc-hzshown", JSON.stringify(shown));
     localStorage.removeItem("wc-at-hztoday");   // a new day starts at its first card
     localStorage.removeItem("wc-write-today-at");
   } catch (e) {}

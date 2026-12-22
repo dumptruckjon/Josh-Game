@@ -9634,6 +9634,21 @@ test("Word Cards 🌞 今天 is the SPACED plan: the deck it deals is the page's
     assert.equal(r.deck.filter((x) => seed.recent.includes(x)).length, 0, "known characters practised two days ago wait");
     // the stalest still-learning ones: 03-05, 03-06, 03-07 (one new takes a slot)
     for (const x of seed.shaky.slice(0, 3)) assert.ok(r.deck.includes(x), `${x} was practised longest ago and must be today's`);
+    // He only flips them (nothing is recorded), and the next day brings others:
+    // the page remembers which six it showed. The SAME day stays the same six.
+    await pg.reload({ waitUntil: "load" });
+    const again = await pg.evaluate(() => hzToday());
+    assert.deepEqual(again.slice().sort(), r.deck.slice().sort(), "the same six all day");
+    await pg.clock.pauseAt(new Date("2026-03-21T09:00:00"));
+    const next = await pg.evaluate(() => { document.getElementById("hzTodayBtn").click(); return { day: hzDayKey(), deck: deck.map((c) => c[0]) }; });
+    assert.equal(next.day, "2026-03-21", "fixture: the clock moved to the next day");
+    const kept = next.deck.filter((x) => r.deck.includes(x) && x !== seed.pile);
+    assert.deepEqual(kept, [], "only a missed character may come back the very next day");
+    // Junk in the shown list is dropped, never a broken page.
+    for (const junk of ["7", "[]", '{"x":1,"\u4e00":5,"\u4e8c":"soon"}', "{"]) {
+      const got = await pg.evaluate((j) => { localStorage.setItem("wc-hzshown", j); localStorage.removeItem("wc-hztoday"); return [JSON.stringify(hzShownRead()), hzToday().length]; }, junk);
+      assert.deepEqual(got, ["{}", 6], `junk ${junk}`);
+    }
     assert.equal(r.deck.filter((x) => seed.shaky.slice(3).includes(x)).length, 0, "the recently practised still-learning ones wait");
     assert.deepEqual(errs, [], "no page errors");
   } finally { await ctx.close(); }
