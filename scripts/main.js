@@ -153,6 +153,7 @@
     wire("start-board", "#board-home");
     wire("start-seek", "#seek-home");
     wire("start-color", "#color-home");
+    wire("start-jig", "#jig-home");
     wire("start-town", "#town-home");
     wire("home-door", ""); // 🚪 on Josh's home returns to the front door
   }
@@ -190,7 +191,7 @@
   })();
   let awayAt = 0, newerBuild = false;
   function updateSafeHere() {
-    return !location.hash || /^#(home|cat-|stickers|today|progress|hole-home|hole-land-|board-home|seek-home|seek-album|color-home|town-(?!play)|hl-home|td-home)/.test(location.hash);
+    return !location.hash || /^#(home|cat-|stickers|today|progress|hole-home|hole-land-|board-home|seek-home|seek-album|color-home|jig-home|town-(?!play)|hl-home|td-home)/.test(location.hash);
   }
   function reloadIfNewer() {
     if (newerBuild && !document.hidden && updateSafeHere()) location.reload();
@@ -660,6 +661,7 @@
       night: null,
       seek: null,
       color: null,
+      jig: null,
     };
     // His class's units, from Word Cards' own record (wc-hz-seen) through the
     // ONE shared rule and checker (HzUnits), so this page and the unit pages in
@@ -712,6 +714,14 @@
         const k = progRead("josh-color-v1");
         const st = k && k.stars && typeof k.stars === "object" ? k.stars : {};
         out.color = { won: CD.PAGES.filter((p) => typeof st[p.id] === "number" && st[p.id] > 0).length, total: CD.PAGES.length };
+      }
+    } catch (e) { /* the page still shows the rest */ }
+    try {
+      const JD = window.JigData;
+      if (JD && JD.PUZZLES) {
+        const k = progRead("josh-jig-v1");
+        const st = k && k.stars && typeof k.stars === "object" ? k.stars : {};
+        out.jig = { won: JD.PUZZLES.filter((p) => typeof st[p.id] === "number" && st[p.id] > 0).length, total: JD.PUZZLES.length };
       }
     } catch (e) { /* the page still shows the rest */ }
     return out;
@@ -823,6 +833,8 @@
       line(o, "🔍 Seek & Find last played: " + lastSeen("seek", now), "progress__last");
       if (d.color) bar2(o, "🎨 Color Book pages", d.color.won, d.color.total);
       line(o, "🎨 Color Book last played: " + lastSeen("color", now), "progress__last");
+      if (d.jig) bar2(o, "🧩 Puzzles", d.jig.won, d.jig.total);
+      line(o, "🧩 Puzzles last played: " + lastSeen("jig", now), "progress__last");
       bar2(o, "👵🏻 华丽's games", d.huali.won, d.huali.total);
       screen.dataset.won = String(d.josh.won);
     };
@@ -939,6 +951,11 @@
       try { if (window.ColorBook && window.ColorBook.onLeave) window.ColorBook.onLeave(); } catch (e) { /* ignore */ }
     }
 
+    // …and 🧩 Puzzle World: leaving keeps its half-built puzzle in the save.
+    if (id.indexOf("jig-") !== 0) {
+      try { if (window.PuzzleWorld && window.PuzzleWorld.onLeave) window.PuzzleWorld.onLeave(); } catch (e) { /* ignore */ }
+    }
+
     // 🏰 the fort (Dad's TD world, opened from the front door — no gate).
     // JonTD.route handles every known td-* hash; an unknown one falls through
     // to the front door. Leaving the fort pauses its game loop and drops the
@@ -999,6 +1016,18 @@
       try {
         if (window.ColorBook && window.ColorBook.route && window.ColorBook.route(id)) return;
       } catch (e) { /* a Color Book failure must never break Josh's site */ }
+      location.hash = "";
+      return;
+    }
+
+    // 🧩 Puzzle World (jigsaws, PLAN_PUZZLE.md): PuzzleWorld.route handles
+    // every known jig-* hash; an unknown one falls through to the front door.
+    // Isolated: its failure can never break Josh's site.
+    if (id.indexOf("jig-") === 0) {
+      markLast("jig");
+      try {
+        if (window.PuzzleWorld && window.PuzzleWorld.route && window.PuzzleWorld.route(id)) return;
+      } catch (e) { /* a Puzzle World failure must never break Josh's site */ }
       location.hash = "";
       return;
     }

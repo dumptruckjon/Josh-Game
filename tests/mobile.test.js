@@ -191,7 +191,7 @@ test("the front door: eight giant world tiles, all ABOVE THE FOLD, marks equally
     await showScreen(page, "#start", "#screen-start");
     // 🕳️ Gobble Hole joined as the fourth door (2026-09): four tiles, not
     // three, must now fit above the fold at every size in this list.
-    assert.equal(await page.locator(".start-tile").count(), 8, "eight world tiles (🎨 Color Book and ✨ New Worlds share a short fourth row)");
+    assert.equal(await page.locator(".start-tile").count(), 9, "nine world tiles (🎨 Color Book, 🧩 Puzzles and ✨ New Worlds share a short fourth row)");
     await noOverflow(page, `start@${w}x${h}`);
     await auditActiveScreen(page, `start@${w}x${h}`);
     const m = await page.evaluate(() => {
@@ -204,7 +204,7 @@ test("the front door: eight giant world tiles, all ABOVE THE FOLD, marks equally
         // A door whose picture sits BESIDE its name (the wide 🎨 door in
         // portrait) is a different shape, so it is not compared with the
         // stacked doors; its name must be centred in it instead.
-        // The two short doors of the fourth row are a different shape too: they
+        // The three short doors of the fourth row are a different shape too: they
         // are compared with each other, not with the tall doors.
         short: ts.filter((t) => t.classList.contains("start-tile--short") && getComputedStyle(t).minHeight !== getComputedStyle(ts[0]).minHeight)
           .map((t) => Math.round(t.querySelector(".start-tile__label").getBoundingClientRect().top - t.getBoundingClientRect().top)),
@@ -242,7 +242,7 @@ test("the front door: eight giant world tiles, all ABOVE THE FOLD, marks equally
       };
     });
     assert.ok(m.last <= m.vh,
-      `all eight doors must be reachable without scrolling at ${w}x${h} — the last one ends ${Math.round(m.last - m.vh)}px past the fold`);
+      `all nine doors must be reachable without scrolling at ${w}x${h} — the last one ends ${Math.round(m.last - m.vh)}px past the fold`);
     assert.ok(m.room.px >= 3,
       `every door's name must fit on one line with room at ${w}x${h} — "${m.room.name}" has ${m.room.px}px to spare`);
     assert.ok(Math.max(...m.offsets) - Math.min(...m.offsets) <= 4,
@@ -341,6 +341,60 @@ test("🔍 Seek & Find fits every screen: its doors, the picture with its list, 
         const b = await page.locator(sel).boundingBox();
         assert.ok(b && b.y >= 0 && b.y + b.height <= h + 1, `${sel} is on screen with no scrolling at ${w}x${h}`);
       }
+    }
+  } finally {
+    await page.setViewportSize({ width: 390, height: 844 });
+  }
+});
+
+test("🧩 Puzzles fits every screen: the shelf, the smallest and the biggest puzzle, a piece in hand, and the party — big taps, 16px apart (the mute too), the page never scrolls, the board as big as there is room", async () => {
+  // On a phone the tray is two rows of four 76px+ places (one row on a short
+  // phone) and the board takes all the rest; on its side they stand beside each
+  // other. Each size here is where one of those layouts is tightest.
+  const least = { "320x568": 250, "360x640": 290, "375x667": 320, "402x874": 340, "390x844": 340, "834x1112": 500, "844x390": 180, "667x375": 170 };
+  try {
+    for (const [w, h] of [[320, 568], [360, 640], [375, 667], [402, 874], [390, 844], [834, 1112], [844, 390], [667, 375]]) {
+      const at = `${w}x${h}`;
+      await page.setViewportSize({ width: w, height: h });
+      await page.evaluate(() => { localStorage.setItem("josh-jig-v1", JSON.stringify({ v: 1, demo: true, stars: { puppy: 1, truck: 1 }, runs: { truck: [0, 1], sea: [3] } })); });
+      await showScreen(page, "#jig-home", "#screen-jig-home");
+      await page.waitForTimeout(120);
+      await noOverflow(page, `puzzle shelf@${at}`);
+      await auditActiveScreen(page, `puzzle shelf@${at}`);
+      for (const id of ["puppy", "town"]) {
+        await page.evaluate((k) => { location.hash = "#jig-play"; window.__JIG.start(k); }, id);
+        await page.waitForFunction((k) => { const s = window.__JIG.state(); return s && s.id === k && s.ready; }, id);
+        await page.evaluate(() => document.querySelector(".jig-slot[data-piece]").click());
+        await noOverflow(page, `${id} puzzle@${at}`);
+        await auditActiveScreen(page, `${id} puzzle@${at}`);
+        const m = await page.evaluate(() => {
+          const r = (e) => e.getBoundingClientRect(), b = r(document.querySelector(".jig-board"));
+          const controls = [...document.querySelectorAll("#screen-jig-play button")].map(r).filter((q) => q.width);
+          const mute = r(document.getElementById("sound-toggle"));
+          const gap = (p, q) => Math.max(q.left - p.right, p.left - q.right, q.top - p.bottom, p.top - q.bottom);
+          return { bw: b.width, bh: b.height, inField: b.top >= 0 && b.left >= 0 && b.right <= innerWidth, last: Math.max(b.bottom, ...controls.map((c) => c.bottom)), vh: innerHeight, doc: document.documentElement.scrollHeight,
+            board: Math.min(...controls.map((c) => gap(b, c))), mute: Math.min(...controls.map((c) => gap(mute, c))),
+            slots: document.querySelectorAll(".jig-slot").length };
+        });
+        assert.ok(m.bw >= least[at], `${id}@${at}: the board is ${Math.round(m.bw)}px wide, wanted ${least[at]}`);
+        assert.ok(Math.abs(m.bh / m.bw - 4 / 3) < 0.02, `${id}@${at}: the board keeps the picture's shape`);
+        assert.ok(m.inField && m.last <= m.vh + 1, `${id}@${at}: everything is on screen (ends at ${Math.round(m.last)})`);
+        assert.ok(m.doc <= m.vh + 1, `${id}@${at}: the page never scrolls (${m.doc} in ${m.vh})`);
+        assert.ok(m.board >= 6, `${id}@${at}: the board touches nothing (${Math.round(m.board)}px)`);
+        assert.ok(m.mute >= 15, `${id}@${at}: the mute stands clear of the bar (${Math.round(m.mute)}px)`);
+        assert.ok(m.slots >= (w < 384 ? 2 : 3), `${id}@${at}: ${m.slots} pieces to choose from`);
+      }
+      await page.evaluate(() => { window.__JIG.start("puppy"); });
+      await page.waitForFunction(() => { const s = window.__JIG.state(); return s && s.id === "puppy" && s.ready; });
+      await page.evaluate(() => { for (let k = 0; k < 6; k++) { const b = document.querySelector(".jig-slot[data-piece]"); b.click(); b.click(); } });
+      await page.locator(".jig-party").waitFor({ state: "visible" });
+      await page.waitForTimeout(120);
+      await auditActiveScreen(page, `puzzle party@${at}`);
+      for (const sel of [".jig-again", ".jig-next"]) {
+        const b = await page.locator(sel).boundingBox();
+        assert.ok(b && b.y >= 0 && b.y + b.height <= h + 1, `${sel} is on screen with no scrolling at ${at}`);
+      }
+      assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1), `the party never scrolls at ${at}`);
     }
   } finally {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -2796,6 +2850,42 @@ test("📱 Josh's iPhone 17 Pro: every one of his games fits the screen, under t
       if (r.length) bad.push(id + ": " + r.slice(0, 3).join("; "));
     }
     assert.deepEqual(bad, [], `on an iPhone 17 Pro:\n${bad.join("\n")}`);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test("📱 Josh's iPhone 17 Pro: all ten puzzles — every piece, the board, the box lid and the party sit between the Dynamic Island and the home bar, and every place on the board can be reached by the finger that holds a piece", async () => {
+  const { ctx, p } = await ip17Page();
+  try {
+    await p.goto(baseURL, { waitUntil: "load" });
+    const pad = await p.evaluate(() => parseFloat(getComputedStyle(document.querySelector(".topbar")).paddingTop));
+    assert.ok(pad >= IP17.top, "fixture: the safe area applied");
+    const ids = await p.evaluate(() => JigData.PUZZLES.map((q) => q.id)), bad = [];
+    assert.equal(ids.length, 10);
+    for (const id of ids) {
+      await p.evaluate((k) => { location.hash = "#jig-play"; window.__JIG.start(k); }, id);
+      await p.waitForFunction((k) => { const s = window.__JIG.state(); return s && s.id === k && s.ready; }, id);
+      bad.push(...await p.evaluate(([k, T, B, H]) => {
+        const out = [], r = (e) => e.getBoundingClientRect(), b = r(document.querySelector(".jig-board"));
+        const all = [...document.querySelectorAll("#screen-jig-play button")].map((e) => [e.className, r(e)]).filter((x) => x[1].width).concat([["board", b]]);
+        for (const [n, q] of all) { if (q.top < T) out.push(n + " under the island"); if (q.bottom > H - B + 1) out.push(n + " in the home bar (" + Math.round(q.bottom) + ")"); }
+        if (b.width < 330) out.push("the board is only " + Math.round(b.width) + "px");
+        if (document.documentElement.scrollHeight > H + 1) out.push("the page scrolls");
+        // a held piece rides above the finger: for the bottom row the finger is
+        // lowest, and it must still be on the glass above the home bar
+        const n = JigData.PUZZLES.find((q) => q.id === k), low = window.__JIG.spot(n.cols * n.rows - 1);
+        if (low.y + window.__JIG.lift > H - B) out.push("the bottom row needs a finger in the home bar");
+        // the pieces are big enough to see what is on them
+        for (const c of document.querySelectorAll(".jig-slot canvas")) { const q = r(c), s = Math.min(q.width / c.width, q.height / c.height); if (Math.max(c.width * s, c.height * s) < 66) out.push("a tiny piece"); }
+        return out.map((x) => k + ": " + x);
+      }, [id, IP17.top, IP17.bottom, IP17.h]));
+      await p.evaluate(() => { for (let g = 0; g < 60 && document.querySelector(".jig-slot[data-piece]"); g++) { const b = document.querySelector(".jig-slot[data-piece]"); b.click(); b.click(); } });
+      await p.locator(".jig-party").waitFor({ state: "visible" });
+      const end = await p.locator(".jig-next").boundingBox();
+      if (end.y + end.height > IP17.h - IP17.bottom + 1) bad.push(id + ": ▶ in the home bar");
+    }
+    assert.deepEqual(bad, []);
   } finally {
     await ctx.close();
   }

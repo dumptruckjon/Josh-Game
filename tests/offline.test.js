@@ -91,6 +91,36 @@ test("offline: boots even PRECACHE-ONLY — the ?v= versioned requests resolve v
   await reloadOfflineAndAssertBoot("precache-only");
 });
 
+test("offline: every puzzle's picture was stored on the first visit, so a jigsaw he never opened can be built in the car", async () => {
+  if (LIVE) return;
+  const ids = await page.evaluate(() => JigData.PUZZLES.map((p) => p.id));
+  assert.equal(ids.length, 10);
+  await page.waitForFunction(async (n) => {
+    const c = await caches.open((await caches.keys())[0]);
+    return (await c.keys()).filter((r) => /assets\/puzzles\//.test(r.url)).length >= n;
+  }, ids.length * 2, { timeout: 15000 });
+  await context.setOffline(true);
+  await pause();
+  try {
+    await page.reload({ waitUntil: "load" });
+    const got = await page.evaluate(async (list) => {
+      const out = [];
+      for (const id of list) for (const s of ["", "-s"]) {
+        const i = new Image();
+        out.push(await new Promise((ok) => { i.onload = () => ok(i.naturalWidth); i.onerror = () => ok(0); i.src = "assets/puzzles/" + id + s + ".jpg"; }));
+      }
+      return out;
+    }, ids);
+    assert.deepEqual(got, ids.flatMap(() => [1080, 360]), "every picture opens with the plug pulled");
+    await page.evaluate(() => { location.hash = "#jig-play"; window.__JIG.start("town"); });
+    await page.waitForFunction(() => { const s = window.__JIG.state(); return s && s.ready && s.picture; });
+  } finally {
+    await resume();
+    await context.setOffline(false);
+    await page.goto(baseURL, { waitUntil: "load" });
+  }
+});
+
 test("offline: a captive portal cannot poison the runtime cache (audit guardrail)", async () => {
   if (LIVE) return;
   // A hotel/plane captive portal answers 200 text/html for EVERY URL. Without
