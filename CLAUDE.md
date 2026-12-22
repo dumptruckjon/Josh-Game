@@ -17196,3 +17196,9 @@ and no noun whose measure word is not his (朵 条 颗 棵 辆 匹 are not in th
 say 有 小鱼, not 一只 鱼). Laws in site.test.js: covers unique, at most half a
 book's pages may be in an earlier book, and the 36/69 floors. They also feed 🧩
 句子, which grew with them.
+
+**A LAW THAT READS THE GIT INDEX CANNOT SEE A NEW FILE UNTIL IT IS STAGED
+(2026-12).** Puzzle World's full local gate was green and its deploy failed on
+"a shebang is executable": the check reads `git ls-files`, and
+`tools/jig-art.py` was still untracked while the gate ran. `git add -A` before
+the gate, not after it.
