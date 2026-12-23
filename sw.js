@@ -16,6 +16,7 @@ const CORE = [
   "./scripts/effects.js",
   "./scripts/audio.js",
   "./scripts/art.js",
+  "./scripts/toys.js",
   "./scripts/stickers.js",
   "./scripts/buddy.js",
   "./scripts/framework.js",
@@ -81,12 +82,15 @@ const CORE = [
   "./assets/icon-512.png",
   "./assets/icon-maskable-512.png",
 ];
-// Puzzle World's pictures (about 3MB) and Poopa's drawings. Stored apart from CORE, one by one and
+// Puzzle World's pictures (about 3MB), Poopa's drawings and the toys in the
+// games (scripts/toys.js). Stored apart from CORE, one by one and
 // after it: addAll is all-or-nothing, so one picture lost to a bad connection
 // must never cost the app its scripts.
 const PICTURES = ["puppy", "truck", "rocket", "dino", "sea", "train", "balloons", "panda", "castle", "town"]
   .flatMap((id) => ["./assets/puzzles/" + id + "-s.jpg", "./assets/puzzles/" + id + ".jpg"])
-  .concat(["small", "text", "big"].map((id) => "./assets/poopa/" + id + ".webp"));
+  .concat(["small", "text", "big"].map((id) => "./assets/poopa/" + id + ".webp"))
+  .concat(["truck", "rocks", "pup-gold", "pup-spot", "pup-grey", "egg"].map((id) => "./assets/toys/" + id + ".webp"))
+  .concat(["site", "garden", "glade"].map((id) => "./assets/toys/" + id + ".jpg"));
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();

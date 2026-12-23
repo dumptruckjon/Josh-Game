@@ -11097,7 +11097,7 @@ tooling.
 ├── NOTO-LICENSE.txt            # the Apache License 2.0, which Seek & Find's Noto emoji art (scripts/seek-art.js) is under
 ├── manifest.webmanifest        # PWA manifest (installable, standalone, icons)
 ├── sw.js                       # Service worker (network-first; offline; precaches core)
-├── assets/                     # PWA icons (192 / 512 / maskable-512 / apple-touch) and puzzles/ (🧩 the ten jigsaw pictures, <id>.jpg 1080x1440 and a small <id>-s.jpg, rendered by tools/jig-art.py) and poopa/ (💩 Josh's own drawings on three WebP sheets, made by tools/poopa-art.py)
+├── assets/                     # PWA icons (192 / 512 / maskable-512 / apple-touch) and puzzles/ (🧩 the ten jigsaw pictures, <id>.jpg 1080x1440 and a small <id>-s.jpg, rendered by tools/jig-art.py) and poopa/ (💩 Josh's own drawings on three WebP sheets, made by tools/poopa-art.py) and toys/ (🧸 the pictures in his games: a see-through WebP sheet of frames per toy and a JPEG scene per place, rendered by tools/toy-art.py)
 ├── styles/
 │   ├── main.css                # Josh's + 华丽's styling (safe-area, static bg, ≥75px tap targets); the ONE owner of
 │   │                           #   `[hidden]` (!important — any class that sets `display` otherwise un-hides what a game hid)
@@ -11111,6 +11111,7 @@ tooling.
 │                               #   (once per input event), and the same words twice in a turn are said once — `lineKey` owns
 │                               #   "same words". Nothing else may call speechSynthesis.speak/cancel (the router's nav cancel excepted)
 │   ├── art.js                  # window.JoshArt — original homage SVG (hero/pup/numberFriend/friend/truck/rocket/fixable-scenes/…), lit from the upper LEFT (the fort's own LIGHT) via `lit()` + index.html's shared gradients; NO <defs>, NO <filter>, every ref carries a ` none` fallback
+│   ├── toys.js                 # 🧸 window.JoshToys (dual export) — the ONE owner of the rendered pictures in Josh's games: `toy(id, standIn)` (an element with show(frame) / play(frames, ms)), `place(id, stage)` (the scene behind a game, portrait only), the SHEETS table a test holds to the files and the tool, and the old drawing that stands in after 700ms or a lost picture
 │   ├── stickers.js             # window.JoshProgress (THE owner of josh-won-* flags) + window.JoshStickers.artFor (deterministic sticker per game)
 │   ├── buddy.js                # window.JoshBuddy (THE owner of josh-buddy) — pick-a-companion roster + home companion + themed win art
 │   ├── framework.js            # Game registry + screen chrome + shared game API + the TEST CONTRACT;
@@ -11218,6 +11219,8 @@ tooling.
 │   ├── jig-logic.test.js       # 🧩 headless, over every piece of every puzzle: sizes, spoken lines, the pictures ship and are stored offline, the pieces cover the picture exactly, neighbours share their seam, no knobs cross, the tray never loses a piece, the judge is forgiving and never wrong
 │   ├── jig.test.js             # 🧩 Playwright with REAL touches (CDP): a whole puzzle dragged, one tap-tapped, every one built until the board IS the picture; wrong drops, hammer taps, a second finger, a cancelled touch, resume, two tabs, junk saves, no picture, reduced motion, the keyboard
 │   ├── poopa-logic.test.js     # 💩 headless: his story page by page, every page of every book finished on every seed, never stuck, only Poopa eats, brushing, spitting, junk that gets tired, the bang, his pictures all there and stored offline, first name only
+│   ├── toys-logic.test.js      # 🧸 headless: the sheets that ship are the ones the page asks for, in the shape it thinks (page table = tool = file), all stored for the car, light, his phone's shape; the truck has tipping frames for every load, the eggs hatch what is named
+│   ├── toys.test.js            # 🧸 Playwright at his iPhone 17 Pro's size with REAL taps: the frame on screen for every tap in every picture game, nothing hops, the toy clear of the words and the buttons, the scene to every edge, the words over it readable AS PAINTED, less motion, a picture that never comes or comes late, and Silly Face's glasses on its eyes
 │   ├── poopa.test.js           # 💩 Playwright with REAL touches (CDP): the first door, a whole book to the pyramid, two fingers, the brushing, leaving mid-page and mid-bang, the hammer, a toddler mashing, the flipbook wiggle, sound, the keyboard, junk saves, two tabs, pictures that come late or never
 │   ├── seek-logic.test.js      # 🔍 headless: every place × every level × 16 seeds is FAIR (each find is in the picture exactly as often as the list says and nothing else of its group is; the counted crowd is one picture; every find shows ≥78%; the buddy peeks out from BEHIND scenery by the level's share; all of it inside the picture), a place never holds two kinds one word names, levels get busier, a tap's geometry, the art bundle is exactly what the places draw with the Apache licence beside it, the ground is flat, no line reads a picture
 │   ├── seek.test.js            # 🔍 Playwright with REAL taps at screen coordinates: the sixth door and its doors, a whole picture played (a wrong thing names itself, every find marked on the picture and its card, the count counts, the buddy found by its top, a ⭐, ▶), a double tap counted once, a half-found picture kept across a reload, the list card's quiet hint, every place drawn with every picture loaded, and nothing running after he leaves
@@ -11247,6 +11250,7 @@ tooling.
 │   ├── seek-art.js             # 🔍 builds scripts/seek-art.js from the @iconify-json/noto package's icons.json (`node tools/seek-art.js <dir>`), taking only the pictures SeekLogic.artNames() names, copied exactly (rounding the numbers broke 167 of 175 pictures: measured by drawing each both ways). With no folder it checks the shipped bundle
 │   ├── hole-check.js           # 🕳️ Gobble Hole's AUTHORING check (PLAN_GOBBLE §17): `node tools/hole-check.js [ids,…]` prints each place's things per tier, the bot's win time, the progress margin at every grow (x2.0 is the floor), its challenge set (`twistsOf`) and a FAIL line for any law it breaks, in seconds rather than the suite's minutes. The full proof is still `node --test tests/hole-logic.test.js`.
 │   ├── jig-art.py              # 🧩 the ten puzzle pictures as code: scenes built from simple shapes, path traced with Blender (`pip install bpy pillow`; `python3 tools/jig-art.py truck --out assets/puzzles`, `--draft` for a quick small one). Look at the full-size render: a draft hides flat ends and gaps
+│   ├── toy-art.py              # 🧸 the pictures in Josh's games: each toy a function of its frame number, built from jig-art.py's blocks and path traced with Blender into one sheet (`/usr/bin/python3.11` with `pip install bpy==4.2.0 pillow`; `--draft` to look, `--only 3,8` for some frames, `--redo 6` to make one again, JOBS and THREADS for how much of the machine)
 │   ├── poopa-art.py            # 💩 cuts Josh's drawings out of photographs of his pages (hand-typed polygons) and draws the junk in the same pencil and crayon, into assets/poopa and scripts/poopa-art.js. The photographs are NOT in the repo and never go in it: `python3 -I tools/poopa-art.py <folder of page photos> --out assets/poopa`
 │   ├── map-gen.js              # 🗺️ builds scripts/map-shapes.js: `node tools/map-gen.js <dir>` where <dir> holds Natural Earth geojson (110m/50m countries, 10m states) and d3-geo; every place is a real [lon, lat] in content.js, a pin sits on its spot or is moved with a line to it
 │   ├── ci-triage.js            # 🔧 CI failure classifier: reads a test run (TAP) or a GitHub job log and
@@ -11315,6 +11319,7 @@ tooling.
 ├── PLAN_WORLD_5.md             # 🔧 ✅ BUILT: World 5 "The Garage" — L17-L20, 2 new threat shapes (slow-immune Grease Racer, capped-load Bolt Bucket), the Toolbox Titan boss, a 5th endless arena. §11 records what shipped AND the four negative results (bypass shapes, air pressure, conveyor, boss hp) with their measurements.
 ├── PLAN_TOWN.md                # ✨ BUILDING: New Worlds — why a hub (eight more front doors do not fit a phone), the shell and its contract, the eight worlds ranked and built one at a time, each starting with three or four levels for the owner to trial with Josh
 ├── PLAN_PUZZLE.md              # 🧩 ✅ BUILT: Puzzle World — what a jigsaw needs on his phone, the ten, how the art and the cut are made, how to add one
+├── PLAN_TOYS.md                # 🧸 IN PROGRESS: real pictures in Josh's games — what a picture has to do, the four parts, what is left alone and why, how one is made and added
 ├── PLAN_POOPA.md               # 💩 ✅ BUILT: POOPA, a game by Josh — what he said and what the game does with it, how it plays, the eight books, how his drawings are lifted off his pages (first name only, no photographs), and how to add more (ask him first)
 ├── PLAN_COLOR.md               # 🎨 ✅ BUILT: the Color Book — research (what makes color-by-number great, what a 4-year-old changes, what was not done), the twelve-page ladder, the page step by step, the architecture and its laws, §8 the six new shelves and ✏️ draw your own, §9 giant pictures that scroll, §10 his favorites, packed with things to color
 ├── PLAN_BOARD.md               # 🎲 BATCHES 1, 2 AND 3 BUILT (§11: 💯 Hundred Hop, 🐔 Hen House, 🧺 Picnic Lotto, 👀 Twin Spot), BATCH 4 IN PROGRESS (§12, games of skill: 🧠 Peek-a-Pair, 🚪 Shut the Doors, 🌰 Acorn Pots and 🁢 Dot Dominoes and 🏴‍☠️ Treasure Dig built — batch 4 done): Game Night — the brainstorm and the ranking (13 classics on weighted criteria), the owner's ten decisions, the turn routine, the no-lose rules, the architecture, 🍎 Apple Spin as built (§6), the batch-1 audit (§8, incl. the taller board measured and refused), and the second audit (§9: two bugs, seven fun upgrades)
@@ -17265,3 +17270,14 @@ now measures anything that moves for ever at eight moments and reports the tight
 on every screen it audits. The same run's other red was a test: a paint loop that
 waited 420ms for a beat of 420ms. `paintAll()` owns that wait; do not write the loop
 again.
+
+**REAL PICTURES IN HIS GAMES, PART 1 (2026-12; PLAN_TOYS.md): a test that reads
+the frame NUMBER cannot see the wrong picture.** Every tap test asked the toy
+which frame it was on (`data-frame`) and passed with the sheet painted one
+column over; a law now asks which square of the sheet is IN the window, for
+every frame of every toy. Three more. A picture he COUNTS from has to show every
+rock at a glance (the first truck's bed wall hid them). "The baby stays while he
+is still tapping" was tested with two real taps against a 0.9s look, and a slow
+machine took longer: do both taps in one go inside the page. And a script that
+waits for a file to EXIST must not stop the writer the moment it does — the file
+was there, and empty: write beside it and move it into place.

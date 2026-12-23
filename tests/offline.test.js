@@ -121,6 +121,33 @@ test("offline: every puzzle's picture was stored on the first visit, so a jigsaw
   }
 });
 
+test("offline: every toy and scene in his games was stored on the first visit, so Dump Truck looks the same in the car", async () => {
+  if (LIVE) return;
+  const urls = await page.evaluate(() => Object.keys(JoshToys.SHEETS).concat(JoshToys.PLACES).map((id) => JoshToys.srcOf(id)));
+  assert.ok(urls.length >= 9);
+  await page.waitForFunction(async (n) => {
+    const c = await caches.open((await caches.keys())[0]);
+    return (await c.keys()).filter((r) => /assets\/toys\//.test(r.url)).length >= n;
+  }, urls.length, { timeout: 20000 });
+  await context.setOffline(true);
+  await pause();
+  try {
+    await page.reload({ waitUntil: "load" });
+    const lost = await page.evaluate(async (list) => {
+      const out = [];
+      for (const u of list) { const i = new Image(); await new Promise((ok) => { i.onload = i.onerror = ok; i.src = u; }); if (!i.naturalWidth) out.push(u); }
+      return out;
+    }, urls);
+    assert.deepEqual(lost, [], "every one opens with the plug pulled");
+    await page.evaluate(() => { location.hash = "#dump-truck"; });
+    await page.waitForFunction(() => document.querySelector("#screen-dump-truck .truck__rig .pic__sheet") && document.querySelector("#screen-dump-truck .place__pic"));
+  } finally {
+    await resume();
+    await context.setOffline(false);
+    await page.goto(baseURL, { waitUntil: "load" });
+  }
+});
+
 test("offline: Poopa opens and plays in the car though he never opened it at home — his drawings were stored on the first visit", async () => {
   if (LIVE) return;
   await page.waitForFunction(async () => {

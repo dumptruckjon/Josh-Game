@@ -1750,6 +1750,8 @@ test("GROWN-UPS ONLY: ⚙️ starts Gobble Hole over — only the word 'reset' d
   const KEY = "josh-gobble-v1";
   const FORT = JSON.stringify({ v: 1, stars: { casual: {}, normal: { 1: 3 }, heroic: {} }, settings: { sfx: true, music: false, dmgNumbers: false },
     difficulty: "normal", meta: [], ach: [], endlessBest: {}, midRun: null });
+  // from the front door: a reload ON the play screen opens the last place again
+  await go("", "#screen-start");
   await page.evaluate(({ k, fort }) => {
     localStorage.setItem(k, JSON.stringify({ v: 1, done: { toyroom: true, beach: true, space: true }, runs: {}, demo: true, last: "toyroom" }));
     localStorage.setItem("josh-won-count-feed", "1");
@@ -2158,12 +2160,20 @@ test("§20: a DOUBLE-TAP on a place's door is ONE tap — its echo lands on the 
       await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [], timestamp: (t0 + g + 50) / 1000 });
     }
   };
-  // the echo must really REACH the field, or "it changed nothing" is vacuous
+  // the echo must really REACH the field, or "it changed nothing" is vacuous.
+  // The look is read the moment the echo is judged, before and after: it ends
+  // by itself 2.2s in, and a read a busy machine made late blamed the echo.
   const countField = () => page.evaluate(() => {
-    window.__fieldDowns = 0;
+    window.__fieldDowns = 0; window.__look = [];
     const cv = document.querySelector("#screen-hole-play canvas");
-    if (!cv.__counting) { cv.__counting = true; cv.addEventListener("pointerdown", () => { window.__fieldDowns++; }, true); }
+    const look = () => { window.__look.push(window.__HOLE.camera().intro); };
+    if (!cv.__counting) {
+      cv.__counting = true;
+      cv.addEventListener("pointerdown", () => { look(); }, true);
+      window.addEventListener("pointerdown", (e) => { if (e.target === cv) { look(); window.__fieldDowns++; } });
+    }
   });
+  const lookAtEcho = () => page.evaluate(() => window.__look.slice(0, 2));
   const echoLanded = () => page.waitForFunction(() => window.__fieldDowns >= 1, null, { timeout: 15000 });
   await page.evaluate(() => window.__HOLE.reset({ demoSeen: true }));
   await goLand("castle");
@@ -2176,7 +2186,7 @@ test("§20: a DOUBLE-TAP on a place's door is ONE tap — its echo lands on the 
   finally { await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 }); }
   const s = await read();
   assert.equal(s.scene, "castle", "the door opened its place");
-  assert.equal(s.intro, true, "the echo did not end the opening look of the whole island");
+  assert.deepEqual(await lookAtEcho(), [true, true], "the echo came during the opening look of the whole island, and did not end it");
   assert.ok(s.off < 0.01, "…nor steer him (his target is " + s.off.toFixed(1) + " units off)");
   // the control: a tap he aims once the place is up is a real tap
   await page.waitForTimeout(400);
@@ -2197,7 +2207,7 @@ test("§20: a DOUBLE-TAP on a place's door is ONE tap — its echo lands on the 
   finally { await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 }); }
   const u = await read();
   assert.notEqual(u.scene, "castle", "fixture: ▶ opened the next place");
-  assert.equal(u.intro, true, "the echo of ▶ did not end the next place's opening look");
+  assert.deepEqual(await lookAtEcho(), [true, true], "the echo of ▶ came during the next place's opening look, and did not end it");
   assert.ok(u.off < 0.01, "…nor steer him (" + u.off.toFixed(1) + " units off)");
   await cdp.detach();
   await go("", "#screen-start");

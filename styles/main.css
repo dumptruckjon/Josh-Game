@@ -545,6 +545,31 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
     no-repeat bottom center / 100% 150px;
 }
 
+/* ---------- Pictures in games (scripts/toys.js) ----------
+   A toy is a window onto one frame of its sheet: the window has the frame's
+   shape, the sheet inside is as many windows wide and tall as it has frames,
+   and showing a frame slides the sheet. `.pic__old` holds the old drawing for
+   the day a picture never arrives. */
+.pic { display: block; position: relative; width: 100%; }
+.pic__win { display: block; position: relative; width: 100%; height: 0; overflow: hidden; }
+.pic__sheet { position: absolute; top: 0; left: 0; display: block; max-width: none; pointer-events: none; -webkit-user-drag: none; }
+.pic__old { display: none; }
+.pic--old .pic__win { display: none; }
+.pic--old .pic__old { display: block; width: 62%; margin: 0 auto; line-height: 1.1; text-align: center; }
+.choice .pic--old .pic__old { width: 100%; }
+/* The scene a game stands in, behind everything, right to the edges of the
+   screen. Portrait only: on its side the phone would show nothing but sky. */
+.place { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.place__pic { display: block; width: 100%; height: 100%; -o-object-fit: cover; object-fit: cover; -o-object-position: 50% 0; object-position: 50% 0; animation: placeIn 0.3s ease-out; }
+@keyframes placeIn { from { opacity: 0; } to { opacity: 1; } }
+@media (orientation: portrait) {
+  .screen.game.game--place { background: none; }
+  .game--place .game__title { color: #0c3d5e; }
+  .game--place .game__promptText { color: #2f3d47; }
+}
+@media (orientation: landscape) { .place { display: none; } }
+@media (prefers-reduced-motion: reduce) { .place__pic { animation: none !important; } }
+
 /* A#2: the opt-in reactive buddy (api.mascot()) — a friendly face on the floor. */
 /* 88px, not 72: the mascot is now Josh's chosen buddy (a full figure) rather than
    a single number-cube that only inked 16% of its box, so the extra width is
@@ -2338,7 +2363,8 @@ body.hl-mode .brand { color: #ffe9b0; }
 .silly2__stage { position: relative; width: 180px; height: 220px; margin: 4px auto 10px; }
 .silly2__hat { position: absolute; top: 0; left: 50%; transform: translateX(-50%); font-size: 3.4rem; }
 .silly2__face { position: absolute; top: 54px; left: 50%; transform: translateX(-50%); font-size: 6rem; line-height: 1; }
-.silly2__spex { position: absolute; top: 128px; left: 50%; transform: translateX(-50%); font-size: 2.6rem; }
+/* On the EYES, which sit two fifths of the way down the face. It was 128px, on the chin. */
+.silly2__spex { position: absolute; top: 70px; left: 50%; transform: translateX(-50%); font-size: 2.9rem; line-height: 1; }
 .silly2__btn { font-size: clamp(1.8rem, 9vw, 2.6rem); }
 
 /* Web Swing! — a numbered skyline; the hero hops building to building. */
@@ -2438,10 +2464,7 @@ body.hl-mode .brand { color: #ffe9b0; }
 .match__card--gone { opacity: 0; transform: scale(0.6); transition: opacity 0.4s ease, transform 0.4s ease; pointer-events: none; }
 
 /* Hatch the Egg — one giant egg that wobbles, cracks, then hatches a baby. */
-.egg { display: block; margin: 20px auto; width: 180px; height: 200px; border: none; background: transparent; font-size: 8rem; line-height: 1; }
-.egg--crack1 { transform: rotate(-4deg); }
-.egg--crack2 { transform: rotate(4deg); }
-.egg--crack3 { transform: rotate(-2deg) scale(1.04); }
+.egg { display: block; margin: 0 auto; padding: 0; width: min(96vw, 420px, 52vh); max-width: 100%; min-height: 180px; border: none; background: transparent; font-size: 8rem; line-height: 1; }
 .egg--wobble { animation: eggWobble 400ms ease-in-out; }
 .egg--hatched { animation: pop 400ms ease-out; }
 @keyframes eggWobble { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
@@ -2714,23 +2737,30 @@ body.hl-mode .brand { color: #ffe9b0; }
 .tidy__toys { max-width: 340px; margin: 0 auto; }
 .tidy__toy { font-size: clamp(2rem, 11vw, 2.8rem); }
 
-/* Dump Truck! — the rig is DRAWN (JoshArt.truck), so the bed tips and the load
-   fills inside the SVG itself. The old CSS tilt (.truck__rig--dump) and the flat
-   orange .truck__bed / 🚚 .truck__cab are gone with it: an emoji cannot tip and
-   cannot show a partial load, which is the entire game. Nothing here animates,
-   so the tip is motion-safe by construction. */
-.truck__rig { width: min(72vw, 260px); margin: 8px auto 12px; }
-.truck__rig svg { width: 100%; height: auto; display: block; }
+/* Dump Truck! — frames of a real picture (toys.js), so the bed tips and the load
+   fills in the picture itself. The frame keeps room at its left for the heap, so
+   while he loads the truck is nudged over to the middle, and it drives forward
+   as it dumps. */
+.truck__rig { width: min(100% + 2 * var(--pad), 460px, 62vh); transform: translateX(-9%); transition: transform 0.5s ease-out; }
+.truck__rig--dump { transform: none; }
+.truck__rig--in .pic { animation: truckIn 0.6s ease-out; }
+.truck__rig--bump .pic { animation: truckBump 0.24s ease-out; }
+@keyframes truckIn { from { transform: translateX(-90%); } to { transform: none; } }
+@keyframes truckBump { 0%, 100% { transform: none; } 40% { transform: translateY(3px) scaleY(0.97); } }
+.truck__yard { display: grid; grid-template-columns: minmax(0, 100%); width: 100%; align-items: center; justify-items: center; }
+.truck__yard > * { grid-area: 1 / 1; }
 .truck__rocks { max-width: 320px; margin: 0 auto; }
-.truck__rock { font-size: clamp(2rem, 11vw, 2.8rem); }
+.truck__rock { font-size: clamp(2rem, 11vw, 2.8rem); padding: 4px; }
+.truck__rock .pic { width: 84px; max-width: 100%; }
 .truck__rock--gone { opacity: 0; transform: scale(0.4); transition: opacity 0.3s ease, transform 0.3s ease; pointer-events: none; }
 /* .btn-big promises "AA >=3:1 for the white label across the gradient"; this
    child replaces the gradient with YELLOW and inherited the promise without
    the property (white on #ffb020 is 1.44:1), so it must bring its own ink. */
-.truck__lever { margin: 8px auto 0; display: block; color: #3a2600; background: linear-gradient(180deg, #ffd24d, #ffb020); }
+.truck__lever { margin: 0 auto; display: block; z-index: 1; color: #3a2600; background: linear-gradient(180deg, #ffd24d, #ffb020); }
 
 @media (prefers-reduced-motion: reduce) {
   .glue__parts, .glue__plus, .gw__cell--filled, .fix__card--fixed, .truck__rig, .truck__rock--gone { transition: none !important; }
+  .truck__rig--in .pic, .truck__rig--bump .pic { animation: none !important; }
 }
 
 /* ================= Road to 200 — Set 3, Wave 10 ================= */
@@ -2795,10 +2825,9 @@ body.hl-mode .brand { color: #ffe9b0; }
 .dig__chips { max-width: 320px; margin: 6px auto 0; }
 
 /* Puppy Love — a pup + care buttons. */
-.puppy__pup { position: relative; width: 150px; height: 150px; margin: 8px auto 12px; }
-.puppy__pup svg { width: 100%; height: 100%; }
+.puppy__pup { position: relative; width: min(86vw, 350px, 40vh); margin: 0 auto; }
 .puppy__pup--happy { animation: eggWobble 500ms ease-in-out; }
-.puppy__heart { position: absolute; top: 0; left: 50%; transform: translateX(-50%); font-size: 1.8rem; animation: heartFloat 1s ease-out forwards; }
+.puppy__heart { position: absolute; top: 16%; left: 50%; transform: translateX(-50%); font-size: 2.4rem; animation: heartFloat 1s ease-out forwards; }
 .puppy__cares { max-width: 300px; margin: 0 auto; }
 .puppy__care { font-size: clamp(2rem, 11vw, 2.8rem); }
 

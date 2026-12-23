@@ -888,7 +888,9 @@ test("W5 table & match pools: named table items; unique match pairs; egg babies"
   for (const it of content.TABLE_ITEMS) assert.ok(it.emoji && it.name, "table item needs emoji+name");
   assert.ok(content.MATCH_PAIRS.length >= 3);
   assert.equal(new Set(content.MATCH_PAIRS).size, content.MATCH_PAIRS.length, "match pool unique (twins made by duplication)");
-  assert.ok(content.EGG_BABIES.length >= 2, "need a few surprise babies");
+  // every one of them really hatches from an egg, and its picture is its name
+  const HATCHES = { chick: "🐣", turtle: "🐢", snake: "🐍", dinosaur: "🦖", crocodile: "🐊", lizard: "🦎", penguin: "🐧", owl: "🦉" };
+  assert.deepEqual(Object.fromEntries(content.EGG_BABIES.map((b) => [b.name, b.emoji])), HATCHES);
 });
 
 // ================= Road to 180 — Set 2, Wave 6 truth tables =================

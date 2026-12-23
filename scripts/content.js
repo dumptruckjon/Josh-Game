@@ -932,7 +932,14 @@
       { emoji: "🧻", name: "the napkin" },
     ],
     // Hatch the Egg — the surprise babies that hatch out.
-    EGG_BABIES: ["🐣", "🐢", "🐍", "🦖", "🐊", "🦎"],
+    // In the order of the egg's frames (tools/toy-art.py BABIES). Every one of
+    // them really hatches from an egg.
+    EGG_BABIES: [
+      { emoji: "🐣", name: "chick" }, { emoji: "🐢", name: "turtle" },
+      { emoji: "🐍", name: "snake" }, { emoji: "🦖", name: "dinosaur" },
+      { emoji: "🐊", name: "crocodile" }, { emoji: "🦎", name: "lizard" },
+      { emoji: "🐧", name: "penguin" }, { emoji: "🦉", name: "owl" },
+    ],
     // Match Them All — the pairs pool (identical-emoji twins).
     MATCH_PAIRS: ["🧤", "🧦", "🥤", "🎩", "👟", "🧩"],
 

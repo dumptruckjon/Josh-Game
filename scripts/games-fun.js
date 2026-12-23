@@ -674,35 +674,60 @@
   });
 
   // ---- Hatch the Egg! (tap to crack, the 4th tap hatches a surprise baby) ----
+  // A picture for every tap (toys.js `egg`): whole, a crack, a bigger crack, two
+  // eyes peeping out, then a baby. All eight hatch before any comes back, and
+  // the baby STAYS until he taps for a new egg, so he has time to look at it.
   F.register({
     id: "hatch-egg",
     icon: "🥚",
     title: "Hatch the Egg!",
     skill: "cause→effect / surprise [P]",
     start(api) {
-      const BABIES = api.C.EGG_BABIES || ["🐣"];
-      api.setPrompt("Tap the egg to hatch it!", ["👆", "🥚", "🐣"]);
-      const egg = api.el("button", { class: "egg tap", type: "button", dataset: { toy: "1" }, aria: { label: "egg" } }, ["🥚"]);
+      const BABIES = C.EGG_BABIES, LOOK_MS = 900;
+      const L = window.JoshLogic;
+      const now = () => performance.now();
+      const pic = window.JoshToys.toy("egg", (f) => (f < 4 ? "🥚" : BABIES[f - 4].emoji));
+      const egg = api.el("button", { class: "egg tap", type: "button", dataset: { toy: "1" }, aria: { label: "egg" } }, [pic.el]);
       api.stage.append(egg);
-      let taps = 0, won = false;
+      window.JoshToys.place("glade", api.stage);
+      let taps = 0, won = false, bag = [], baby = null, since = 0;
+      function lay() {
+        taps = 0; baby = null;
+        pic.show(0);
+        egg.classList.remove("egg--hatched");
+        egg.setAttribute("aria-label", "egg");
+        api.setPrompt("Tap the egg to hatch it!", ["👆", "🥚", "🐣"]);
+      }
+      const next = () => {
+        if (!bag.length) {
+          const last = baby;
+          bag = api.shuffle(BABIES);
+          if (last && bag[bag.length - 1] === last) bag.unshift(bag.pop());
+        }
+        return bag.pop();
+      };
       egg.addEventListener("click", () => {
         api.tickPlay();
-        taps += 1;
-        api.say(String(taps));
         egg.classList.remove("egg--wobble"); void egg.offsetWidth; egg.classList.add("egg--wobble");
-        if (taps < 4) {
-          egg.classList.add("egg--crack" + taps);
-        } else {
-          egg.textContent = api.randItem(BABIES);
-          egg.classList.add("egg--hatched");
-          try { if (window.JoshEffects && window.JoshEffects.confetti) window.JoshEffects.confetti(); } catch (e) { /* ignore */ }
-          if (!won) { won = true; api.win({ say: "Hello, little one!" }); } else { api.roundWin(); api.say("Hello, little one!"); }
-          setTimeout(() => {
-            taps = 0; egg.textContent = "🥚";
-            egg.classList.remove("egg--crack1", "egg--crack2", "egg--crack3", "egg--hatched");
-          }, 950);
+        if (taps >= 4) {
+          // still looking at who came out: say hello again, then a new egg
+          if (now() - since < LOOK_MS) { api.say("Hello, little " + baby.name + "!"); return; }
+          const was = baby;
+          lay(); baby = was; // so the next bag does not open with the same one
+          api.say("A new egg!");
+          return;
         }
+        taps += 1;
+        if (taps < 4) { api.say(String(taps)); pic.show(taps); return; }
+        baby = next(); since = now();
+        pic.show(4 + BABIES.indexOf(baby));
+        egg.classList.add("egg--hatched");
+        egg.setAttribute("aria-label", "a baby " + baby.name + " in its shell");
+        api.setPrompt("Tap again for a new egg!", ["👋", "👆", "🥚"]);
+        const hello = "It's " + L.article(baby.name) + " " + baby.name + "! Hello, little one!";
+        if (!won) { won = true; api.win({ say: hello }); } else api.roundWin({ say: hello });
       });
+      lay();
     },
   });
 
@@ -793,38 +818,46 @@
     start(api) {
       const LOADS = C.TRUCK_LOADS || [3, 4, 5];
       let round = 0;
-      // The rig is DRAWN, not a 🚚 emoji beside a flat orange div — 🚚 is a
-      // delivery van, it cannot tip, and it cannot show a partial load, which is
-      // the whole point of this game. `JoshArt.truck(color, {tip, load})` renders
-      // the bed at any angle with any number of rocks in it, so loading and
-      // dumping are the same picture changing.
-      const ART = window.JoshArt;
-      const truck = api.el("div", { class: "truck__rig art-fill", aria: { hidden: "true" } });
-      const drawRig = (tip, load) => {
-        truck.innerHTML = (ART && ART.truck) ? ART.truck("#ffb703", { tip: tip, load: load }) : "🚚";
-      };
+      // Real pictures (toys.js `truck`): frames 0-5 are that many rocks in the
+      // bed, and a load of 3, 4 or 5 has three more of its own where the bed
+      // tips and exactly those rocks slide, fall and land in a heap. Every rock
+      // can be counted in every one of them. Without the pictures the old
+      // drawing (JoshArt.truck) fills and tips instead.
+      const T = window.JoshToys, ART = window.JoshArt;
+      const tipOf = (n) => 6 + (n - 3) * 3;
+      const rig = T.toy("truck", (f) => ART.truck("#ffb703", f < 6 ? { tip: 0, load: f } : { tip: 1, load: 3 + Math.floor((f - 6) / 3) }));
+      const truck = api.el("div", { class: "truck__rig", aria: { hidden: "true" } }, [rig.el]);
+      const cue = (cls) => { truck.classList.remove("truck__rig--in", "truck__rig--bump"); void truck.offsetWidth; truck.classList.add(cls); };
       const rocks = api.el("div", { class: "choices choices--3 truck__rocks" });
       const lever = api.el("button", { class: "btn-big truck__lever", type: "button", hidden: "" }, ["⬇️ DUMP!"]);
-      api.stage.append(truck, rocks, lever);
+      // The rocks and the lever share one place, so the truck never hops when the
+      // last rock goes and the lever comes.
+      api.stage.append(truck, api.el("div", { class: "truck__yard" }, [rocks, lever]));
+      T.place("site", api.stage);
 
       function newRound() {
         const n = LOADS[round % LOADS.length];
         let loaded = 0;
         truck.dataset.loaded = "0";
-        drawRig(0, 0);
+        truck.classList.remove("truck__rig--dump");
+        rig.show(0);
+        cue("truck__rig--in");
         lever.hidden = true; delete lever.dataset.correct;
         rocks.innerHTML = "";
         api.setPrompt("Load the rocks, then pull the DUMP lever!", ["🪨", "🚚", "⬇️"], "Load " + n + " rocks into the truck!");
         api.speak();
         for (let i = 0; i < n; i++) {
-          const r = api.el("button", { class: "choice truck__rock tap", type: "button", dataset: { correct: "1" }, aria: { label: "rock" }, text: "🪨" });
+          const r = api.el("button", { class: "choice truck__rock tap", type: "button", dataset: { correct: "1" }, aria: { label: "rock" } });
+          const look = T.toy("rocks", () => "🪨");
+          look.show(i); r.appendChild(look.el);
           r.addEventListener("click", () => {
             if (r.dataset.loaded) return;
             r.dataset.loaded = "1"; delete r.dataset.correct;
             r.classList.add("truck__rock--gone"); r.disabled = true;
             loaded += 1;
             truck.dataset.loaded = String(loaded);
-            drawRig(0, loaded);   // the rock lands IN the bed
+            rig.show(loaded);   // the rock lands IN the bed
+            cue("truck__rig--bump");
             try { if (A && A.tone && A.isMuted && !A.isMuted()) A.tone(300 + loaded * 40, { duration: 0.1 }); } catch (e) { /* ignore */ }
             api.say(String(loaded));
             if (loaded >= n) { lever.hidden = false; lever.dataset.correct = "1"; api.say("Now pull the DUMP lever!"); }
@@ -836,16 +869,17 @@
       lever.addEventListener("click", () => {
         if (lever.hidden || lever.dataset.done) return;
         lever.dataset.done = "1"; delete lever.dataset.correct;
-        // The bed tips in the DRAWING, not via a CSS class — an SVG attribute
-        // change is instantaneous, so it is motion-safe by construction rather
-        // than needing a prefers-reduced-motion opt-out.
-        drawRig(1, loadedNow());
+        // Up goes the bed and out they come, rumbling as they land.
+        const from = tipOf(loadedNow());
+        truck.classList.add("truck__rig--dump");
+        rig.play([from, from + 1, from + 2], 190);
+        [0, 190, 380].forEach((t, k) => api.later(() => api.tone(170 - k * 30, { duration: 0.16, type: "triangle" }), t));
         api.say("Dump!");
         // "Dump!" is the round's beat: the load is out, and the next one (or the
         // win) follows it — on a closed board, so the rig cannot be re-dumped.
         round += 1;
-        if (round >= LOADS.length) api.win({ say: "You dumped them all! Beep beep!", after: 700 });
-        else api.nextRound(() => { api.roundWin(); delete lever.dataset.done; newRound(); }, 700);
+        if (round >= LOADS.length) api.win({ say: "You dumped them all! Beep beep!", after: 1300 });
+        else api.nextRound(() => { api.roundWin(); delete lever.dataset.done; newRound(); }, 1300);
       });
       newRound();
     },
@@ -862,16 +896,22 @@
       const collars = (api.C.PUPS || [{ collar: "#e23636" }]);
       const thePup = api.randItem(collars) || { collar: "#e23636" };
       const collar = thePup.collar || "#e23636";
-      // The whole pup, not just its collar — otherwise every round's puppy is the
-      // same beige dog and the six PUPS[].art specs never reach the screen.
-      const pupEl = api.el("div", { class: "puppy__pup art-fill", aria: { hidden: "true" }, html: (ART && ART.pup) ? ART.pup(collar, thePup.art) : "🐶" });
+      // One of three puppies (toys.js), and what he does is what the picture
+      // does: a pat wags its tail, the soap is a bubble bath, the bone is in its
+      // mouth, and best friends wave. Without the pictures, one of the six drawn
+      // pups (its whole look, not just its collar) stands in.
+      const pic = window.JoshToys.toy(api.randItem(["pup-gold", "pup-spot", "pup-grey"]), () => ART.pup(collar, thePup.art));
+      const pupEl = api.el("div", { class: "puppy__pup", aria: { hidden: "true" } }, [pic.el]);
+      const SIT = 0, WAVE = 5;
       const CARES = [
-        { emoji: "🖐️", name: "pat", say: "The puppy loves pats!" },
-        { emoji: "🧼", name: "brush", say: "So shiny and clean!" },
-        { emoji: "🦴", name: "treat", say: "Yum, a treat! Woof!" },
+        { emoji: "🖐️", name: "pat", say: "The puppy loves pats!", act: [1, 2, 1, 2] },
+        { emoji: "🧼", name: "brush", say: "So shiny and clean!", act: [3] },
+        { emoji: "🦴", name: "treat", say: "Yum, a treat! Woof!", act: [4] },
       ];
+      let turn = 0;
       const row = api.el("div", { class: "choices choices--3 puppy__cares" });
       api.stage.append(pupEl, row);
+      window.JoshToys.place("garden", api.stage);
       CARES.forEach((c) => {
         const b = api.el("button", { class: "choice puppy__care tap", type: "button", text: c.emoji, dataset: { toy: "1" }, aria: { label: c.name } });
         b.addEventListener("click", () => {
@@ -881,7 +921,10 @@
           pupEl.appendChild(heart); setTimeout(() => heart.remove(), 1000);
           api.say(c.say);
           cared += 1;
-          if (cared >= NEED && !won) { won = true; api.win({ say: "The puppy loves you! Best friends!" }); }
+          const mine = ++turn; // only the newest care decides when the puppy sits again
+          if (cared >= NEED && !won) { won = true; pic.show(WAVE); api.win({ say: "The puppy loves you! Best friends!" }); return; }
+          pic.play(c.act, 190);
+          api.later(() => { if (mine === turn) pic.show(won ? WAVE : SIT); }, 1300);
         });
         row.appendChild(b);
       });
