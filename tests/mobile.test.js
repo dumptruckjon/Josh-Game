@@ -151,10 +151,41 @@ async function auditActiveScreen(p, label) {
   }, MIN_TAP);
   assert.deepEqual(tooSmall, [], `[${label}] tap targets under ${MIN_TAP}px: ${tooSmall.join(", ")}`);
 
-  const boxes = await p.evaluate(TAP_BOXES);
-  const { overlaps, worst, who } = tightestGap(boxes);
-  assert.equal(overlaps, 0, `[${label}] ${overlaps} pairs of tap targets overlap`);
-  assert.ok(worst >= MIN_GAP, `[${label}] targets too close: tightest ${isFinite(worst) ? worst.toFixed(1) : "n/a"}px (< ${MIN_GAP})${who ? " — " + who : ""}`);
+  let tight = { worst: Infinity, who: "", at: "" };
+  for (const { at, boxes } of await tapBoxesAllPhases(p)) {
+    const g = tightestGap(boxes);
+    assert.equal(g.overlaps, 0, `[${label}] ${g.overlaps} pairs of tap targets overlap${at}`);
+    if (g.worst < tight.worst) tight = { worst: g.worst, who: g.who, at };
+  }
+  assert.ok(tight.worst >= MIN_GAP, `[${label}] targets too close${tight.at}: tightest ${isFinite(tight.worst) ? tight.worst.toFixed(1) : "n/a"}px (< ${MIN_GAP})${tight.who ? " — " + tight.who : ""}`);
+}
+
+// The boxes now — or, when a tap target (or something round it) moves for EVER,
+// its boxes at eight moments of that movement. One reading of a button that
+// never stands still is a coin flip: Poopa's next book swayed and grew into the
+// gap beside it (12.6px of 16), passed a whole local run at a lucky moment and
+// stopped the deploy at an unlucky one. (A one-off cue is a different question,
+// asked by the scale-cue test: it may claim the gap for a moment, never the
+// neighbour.)
+const PHASES = 8;
+async function tapBoxesAllPhases(p) {
+  return p.evaluate(({ fn, n }) => {
+    const boxes = (0, eval)("(" + fn + ")");
+    const scr = [...document.querySelectorAll(".screen")].find((s) => !s.hidden), TAP = "button, a[href], [role='button']";
+    const moving = document.getAnimations().filter((a) => {
+      const e = a.effect, t = e && e.target;
+      return t && !e.pseudoElement && scr && scr.contains(t) && e.getComputedTiming().iterations === Infinity && (t.matches(TAP) || t.querySelector(TAP));
+    });
+    if (!moving.length) return [{ at: "", boxes: boxes() }];
+    const was = moving.map((a) => a.currentTime), out = [];
+    moving.forEach((a) => a.pause());
+    for (let k = 0; k < n; k++) {
+      moving.forEach((a) => { a.currentTime = (k / n) * a.effect.getComputedTiming().duration; });
+      out.push({ at: ` at ${Math.round((100 * k) / n)}% of its movement`, boxes: boxes() });
+    }
+    moving.forEach((a, i) => { a.currentTime = was[i]; a.play(); });
+    return out;
+  }, { fn: TAP_BOXES.toString(), n: PHASES });
 }
 
 
@@ -162,6 +193,31 @@ async function noOverflow(p, label) {
   const overflow = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   assert.ok(overflow <= 1, `[${label}] overflows horizontally by ${overflow}px`);
 }
+
+test("a button that never stands still is measured through its WHOLE movement, not at one lucky moment", async () => {
+  // Two buttons 16px apart, one growing for ever: at rest the gap is fine, so a
+  // single reading passes or fails by when it was taken.
+  const fixture = (frames) => page.evaluate((f) => {
+    const s = document.createElement("section");
+    s.className = "screen"; s.id = "screen-zz-moving"; s.dataset.shown = "";
+    s.innerHTML = '<div style="display:grid;grid-template-columns:100px 100px;gap:16px"><button style="height:100px">a</button><button style="height:100px">b</button></div>';
+    for (const o of document.querySelectorAll(".screen")) if (!o.hidden) { o.hidden = true; s.dataset.shown = o.id; }
+    document.body.appendChild(s);
+    s.querySelector("button").animate(f, { duration: 1800, iterations: Infinity });
+  }, frames);
+  const drop = () => page.evaluate(() => { const s = document.getElementById("screen-zz-moving"), o = document.getElementById(s.dataset.shown); s.remove(); if (o) o.hidden = false; });
+  await showScreen(page, "#start", "#screen-start");
+  try {
+    await fixture([{ transform: "none" }, { transform: "scale(1.06)" }, { transform: "none" }]);
+    await assert.rejects(auditActiveScreen(page, "fixture"), /too close at 50% of its movement: tightest 13\.0px/, "the tightest moment is found, and named");
+    assert.equal(await page.evaluate(() => document.getAnimations().filter((a) => a.effect.target.closest("#screen-zz-moving")).every((a) => a.playState === "running")), true, "and it is left moving");
+    await drop();
+    await fixture([{ opacity: 1 }, { opacity: 0.4 }, { opacity: 1 }]);
+    await auditActiveScreen(page, "a button that glows but stays put is fine");
+  } finally {
+    await drop();
+  }
+});
 
 test("the viewport meta opts into safe areas", async () => {
   const content = await page.getAttribute('meta[name="viewport"]', "content");
@@ -343,6 +399,7 @@ test("💩 Poopa fits every screen: his shelf, a page, the tooth brushing and th
         await page.waitForTimeout(150);
         await noOverflow(page, `poopa shelf ${won}@${at}`);
         await auditActiveScreen(page, `poopa shelf ${won}@${at}`);
+        assert.ok(await page.evaluate(() => document.getAnimations().some((a) => a.effect.target.closest && a.effect.target.closest(".poopa-book--next"))), `${at}: the next book sways, so he sees it`);
         const b = await page.evaluate(() => { const q = document.querySelector(".poopa-book--next").getBoundingClientRect(); return { t: q.top, b: q.bottom, vh: innerHeight, n: document.querySelectorAll(".poopa-book").length }; });
         assert.ok(b.n === 1 || b.n >= 6, `fixture: the shelf holds what he finished (${b.n})`);
         // all of it on every upright phone; a phone on its side (and the 480px
@@ -373,6 +430,27 @@ test("💩 Poopa fits every screen: his shelf, a page, the tooth brushing and th
         assert.ok(m.on && m.clear, `poopa ${what}@${at}: the whole oval is on screen and no button covers it (${JSON.stringify(m)})`);
         assert.ok(m.last <= m.vh + 1 && m.doc <= m.vh + 1, `poopa ${what}@${at}: nothing below the fold, nothing scrolls (${Math.round(m.last)}, ${m.doc} of ${m.vh})`);
         assert.ok(m.mute >= 15, `poopa ${what}@${at}: the mute stands clear of the bar (${Math.round(m.mute)}px)`);
+      }
+      // the pad to press now hops: what is on it, never the pad (on its side the
+      // two pads stand one above the other, 16px apart)
+      for (const [pad, book, pg] of [["spit", 1, null], ["brush", 4, 2]]) {
+        const got = await page.evaluate(({ pad, book, pg }) => {
+          const P = window.__POOPA, L = window.PoopaLogic, pages = pg == null ? window.PoopaData.PAGES.map((q, i) => i) : [pg];
+          for (const i of pages) {
+            P.open(book, i, pad === "brush" ? 1 : 0);
+            for (let k = 0; k < 60 * 120 && P.state().phase === "play"; k++) {
+              const s = P.state(), a = L.advice(s), j = a.do === "eat" && s.J.find((q) => q.id === a.id);
+              if (a.do === pad) { P.run(1, { x: s.P.x, y: s.P.y }); return true; }
+              L.step(s, j ? { x: j.x, y: j.y } : null); L.take(s);
+            }
+          }
+          return false;
+        }, { pad, book, pg });
+        assert.ok(got, `fixture: book ${book} asks for ${pad}`);
+        await page.locator(`.poopa-${pad}.poopa-pad--go`).waitFor({ state: "attached", timeout: 4000 });
+        const hop = await page.evaluate((k) => document.getAnimations().filter((a) => a.effect.target.closest && a.effect.target.closest(".poopa-" + k)).length, pad);
+        assert.ok(hop >= 1, `fixture: ${pad} is hopping at ${at} (${hop})`);
+        await auditActiveScreen(page, `poopa ${pad} now@${at}`);
       }
       await page.evaluate(() => {
         const P = window.__POOPA, L = window.PoopaLogic;

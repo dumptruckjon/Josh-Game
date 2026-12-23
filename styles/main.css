@@ -6190,8 +6190,12 @@ body.poopa-mode { background-color: #fbf7ec; background-image: var(--poopa-paper
 .poopa-book__pic { display: grid; place-items: center; height: 56px; width: 100%; }
 .poopa-book__what { max-width: 82%; max-height: 52px; width: auto !important; height: auto !important; }
 .poopa-book__won { display: grid; grid-auto-flow: column; justify-content: center; column-gap: 3px; min-height: 26px; align-items: end; }
-.poopa-book--next { box-shadow: 0 0 0 4px #8f5334, 0 6px 14px rgba(60, 40, 20, 0.22); animation: poopaNext 1.8s ease-in-out infinite; }
-@keyframes poopaNext { 0%, 100% { transform: rotate(-1deg); } 50% { transform: rotate(1.6deg) scale(1.03); } }
+/* the next one: a thick ring, and its DRAWING sways. Never the book itself: a
+   button that grows eats the 16px between it and the next (12.6px at the top of
+   the sway, on its side), and it does it for as long as he looks at the shelf */
+.poopa-book--next { box-shadow: 0 0 0 4px #8f5334, 0 6px 14px rgba(60, 40, 20, 0.22); }
+.poopa-book--next .poopa-book__pic { animation: poopaNext 1.8s ease-in-out infinite; }
+@keyframes poopaNext { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(6deg) scale(1.12); } }
 
 body.in-game .screen.poopa-play { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; position: relative; }
 .poopa-play .poopa-bar { margin-bottom: 6px; }
@@ -6207,8 +6211,10 @@ body.in-game .screen.poopa-play { flex: 1 1 auto; display: flex; flex-direction:
 .poopa-pad:active { transform: translateY(4px); box-shadow: 0 1px 0 #c9b48a; }
 .poopa-pad__teeth { position: relative; display: block; }
 .poopa-pad__gunk { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); opacity: 0; }
-/* this is the one to press now: a thick brown ring, and it hops */
-.poopa-pad--go { border-color: #8f3d14; box-shadow: 0 0 0 5px #8f3d14, 0 5px 0 5px #c9b48a; animation: poopaGo 0.62s ease-in-out infinite; }
+/* this is the one to press now: a thick brown ring, and what is on it hops (the
+   pad stays put: on its side the two stand 16px apart, one above the other) */
+.poopa-pad--go { border-color: #8f3d14; box-shadow: 0 0 0 5px #8f3d14, 0 5px 0 5px #c9b48a; }
+.poopa-pad--go > * { animation: poopaGo 0.62s ease-in-out infinite; }
 @keyframes poopaGo { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
 .poopa-pads--rest .poopa-pad { opacity: 0.45; }
 .poopa-play--won .poopa-pads { display: none; }
@@ -6263,7 +6269,7 @@ body.in-game .screen.poopa-play { flex: 1 1 auto; display: flex; flex-direction:
   .poopa-scene { height: 280px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .poopa-book--next, .poopa-pad--go { animation: none; }
+  .poopa-book--next .poopa-book__pic, .poopa-pad--go > * { animation: none; }
 }
 /* His door, the first one: the whole width, in his own drawing. */
 .start-tile.start-tile--poopa { background: #fbf7ec; box-shadow: 0 0 0 3px #2c303c, 0 10px 26px rgba(0, 0, 0, 0.14); }

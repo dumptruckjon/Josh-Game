@@ -17254,3 +17254,14 @@ bar capped too**, because the floating 🔇 sits in the slot a 720px bar leaves.
 last name on it and another photo showed a badge, so the photographs stay out of
 the repo and the cut is a polygon round each word; a test holds the credits to the
 width of four letters rather than naming what must not be there.
+
+**A BUTTON THAT NEVER STANDS STILL CANNOT BE MEASURED ONCE (2026-12).** POOPA's
+first deploy was refused by CI after a green local run: the next book on the shelf
+swayed and grew for as long as it was on screen, taking the 16px between two books
+down to 12.3px at the top of the sway, and the spacing audit takes one reading. Two
+rules. A "this one next" cue moves the DRAWING inside a button, or grows a ring round
+it, never the button (every other world already used a ring). And `auditActiveScreen`
+now measures anything that moves for ever at eight moments and reports the tightest,
+on every screen it audits. The same run's other red was a test: a paint loop that
+waited 420ms for a beat of 420ms. `paintAll()` owns that wait; do not write the loop
+again.

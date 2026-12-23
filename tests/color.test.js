@@ -191,13 +191,10 @@ test("a half-painted page waits in the book and carries on after a reload", asyn
 test("free paint: a crayon recolors any shape; his colors are saved and shown in the book; 🔁 starts the page over", async () => {
   await page.evaluate(() => window.__COLOR.reset());
   await openPage("sun");
-  for (let g = 0; g < 30; g++) {
-    const s = await state();
-    if (s.free) break;
-    const t = (await page.evaluate(() => window.__COLOR.todo())).find((x) => x.n === s.sel);
-    await tapShape(t.i);
-  }
-  await page.waitForTimeout(700);
+  // paintAll() waits out the beat between the last shape and free paint. This
+  // test had its own loop that did not (420ms against the game's own 420), and
+  // on CI it once read the finished board with no shape left to tap.
+  await paintAll();
   assert.ok((await state()).free);
   for (const c of await page.locator(".color-crayon").all()) {
     const r = await c.boundingBox();

@@ -225,7 +225,7 @@ test("the bang counts the moment it happens: 🏠 in the middle of it keeps the 
   await go("#poopa-home", "#screen-poopa-home");
   assert.equal(await S(() => document.querySelector(".poopa-book--next").getAttribute("aria-label")), "Book 1, keep going");
   await wait(400);
-  await page.touchscreen.tap(...Object.values(await mid(".poopa-book--next"))); // it sways, so no locator click
+  await page.touchscreen.tap(...Object.values(await mid(".poopa-book--next")));
   await page.waitForFunction(() => window.__POOPA.state() && window.__POOPA.state().page === 3);
 });
 
