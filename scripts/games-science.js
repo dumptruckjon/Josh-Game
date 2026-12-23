@@ -783,19 +783,22 @@
         { key: "sun", emoji: "☀️", say: "Sunshine!" },
       ];
       let stage = 0, need = "water";
-      const pot = api.el("div", { class: "plant__pot", aria: { hidden: "true" } }, [STAGES[0]]);
+      // Two frames to a stage, dry and just watered, then the flower (toys.js).
+      const pic = window.JoshToys.toy("flower", (f) => STAGES[Math.floor(f / 2)]);
+      const pot = api.el("div", { class: "plant__pot", aria: { hidden: "true" } }, [pic.el]);
       const row = api.el("div", { class: "choices choices--2 plant__supplies" });
       api.stage.append(pot, row);
+      window.JoshToys.place("garden", api.stage);
       const btns = SUPPLIES.map((s) => {
         const b = api.el("button", { class: "choice plant__supply tap", type: "button", text: s.emoji, aria: { label: s.key }, dataset: { key: s.key } });
         b.addEventListener("click", () => {
           if (s.key !== need) { api.tryAgain(b); api.say("It needs " + need + " first!"); return; }
           b.classList.remove("plant__supply--use"); void b.offsetWidth; b.classList.add("plant__supply--use");
           api.say(s.say);
-          if (need === "water") { need = "sun"; flag(); return; }
+          if (need === "water") { pic.show(stage * 2 + 1); need = "sun"; flag(); return; }
           // completed a water→sun cycle: the plant grows
           stage += 1;
-          pot.textContent = STAGES[Math.min(stage, STAGES.length - 1)];
+          pic.show(Math.min(stage, STAGES.length - 1) * 2);
           pot.classList.remove("pop"); void pot.offsetWidth; pot.classList.add("pop");
           need = "water";
           if (stage >= STAGES.length - 1) { flag(true); api.win({ say: "You grew a beautiful flower! Plants need water and sunshine." }); return; }

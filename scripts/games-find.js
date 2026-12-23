@@ -1164,21 +1164,34 @@
       const POOL = api.C.DIG_POOL || [];
       const ROUNDS = 2;
       let round = 0, last = -1;
-      const site = api.el("div", { class: "dig__site" });
+      // Whoever is buried is really there under the sand (toys.js), so a tail or
+      // a trunk shows first and he can start to guess.
+      const T = window.JoshToys;
+      const look = (silhouette) => {
+        const t = T.toy("finds", (f) => POOL[f].emoji);
+        t.show(POOL.findIndex((d) => d.silhouette === silhouette));
+        return t.el;
+      };
+      const site = api.el("div", { class: "dig__pit" });
       const finder = api.el("div", { class: "dig__found", aria: { hidden: "true" } });
       const grid = api.el("div", { class: "choices choices--3 dig__patches" });
       const chips = api.el("div", { class: "choices choices--3 dig__chips" });
       site.append(finder, grid);
       api.stage.append(site, chips);
+      T.place("site", api.stage);
       function newRound() {
         const r = L.makeCurtainPeek(POOL, undefined, last); last = r.idx;
         let brushed = 0;
-        finder.textContent = ""; finder.classList.remove("dig__found--up");
+        finder.innerHTML = ""; finder.classList.remove("dig__found--up", "pop");
+        finder.appendChild(look(r.answer.silhouette));
+        site.classList.remove("dig__pit--done");
         grid.innerHTML = ""; chips.innerHTML = ""; grid.hidden = false;
         api.setPrompt("Brush away the sand to dig it up!", ["🖌️", "🏖️", "👀"], "Brush away all the sand to see what's buried!");
         api.speak();
         for (let i = 0; i < 9; i++) {
-          const p = api.el("button", { class: "dig__patch tap", type: "button", dataset: { correct: "1" }, aria: { label: "sand" }, text: "🟫" });
+          const p = api.el("button", { class: "dig__patch tap", type: "button", dataset: { correct: "1" }, aria: { label: "sand" } });
+          const sand = T.toy("sand", () => '<span class="dig__old"></span>');
+          sand.show(i); p.appendChild(sand.el);
           p.addEventListener("click", () => {
             if (p.dataset.done) return;
             p.dataset.done = "1"; delete p.dataset.correct; p.classList.add("dig__patch--clear");
@@ -1190,17 +1203,19 @@
       }
       function reveal(r) {
         grid.hidden = true;
-        finder.textContent = r.answer.emoji; finder.classList.add("dig__found--up", "pop");
+        site.classList.add("dig__pit--done");
+        finder.classList.add("dig__found--up", "pop");
         api.setPrompt("Who did we dig up?", ["🦴", "🤔", "👉"]);
         api.speak();
         chips.innerHTML = "";
         r.choices.forEach((ch) => {
-          const b = api.el("button", { class: "choice tap", type: "button", text: ch.emoji, dataset: ch.correct ? { correct: "1" } : {}, aria: { label: ch.name } });
+          const b = api.el("button", { class: "choice dig__chip tap", type: "button", dataset: ch.correct ? { correct: "1" } : {}, aria: { label: ch.name } }, [look(ch.silhouette)]);
           b.addEventListener("click", () => {
             if (!ch.correct) { api.tryAgain(b); return; }
+            b.classList.add("choice--used");
             api.say("Yes! It's " + r.answer.name + "!");
             round += 1;
-            if (round >= ROUNDS) api.win({ say: "You're a great dino digger!" }); else { api.roundWin(); newRound(); }
+            if (round >= ROUNDS) api.win({ say: "You're a great dino digger!" }); else { api.roundWin(); api.nextRound(newRound, 1000); }
           });
           chips.appendChild(b);
         });

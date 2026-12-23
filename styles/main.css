@@ -196,6 +196,9 @@ body {
    The app opens here. One tile per world — Josh's games, 华丽's games, the
    fort and 🕳️ Gobble Hole — each a giant kid-proof button that navigates
    directly (no gates). */
+/* The home bar's strip is already empty: with the page's own 16px on top of it the
+   ten doors ran 4px past his phone, and the front door wobbled under a thumb. */
+.start { margin-bottom: calc(-1 * min(var(--pad), env(safe-area-inset-bottom, 0px))); }
 .start__title {
   margin: 10px 0 var(--pad);
   text-align: center;
@@ -568,7 +571,19 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
   .game--place .game__promptText { color: #2f3d47; }
 }
 @media (orientation: landscape) { .place { display: none; } }
+/* A COVER (toys.js): a door's or a box's picture. As big as the mark it takes
+   the place of, and a little bigger than an emoji where the mark is text. */
+.cover { display: block; position: relative; width: 1.36em; height: 1.36em; line-height: 1; }
+.cover__old { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
+.cover__new { display: none; width: 100%; height: 100%; background-repeat: no-repeat; pointer-events: none; }
+.covers-front .cover--front .cover__old, .covers-hub .cover--hub .cover__old, .covers-games .cover--games .cover__old { display: none; }
+.covers-front .cover--front .cover__new, .covers-hub .cover--hub .cover__new, .covers-games .cover--games .cover__new { display: block; }
+.start-tile__icon .cover, .start-tile__art .cover { width: 100%; height: 100%; }
 @media (prefers-reduced-motion: reduce) { .place__pic { animation: none !important; } }
+
+/* Two controls that take turns share one place, so nothing hops when they swap. */
+.toy__yard { display: grid; grid-template-columns: minmax(0, 100%); width: 100%; align-items: center; justify-items: center; }
+.toy__yard > * { grid-area: 1 / 1; }
 
 /* A#2: the opt-in reactive buddy (api.mascot()) — a friendly face on the floor. */
 /* 88px, not 72: the mascot is now Josh's chosen buddy (a full figure) rather than
@@ -643,11 +658,12 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
 .animal__name { font-size: clamp(1.3rem, 6vw, 2rem); font-weight: 800; }
 
 /* ---------- Count & Feed ---------- */
-.feed__eater { font-size: clamp(4rem, 24vw, 7rem); line-height: 1; }
-.feed__count { font-size: 1.6rem; font-weight: 800; color: #2b6b4a; }
+.feed__eater { width: min(66vw, 270px, 30vh); margin: 0 auto; font-size: clamp(4rem, 24vw, 7rem); line-height: 1; }
+.feed__count { font-size: 1.6rem; font-weight: 800; color: #1d5638; background: rgba(255, 255, 255, 0.86); border-radius: 999px; padding: 2px 18px; }
 .feed__tray {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  grid-template-columns: repeat(auto-fit, 78px); /* two or three snacks stand in the middle, under their friend */
+  justify-content: center;
   gap: var(--pad);
   width: 100%;
 }
@@ -955,10 +971,14 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
 .peek__art svg { width: 100%; height: auto; display: block; }
 
 /* ---------- Pump the Balloon ---------- */
-.balloon { line-height: 1; transition: transform 0.8s ease-in; }
-.balloon__art { width: 58px; margin: 0 auto; transition: width 0.2s ease-out; }
-.balloon__art svg { width: 100%; height: auto; display: block; }
-.balloon--float { transform: translateY(-160px); opacity: 0.35; }
+.balloon { line-height: 1; }
+/* The room a full balloon needs, kept from the start, with the balloon on its floor */
+.balloon__sky { --room: min(64vw, 30vh); display: grid; grid-template-columns: minmax(0, 100%); width: 100%; height: calc(var(--room) * 1.334); align-items: end; justify-items: center; }
+.balloon__art { width: calc(var(--room) * (0.4 + 0.6 * var(--full, 0))); margin: 0 auto; transition: width 0.25s ease-out; }
+.balloon--float { transform: translateY(-110vh); transition: transform 1.3s ease-in; }
+.choice.balloon__pump { width: 168px; padding: 6px 8px 10px; }
+.balloon__pump .pic { width: 104px; margin: 0 auto; }
+.balloon__word { display: block; font-size: 1.3rem; font-weight: 800; color: #a3152f; }
 
 /* ---------- Music Pad ---------- */
 .music__pad { min-height: 110px; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18); font-size: clamp(2rem, 8.2vw, 3rem); color: rgba(255, 255, 255, 0.9); }
@@ -2360,29 +2380,45 @@ body.hl-mode .brand { color: #ffe9b0; }
 }
 
 /* Silly Face Maker — a stacked hat / face / glasses character. */
-.silly2__stage { position: relative; width: 180px; height: 220px; margin: 4px auto 10px; }
+/* Three pictures of one head on top of each other: the face, its glasses, its hat. */
+.silly2__stage { position: relative; width: min(94vw, 400px, 46vh); margin: 0 auto; }
+.silly2__stage .pic + .pic { position: absolute; top: 0; left: 0; }
+.silly2__stage--boing { animation: truckBump 0.24s ease-out; }
+/* The old drawing's own places: the glasses on the EYES (they were on the chin). */
+.silly2__stage .pic--old { height: 220px; }
+.silly2__stage .pic--old .pic__old { position: absolute; top: 0; left: 0; width: 100%; }
 .silly2__hat { position: absolute; top: 0; left: 50%; transform: translateX(-50%); font-size: 3.4rem; }
 .silly2__face { position: absolute; top: 54px; left: 50%; transform: translateX(-50%); font-size: 6rem; line-height: 1; }
-/* On the EYES, which sit two fifths of the way down the face. It was 128px, on the chin. */
 .silly2__spex { position: absolute; top: 70px; left: 50%; transform: translateX(-50%); font-size: 2.9rem; line-height: 1; }
-.silly2__btn { font-size: clamp(1.8rem, 9vw, 2.6rem); }
+/* Each button shows its own layer, closer up. */
+.silly2__btn { font-size: clamp(1.8rem, 9vw, 2.6rem); overflow: hidden; padding: 0; display: flex; align-items: center; justify-content: center; }
+.silly2__btn .pic { width: 150%; margin: 0 -25%; flex: none; }
+.silly2__btn--hat .pic { transform: translateY(21%); }
+.silly2__btn--face .pic { width: 118%; margin: 0 -9%; transform: translateY(-7%); }
 
 /* Web Swing! — a numbered skyline; the hero hops building to building. */
-.swing__city { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: 100%; }
+/* Three towers, then two in the middle. The tower stands in the middle third of its
+   picture (the rest is its shadow), so the picture is wider than the button. */
+.swing__city { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; width: calc(100% + 2 * var(--pad)); padding: 0 var(--pad); justify-self: center; overflow: hidden; }
+.swing__bldg { grid-column: span 2; }
+.swing__bldg:nth-child(4) { grid-column: 2 / span 2; }
+.swing__bldg .pic { width: 150%; margin: 0 -25%; }
 .swing__bldg {
-  position: relative; min-height: 120px; border-radius: 14px 14px 6px 6px;
-  background: linear-gradient(180deg, #5b6b8c 0%, #3c4a68 100%); border: 2px solid rgba(255, 255, 255, 0.18);
-  display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px;
+  position: relative; min-height: 120px; padding: 0; border: none; background: none;
 }
-.swing__num { font-size: 1.6rem; font-weight: 900; color: #fff; background: rgba(0, 0, 0, 0.3); border-radius: 999px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; }
-.swing__hero { position: absolute; top: -6px; left: 50%; transform: translateX(-50%); width: 46px; height: 46px; }
+.swing__old { display: block; height: 120px; border-radius: 14px 14px 6px 6px; background: linear-gradient(180deg, #5b6b8c 0%, #3c4a68 100%); }
+.swing__bldg .pic--old .pic__old { width: 100%; }
+.swing__num { position: absolute; bottom: 24%; left: 50%; transform: translateX(-50%); font-size: 1.6rem; font-weight: 900; color: #fff; background: #24324f; border-radius: 999px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; }
+/* He lands on the roof, which is higher on the two tall ones. */
+.swing__hero { position: absolute; bottom: 62%; left: 50%; transform: translateX(-50%); width: 62px; height: 62px; }
+.swing__bldg--tall .swing__hero { bottom: 72%; }
 .swing__hero svg { width: 100%; height: 100%; }
 
 /* Birthday Cake — add candles, then blow them out. */
-.cake__cake { display: block; margin: 8px auto 4px; min-width: 140px; min-height: 130px; border: none; background: transparent; position: relative; }
+.cake__cake { display: block; margin: 0 auto; padding: 0; width: min(92vw, 380px, 42vh); min-height: 130px; border: none; background: transparent; position: relative; }
 .cake__base { font-size: clamp(4rem, 22vw, 5.6rem); display: block; }
 .cake__flames { display: flex; justify-content: center; gap: 3px; font-size: 1.6rem; min-height: 1.7rem; }
-.cake__candle { display: inline-block; animation: pop 320ms ease-out; }
+.cake__pile.choice--used { visibility: hidden; } /* the last candle is on: now it is the cake's turn */
 .cake__pile { display: block; margin: 12px auto 0; width: 200px; max-width: 80%; font-size: 2.4rem; }
 
 /* Team House Build — the house assembles as pieces are placed. */
@@ -2426,7 +2462,7 @@ body.hl-mode .brand { color: #ffe9b0; }
 @media (prefers-reduced-motion: reduce) {
   .fw__burst { animation: none !important; transform: translate(-50%, -50%) scale(1.4); opacity: 1; }
   .hello__friend--wave { animation: none !important; }
-  .body__zone--hit, .cake__candle, .grandma__cell--found { animation: none !important; }
+  .body__zone--hit, .grandma__cell--found { animation: none !important; }
 }
 
 /* ================= Road to 180 — Set 2, Wave 5 ================= */
@@ -2631,19 +2667,21 @@ body.hl-mode .brand { color: #ffe9b0; }
 .nh__slots { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
 
 /* Grow a Flower — a pot that visibly advances, two supply buttons. */
-.plant__pot { text-align: center; font-size: clamp(3.4rem, 20vw, 5rem); min-height: 5rem; margin: 6px 0 12px; }
+.plant__pot { width: min(68vw, 280px, 29vh); margin: 0 auto; text-align: center; font-size: clamp(3.4rem, 20vw, 5rem); }
 .plant__supplies { max-width: 300px; margin: 0 auto; }
 .plant__supply { font-size: clamp(2.4rem, 13vw, 3.2rem); }
 .plant__supply--use { animation: pop 420ms ease-out; }
 
 /* The Car Wash — a car that changes through soap/scrub/rinse/dry, 4 stations. */
-.cw__car { text-align: center; font-size: clamp(3.6rem, 22vw, 5.4rem); min-height: 5rem; margin: 6px 0 14px; transition: filter 0.35s ease, transform 0.35s ease; }
-.cw--muddy { filter: sepia(0.7) brightness(0.82) saturate(1.3); }
-.cw--soap { filter: sepia(0.4) brightness(0.95); }
-.cw--scrub { filter: brightness(0.98) saturate(0.9); transform: rotate(-2deg); }
-.cw--rinse { filter: brightness(1.02) saturate(1.05); transform: rotate(2deg); }
-.cw--dry { filter: none; transform: none; }
-.cw--clean { filter: drop-shadow(0 0 8px rgba(120, 200, 255, 0.8)) brightness(1.06); }
+.cw__car { width: min(100% + 2 * var(--pad), 460px, 58vh); justify-self: center; margin: -10px 0 -14px; text-align: center; font-size: clamp(3.6rem, 22vw, 5.4rem); }
+.cw__car--in .pic { animation: truckIn 0.6s ease-out; }
+/* Only the drawing that stands in changes colour; the pictures wash themselves. */
+.cw--muddy .pic__old { filter: sepia(0.7) brightness(0.82) saturate(1.3); }
+.cw--soap .pic__old { filter: sepia(0.4) brightness(0.95); }
+.cw--scrub .pic__old { filter: brightness(0.98) saturate(0.9); }
+.cw--rinse .pic__old { filter: brightness(1.02) saturate(1.05); }
+.cw--dry .pic__old { filter: none; }
+.cw--clean .pic__old { filter: drop-shadow(0 0 8px rgba(120, 200, 255, 0.8)) brightness(1.06); }
 .cw__stations { max-width: 320px; margin: 0 auto; }
 .cw__station { font-size: clamp(2.2rem, 12vw, 3rem); }
 
@@ -2697,7 +2735,8 @@ body.hl-mode .brand { color: #ffe9b0; }
 
 @media (prefers-reduced-motion: reduce) {
   .plant__supply--use, .song__note--play, .tp__board--done, .worry__box--tip { animation: none !important; }
-  .cw__car, .bal__beam, .copy__pad, .worry__cloud { transition: none !important; }
+  .bal__beam, .copy__pad, .worry__cloud { transition: none !important; }
+  .cw__car--in .pic, .silly2__stage--boing { animation: none !important; }
   .thanks__heart { animation: none !important; opacity: 0; }
 }
 
@@ -2747,6 +2786,9 @@ body.hl-mode .brand { color: #ffe9b0; }
 .truck__rig--bump .pic { animation: truckBump 0.24s ease-out; }
 @keyframes truckIn { from { transform: translateX(-90%); } to { transform: none; } }
 @keyframes truckBump { 0%, 100% { transform: none; } 40% { transform: translateY(3px) scaleY(0.97); } }
+/* Two rows of rocks: a card as tall as the other games' ran the page 3px past
+   his phone in a font a little wider than Apple's, where the words take two lines. */
+.game__stage .truck__rocks .choice { min-height: clamp(96px, 14.5vh, 126px); }
 .truck__yard { display: grid; grid-template-columns: minmax(0, 100%); width: 100%; align-items: center; justify-items: center; }
 .truck__yard > * { grid-area: 1 / 1; }
 .truck__rocks { max-width: 320px; margin: 0 auto; }
@@ -2810,8 +2852,15 @@ body.hl-mode .brand { color: #ffe9b0; }
 .hide__spot--found svg { width: 60px; height: 60px; }
 
 /* Dino Dig — a 3x3 sand grid to brush, then the reveal + id chips. */
-.dig__site { min-height: 120px; }
-.dig__found { text-align: center; font-size: clamp(3.4rem, 20vw, 5rem); min-height: 5rem; }
+/* The pit: whoever is buried lies in it, and nine tiles of sand cover them. Each
+   tile is 100px of picture on an 84px button, so the sand has no gaps to see
+   through while the buttons keep their room. */
+.dig__pit { position: relative; width: 300px; height: 300px; margin: 0 auto; border-radius: 28px; overflow: hidden; background: #c99a5a; box-shadow: inset 0 6px 18px rgba(90, 56, 16, 0.45), 0 0 0 8px rgba(255, 240, 208, 0.7); display: grid; align-items: center; justify-items: center; }
+.dig__pit > * { grid-area: 1 / 1; }
+.dig__pit--done { background: #e9c98f; box-shadow: inset 0 -18px 0 rgba(150, 100, 40, 0.28), 0 0 0 8px rgba(255, 240, 208, 0.7); } /* swept: a flat floor for the find to stand on, no longer a deep hole */
+.dig__found { width: 286px; text-align: center; font-size: 7rem; line-height: 1; }
+.dig__found .pic__old, .dig__chip .pic__old { width: 100% !important; }
+.dig__chip { padding: 4px; }
 .dig__found--up { animation: pop 500ms ease-out; }
 /* FIXED 84px tracks, not `1fr`: the patch is square only because
    `aspect-ratio` transfers its 84px min-height into a min-WIDTH, and Safari 14
@@ -2819,8 +2868,11 @@ body.hl-mode .brand { color: #ffe9b0; }
    to 56px and the game's ONLY tap targets rendered 56x84, under the 75px law.
    The min-height fallback the aspect-ratio guardrail asks for fixes the HEIGHT
    and can do nothing about the WIDTH. 3x84 + 2x16 = 284px, inside the 300 cap. */
-.dig__patches { max-width: 300px; margin: 4px auto; grid-template-columns: repeat(3, 84px); justify-content: center; }
-.dig__patch { min-height: 84px; aspect-ratio: 1 / 1; border-radius: 12px; font-size: 2rem; background: #e6c88a; border: 2px solid #cba965; }
+.dig__patches { width: 284px; margin: 0; grid-template-columns: repeat(3, 84px); justify-content: center; }
+.dig__patch { position: relative; min-height: 84px; aspect-ratio: 1 / 1; padding: 0; border: none; background: none; }
+.dig__patch .pic { position: absolute; top: -8px; left: -8px; width: 100px; }
+.dig__patch .pic--old .pic__old { width: 100px; }
+.dig__old { display: block; width: 100px; height: 100px; background: #e6c88a; box-shadow: inset 0 0 0 2px #cba965; }
 .dig__patch--clear { opacity: 0; transform: scale(0.4); transition: opacity 0.3s ease, transform 0.3s ease; pointer-events: none; }
 .dig__chips { max-width: 320px; margin: 6px auto 0; }
 
@@ -2832,16 +2884,16 @@ body.hl-mode .brand { color: #ffe9b0; }
 .puppy__care { font-size: clamp(2rem, 11vw, 2.8rem); }
 
 /* Boing! Boing! — the buddy on a trampoline + a height pole. */
-.bounce__stage { position: relative; display: flex; flex-direction: column; align-items: center; min-height: 240px; justify-content: flex-end; }
+.bounce__stage { --up: clamp(90px, 25vh, 250px); position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; min-height: calc(var(--up) + 220px); justify-content: flex-end; }
 .bounce__pole { position: absolute; left: 12%; bottom: 40px; display: flex; flex-direction: column-reverse; gap: 8px; }
 .bounce__notch { width: 20px; height: 20px; border-radius: 50%; background: rgba(122,92,214,0.16); }
 .bounce__notch--on { background: #ffd24d; box-shadow: 0 0 6px rgba(255,210,77,0.8); }
-.bounce__buddy { width: 104px; height: 116px; background: none; border: none; padding: 0; margin-bottom: 6px; }
+.bounce__buddy { width: 124px; height: 138px; background: none; border: none; padding: 0; margin-bottom: -62px; z-index: 1; }
 .bounce__buddy svg { width: 100%; height: 100%; }
 .bounce__buddy--boing { animation: boing 380ms ease-out; }
-@keyframes boing { 0% { transform: translateY(0); } 45% { transform: translateY(calc(-1 * var(--boing, 20px))); } 100% { transform: translateY(0); } }
+@keyframes boing { 0% { transform: translateY(0); } 45% { transform: translateY(calc(-1 * var(--up) * var(--boing, 0.2))); } 100% { transform: translateY(0); } }
 .bounce__buddy--flip { animation: pop 600ms ease-out; }
-.bounce__tramp { font-size: 3rem; line-height: 1; letter-spacing: -8px; }
+.bounce__tramp { width: min(88vw, 340px); font-size: 3rem; line-height: 1; text-align: center; }
 
 @media (prefers-reduced-motion: reduce) {
   .tall__slot--on, .drum__dot--on, .robot__tile--on, .drive__car, .dig__patch--clear,
@@ -5646,6 +5698,7 @@ body.town-mode { background: linear-gradient(165deg, #e8f6ff 0%, #fffaf0 55%, #f
 }
 .town-door:active { transform: scale(0.97); }
 .town-door__pic { font-size: 3.4rem; line-height: 1.1; }
+.town-door__pic--toy { display: grid; place-items: center; width: 108px; height: 84px; }
 .town-door__name { font-size: 1.1rem; font-weight: 900; text-align: center; }
 .town-door__sub { font-size: 1rem; font-weight: 800; color: #3d3d4a; }
 .town-door--done { box-shadow: 0 0 0 4px #b26a00, 0 8px 20px rgba(0, 0, 0, 0.12); }
@@ -5674,140 +5727,110 @@ body.in-game .screen.town-play { flex: 1 1 auto; display: flex; flex-direction: 
 .town-hint { animation: townHint 1.2s ease-in-out infinite; }
 @keyframes townHint { 0%, 100% { box-shadow: 0 0 0 4px #ff7a00, 0 8px 20px rgba(0, 0, 0, 0.12); } 50% { box-shadow: 0 0 0 10px #ff7a00, 0 8px 20px rgba(0, 0, 0, 0.12); } }
 
-/* ---------- 🚧 Dig Site (town-dig.js) ---------- */
-.town-play--dig { --dig-card: #fffdf6; }
+/* ---------- 🚧 Dig Site (town-dig.js) ----------
+   The machines are pictures that stand in the scene, not on cards: a button is
+   the machine itself, and its ring (.town-hint) shows round it. */
+/* The pictures hang a little past their columns, into the page's own 16px margin,
+   so the scene stops growing where that would run off the side (a phone on its
+   side). Every phone held upright is narrower than this. */
+.dig-scene, .gar-tree { width: 100%; max-width: 410px; margin-left: auto; margin-right: auto; }
 .dig-scene { display: grid; grid-template-columns: minmax(0, 100%); gap: 16px; }
 .dig-wrap { position: relative; z-index: 1; }
 .dig-truck, .dig-machine, .dig-hooked { position: relative; z-index: 3; }
 .dig-thing {
   position: relative;
   display: grid;
-  place-items: center;
+  grid-template-columns: minmax(0, 100%);
+  align-items: center;
   width: 100%;
-  min-height: clamp(110px, 19vh, 190px);
-  padding: 6px;
+  min-height: 84px;
+  padding: 0;
   border: none;
   border-radius: 22px;
-  background: var(--dig-card);
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.14);
+  background: none;
 }
-.dig-art { display: block; width: 100%; max-width: clamp(120px, 36vw, 190px); }
-.dig-art svg, .dig-crane svg, .dig-recipe__bag svg { display: block; width: 100%; height: auto; }
-.dig-art--emoji { font-size: 4rem; line-height: 1; text-align: center; }
-.dig-dirt { position: absolute; left: 4px; right: 4px; bottom: 4px; width: calc(100% - 8px); height: 28px; z-index: -1; }
-.dig-thing .dig-dirt { z-index: 0; }
-.dig-thing .dig-art { position: relative; z-index: 1; }
 /* 1. Fill the Hole */
 .dig-scene--hole { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.dig-hole {
-  position: relative;
-  grid-column: 1 / -1;
-  min-height: clamp(150px, 24vh, 250px);
-  border-radius: 50% / 42%;
-  background: radial-gradient(ellipse at 50% 40%, #3a2412 0%, #5a3a1c 60%, #7a5230 100%);
-  box-shadow: inset 0 10px 24px rgba(0, 0, 0, 0.5);
-  overflow: hidden;
-}
-.dig-hole__dirt { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--fill, 0) * 100%); background: #8b5a2b; transition: height 400ms ease-out; }
-.dig-hole__garden { position: absolute; left: 0; right: 0; top: 30%; text-align: center; font-size: 3rem; }
-.dig-hole--garden { background: linear-gradient(180deg, #8fdc7a, #4caf50); box-shadow: none; }
-.dig-hole--garden .dig-hole__dirt { display: none; }
+.dig-digger .pic, .dig-truck .pic { width: 116%; margin: 0 -8%; }
+.dig-hole { grid-column: 1 / -1; width: min(82vw, 330px, 40vh); margin: -8px auto 0; }
+.dig-oldhole { position: relative; display: block; height: 150px; border-radius: 50% / 42%; background: #3a2412; overflow: hidden; font-size: 3rem; line-height: 150px; text-align: center; }
+.dig-oldhole span { position: absolute; left: 0; right: 0; bottom: 0; background: #8b5a2b; }
+.dig-oldhole--garden { background: #6fc35c; }
 .dig-pips { grid-column: 1 / -1; justify-self: center; display: grid; grid-template-columns: repeat(3, 34px); gap: 12px; }
-.dig-pip { width: 34px; height: 34px; border-radius: 50%; border: 4px solid #8b5a2b; background: #ffffff; }
-.dig-pip--full { background: #8b5a2b; }
+.dig-pip { width: 34px; height: 34px; border-radius: 50%; border: 4px solid #6b4420; background: #ffffff; }
+.dig-pip--full { background: #6b4420; }
 /* 2. Clear the Road */
-.dig-roadtop { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: end; }
-.dig-side { min-height: 80px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-content: end; font-size: 2rem; }
+.dig-roadtop { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; align-items: end; }
+.dig-side { min-height: 80px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: end; font-size: 2rem; }
 .dig-road { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.dig-seg {
-  position: relative;
-  min-height: clamp(96px, 15vh, 150px);
-  border: none;
-  border-radius: 18px;
-  background: #9b9b8f;
-  box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.18);
-  color: #ffffff;
-}
-.dig-seg__rock { font-size: 3rem; line-height: 1; }
-.dig-seg--clear .dig-seg__rock { visibility: hidden; }
-.dig-seg__num { display: none; position: absolute; left: 10px; top: 6px; font-size: 1.6rem; font-weight: 900; color: #1d1d2b; background: #ffe38a; border-radius: 50%; width: 40px; height: 40px; line-height: 40px; text-align: center; }
+.dig-seg { position: relative; min-height: 96px; padding: 0; border: none; border-radius: 18px; background: none; font-size: 3rem; line-height: 1; }
+.dig-seg .pic { width: 117%; margin: -5% -8.5%; } /* no wider than the page's own margin: 124% ran 5px off the screen */
+.dig-seg__num { display: none; position: absolute; left: 6px; top: 2px; font-size: 1.6rem; font-weight: 900; color: #1d1d2b; background: #ffe38a; border-radius: 50%; width: 40px; height: 40px; line-height: 40px; text-align: center; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); }
 .dig-road--numbers .dig-seg__num { display: block; }
-.dig-seg--smooth { position: relative; background: #3d3d4a; box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.3); }
-.dig-seg--smooth::after { content: ""; position: absolute; left: 18%; right: 18%; top: 50%; height: 6px; margin-top: -3px; background: repeating-linear-gradient(90deg, #ffffff 0 16px, transparent 16px 28px); }
-.dig-car { position: absolute; left: 0; top: 18%; font-size: 2.4rem; z-index: 4; animation: digCar 2.4s ease-in-out forwards; }
-.dig-car--2 { top: 62%; animation-delay: 300ms; }
-@keyframes digCar { from { left: 0; } to { left: calc(100% - 48px); } }
-/* 3. Crane Tower */
-.dig-towertop { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; align-items: end; }
-.dig-plan { display: grid; grid-template-columns: minmax(0, 100%); gap: 6px; padding: 10px; border-radius: 18px; background: #ffffff; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12); }
-.dig-plan__row { display: grid; place-items: center; min-height: 34px; border-radius: 8px; }
+.dig-car { position: absolute; left: 0; top: 0; width: 132px; font-size: 2.4rem; z-index: 4; animation: digCar 2.4s ease-in-out forwards; }
+.dig-car--2 { top: 48%; animation-delay: 300ms; }
+@keyframes digCar { from { left: -20px; } to { left: calc(100% - 118px); } }
+/* 3. Crane Tower: the crane's hook hangs over the tower, whose blocks are shown
+   a little larger than their slots (the picture has room round the block) */
+.dig-towertop { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; align-items: end; }
+.dig-plan { display: grid; grid-template-columns: minmax(0, 100%); gap: 4px; padding: 10px; border-radius: 18px; background: #ffffff; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12); }
+.dig-plan__row { display: block; border-radius: 12px; }
+.dig-plan__row .pic { width: 78px; margin: -2px auto; }
 .dig-plan__row--done { box-shadow: 0 0 0 3px #2b2b3a; }
-.dig-block__mark { font-size: 2rem; line-height: 1; color: #141420; }
-.dig-plan__row .dig-block__mark { font-size: 1.3rem; }
-.dig-site { position: relative; min-height: clamp(220px, 34vh, 330px); display: grid; grid-template-columns: minmax(0, 100%); align-content: end; justify-items: center; }
-.dig-crane { position: absolute; left: 0; top: 0; width: 70%; opacity: 0.9; }
-.dig-tower { position: relative; display: grid; grid-template-columns: clamp(72px, 22vw, 110px); gap: 2px; justify-items: center; align-content: end; min-height: 40px; }
-.dig-tower__block { display: grid; place-items: center; width: 100%; height: clamp(40px, 6.5vh, 60px); border-radius: 6px; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.2); }
-.dig-tower__block .dig-block__mark { font-size: 1.3rem; }
-.dig-flag { font-size: 2.4rem; line-height: 1; }
+.dig-oldblock { display: block; border-radius: 8px; color: #141420; font-size: 1.6rem; line-height: 2.2rem; text-align: center; }
+.dig-site { --slot: clamp(68px, 19vw, 92px); position: relative; min-height: clamp(240px, 42vh, 380px); display: grid; grid-template-columns: minmax(0, 100%); align-content: end; }
+.dig-crane { position: absolute; left: 0; bottom: 0; width: 100%; }
+.dig-tower { position: relative; width: var(--slot); margin: 0 7% 0 auto; min-height: 40px; }
+.dig-tower__block { position: relative; display: block; height: calc(var(--slot) * 0.63); }
+.dig-tower__block .pic { position: absolute; left: -24%; width: 148%; bottom: -26%; }
+.dig-flag { display: block; font-size: 2.4rem; line-height: 1; text-align: center; margin-bottom: 4px; }
 .dig-ground { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.dig-block { min-height: clamp(88px, 12vh, 120px); background-image: none; box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.2), 0 6px 14px rgba(0, 0, 0, 0.14); }
+.dig-block { min-height: 84px; }
+.dig-block .pic { width: 124%; margin: -8% -12%; }
 .dig-used { visibility: hidden; }
-.dig-hooked::before { content: ""; position: absolute; left: 50%; bottom: 100%; width: 4px; height: 60px; margin-left: -2px; background: #2b2b3a; }
+.dig-hooked::before { content: ""; position: absolute; left: 50%; bottom: 84%; width: 4px; height: 60px; margin-left: -2px; background: #2b2b3a; }
 /* 4. Mix the Cement */
-.dig-recipe { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 10px 14px; border-radius: 18px; background: #ffffff; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12); font-size: 1.8rem; font-weight: 900; color: #2b2b3a; }
-.dig-recipe__row { display: grid; grid-template-columns: 52px auto auto; align-items: center; justify-content: center; column-gap: 6px; }
-.dig-recipe__bag { display: block; width: 52px; }
-.dig-recipe__icon { font-size: 2.4rem; line-height: 1; }
-.dig-mixrow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.dig-mold { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; min-height: clamp(96px, 15vh, 150px); padding: 10px; border: 4px dashed #8a6a3c; border-radius: 18px; background: #e9d9b8; }
-.dig-mold__sq { border-radius: 6px; background: rgba(255, 255, 255, 0.4); transition: background 200ms ease-out; }
-.dig-mold__sq--full { background: #9aa0a8; box-shadow: inset 0 -5px 0 rgba(0, 0, 0, 0.22); }
-.dig-feet { position: absolute; left: 50%; top: 50%; margin: -24px 0 0 -24px; font-size: 2.6rem; line-height: 1; }
+.dig-recipe { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 8px 14px; border-radius: 18px; background: #ffffff; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12); font-size: 1.8rem; font-weight: 900; color: #2b2b3a; }
+.dig-recipe__row { display: grid; grid-template-columns: 64px auto auto; align-items: center; justify-content: center; column-gap: 6px; }
+.dig-recipe__bag { display: block; width: 64px; }
+.dig-oldpail { font-size: 2.4rem; line-height: 1; }
+.dig-mixrow { display: grid; grid-template-columns: minmax(76px, 1fr) minmax(76px, 1fr) minmax(0, 1.8fr); gap: 16px; align-items: end; }
+.dig-sand .pic, .dig-water .pic { width: 124%; margin: 0 -12%; }
+.dig-mixer .pic { width: 112%; margin: 0 -6%; }
+.dig-mold { min-height: 96px; padding: 0; border: none; border-radius: 18px; background: none; }
+.dig-mold .pic { width: 104%; margin: 0 -2%; }
+.dig-oldpath { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 10px; border: 4px dashed #8a6a3c; border-radius: 18px; background: #e9d9b8; }
+.dig-oldpath i { display: block; height: 76px; border-radius: 6px; background: #f6eedd; }
+.dig-oldpath i.on { background: #9aa0a8; }
+.dig-oldpath b { position: absolute; left: 50%; top: 50%; margin: -24px 0 0 -24px; font-size: 2.6rem; line-height: 1; }
 @media (prefers-reduced-motion: reduce) {
   .town-door--next, .town-hint, .dig-car { animation: none; }
   .town-hint { box-shadow: 0 0 0 6px #ff7a00, 0 8px 20px rgba(0, 0, 0, 0.12); }
-  .dig-car { left: calc(100% - 48px); }
-  .dig-hole__dirt, .dig-mold__sq { transition: none; }
+  .dig-car { left: calc(100% - 118px); }
 }
 
 /* ---------- 🍳 Little Kitchen (town-kitchen.js) ---------- */
 .kit-scene { display: grid; grid-template-columns: minmax(0, 100%); gap: 16px; }
 .kit-card { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; padding: 10px; border-radius: 18px; background: #ffffff; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12); }
-.kit-step { position: relative; display: grid; justify-items: center; align-content: center; min-height: 64px; border-radius: 12px; background: #fff6ec; }
-.kit-step__pic { font-size: 2rem; line-height: 1.1; }
+.kit-step { position: relative; display: grid; grid-template-columns: minmax(0, 100%); justify-items: center; align-content: center; min-height: 64px; border-radius: 12px; background: #fff6ec; font-size: 2rem; }
+.kit-step .pic { max-width: 58px; }
 .kit-step__n { font-size: 1.15rem; font-weight: 900; color: #2b2b3a; }
 .kit-step__tick { display: none; position: absolute; right: 2px; top: 0; font-size: 1.1rem; font-weight: 900; color: #1f6b34; }
 .kit-step--now { box-shadow: 0 0 0 4px #b85500; } /* dark orange: 3:1 against the card, so the step he is on is SEEN */
 .kit-step--done { opacity: 0.55; }
 .kit-step--done .kit-step__tick { display: block; }
 .kit-bench { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: center; }
-.kit-pot {
-  position: relative;
-  display: grid;
-  place-items: center;
-  align-content: center;
-  min-height: clamp(150px, 24vh, 240px);
-  padding: 12px;
-  border-radius: 0 0 50% 50% / 0 0 40% 40%;
-  background: linear-gradient(180deg, #e6f4ff, #b9dcf5);
-  box-shadow: inset 0 -8px 0 rgba(0, 0, 0, 0.08), 0 8px 18px rgba(0, 0, 0, 0.12);
-}
-.kit-pot--dough { border-radius: 50%; background: radial-gradient(circle, #f6deae 60%, #e2b66e 100%); }
-.kit-pot--board { border-radius: 22px; background: repeating-linear-gradient(90deg, #d9a86a 0 18px, #cf9c5d 18px 36px); }
-.kit-pot--mixed { background: linear-gradient(180deg, #fff4c8, #f5d77a); box-shadow: inset 0 16px 0 #e8c34a, inset 0 -8px 0 rgba(0, 0, 0, 0.08), 0 8px 18px rgba(0, 0, 0, 0.12); } /* the batter: a top surface of its own, not only a new hue */
-.kit-pot--sauce { background: radial-gradient(circle, #e5533c 55%, #f6deae 58%, #e2b66e 100%); }
-.kit-pot--baked { background: radial-gradient(circle, #c8341e 55%, #b06a24 59%, #8a4e1a 100%); box-shadow: 0 0 0 5px #ffb347, 0 8px 18px rgba(0, 0, 0, 0.12); }
-.kit-pot--pan { border-radius: 50%; background: radial-gradient(circle, #5a5f6b 62%, #2f323a 64%, #2f323a 100%); }
-.kit-pot--steam { box-shadow: 0 0 0 3px #2b6cb0, 0 0 0 8px #cfe7ff, 0 8px 18px rgba(0, 0, 0, 0.12); } /* two-tone: one band reads on any surface */
-.kit-pot__in { font-size: 2rem; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
-.kit-pot__stack { font-size: 3rem; line-height: 1; text-align: center; overflow-wrap: anywhere; }
+/* The dish: a bowl, a pan, a pizza or a board, and what he has put in it so far
+   (.kit-bit, laid at its own spot: spot() in town-kitchen.js). */
+.kit-pot { position: relative; }
+.kit-pot > .pic { width: 112%; margin: 0 -6%; font-size: 5rem; }
+.kit-bit { position: absolute; transform: translate(-50%, -50%); transition: left 300ms ease-out, top 300ms ease-out, transform 300ms ease-out; font-size: 1.8rem; line-height: 1; }
 .kit-eater { position: relative; display: grid; justify-items: center; gap: 4px; padding: 10px 4px; border-radius: 18px; background: #fffdf6; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12); }
 .kit-eater__face { display: block; width: clamp(64px, 11vh, 110px); font-size: 3.2rem; line-height: 1; text-align: center; }
 .kit-eater__face svg { display: block; width: 100%; height: auto; }
 .kit-eater__yum { display: none; position: absolute; top: 4px; right: 4px; font-size: 1.8rem; line-height: 1; }
 .kit-eater--happy .kit-eater__yum { display: block; }
-.kit-eater__plate { font-size: 2.4rem; line-height: 1; }
+.kit-eater__plate { display: block; width: 112%; margin: -4px -6% 0; font-size: 2.4rem; line-height: 1; text-align: center; }
 .kit-eater--happy { box-shadow: 0 0 0 4px #1f6b34, 0 6px 16px rgba(0, 0, 0, 0.12); }
 .kit-counter { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .kit-counter--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -5817,20 +5840,26 @@ body.in-game .screen.town-play { flex: 1 1 auto; display: flex; flex-direction: 
   border-radius: 22px;
   background: #fffdf6;
   box-shadow: 0 8px 18px rgba(0, 0, 0, 0.14);
+  padding: 4px;
   font-size: clamp(2.6rem, 11vw, 3.4rem);
   line-height: 1;
 }
+.kit-tool .pic { max-width: 104px; margin: 0 auto; }
+@media (prefers-reduced-motion: reduce) { .kit-bit { transition: none; } }
 
 /* ---------- 🚂 Train Yard (town-train.js) ---------- */
 .trn-scene { --tile: clamp(76px, calc((100vh - 430px) / var(--rows, 4) - 16px), 112px); display: grid; grid-template-columns: minmax(0, 100%); gap: 16px; width: min(100%, calc(var(--cols, 3) * var(--tile) + (var(--cols, 3) - 1) * 16px)); margin: 0 auto; }
-.trn-end { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: 16px; font-size: 2.6rem; line-height: 1; text-align: center; }
+.trn-end { align-items: end; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: 16px; font-size: 2.6rem; line-height: 1; text-align: center; }
 .trn-end span { border-radius: 16px; padding: 4px 0; }
 .trn-gridwrap { position: relative; }
 .trn-grid { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 16px; }
 .trn-cell { height: var(--tile); min-height: 76px; border-radius: 16px; }
-.trn-cell--rock { display: grid; place-items: center; background: #cdbfa8; font-size: 2.4rem; box-shadow: inset 0 0 0 3px #8c7b62; }
+.trn-cell--rock { position: relative; overflow: hidden; font-size: 2.4rem; box-shadow: 0 0 0 3px #6a6456; }
 .trn-tile { --grass: #8fd16f; position: relative; padding: 0; border: none; overflow: hidden; background: var(--grass); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.14); }
-.trn-tile__in { display: block; width: 100%; height: 100%; transition: transform 220ms ease-out; }
+/* the part that turns is SQUARE, whatever shape its cell is, so a track still meets
+   the edges when it lies the other way */
+.trn-tile__in { position: absolute; left: 0; top: 50%; width: 100%; height: 0; padding-bottom: 100%; margin-top: -50%; transition: transform 220ms ease-out; }
+.trn-tile__in .pic__old { height: auto; }
 .trn-tile svg { display: block; width: 100%; height: 100%; }
 .trn-ties { stroke: #b9b2a6; }
 .trn-rail { stroke: #7d7d88; }
@@ -5841,9 +5870,10 @@ body.in-game .screen.town-play { flex: 1 1 auto; display: flex; flex-direction: 
 .trn-stop { position: absolute; left: 4px; top: 4px; padding: 2px 4px; border-radius: 10px; background: #e0b65c; box-shadow: 0 0 0 2px #8a6a2a; font-size: 1.25rem; line-height: 1; } /* a hay bale: a white sheep on a white badge was invisible */
 /* help after three runs that didn't get there: a ring, never only a tint */
 .trn-tile--help { box-shadow: 0 0 0 5px #ffd24d, 0 0 0 9px #8a4f00, 0 6px 14px rgba(0, 0, 0, 0.14); }
-.trn-train { position: absolute; left: 0; top: -56px; font-size: 2.6rem; line-height: 1; z-index: 5; visibility: hidden; }
+.trn-train { position: absolute; left: 0; top: -70px; width: 76px; font-size: 2.6rem; line-height: 1; z-index: 5; visibility: hidden; }
 .trn-train--on { visibility: visible; }
-.trn-end--from { margin-bottom: -6px; font-size: 2.3rem; } /* the station is a picture, not a tap: it may sit closer to the yard */
+.trn-end--from { margin-bottom: -10px; font-size: 2.3rem; }
+.trn-end--from .pic { width: 84px; margin: 0 auto; } /* the station is a picture, not a tap: it may sit closer to the yard */
 .trn-end--to { align-items: center; }
 .trn-train__riders { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); white-space: nowrap; font-size: 1rem; line-height: 1; } /* the animals ride on the train */
 .trn-end .trn-go { justify-self: stretch; width: 100%; min-width: 0; min-height: 76px; padding: 0; font-size: 2rem; }
@@ -5868,32 +5898,23 @@ body.in-game .screen.town-play { flex: 1 1 auto; display: flex; flex-direction: 
 
 /* ---------- 📮 Delivery Day (town-mail.js) ---------- */
 .mail-scene { display: grid; grid-template-columns: minmax(0, 100%); gap: 16px; }
-.mail-head { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: center; }
-.mail-truck { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 8px; }
-.mail-truck__van { font-size: 3.4rem; line-height: 1; }
-.mail-parcel { display: grid; grid-template-columns: auto auto; align-items: center; justify-content: center; column-gap: 6px; min-height: 84px; padding: 6px 10px; border-radius: 18px; background: #ffffff; box-shadow: 0 0 0 4px #b26a00, 0 6px 14px rgba(0, 0, 0, 0.14); }
-.mail-parcel__box { font-size: 2.4rem; line-height: 1; }
-.mail-pile { font-size: 1.8rem; line-height: 1.1; text-align: center; overflow-wrap: anywhere; }
-.mail-fly { position: absolute; left: 0; top: 0; font-size: 2.4rem; line-height: 1; z-index: 5; }
-.mail-street { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.mail-house {
-  position: relative;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  justify-items: center;
-  min-height: clamp(110px, 16vh, 160px);
-  padding: 0 0 6px;
-  border: none;
-  border-radius: 8px 8px 16px 16px;
-  background: var(--house, #fff0b3);
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.14);
-  color: #2b2b3a;
-}
-.mail-house__roof { width: 100%; height: 22px; border-radius: 8px 8px 0 0; background: #c0392b; }
-.mail-house__sign { display: grid; place-items: center; }
-.mail-house__door { width: 26px; min-height: 30px; border-radius: 6px 6px 0 0; background: #8b5a2b; font-size: 1.6rem; line-height: 1.2; }
-.mail-house--got .mail-house__door { width: auto; background: none; }
-.mail-house--got { box-shadow: 0 0 0 4px #1f6b34, 0 6px 14px rgba(0, 0, 0, 0.14); }
+.mail-head { display: grid; grid-template-columns: minmax(0, 2.3fr) minmax(0, 1fr); gap: 12px; align-items: center; }
+.mail-truck { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 132px; align-items: center; column-gap: 4px; }
+.mail-truck > .pic { width: 116%; margin: 0 -8%; font-size: 3.4rem; }
+.mail-parcel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: center; align-items: center; min-height: 76px; padding: 4px; border-radius: 18px; background: #ffffff; box-shadow: 0 0 0 4px #b26a00, 0 6px 14px rgba(0, 0, 0, 0.14); font-size: 2.4rem; }
+.mail-parcel .pic { max-width: 64px; }
+.mail-pile { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); font-size: 1.8rem; line-height: 1.1; }
+.mail-fly { position: absolute; left: 0; top: 0; width: 64px; font-size: 2.4rem; line-height: 1; z-index: 5; }
+/* Three rows of houses, as tall as the screen has room for, so he sees the whole
+   street and never has to scroll to find a house. */
+.mail-street { --h: clamp(92px, calc((100vh - 462px) / 3), 176px); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: center; gap: 16px; }
+/* The house is the button; its white sign is part of the picture, and the address
+   is written on it. */
+.mail-house { position: relative; width: calc(var(--h) * 1.1); max-width: 100%; min-height: 84px; padding: 0; border: none; border-radius: 16px; background: none; color: #2b2b3a; }
+.mail-house .pic { width: 108%; margin: 0 -4%; }
+.mail-house__sign { position: absolute; left: 25%; width: 50%; top: 33%; height: 32%; display: grid; place-items: center; }
+.mail-house--got { box-shadow: 0 0 0 4px #1f6b34; }
+.mail-oldhouse { display: block; font-size: 6rem; line-height: 1.4; text-align: center; }
 .mail-pic { font-size: 2.8rem; line-height: 1; }
 .mail-letter { font-size: 2.8rem; font-weight: 900; line-height: 1; }
 .mail-word { font-size: 2rem; font-weight: 900; line-height: 1; letter-spacing: 0.04em; }
@@ -5908,29 +5929,36 @@ body.in-game .screen.town-play { flex: 1 1 auto; display: flex; flex-direction: 
 .gar-plot__more { grid-column: 1 / -1; font-size: 1.1rem; font-weight: 900; color: #1d3d12; }
 .gar-scene { display: grid; grid-template-columns: minmax(0, 100%); gap: 16px; }
 .gar-beds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.gar-bed { min-height: clamp(100px, 16vh, 150px); border: none; border-radius: 18px; background: #8b5a2b; box-shadow: inset 0 -8px 0 rgba(0, 0, 0, 0.2); font-size: 3rem; line-height: 1; }
-.gar-bed--now { box-shadow: 0 0 0 4px #ffd24d, inset 0 -8px 0 rgba(0, 0, 0, 0.2); }
-.gar-bed--bloom { background: #6fb85a; box-shadow: 0 0 0 4px #1f6b34, inset 0 -8px 0 rgba(0, 0, 0, 0.2); }
+.gar-bed { min-height: 100px; padding: 0; border: none; border-radius: 18px; background: none; font-size: 3rem; line-height: 1; }
+.gar-bed .pic { width: 116%; margin: 0 -8%; }
+.gar-bed--now { box-shadow: 0 0 0 4px #8a4f00, 0 0 0 8px #ffd24d; } /* two bands: one of them reads on any ground */
 .gar-tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 /* four tools in a row are 60px wide on a 320 phone: two by two there */
 @media (max-width: 359px) { .gar-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.gar-tool, .gar-top, .gar-apple, .gar-flower { position: relative; min-height: clamp(84px, 12vh, 120px); border: none; border-radius: 20px; background: #fffdf6; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.14); font-size: clamp(2.4rem, 10vw, 3.2rem); line-height: 1; }
-.gar-sign { justify-self: center; padding: 8px 20px; border-radius: 14px; background: #ffffff; box-shadow: 0 0 0 4px #8b5a2b; font-size: 2rem; font-weight: 900; color: #2b2b3a; }
-.gar-patch, .gar-tree, .gar-flowers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.gar-patch { padding: 12px; border-radius: 20px; background: #8b5a2b; }
-.gar-top { background: #a5d98a; }
-.gar-top--pulled { background: #6e4a26; }
-.gar-tree { padding: 14px; border-radius: 50% 50% 24px 24px / 40% 40% 24px 24px; background: radial-gradient(circle at 50% 40%, #7ccf6b, #3f9b43); }
-.gar-apple { background: rgba(255, 255, 255, 0.55); }
-.gar-apple--green { position: relative; }
-.gar-apple--green::after { content: "🍃"; position: absolute; right: 8px; top: 4px; font-size: 1.2rem; }
+.gar-tool, .gar-top, .gar-apple, .gar-flower { position: relative; min-height: 84px; padding: 2px; border: none; border-radius: 20px; font-size: clamp(2.4rem, 10vw, 3.2rem); line-height: 1; }
+.gar-tool { background: #fffdf6; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.14); }
+.gar-top, .gar-apple, .gar-flower { background: none; }
+.gar-sign { display: grid; grid-auto-flow: column; align-items: center; column-gap: 6px; justify-self: center; padding: 4px 20px; border-radius: 14px; background: #ffffff; box-shadow: 0 0 0 4px #8b5a2b; font-size: 2rem; font-weight: 900; color: #2b2b3a; }
+.gar-sign .pic { width: 56px; }
+.gar-patch, .gar-boughs, .gar-flowers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.gar-top .pic { width: 112%; margin: -5% -6%; }
+/* the tree is one picture, and its apples are the buttons, up among the leaves */
+.gar-tree { position: relative; padding: 9% 8% 22%; }
+@media (max-width: 359px) { .gar-tree { padding-left: 2%; padding-right: 2%; } } /* a small phone: the apples keep their 75px */
+.gar-tree__pic { position: absolute; left: -4%; right: -4%; bottom: 0; }
+.gar-oldtree { display: block; height: 330px; border-radius: 50% 50% 24px 24px / 40% 40% 24px 24px; background: #5cbf55; }
+.gar-boughs { position: relative; }
+.gar-apple .pic { width: 84px; margin: 0 auto; }
 .gar-apple--picked { visibility: hidden; }
-.gar-basket { display: grid; justify-items: center; font-size: 3rem; line-height: 1; }
-.gar-basket__in { font-size: 1.8rem; min-height: 1.8rem; }
-.gar-sky { position: relative; min-height: 96px; display: grid; place-items: center; }
-.gar-fly { position: relative; display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 4px; padding: 8px 14px; border-radius: 999px; background: #ffffff; box-shadow: 0 0 0 4px var(--fly, #ffb703); font-size: 2.6rem; line-height: 1; }
-.gar-flower { box-shadow: 0 0 0 4px var(--flower, #ffb703), 0 6px 14px rgba(0, 0, 0, 0.14); }
-.gar-flower--visited { background: #e6f8e0; box-shadow: 0 0 0 4px var(--flower, #ffb703), 0 0 0 9px #1f6b34, 0 6px 14px rgba(0, 0, 0, 0.14); }
+.gar-basket { position: relative; width: min(50vw, 200px, 23vh); margin: 0 auto; font-size: 3rem; line-height: 1; text-align: center; }
+.gar-in { position: absolute; top: 26%; width: 26%; transform: translate(-50%, -50%); font-size: 1.8rem; }
+.gar-sky { position: relative; min-height: 130px; display: grid; place-items: center; }
+.gar-fly { position: relative; width: 150px; font-size: 2.6rem; line-height: 1; z-index: 3; }
+.gar-fly__dot { position: absolute; right: -52px; top: -6px; width: 64px; height: 64px; border-radius: 50%; overflow: hidden; background: #ffffff; box-shadow: 0 0 0 3px #3d3d4a; font-size: 2.2rem; line-height: 64px; text-align: center; }
+.gar-fly__dot .pic { width: 104px; margin: -2px 0 0 -20px; }
+.gar-flower .pic { width: 116%; margin: 0 -8%; }
+.gar-flower--visited { box-shadow: 0 0 0 4px #1f6b34, 0 0 0 8px #ffffff; }
+.gar-landed { position: absolute; left: 50%; top: 4%; width: 58%; transform: translateX(-30%) rotate(14deg); }
 
 /* ---------- 🧩 Shape Builder (town-shapes.js) ---------- */
 .shp-scene { display: grid; grid-template-columns: minmax(0, 100%); gap: 16px; }

@@ -2989,6 +2989,9 @@ test("📱 Josh's iPhone 17 Pro: every one of his games fits the screen, under t
     await p.goto(baseURL, { waitUntil: "load" });
     const pad = await p.evaluate(() => parseFloat(getComputedStyle(document.querySelector(".topbar")).paddingTop));
     assert.ok(pad >= IP17.top, `fixture: the safe-area rewrite did not apply (top bar padding ${pad}px)`);
+    const door = await p.evaluate(() => ({ over: document.documentElement.scrollHeight - innerHeight, last: Math.max(...[...document.querySelectorAll(".start-tile")].map((e) => e.getBoundingClientRect().bottom)) }));
+    assert.ok(door.over <= 0, `the front door stands still: nothing to scroll (${door.over}px)`);
+    assert.ok(door.last <= IP17.h - IP17.bottom, `every door ends above the home bar (${Math.round(door.last)})`);
     const ids = await p.evaluate(() => (window.JoshGames || []).filter((g) => !g.hl).map((g) => g.id));
     assert.ok(ids.length >= 200, `fixture: only ${ids.length} of Josh's games found`);
     const bad = [];
@@ -3686,16 +3689,14 @@ test("📱 iPhone 17 Pro: every game uses its play area — tall cards, the budd
   // picture got the size it never had. THE CLAIM, over every game: (1) the
   // play spans at least 30% of the stage's height, (2) a card in an answer
   // row (.choices) is at least 125px tall, and (3) no text runs out of its card — a bigger card
-  // must never come with words that do not fit it. Pump the Balloon is exempt
-  // from (1) because it starts small on purpose (the pumping is the game), and
-  // the exemption is asserted to still be needed.
-  const EXEMPT = { balloon: "starts small; every pump grows it" };
+  // must never come with words that do not fit it. (Pump the Balloon was exempt
+  // from (1), because it starts small; now the balloon has its own sky to grow in.)
   const { ctx, p } = await ip17Page();
   try {
     await p.goto(baseURL, { waitUntil: "load" });
     const ids = await p.evaluate(() => (window.JoshGames || []).filter((g) => !g.hl).map((g) => g.id));
     assert.ok(ids.length >= 200, `fixture: only ${ids.length} games found`);
-    const bad = [], seen = {};
+    const bad = [];
     let cards = 0;
     for (const id of ids) {
       await p.evaluate((h) => { location.hash = h; }, "#" + id);
@@ -3727,13 +3728,12 @@ test("📱 iPhone 17 Pro: every game uses its play area — tall cards, the budd
         }
         return { fill: (b - t) / S.height, short, spill, n };
       });
-      seen[id] = r.fill; cards += r.n;
-      if (r.fill < 0.30 && !EXEMPT[id]) bad.push(`${id}: the play spans ${Math.round(r.fill * 100)}% of its stage`);
+      cards += r.n;
+      if (r.fill < 0.30) bad.push(`${id}: the play spans ${Math.round(r.fill * 100)}% of its stage`);
       if (r.short.length) bad.push(`${id}: choice cards only ${r.short.slice(0, 3).join(",")}px tall`);
       if (r.spill.length) bad.push(`${id}: card text runs out of its card (${r.spill.slice(0, 3).join(", ")})`);
     }
     assert.ok(cards >= 300, `fixture: only ${cards} choice cards were measured`);
-    for (const id of Object.keys(EXEMPT)) assert.ok(seen[id] !== undefined && seen[id] < 0.30, `${id} no longer needs its exemption (${Math.round((seen[id] || 0) * 100)}%) — drop it`);
     assert.deepEqual(bad, [], `on an iPhone 17 Pro:\n${bad.join("\n")}`);
   } finally { await ctx.close(); }
 });

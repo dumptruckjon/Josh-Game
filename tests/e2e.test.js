@@ -1321,6 +1321,21 @@ test("the hammer's ECHO: each rule catches the case only it can see, and a delib
         next.addEventListener("click", () => { window.__log.push("next"); api.setPrompt("round 2", []); });
         api.setPrompt("tap A", []);
       });
+      // RULE 2 ends when he plays ON — Grow a Flower's shape: two buttons taken
+      // in turn, a round won on the second, and no new prompt between rounds.
+      mk("echo-turns", (api) => {
+        const two = ["water", "sun"].map((k) => {
+          const b = btn(api, k, k === "water" ? { correct: "1" } : {});
+          b.classList.add("echo-turns__" + k);
+          b.addEventListener("click", () => {
+            window.__log.push(k);
+            two.forEach((x) => { if (x === b) delete x.dataset.correct; else x.dataset.correct = "1"; });
+            if (k === "sun") api.roundWin();
+          });
+          return b;
+        });
+        api.setPrompt("water, then sun", []);
+      });
       // RULE 2 needs a RECENT tap to blame: a round won by a timer long after any
       // tap (a demo, a toy's auto-finish) must not deafen whatever was tapped last.
       mk("echo-timer", (api) => {
@@ -1483,6 +1498,14 @@ test("the hammer's ECHO: each rule catches the case only it can see, and a delib
     await tap(await at("#screen-echo-next .echo-next__go"));
     assert.deepEqual(await log(), ["next"],
       "rule 2 closes only the ANSWER that won: the Next button the win revealed must take a deliberate tap at once, not after FINISHED_MS");
+
+    // RULE 2 ends when he plays on
+    await open("echo-turns");
+    const water = await at("#screen-echo-turns .echo-turns__water"), sun = await at("#screen-echo-turns .echo-turns__sun");
+    const took = [];
+    for (const xy of [water, sun, water, sun]) { await tap(xy); took.push(...(await log()).filter((x) => x !== "goodCue")); await wait(420); }
+    assert.deepEqual(took, ["water", "sun", "water", "sun"],
+      "rule 2 ends the moment he plays ON: the second sun, 840ms after the one that won the round, is the next right answer and must be taken (Grow a Flower dropped it)");
 
     // RULE 2 blames only a recent tap
     await open("echo-timer");

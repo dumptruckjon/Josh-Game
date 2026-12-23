@@ -155,7 +155,7 @@ test("the hammer's echo: a real double tap is ONE tap — on a step, and on a le
   await page.mouse.click(d.x + d.width / 2, d.y + d.height / 2);
   await page.locator("#screen-town-play").waitFor({ state: "visible" });
   await page.waitForTimeout(300);
-  const rocks = () => page.evaluate(() => document.querySelectorAll('#screen-town-play .dig-truck path[fill="#8d8b86"]').length);
+  const rocks = () => page.evaluate(() => +document.querySelector("#screen-town-play .dig-truck .pic").dataset.frame); // frames 0-3: that many rocks in the bed
   assert.equal(await rocks(), 0, "the echo of the door never dug");
   await page.waitForTimeout(500);
   // A double tap on the digger digs ONE scoop.
@@ -232,17 +232,22 @@ test("🚧 Dig Site: Fill the Hole counts scoops and loads, and the full hole tu
   await page.waitForFunction(() => { const s = window.__TOWN.state(); return s && s.level === "hole" && !s.done; });
   await page.evaluate(() => { window.__said.length = 0; });
   const tap = (sel) => page.evaluate((q) => document.querySelector("#screen-town-play " + q).click(), sel);
-  for (let i = 0; i < 3; i++) { await tap(".dig-digger .dig-thing"); await page.waitForTimeout(80); }
+  const shows = (sel) => page.evaluate((q) => +document.querySelector("#screen-town-play " + q + " .pic").dataset.frame, sel);
+  const seen = async (sel, f, msg) => { for (let k = 0; k < 60 && (await shows(sel)) !== f; k++) await page.waitForTimeout(50); assert.equal(await shows(sel), f, msg); };
+  // each scoop is SEEN: one more heap in the truck (and the next tap waits for it)
+  for (let i = 1; i <= 3; i++) { await tap(".dig-digger .dig-thing"); await seen(".dig-truck", i, "scoop " + i + " is in the truck"); }
   let said = await page.evaluate(() => window.__said.slice());
   assert.ok(["One!", "Two!", "Three!"].every((x) => said.includes(x)), "each scoop is counted aloud: " + said.join(" | "));
   assert.equal(await page.evaluate(() => document.querySelector("#screen-town-play .dig-truck .dig-thing").dataset.correct), "1", "a full truck is the next thing to tap");
   await tap(".dig-truck .dig-thing");
-  await page.waitForTimeout(200);
+  await page.waitForFunction(() => document.querySelector("#screen-town-play .dig-digger .dig-thing").dataset.correct === "1");
   assert.equal(await page.locator("#screen-town-play .dig-pip--full").count(), 1, "one load is in the hole");
+  assert.deepEqual([await shows(".dig-hole"), await shows(".dig-truck"), await shows(".dig-digger")], [1, 0, 0], "and it SHOWS there: a load in the hole, the truck empty again, the digger's arm up");
   said = await page.evaluate(() => window.__said.slice());
   assert.ok(said.some((x) => /One load/.test(x)), "the load is counted aloud");
   await playOut("dig/hole");
   assert.equal(await page.locator("#screen-town-play .dig-hole--garden").count(), 1, "the full hole is a garden");
+  assert.equal(await shows(".dig-hole"), 4, "and that is the picture he sees");
   assert.equal(await page.locator("#screen-town-play .dig-pip--full").count(), 3, "three loads");
 });
 
@@ -250,21 +255,43 @@ test("🚧 Dig Site: the roller goes 1 2 3 4, a tower matches its plan, and the 
   // road: a number out of order is a wiggle, never a step
   await page.evaluate(() => window.__TOWN.start("dig", "road", { seed: 1 }));
   await page.waitForFunction(() => { const s = window.__TOWN.state(); return s && s.level === "road" && !s.done; });
-  for (let i = 0; i < 4; i++) { await page.evaluate(() => document.querySelector("#screen-town-play [data-correct]").click()); await page.waitForTimeout(150); }
-  assert.ok(await page.locator("#screen-town-play .dig-road--numbers").count(), "after the rocks, the road shows its numbers");
+  for (let i = 1; i <= 4; i++) {
+    await page.evaluate(() => document.querySelector("#screen-town-play [data-correct]").click());
+    await page.waitForFunction((n) => document.querySelectorAll("#screen-town-play .dig-seg--clear").length === n && (n === 4 || !document.querySelector("#screen-town-play .dig-seg--clear[data-correct]")), i, { timeout: 5000 });
+  }
+  await page.waitForFunction(() => document.querySelector("#screen-town-play .dig-road--numbers"), null, { timeout: 5000 }); // after the rocks, the road shows its numbers
   await page.evaluate(() => document.querySelectorAll("#screen-town-play .dig-seg")[2].click());
   await page.waitForTimeout(80);
   assert.equal(await page.locator("#screen-town-play .dig-seg--smooth").count(), 0, "number three before one rolls nothing");
+  const bits = () => page.evaluate(() => [...document.querySelectorAll("#screen-town-play .dig-seg .pic")].map((p) => +p.dataset.frame));
+  assert.deepEqual(await bits(), [1, 1, 1, 1], "four pieces of road with no rock on them");
+  assert.deepEqual(await page.evaluate(() => [document.querySelectorAll("#screen-town-play .dig-side .pic").length, +document.querySelector("#screen-town-play .dig-machine .pic").dataset.frame]), [4, 1], "the four rocks are at the side, and the roller has come");
+  // the roller really drives onto each piece as it flattens it, and never off the
+  // side of the screen (it once went back to the top from the second piece on)
+  for (let k = 0; k < 3; k++) {
+    await page.locator("#screen-town-play .dig-seg[data-correct]").click();
+    await page.waitForFunction((n) => document.querySelectorAll("#screen-town-play .dig-seg--smooth").length === n, k + 1);
+    const o = await page.evaluate((n) => {
+      const m = document.querySelector("#screen-town-play .dig-machine").getBoundingClientRect(), g = document.querySelectorAll("#screen-town-play .dig-seg")[n].getBoundingClientRect();
+      return { dx: Math.round(m.left + m.width / 2 - g.left - g.width / 2), dy: Math.round(m.top + m.height / 2 - g.top - g.height / 2), side: document.documentElement.scrollWidth - document.documentElement.clientWidth, half: g.width / 2 };
+    }, k);
+    assert.ok(Math.abs(o.dx) < o.half * 0.7 && o.dy <= -10 && o.dy >= -60, `the roller is ON piece ${k + 1}: ${JSON.stringify(o)}`);
+    assert.equal(o.side, 0, "and the page never slides sideways");
+  }
   await playOut("dig/road");
   assert.equal(await page.locator("#screen-town-play .dig-seg--smooth").count(), 4);
+  assert.deepEqual(await bits(), [2, 2, 2, 2], "the whole road is flat, with its line");
   // tower: built bottom to top exactly as the plan says
   await page.evaluate(() => window.__TOWN.start("dig", "tower", { seed: 9 }));
   await page.waitForFunction(() => { const s = window.__TOWN.state(); return s && s.level === "tower" && !s.done; });
   const plan = await page.evaluate(() => [...document.querySelectorAll("#screen-town-play .dig-plan__row")].map((r) => r.dataset.block).reverse());
   await playOut("dig/tower");
-  const built = await page.evaluate(() => [...document.querySelectorAll("#screen-town-play .dig-tower__block")].map((b) => b.style.background));
-  const hex = await page.evaluate((ids) => ids.map((id) => document.querySelector('#screen-town-play .dig-block[data-block="' + id + '"]').style.background), plan);
-  assert.deepEqual(built.slice().reverse(), hex, "the tower matches the plan, bottom to top");
+  const built = await page.evaluate(() => [...document.querySelectorAll("#screen-town-play .dig-tower__block")].map((b) => [b.dataset.block, +b.querySelector(".pic").dataset.frame]).reverse());
+  const cardPics = await page.evaluate(() => [...document.querySelectorAll("#screen-town-play .dig-plan__row")].map((b) => [b.dataset.block, +b.querySelector(".pic").dataset.frame]).reverse());
+  assert.equal(built.length, 4, "four blocks high");
+  assert.deepEqual(built, cardPics, "the tower matches the plan, bottom to top, block for block and picture for picture");
+  assert.equal(new Set(built.map((b) => b[1])).size, 4, "four different blocks");
+  assert.deepEqual(built.map((b) => b[0]), plan);
   // cement: the sand count is the card's
   await page.evaluate(() => window.__TOWN.start("dig", "cement", { seed: 5 }));
   await page.waitForFunction(() => { const s = window.__TOWN.state(); return s && s.level === "cement" && !s.done; });
@@ -278,6 +305,7 @@ test("🚧 Dig Site: the roller goes 1 2 3 4, a tower matches its plan, and the 
   }
   assert.equal(sand, want, "exactly the card's sand");
   await playOut("dig/cement");
+  assert.equal(await page.evaluate(() => +document.querySelector("#screen-town-play .dig-mold .pic").dataset.frame), 5, "the whole path is poured, and little feet have crossed it");
   assert.deepEqual(pageErrors, []);
 });
 
@@ -293,7 +321,7 @@ test("🍳 Little Kitchen: every recipe is cooked exactly as its CARD says, serv
       // the card: a picture and a count per step, read off the screen
       const card = await page.evaluate(() => [...document.querySelectorAll("#screen-town-play .kit-step")].map((c) => {
         const n = c.querySelector(".kit-step__n");
-        return { pic: c.querySelector(".kit-step__pic").textContent, n: n ? +n.textContent.replace(/\D/g, "") : 1 };
+        return { tool: c.dataset.tool, frame: +c.querySelector(".pic").dataset.frame, n: n ? +n.textContent.replace(/\D/g, "") : 1 };
       }));
       // play by the contract, recording which tool each tap was
       const taps = [];
@@ -302,27 +330,30 @@ test("🍳 Little Kitchen: every recipe is cooked exactly as its CARD says, serv
           const e = document.querySelector("#screen-town-play [data-correct]");
           if (!e) return null;
           e.click();
-          return e.textContent.trim();
+          return { tool: e.dataset.tool, frame: +e.querySelector(".pic").dataset.frame };
         });
         if (t) taps.push(t);
         await page.waitForTimeout(t ? 30 : 120);
       }
       assert.ok(await done(), `${id}@${seed}: cooked to the end`);
       const runs = [];
-      for (const t of taps) { if (runs.length && runs[runs.length - 1].pic === t) runs[runs.length - 1].n += 1; else runs.push({ pic: t, n: 1 }); }
+      for (const t of taps) { if (runs.length && runs[runs.length - 1].tool === t.tool) runs[runs.length - 1].n += 1; else runs.push({ tool: t.tool, frame: t.frame, n: 1 }); }
       assert.deepEqual(runs, card, `${id}@${seed}: the taps follow the card, step by step and count by count`);
       const r = await page.evaluate(() => ({
         happy: document.querySelector("#screen-town-play .kit-eater").classList.contains("kit-eater--happy"),
         yum: getComputedStyle(document.querySelector("#screen-town-play .kit-eater__yum")).display !== "none",
-        plate: document.querySelector("#screen-town-play .kit-eater__plate").textContent,
-        dish: document.querySelector("#screen-town-play .town-prompt").textContent.trim().split(/\s+/).pop(),
+        plate: +document.querySelector("#screen-town-play .kit-eater__plate .pic").dataset.frame,
+        inDish: [...document.querySelectorAll("#screen-town-play .kit-bit")].map((b) => b.dataset.food).reduce((o, f) => Object.assign(o, { [f]: (o[f] || 0) + 1 }), {}),
         face: !!document.querySelector("#screen-town-play .kit-eater__face svg"),
         ticks: document.querySelectorAll("#screen-town-play .kit-step--done").length,
       }));
       assert.ok(r.happy && r.yum, `${id}: the friend is served and says yum`);
-      assert.equal(r.plate, r.dish, `${id}: the dish on the plate is the dish the recipe makes`);
-      // a step is never the finished dish: the sundae's first step was the 🍨 it makes
-      assert.ok(card.every((c) => c.pic !== r.dish), `${id}: no step on the card is a picture of the finished ${r.dish} (${card.map((c) => c.pic).join(" ")})`);
+      assert.equal(["", "salad", "pancakes", "pizza", "sundae", "dumplings"][r.plate], id, `${id}: the dish on the plate is the dish the recipe makes`);
+      // what is in the dish is what he put in it, one for one, so he can count it
+      const LEFT = { straw: "straw", banana: "banana", grape: "grape", mush: "shrooms", olive: "ring", scoop: "ball", choc: "choc", cherry: "cherry", pan: "pancake", fill: "dumpling" };
+      const wantIn = {};
+      for (const c of card) if (LEFT[c.tool]) wantIn[LEFT[c.tool]] = c.n;
+      assert.deepEqual(r.inDish, wantIn, `${id}@${seed}: the dish holds what the card asked for`);
       assert.equal(r.ticks, card.length, `${id}: every step on the card is ticked`);
       const said = await page.evaluate(() => window.__said.slice());
       const zh = await page.evaluate(() => window.__zh.slice());
@@ -338,7 +369,7 @@ test("🍳 Little Kitchen: every recipe is cooked exactly as its CARD says, serv
       }
       // every counted step is counted aloud (one! two! …), in order
       const counts = said.filter((x) => /^(One|Two|Three|Four|Five|Six)!$/.test(x));
-      const want = card.filter((c) => c.n > 1 && !(id === "dumplings" && c.pic === "🥬")).flatMap((c) => ["One!", "Two!", "Three!", "Four!", "Five!", "Six!"].slice(0, c.n));
+      const want = card.filter((c) => c.n > 1 && !(id === "dumplings" && c.tool === "fill")).flatMap((c) => ["One!", "Two!", "Three!", "Four!", "Five!", "Six!"].slice(0, c.n));
       assert.deepEqual(counts, want, `${id}@${seed}: every count is said aloud`);
     }
   }
@@ -470,6 +501,8 @@ test("🚂 Train Yard: every square is track and NOTHING shows which tile is rig
       bolts: scr.querySelectorAll(".trn-tile--bolt").length, stops: scr.querySelectorAll(".trn-stop").length,
       correct: [...scr.querySelectorAll("[data-correct]")].map((e) => e.classList.contains("trn-go") ? "go" : "tile") };
   });
+  const seeded = (a) => () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; // the shell's own rng
+  const cellsOf = (lv, seed) => TL.makePuzzle(lv, seeded(seed)).cells.flat();
   for (const lv of TL.LEVELS) {
     await page.evaluate((id) => window.__TOWN.start("train", id, { seed: 4 }), lv.id);
     await page.waitForFunction((l) => { const s = window.__TOWN.state(); return s && s.level === l && !s.done; }, lv.id);
@@ -480,6 +513,9 @@ test("🚂 Train Yard: every square is track and NOTHING shows which tile is rig
     assert.equal(s0.bolts, lv.bolts || 0, `${lv.id}: its bolted tracks`);
     assert.equal(s0.stops, lv.stops || 0, `${lv.id}: its stops`);
     assert.equal(s0.lit, 0, `${lv.id}: nothing is lit`);
+    // each picture is the track the puzzle was made of: a straight looks straight
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#screen-town-play .trn-cell")].map((c) => +c.querySelector(".pic").dataset.frame)),
+      cellsOf(lv, 4).map((c) => (c.rock ? 4 : (c.kind === "curve" ? 1 : 0) + (c.bolt ? 2 : 0))), `${lv.id}: every square shows its own track`);
     if (lv.stops) {
       // the animals waiting must SHOW: a white sheep on a white badge vanished.
       // The badge is never near-white (WCAG contrast against white >= 1.5).
@@ -517,7 +553,7 @@ test("🚂 Train Yard: every square is track and NOTHING shows which tile is rig
   // rotation may change
   const join = await page.evaluate(() => {
     const t = document.querySelector("#screen-town-play .trn-tile[data-correct]");
-    const look = () => [t.className.replace(/\b(pop|bump)\b/g, "").replace(/\s+/g, " ").trim(), getComputedStyle(t).backgroundColor, getComputedStyle(t).boxShadow, getComputedStyle(t.querySelector(".trn-rail")).stroke].join(" | ");
+    const look = () => [t.className.replace(/\b(pop|bump)\b/g, "").replace(/\s+/g, " ").trim(), getComputedStyle(t).backgroundColor, getComputedStyle(t).boxShadow, t.querySelector(".pic").dataset.frame].join(" | ");
     const before = look();
     let n = 0;
     while (t.dataset.fits !== "1" && n < 4) { t.click(); n++; }
@@ -636,7 +672,7 @@ test("📮 Delivery Day: every parcel's house is the ONE that matches it (pet, l
           const sign = (h) => h.querySelector(".mail-house__sign").textContent.trim();
           return { pic: pic && pic.textContent, letter: letter && letter.textContent, dots: dots.length, right: sign(right),
             rights: document.querySelectorAll("#screen-town-play .mail-house[data-correct]").length,
-            pile: document.querySelector("#screen-town-play .mail-pile").textContent.length / 2 };
+            pile: document.querySelectorAll("#screen-town-play .mail-pile .pic").length };
         });
         assert.equal(r.rights, 1, `${id}@${seed}: exactly one house is right`);
         assert.equal(r.pile, 3 - k, `${id}@${seed}: the truck holds ${3 - k} more after this one`);
@@ -659,9 +695,11 @@ test("📮 Delivery Day: every parcel's house is the ONE that matches it (pet, l
         await page.waitForTimeout(120);
       }
       await page.waitForFunction(() => document.querySelector("#screen-town-play").dataset.done === "1", null, { timeout: 4000 });
-      const end = await page.evaluate(() => ({ got: document.querySelectorAll("#screen-town-play .mail-house--got").length, box: document.querySelector("#screen-town-play .mail-parcel").textContent.trim() }));
+      const end = await page.evaluate(() => ({ got: document.querySelectorAll("#screen-town-play .mail-house--got").length, box: +document.querySelector("#screen-town-play .mail-parcel .pic").dataset.frame,
+        homes: [...document.querySelectorAll("#screen-town-play .mail-house")].map((h) => [h.classList.contains("mail-house--got"), +h.querySelector(".pic").dataset.frame]) }));
       assert.equal(end.got, 4, `${id}: four houses have their parcels`);
-      assert.equal(end.box, "📭", `${id}: the truck is empty at the end`);
+      assert.equal(end.box, 1, `${id}: the last box is open and empty at the end`);
+      assert.deepEqual(end.homes.map((h) => h[1]), end.homes.map((h, i) => i + (h[0] ? 6 : 0)), `${id}: six different houses, and somebody waves from every one that got its parcel (and from no other)`);
     }
   }
   // Two seeds deal only some of the words, so a word drawn with the WRONG picture
@@ -713,10 +751,12 @@ test("🌱 Josh's Garden: the garden GROWS with everything he finishes, a flower
   const tool = (label) => page.evaluate((l) => { const b = document.querySelector('#screen-town-play .gar-tool[aria-label="' + l + '"]'); window.__said.length = 0; b.classList.remove("bump"); b.click(); return { said: window.__said.slice(), bump: b.classList.contains("bump"), right: !!b.dataset.correct }; }, label);
   const out = await tool("Water");
   assert.ok(out.bump && out.said.join(" ").includes("Not yet!"), "watering before digging wiggles and says what comes first: " + out.said);
+  const grown = [await page.evaluate(() => +document.querySelector("#screen-town-play .gar-bed .pic").dataset.frame)];
   for (const [step, said] of [["Dig", null], ["Seed", null], ["Water", "One!"], ["Water", "Two!"]]) {
     await page.waitForTimeout(150);
     const r = await tool(step);
     assert.ok(!r.bump, step + " is the right tool now");
+    grown.push(await page.evaluate(() => +document.querySelector("#screen-town-play .gar-bed .pic").dataset.frame));
     if (said) assert.ok(r.said.includes(said), step + " is counted: " + r.said);
   }
   await page.waitForTimeout(150);
@@ -725,6 +765,8 @@ test("🌱 Josh's Garden: the garden GROWS with everything he finishes, a flower
   assert.equal(await page.evaluate(() => document.querySelectorAll("#screen-town-play .gar-bed--bloom").length), 1, "the sun makes the first bed bloom");
   await playOut("garden/plant");
   assert.equal(await page.evaluate(() => document.querySelectorAll("#screen-town-play .gar-bed--bloom").length), 3, "three flowers bloom");
+  assert.deepEqual(grown, [0, 1, 2, 3, 3], "bare soil, a hole, a seed in it, a wet sprout");
+  assert.ok((await page.evaluate(() => [...document.querySelectorAll("#screen-town-play .gar-bed .pic")].map((p) => +p.dataset.frame))).every((f) => f >= 5), "and every bed shows a flower");
 
   // 2. Pull Carrots: exactly as many as the sign says.
   for (const seed of [1, 2, 3, 4]) {
@@ -733,8 +775,10 @@ test("🌱 Josh's Garden: the garden GROWS with everything he finishes, a flower
     const want = +(await page.evaluate(() => document.querySelector("#screen-town-play .gar-sign b").textContent));
     assert.ok(want >= 3 && want <= 5, "the sign asks for three to five carrots");
     await playOut("garden/carrots");
-    const got = await page.evaluate(() => [...document.querySelector("#screen-town-play .gar-basket__in").textContent].filter((c) => c === "🥕").length);
+    const got = await page.evaluate(() => [...document.querySelectorAll("#screen-town-play .gar-in .pic")].filter((p) => p.dataset.pic === "carrot" && p.dataset.frame === "2").length);
     assert.equal(got, want, `the basket holds exactly the ${want} carrots the sign asked for`);
+    const holes = await page.evaluate(() => [...document.querySelectorAll("#screen-town-play .gar-top--pulled .pic")].map((p) => p.dataset.frame));
+    assert.deepEqual(holes, Array(want).fill("1"), "and each one left a hole where it grew");
   }
 
   // 3. Pick Apples: a green apple wiggles and stays; every red one is picked.
@@ -747,13 +791,13 @@ test("🌱 Josh's Garden: the garden GROWS with everything he finishes, a flower
       window.__said.length = 0;
       green.click();
       return { red: all.filter((b) => b.dataset.kind === "red").length, greenFlag: all.some((b) => b.dataset.kind === "green" && b.dataset.correct), bump: green.classList.contains("bump"), said: window.__said.join(" "), stays: !green.disabled,
-        leaf: getComputedStyle(green, "::after").content, redLeaf: getComputedStyle(all.find((b) => b.dataset.kind === "red"), "::after").content };
+        pics: all.map((b) => [b.dataset.kind, +b.querySelector(".pic").dataset.frame]) };
     });
     assert.ok(!a.greenFlag, "a green apple is never the thing to tap");
     assert.ok(a.bump && a.stays && /green/.test(a.said), "a green apple wiggles, stays on the tree and says it is green: " + a.said);
-    assert.ok(a.leaf.includes("🍃") && !a.redLeaf.includes("🍃"), "a green apple wears a leaf a red one does not, so the two differ by more than colour");
+    assert.ok(a.pics.every(([kind, f]) => f === (kind === "red" ? 0 : 1)), "a red apple is the red picture, a green one the green (which wears a big leaf, so they differ by more than colour)");
     await playOut("garden/apples");
-    const got = await page.evaluate(() => [...document.querySelector("#screen-town-play .gar-basket__in").textContent].filter((c) => c === "🍎").length);
+    const got = await page.evaluate(() => [...document.querySelectorAll("#screen-town-play .gar-in .pic")].filter((p) => p.dataset.pic === "apple" && p.dataset.frame === "0").length);
     assert.equal(got, a.red, "the basket holds every red apple and no green one");
   }
 
@@ -765,11 +809,12 @@ test("🌱 Josh's Garden: the garden GROWS with everything he finishes, a flower
       const r = await page.evaluate(() => {
         const fly = document.querySelector("#screen-town-play .gar-fly");
         const right = document.querySelector("#screen-town-play .gar-flower[data-correct]");
-        const color = (x) => getComputedStyle(x).getPropertyValue(x === fly ? "--fly" : "--flower").trim();
-        return { fly: fly.getAttribute("aria-label"), dot: fly.querySelector(".gar-fly__dot").textContent, right: right.getAttribute("aria-label"), pic: right.querySelector("span").textContent, same: color(fly) === color(right) };
+        const f = (x) => +x.querySelector(".pic").dataset.frame;
+        return { fly: fly.getAttribute("aria-label"), wings: Math.floor(f(fly) / 2), dot: f(fly.querySelector(".gar-fly__dot")), right: right.getAttribute("aria-label"), pic: f(right) };
       });
       assert.equal(r.fly.replace("butterfly", "flower"), r.right, "the butterfly's colour is its flower's colour");
-      assert.ok(r.same && r.dot === r.pic, "and they wear the same colour AND the same flower picture");
+      assert.ok(r.fly.includes(["red", "yellow", "pink"][r.wings]), "its wings are the colour it is called: " + r.fly);
+      assert.equal(r.dot, r.pic, "and it is thinking of that very flower, so the match reads without the colour");
       await page.evaluate(() => document.querySelector("#screen-town-play .gar-flower[data-correct]").click());
       await page.waitForTimeout(150);
     }

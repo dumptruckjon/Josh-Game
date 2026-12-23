@@ -11,8 +11,9 @@
 //                        colour vision).
 //   4. Mix the Cement  — sand and water as the recipe card shows, mix, pour.
 // Everything plays through the New Worlds shell (town-main.js): api.next marks
-// what to tap, api.done ends the job. The machines are drawn here as flat
-// SVG; the dump truck is JoshArt.truck (it tips and carries rocks).
+// what to tap, api.done ends the job. The machines are real pictures (toys.js,
+// drawn by tools/town-art.py); the flat drawings below stand in for one that
+// never arrives.
 
 (function (global) {
   "use strict";
@@ -86,13 +87,13 @@
       '<path d="M80 40 L88 40 L88 44 Q84 52 80 46" fill="none" stroke="' + INK + '" stroke-width="3"/>');
   }
   const sandPile = () => svg('<ellipse cx="50" cy="90" rx="44" ry="6" fill="rgba(0,0,0,0.14)"/><path d="M6 88 Q30 30 50 26 Q70 30 94 88 Z" fill="#e8b96a" stroke="' + INK + '" stroke-width="2"/><circle cx="38" cy="60" r="2.5" fill="#c69244"/><circle cx="58" cy="50" r="2.5" fill="#c69244"/><circle cx="64" cy="72" r="2.5" fill="#c69244"/>');
-  const dirtPile = () => '<svg class="dig-dirt" viewBox="0 0 100 40" aria-hidden="true" focusable="false"><path d="M0 40 Q20 6 50 4 Q80 6 100 40 Z" fill="#8b5a2b" stroke="' + INK + '" stroke-width="2"/></svg>';
 
   // ---- Shared bits -----------------------------------------------------------------
   const el = (tag, cls, html) => { const e = global.document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
-  function thing(cls, label, html) {
+  function thing(cls, label, pic) {
     const wrap = el("div", "dig-wrap " + cls);
-    const b = el("button", "dig-thing tap", html);
+    const b = el("button", "dig-thing tap");
+    b.appendChild(pic.el);
     b.type = "button";
     b.setAttribute("aria-label", label);
     wrap.appendChild(b);
@@ -113,9 +114,14 @@
   const LOADS = 3, SCOOPS = 3;
   function fillHole(api) {
     const scene = el("div", "dig-scene dig-scene--hole");
-    const dig = thing("dig-digger", "The digger", '<span class="dig-art">' + excavator(0) + "</span>" + dirtPile());
-    const truck = thing("dig-truck", "The dump truck", '<span class="dig-art">' + ART().truck("#ffb703", { load: 0 }) + "</span>");
-    const hole = el("div", "dig-hole", '<span class="dig-hole__dirt"></span><span class="dig-hole__garden" aria-hidden="true"></span>');
+    const digger = api.pic("digger", (f) => excavator([0, 0.5, 1, 0.5, 0][f]));
+    // the same truck as his Dump Truck game: 0-3 rocks, then three of tipping
+    const lorry = api.pic("truck", (f) => ART().truck("#ffb703", f < 6 ? { load: f } : { load: f === 6 ? 3 : 0, tip: [0.4, 1, 1][f - 6] || 1 }));
+    const dig = thing("dig-digger", "The digger", digger);
+    const truck = thing("dig-truck", "The dump truck", lorry);
+    const pit = api.pic("hole", (f) => (f < 4 ? '<span class="dig-oldhole"><span style="height:' + Math.round(f * 100 / 3) + '%"></span></span>' : '<span class="dig-oldhole dig-oldhole--garden">🌻🌷🐶</span>'));
+    const hole = el("div", "dig-hole");
+    hole.appendChild(pit.el);
     hole.setAttribute("role", "img");
     hole.setAttribute("aria-label", "The hole");
     const pips = el("div", "dig-pips", Array.from({ length: LOADS }, () => '<span class="dig-pip"></span>').join(""));
@@ -123,16 +129,17 @@
     scene.append(dig.wrap, truck.wrap, pips, hole);
     api.stage.appendChild(scene);
     let scoops = 0, loads = 0, busy = false;
-    const paintTruck = (tip) => { truck.b.querySelector(".dig-art").innerHTML = ART().truck("#ffb703", { load: scoops, tip }); };
-    api.prompt("🚚 🚚 🚚 ➡️ 🕳️", "Fill the hole with three truckloads of dirt! Tap the digger.");
+    api.prompt("🚚 🚚 🚚 ➡️ 🕳️", "Fill the hole with three truckloads of rocks! Tap the digger.");
     api.next(dig.b);
     dig.b.addEventListener("click", () => {
       if (busy) return;
       if (scoops >= SCOOPS) { api.bump(dig.b, "The truck is full! Tap the truck."); return; }
       busy = true;
-      frames(api, 4, 120, (i) => { dig.b.querySelector(".dig-art").innerHTML = excavator([0.5, 1, 0.5, 0][i]); }, () => {
+      // reach out, dig in, lift a rock, drop it in the truck
+      frames(api, 4, 120, (i) => digger.show(i + 1), () => {
+        digger.show(0);
         scoops += 1;
-        paintTruck(0);
+        lorry.show(scoops);
         api.tone(NOTES[scoops - 1], { duration: 0.2 });
         api.good(truck.b, COUNT[scoops] + "!");
         busy = false;
@@ -146,20 +153,20 @@
       busy = true;
       api.next([]);
       const g = api.gap(truck.wrap, hole);
-      api.move(truck.wrap, g.dx, g.dy - 20, 600);
+      api.move(truck.wrap, g.dx + truck.b.offsetWidth * 0.42, g.dy - truck.b.offsetHeight * 0.3, 600); // its back over the hole
       api.later(() => {
-        frames(api, 4, 110, (i) => paintTruck([0.3, 0.7, 1, 1][i]), () => {
+        frames(api, 3, 220, (i) => lorry.show(6 + i), () => {
           scoops = 0;
           loads += 1;
-          paintTruck(0);
-          hole.style.setProperty("--fill", String(loads / LOADS));
+          lorry.show(0);
+          pit.show(loads);
           pips.children[loads - 1].classList.add("dig-pip--full");
           api.tone(NOTES[loads + 1], { duration: 0.3 });
           api.move(truck.wrap, 0, 0, 600);
           if (loads === LOADS) {
             api.later(() => {
               hole.classList.add("dig-hole--garden");
-              hole.querySelector(".dig-hole__garden").textContent = "🌻🌷🐶";
+              pit.show(4);
               hole.setAttribute("aria-label", "A garden where the hole was");
               api.done("Three loads! The hole is full, and now it is a garden!");
             }, 650);
@@ -176,13 +183,17 @@
   const SEGS = 4;
   function clearRoad(api) {
     const scene = el("div", "dig-scene dig-scene--road");
-    const mach = thing("dig-machine", "The bulldozer", '<span class="dig-art">' + bulldozer() + "</span>");
+    const machine = api.pic("roadwork", (f) => (f ? roller() : bulldozer()));
+    const mach = thing("dig-machine", "The bulldozer", machine);
     const side = el("div", "dig-side", "");
     side.setAttribute("aria-hidden", "true");
     const road = el("div", "dig-road");
     const segs = [];
     for (let i = 0; i < SEGS; i++) {
-      const s = el("button", "dig-seg tap", '<span class="dig-seg__rock" aria-hidden="true">🪨</span><span class="dig-seg__num" aria-hidden="true">' + (i + 1) + "</span>");
+      const s = el("button", "dig-seg tap", '<span class="dig-seg__num" aria-hidden="true">' + (i + 1) + "</span>");
+      const bit = api.pic("roadbit", (f) => ["🪨", "🟫", "⬛"][f]); // a rock on it, cleared, rolled flat
+      s.prepend(bit.el);
+      s.bit = bit;
       s.type = "button";
       s.setAttribute("aria-label", "Road part " + (i + 1) + ", with a rock");
       segs.push(s);
@@ -207,8 +218,9 @@
         api.move(mach.wrap, g.dx, g.dy - 30, 450);
         api.later(() => {
           s.classList.add("dig-seg--clear");
+          s.bit.show(1);
           s.setAttribute("aria-label", "Road part " + (i + 1));
-          side.appendChild(el("span", "dig-side__rock", "🪨"));
+          side.appendChild(api.pic("rocks", () => "🪨", pushed).el);
           pushed += 1;
           api.tone(NOTES[pushed - 1], { duration: 0.2 });
           api.good(s, COUNT[pushed] + "!");
@@ -217,7 +229,7 @@
             busy = false;
             if (pushed < SEGS) { api.next(segs.filter((x) => !x.classList.contains("dig-seg--clear"))); return; }
             phase = "roll";
-            mach.b.querySelector(".dig-art").innerHTML = roller();
+            machine.show(1);
             mach.b.setAttribute("aria-label", "The road roller");
             road.classList.add("dig-road--numbers");
             api.prompt("1️⃣ 2️⃣ 3️⃣ 4️⃣", "All clear! Now roll the road flat. Tap number one.");
@@ -233,6 +245,7 @@
       api.move(mach.wrap, g.dx, g.dy - 30, 450);
       api.later(() => {
         s.classList.add("dig-seg--smooth");
+        s.bit.show(2);
         smooth += 1;
         api.tone(NOTES[smooth], { duration: 0.25 });
         api.good(s, COUNT[smooth] + "!");
@@ -240,8 +253,11 @@
         if (smooth < SEGS) { api.next(segs[smooth]); return; }
         api.move(mach.wrap, 0, 0, 450);
         road.classList.add("dig-road--cars");
-        road.appendChild(el("span", "dig-car", "🚗"));
-        road.appendChild(el("span", "dig-car dig-car--2", "🚌"));
+        ["car-red", "car-blue"].forEach((id, k) => {
+          const c = el("span", "dig-car" + (k ? " dig-car--2" : ""));
+          c.appendChild(api.pic(id, () => (k ? "🚌" : "🚗"), 4).el);
+          road.appendChild(c);
+        });
         api.later(() => api.done("The road is ready! Beep beep!"), 600);
       }, api.reduce() ? 0 : 460);
     }));
@@ -257,8 +273,9 @@
     { id: "purple", say: "purple", hex: "#8a4fd8", mark: "◆" },
   ];
   const TALL = 4;
-  const blockHtml = (b) => '<span class="dig-block__mark" aria-hidden="true">' + b.mark + "</span>";
+  const oldBlock = (b) => '<span class="dig-oldblock" style="background:' + b.hex + '">' + b.mark + "</span>";
   function craneTower(api) {
+    const block = (b) => api.pic("blocks", () => oldBlock(b), BLOCKS.indexOf(b)).el;
     const pick = shuffle(BLOCKS.slice(), api.rng);
     const plan = pick.slice(0, TALL);
     const scene = el("div", "dig-scene dig-scene--tower");
@@ -266,21 +283,22 @@
     card.setAttribute("role", "img");
     card.setAttribute("aria-label", "The plan, from the bottom: " + plan.map((b) => b.say).join(", "));
     plan.slice().reverse().forEach((b) => {
-      const p = el("span", "dig-plan__row", blockHtml(b));
-      p.style.background = b.hex;
+      const p = el("span", "dig-plan__row");
+      p.appendChild(block(b));
       p.dataset.block = b.id;
       card.appendChild(p);
     });
     const site = el("div", "dig-site");
-    site.appendChild(el("span", "dig-crane", crane()));
+    const hoist = el("span", "dig-crane");
+    hoist.appendChild(api.pic("crane", crane).el);
+    site.appendChild(hoist);
     const tower = el("div", "dig-tower");
     tower.setAttribute("aria-label", "The tower");
     site.appendChild(tower);
     const ground = el("div", "dig-ground");
     const btns = shuffle(pick.slice(), api.rng).map((b) => {
-      const t = thing("dig-blockwrap", b.say + " block", blockHtml(b));
+      const t = thing("dig-blockwrap", b.say + " block", { el: block(b) });
       t.b.classList.add("dig-block");
-      t.b.style.background = b.hex;
       t.b.dataset.block = b.id;
       ground.appendChild(t.wrap);
       return { b, t };
@@ -298,8 +316,9 @@
       if (x.b !== plan[k]) { api.bump(x.t.b, "Look at the plan! The " + plan[k].say + " one is next."); return; }
       busy = true;
       api.next([]);
-      const slot = el("span", "dig-tower__block", blockHtml(x.b));
-      slot.style.background = x.b.hex;
+      const slot = el("span", "dig-tower__block");
+      slot.appendChild(block(x.b));
+      slot.dataset.block = x.b.id;
       slot.style.visibility = "hidden";
       tower.prepend(slot);
       const g = api.gap(x.t.wrap, slot);
@@ -327,15 +346,25 @@
     const sand = 2 + Math.floor(api.rng() * 3);  // 2..4
     const water = 1 + Math.floor(api.rng() * 2); // 1..2
     const scene = el("div", "dig-scene dig-scene--mix");
-    const card = el("div", "dig-recipe",
-      '<span class="dig-recipe__row"><span class="dig-recipe__bag">' + sandPile() + "</span>×<b>" + sand + "</b></span>" +
-      '<span class="dig-recipe__row"><span class="dig-recipe__icon" aria-hidden="true">🪣</span>×<b>' + water + "</b></span>");
+    // the card shows the very things he taps
+    const stuff = (f) => api.pic("mixstuff", (k) => (k ? '<span class="dig-oldpail">🪣</span>' : sandPile()), f);
+    const card = el("div", "dig-recipe");
+    [sand, water].forEach((n, k) => {
+      const row = el("span", "dig-recipe__row", '×<b>' + n + "</b>");
+      const bag = el("span", "dig-recipe__bag");
+      bag.appendChild(stuff(k).el);
+      row.prepend(bag);
+      card.appendChild(row);
+    });
     card.setAttribute("role", "img");
     card.setAttribute("aria-label", "The recipe: " + sand + " sand and " + water + " water");
-    const s = thing("dig-sand", "The sand", '<span class="dig-art">' + sandPile() + "</span>");
-    const w = thing("dig-water", "The water", '<span class="dig-art dig-art--emoji" aria-hidden="true">🪣</span>');
-    const m = thing("dig-mixer", "The cement mixer", '<span class="dig-art">' + mixer(0, 0) + "</span>");
-    const mold = el("button", "dig-mold tap", Array.from({ length: 4 }, () => '<span class="dig-mold__sq"></span>').join(""));
+    const s = thing("dig-sand", "The sand", stuff(0));
+    const w = thing("dig-water", "The water", stuff(1));
+    const drum = api.pic("mixer", (f) => mixer(f / 4, 0.6));
+    const m = thing("dig-mixer", "The cement mixer", drum);
+    const way = api.pic("path", (f) => '<span class="dig-oldpath">' + [0, 1, 2, 3].map((k) => '<i class="' + (k < f ? "on" : "") + '"></i>').join("") + (f === 5 ? "<b>👣</b>" : "") + "</span>");
+    const mold = el("button", "dig-mold tap");
+    mold.appendChild(way.el);
     mold.type = "button";
     mold.setAttribute("aria-label", "The path to pour");
     const tray = el("div", "dig-mixrow");
@@ -343,14 +372,12 @@
     scene.append(card, tray, mold);
     api.stage.appendChild(scene);
     let ns = 0, nw = 0, phase = "sand", busy = false;
-    const full = () => (ns + nw) / (sand + water);
     api.prompt("📋 ➡️ 🪣 ➡️ ⬜⬜⬜⬜", "Make cement! Look at the card: " + sand + " sand and " + water + " water. Tap the sand.");
     api.next(s.b);
     s.b.addEventListener("click", () => {
       if (busy) return;
       if (phase !== "sand") { api.bump(s.b, phase === "water" ? "That's enough sand! Now the water." : "Tap the " + (phase === "mix" ? "mixer" : "path") + "!"); return; }
       ns += 1;
-      m.b.querySelector(".dig-art").innerHTML = mixer(0, full());
       api.tone(NOTES[ns - 1], { duration: 0.2 });
       api.good(m.b, COUNT[ns] + " sand!");
       if (ns === sand) { phase = "water"; api.say("Now " + COUNT[water].toLowerCase() + " water."); api.next(w.b); } else api.next(s.b);
@@ -359,7 +386,6 @@
       if (busy) return;
       if (phase !== "water") { api.bump(w.b, phase === "sand" ? "Sand first! Look at the card." : "Tap the " + (phase === "mix" ? "mixer" : "path") + "!"); return; }
       nw += 1;
-      m.b.querySelector(".dig-art").innerHTML = mixer(0, full());
       api.tone(NOTES[nw + 1], { duration: 0.2 });
       api.good(m.b, COUNT[nw] + " water!");
       if (nw === water) { phase = "mix"; api.say("Mix it up! Tap the mixer."); api.next(m.b); } else api.next(w.b);
@@ -370,7 +396,7 @@
       busy = true;
       api.next([]);
       api.say("Mix, mix, mix!");
-      frames(api, 8, 110, (i) => { m.b.querySelector(".dig-art").innerHTML = mixer(i / 8, 1); api.tone(392 + 40 * (i % 2), { duration: 0.08, gain: 0.12 }); }, () => {
+      frames(api, 12, 110, (i) => { drum.show((i + 1) % 4); api.tone(392 + 40 * (i % 2), { duration: 0.08, gain: 0.12 }); }, () => {
         busy = false;
         phase = "pour";
         api.prompt("⬜⬜⬜⬜ 👇", "Now pour it! Tap the path.");
@@ -382,10 +408,9 @@
       if (phase !== "pour") { api.bump(mold, "Make the cement first!"); return; }
       busy = true;
       api.next([]);
-      const sq = [...mold.querySelectorAll(".dig-mold__sq")];
-      frames(api, sq.length, 220, (i) => { sq[i].classList.add("dig-mold__sq--full"); api.tone(NOTES[i], { duration: 0.15 }); }, () => {
+      frames(api, 4, 260, (i) => { way.show(i + 1); api.tone(NOTES[i], { duration: 0.15 }); }, () => {
         mold.classList.add("dig-mold--done");
-        mold.appendChild(el("span", "dig-feet", "👣"));
+        way.show(5); // somebody small could not wait
         mold.setAttribute("aria-label", "A new path with footprints");
         api.done("A brand new path! Let's walk on it!");
       });
@@ -397,12 +422,13 @@
     name: "Dig Site",
     icon: "🚧",
     color: "#ffe38a",
+    place: "site",
     say: "Welcome to the Dig Site! Pick a job.",
     levels: [
-      { id: "hole", name: "Fill the Hole", icon: "🕳️", doneIcon: "🌻", play: fillHole },
-      { id: "road", name: "Clear the Road", icon: "🪨", doneIcon: "🛣️", play: clearRoad },
-      { id: "tower", name: "Crane Tower", icon: "🏗️", doneIcon: "🏢", play: craneTower },
-      { id: "cement", name: "Mix the Cement", icon: "🪣", doneIcon: "👣", play: mixCement },
+      { id: "hole", name: "Fill the Hole", icon: "🕳️", doneIcon: "🌻", doorPic: ["hole", 2], play: fillHole },
+      { id: "road", name: "Clear the Road", icon: "🪨", doneIcon: "🛣️", doorPic: ["roadwork", 1], play: clearRoad },
+      { id: "tower", name: "Crane Tower", icon: "🏗️", doneIcon: "🏢", doorPic: ["crane", 0], play: craneTower },
+      { id: "cement", name: "Mix the Cement", icon: "🪣", doneIcon: "👣", doorPic: ["mixer", 0], play: mixCement },
     ],
     play(api, level) { level.play(api); },
     // for the tests: the pictures this world draws

@@ -17,8 +17,55 @@
     "pup-spot": { w: 560, h: 600, n: 6, cols: 3 },
     "pup-grey": { w: 560, h: 600, n: 6, cols: 3 },
     egg: { w: 680, h: 640, n: 12, cols: 4 },
+    "car-red": { w: 720, h: 500, n: 5, cols: 3 },
+    "car-blue": { w: 720, h: 500, n: 5, cols: 3 },
+    cake: { w: 640, h: 600, n: 7, cols: 4 },
+    finds: { w: 560, h: 480, n: 5, cols: 3 },
+    sand: { w: 240, h: 240, n: 9, cols: 3 },
+    balloon: { w: 420, h: 560, n: 9, cols: 5 },
+    pump: { w: 420, h: 420, n: 2, cols: 2 },
+    "silly-face": { w: 560, h: 560, n: 6, cols: 3 },
+    "silly-hat": { w: 560, h: 560, n: 5, cols: 3 },
+    "silly-specs": { w: 560, h: 560, n: 3, cols: 3 },
+    eaters: { w: 480, h: 500, n: 15, cols: 5 },
+    flower: { w: 480, h: 640, n: 7, cols: 4 },
+    tramp: { w: 560, h: 260, n: 3, cols: 3 },
+    towers: { w: 300, h: 420, n: 5, cols: 5 },
   };
-  const PLACES = ["site", "garden", "glade"];
+  // New Worlds (tools/town-art.py): the machines, the kitchen, the street, the garden, the trains.
+  Object.assign(SHEETS, {
+    digger: { w: 680, h: 540, n: 5, cols: 3 },
+    hole: { w: 680, h: 480, n: 5, cols: 3 },
+    roadwork: { w: 620, h: 520, n: 2, cols: 2 },
+    roadbit: { w: 440, h: 330, n: 3, cols: 3 },
+    blocks: { w: 300, h: 220, n: 5, cols: 5 },
+    crane: { w: 560, h: 760, n: 1, cols: 1 },
+    mixer: { w: 640, h: 540, n: 4, cols: 4 },
+    mixstuff: { w: 360, h: 360, n: 2, cols: 2 },
+    path: { w: 820, h: 330, n: 6, cols: 3 },
+    foods: { w: 260, h: 260, n: 28, cols: 7 },
+    vessel: { w: 700, h: 520, n: 10, cols: 4 },
+    dish: { w: 440, h: 380, n: 6, cols: 3 },
+    houses: { w: 440, h: 400, n: 12, cols: 4 },
+    mailvan: { w: 640, h: 460, n: 1, cols: 1 },
+    parcel: { w: 280, h: 260, n: 2, cols: 2 },
+    bed: { w: 400, h: 460, n: 11, cols: 4 },
+    gtools: { w: 280, h: 280, n: 4, cols: 4 },
+    carrot: { w: 300, h: 320, n: 3, cols: 3 },
+    appletree: { w: 800, h: 760, n: 1, cols: 1 },
+    apple: { w: 240, h: 240, n: 2, cols: 2 },
+    gbasket: { w: 420, h: 300, n: 1, cols: 1 },
+    flutter: { w: 280, h: 260, n: 6, cols: 6 },
+    track: { w: 260, h: 260, n: 5, cols: 5 },
+    trains: { w: 360, h: 320, n: 3, cols: 3 },
+  });
+  // The covers (tools/cover-art.py): the front door, New Worlds' doors, Game Night's boxes.
+  Object.assign(SHEETS, {
+    front: { w: 420, h: 420, n: 9, cols: 3 },
+    hub: { w: 360, h: 360, n: 8, cols: 4 },
+    games: { w: 300, h: 300, n: 44, cols: 8 },
+  });
+  const PLACES = ["site", "garden", "glade", "wash", "party", "city", "kitchen", "street", "yard", "plot"];
   const srcOf = (id) => DIR + id + (SHEETS[id] ? ".webp" : ".jpg");
 
   const api = { SHEETS, PLACES, srcOf };
@@ -62,6 +109,7 @@
     const el = doc.createElement("span");
     el.className = "pic"; el.setAttribute("aria-hidden", "true");
     el.dataset.pic = id;
+    el.dataset.frame = "0"; // which picture it is, from the start, whether or not it has arrived
     const win = doc.createElement("span");
     win.className = "pic__win";
     win.style.paddingTop = (s.h / s.w * 100).toFixed(3) + "%"; // the frame's shape (Safari 14 has no aspect-ratio)
@@ -114,12 +162,18 @@
   // takes a tap. Without its picture the app's own sky simply stays.
   function place(id, node) {
     const screen = node && node.closest ? node.closest(".screen") : null;
-    if (!screen || screen.querySelector(":scope > .place")) return;
+    if (!screen) return;
+    // New Worlds has ONE play screen: the scene stays, or changes with the world.
+    const up = screen.querySelector(":scope > .place");
+    if (up && up.dataset.place === id) { if (up.firstChild) screen.classList.add("game--place"); return; }
+    if (up) up.remove();
+    screen.classList.remove("game--place");
     const el = doc.createElement("div");
     el.className = "place"; el.setAttribute("aria-hidden", "true"); el.dataset.place = id;
     screen.insertBefore(el, screen.firstChild);
     load(id, (ok) => {
       if (!ok) { el.remove(); return; }
+      if (el.parentNode !== screen) return; // another world came up first
       const img = LOADED[id].img.cloneNode(false);
       img.className = "place__pic"; img.alt = ""; img.draggable = false;
       el.appendChild(img);
@@ -127,5 +181,28 @@
     });
   }
 
-  global.JoshToys = Object.assign(api, { toy, place, load, PATIENCE_MS });
+  // A COVER: one picture off a sheet of many, worn by a door or a game's box. It
+  // is a string, because most doors are built from strings. The old mark is
+  // inside it and shows until the sheet is here; then CSS swaps every cover on
+  // the page at once (`covers-<sheet>` on <html>), whenever it was built.
+  function cover(id, k, old) {
+    const s = SHEETS[id];
+    if (!s || !(k >= 0 && k < s.n)) return old;
+    load(id, (ok) => { if (ok) doc.documentElement.classList.add("covers-" + id); });
+    const part = (i, n) => (n > 1 ? +(i / (n - 1) * 100).toFixed(3) : 0) + "%";
+    const rows = Math.ceil(s.n / s.cols);
+    return '<span class="cover cover--' + id + '" data-cover="' + k + '"><span class="cover__old">' + old + "</span>" +
+      '<span class="cover__new" style="background-image:url(' + srcOf(id) + ");background-size:" + s.cols * 100 + "% " + rows * 100 +
+      "%;background-position:" + part(k % s.cols, s.cols) + " " + part(Math.floor(k / s.cols), rows) + '"></span></span>';
+  }
+  // The same for a mark that is already on the page.
+  function dress(mark, id, k) {
+    if (!mark || !SHEETS[id]) return;
+    const old = [...mark.childNodes];
+    mark.innerHTML = cover(id, k, "");
+    const keep = mark.querySelector(".cover__old");
+    old.forEach((n) => keep.appendChild(n));
+  }
+
+  global.JoshToys = Object.assign(api, { toy, place, load, cover, dress, PATIENCE_MS });
 })(typeof window !== "undefined" ? window : globalThis);

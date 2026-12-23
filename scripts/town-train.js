@@ -406,6 +406,10 @@
   const HELP_AFTER = 3; // runs that don't get there, then the next broken track glows
 
   // One track tile, drawn with its base sides (0,2 or 0,1); the button turns it.
+  // Its picture is `track` (toys.js): straight, curve, the same two bolted down, a
+  // rock — all lit from straight above, because the tiles TURN. This drawing
+  // stands in if the picture never arrives.
+  const TRACK = { straight: 0, curve: 1, bolt: 2, rock: 4 };
   function tileSvg(kind) {
     const d = kind === "straight" ? "M50 0 L50 100" : "M50 0 Q50 50 100 50";
     return '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">' +
@@ -419,6 +423,7 @@
   function play(api, lv) {
     const pz = makePuzzle(lv, api.rng);
     const ts = trainsOf(pz), ends = endsOf(lv), two = ts.length > 1;
+    const engine = (f) => api.pic("trains", (k) => ["🚂", "🚅", "🚉"][k], f); // two trains, and the station
     const scene = el("div", "trn-scene" + (pz.coal ? " trn-scene--coal" : ""));
     // the yard is sized by its ROWS as well as its columns, so a five-row yard
     // still fits his phone with the station, the end and ▶ on screen
@@ -428,7 +433,8 @@
     const top = el("div", "trn-end trn-end--from");
     top.style.setProperty("--cols", lv.cols);
     const stations = ts.map((t, i) => {
-      const sp = el("span", two ? "trn-station" : "", two ? TRAIN_PICS[i] : "🚉");
+      const sp = el("span", two ? "trn-station" : "");
+      sp.appendChild(engine(two ? i : 2).el);
       sp.setAttribute("role", "img");
       sp.setAttribute("aria-label", two ? "Train " + (i + 1) + " waits here" : "The station");
       sp.style.gridColumn = String(t.sc + 1);
@@ -466,7 +472,8 @@
       for (let c = 0; c < lv.cols; c++) {
         const cell = pz.cells[r][c];
         if (cell.rock) {
-          const d = el("div", "trn-cell trn-cell--rock", '<span aria-hidden="true">🪨</span>');
+          const d = el("div", "trn-cell trn-cell--rock", '<span class="trn-tile__in"></span>');
+          d.firstChild.appendChild(api.pic("track", () => "🪨", TRACK.rock).el);
           d.setAttribute("role", "img");
           d.setAttribute("aria-label", "A rock");
           grid.appendChild(d);
@@ -475,9 +482,10 @@
         const stop = stopAt.get(r + "," + c);
         const t = { cell, rc: [r, c], turns: 0 };
         t.b = el("button", "trn-cell trn-tile tap" + (cell.bolt ? " trn-tile--bolt" : ""),
-          '<span class="trn-tile__in">' + tileSvg(cell.kind) + "</span>" +
+          '<span class="trn-tile__in"></span>' +
           (cell.bolt ? '<span class="trn-bolt" aria-hidden="true">🔩</span>' : "") +
           (stop ? '<span class="trn-stop" aria-hidden="true">' + stop.kind.pic.repeat(stop.n) + "</span>" : ""));
+        t.b.firstChild.appendChild(api.pic("track", () => tileSvg(cell.kind), TRACK[cell.kind] + (cell.bolt ? TRACK.bolt : 0)).el);
         t.b.type = "button";
         t.b.setAttribute("aria-label", (cell.bolt ? "Bolted track" : "Track") + (stop ? ", " + stop.n + " " + stop.kind.many + " waiting" : ""));
         t.b.dataset.row = r;
@@ -495,7 +503,8 @@
     const gridWrap = el("div", "trn-gridwrap");
     gridWrap.appendChild(grid);
     const trains = ts.map((t, i) => {
-      const e = el("span", "trn-train", TRAIN_PICS[i] + '<span class="trn-train__riders"></span>');
+      const e = el("span", "trn-train", '<span class="trn-train__riders"></span>');
+      e.prepend(engine(i).el);
       e.setAttribute("aria-hidden", "true");
       gridWrap.appendChild(e);
       return { el: e, riders: e.querySelector(".trn-train__riders") };
@@ -541,9 +550,8 @@
         tr.el.classList.remove("trn-train--on");
         tr.riders.textContent = "";
         const g = api.gap(tr.el, stations[i]);
-        const dx = +(tr.el.dataset.dx || 0) + g.dx, dy = +(tr.el.dataset.dy || 0) + g.dy;
-        tr.el.dataset.dx = dx; tr.el.dataset.dy = dy;
-        api.move(tr.el, dx, dy, 1);
+        tr.el.dataset.dx = g.dx; tr.el.dataset.dy = g.dy;
+        api.move(tr.el, g.dx, g.dy, 1);
       });
       if (coal) coal.querySelectorAll(".trn-log--burnt").forEach((x) => x.classList.remove("trn-log--burnt"));
     }
@@ -598,9 +606,8 @@
         if (j < leg.length) {
           tr.el.classList.add("trn-train--on");
           const g = api.gap(tr.el, leg[j]);
-          const dx = +(tr.el.dataset.dx || 0) + g.dx, dy = +(tr.el.dataset.dy || 0) + g.dy;
-          tr.el.dataset.dx = dx; tr.el.dataset.dy = dy;
-          api.move(tr.el, dx, dy, 360);
+          tr.el.dataset.dx = g.dx; tr.el.dataset.dy = g.dy;
+          api.move(tr.el, g.dx, g.dy, 360);
           api.tone(NOTES[j % NOTES.length], { duration: 0.12, gain: 0.12 });
           puff(tr);
           const p = res.runs[ti].cells[j];
@@ -666,6 +673,7 @@
     id: "train",
     name: "Train Yard",
     icon: "🚂",
+    place: "yard",
     color: "#cfe8ff",
     say: "Welcome to the Train Yard! Pick a track.",
     noAutoHint: true,

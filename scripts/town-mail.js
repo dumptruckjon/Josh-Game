@@ -48,7 +48,6 @@
   const el = (tag, cls, html) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
   const pic = (list, name) => (list.find((x) => x[1] === name) || ["", ""])[0];
   const NOTES = [523.25, 659.25, 783.99, 1046.5];
-  const PEOPLE = ["👵🏻", "👨🏽", "👩🏼", "🧒🏻", "👴🏾", "👧🏽"];
   const COUNT = ["", "one", "two", "three", "four", "five", "six"];
   // A parcel's dots are a DICE face (4 is a square, 5 has a middle), so he can
   // see how many at a glance as well as count them.
@@ -67,23 +66,27 @@
   function play(api, lv) {
     const st = street(lv.kind, api.rng);
     const scene = el("div", "mail-scene");
-    const truck = el("div", "mail-truck", '<span class="mail-truck__van" aria-hidden="true">🚚</span>');
+    const box = (f) => api.pic("parcel", (k) => (k ? "📭" : "📦"), f).el; // tied up, or open and empty
+    const truck = el("div", "mail-truck");
+    truck.appendChild(api.pic("mailvan", () => "🚚").el);
     const parcel = el("div", "mail-parcel");
     parcel.setAttribute("role", "img");
     truck.appendChild(parcel);
     // the parcels still in the truck after this one: it empties as he delivers
-    const pile = el("div", "mail-pile", "📦".repeat(PARCELS - 1));
+    const pile = el("div", "mail-pile");
+    for (let i = 1; i < PARCELS; i++) pile.appendChild(box(0));
     pile.setAttribute("aria-hidden", "true");
     const head = el("div", "mail-head");
     head.append(truck, pile);
     const road = el("div", "mail-street");
     const houses = st.addr.map((a, i) => {
       const b = el("button", "mail-house tap",
-        '<span class="mail-house__roof" aria-hidden="true"></span>' +
-        '<span class="mail-house__sign">' + face(lv.kind, a, "house") + "</span>" +
-        '<span class="mail-house__door" aria-hidden="true"></span>');
+        '<span class="mail-house__sign">' + face(lv.kind, a, "house") + "</span>");
       b.type = "button";
-      b.style.setProperty("--house", ["#ffd6c2", "#cfe8ff", "#d8f5c8", "#fff0b3", "#f3d6ff", "#ffe0e8"][i % 6]);
+      // six different houses; the last six frames are the same ones with somebody
+      // at the door, waving
+      b.home = api.pic("houses", (f) => '<span class="mail-oldhouse">' + (f < HOUSES ? "🏠" : "👋") + "</span>", i);
+      b.prepend(b.home.el);
       b.setAttribute("aria-label", "House " + (lv.kind === "pet" ? "with a " + a : a));
       b.dataset.addr = a;
       road.appendChild(b);
@@ -96,7 +99,8 @@
     const want = () => st.parcels[k];
     function show() {
       const v = want();
-      parcel.innerHTML = '<span class="mail-parcel__box" aria-hidden="true">📦</span><span class="mail-parcel__tag">' + face(lv.kind, v, "parcel") + "</span>";
+      parcel.innerHTML = '<span class="mail-parcel__tag">' + face(lv.kind, v, "parcel") + "</span>";
+      parcel.prepend(box(0));
       parcel.setAttribute("aria-label", "A parcel for " + (lv.kind === "word" ? "the picture" : spoken[lv.kind](v)));
       api.next(houses.find((h) => h.dataset.addr === v));
     }
@@ -121,7 +125,8 @@
       }
       busy = true;
       api.next([]);
-      const fly = el("span", "mail-fly", "📦");
+      const fly = el("span", "mail-fly");
+      fly.appendChild(box(0));
       fly.setAttribute("aria-hidden", "true");
       truck.appendChild(fly);
       const g = api.gap(fly, h);
@@ -129,16 +134,17 @@
       api.later(() => {
         fly.remove();
         h.classList.add("mail-house--got");
-        h.querySelector(".mail-house__door").textContent = PEOPLE[k % PEOPLE.length] + "👋";
+        h.home.show(houses.indexOf(h) + HOUSES);
         h.setAttribute("aria-label", h.getAttribute("aria-label") + ", has its parcel");
         k += 1;
-        pile.textContent = "📦".repeat(Math.max(0, PARCELS - 1 - k));
+        if (pile.lastChild) pile.lastChild.remove();
         api.tone(NOTES[k - 1], { duration: 0.25 });
         const said = lv.kind === "word" ? "Yes! " + a.charAt(0).toUpperCase() + a.slice(1) + "! Thank you!" : lv.kind === "number" ? "Yes, " + COUNT[+a] + "! Thank you!" : "Thank you!";
         api.good(h, said);
         busy = false;
         if (k === PARCELS) {
-          parcel.innerHTML = '<span class="mail-parcel__box" aria-hidden="true">📭</span>'; // the truck is empty
+          parcel.innerHTML = "";
+          parcel.appendChild(box(1)); // the truck is empty
           parcel.setAttribute("aria-label", "Every parcel delivered");
           api.later(() => api.done("All four parcels delivered! Great job, mail carrier!"), api.reduce() ? 0 : 600);
           return;
@@ -154,6 +160,7 @@
     name: "Delivery Day",
     icon: "📮",
     color: "#d8f5c8",
+    place: "street",
     say: "Welcome to Delivery Day! Pick a street.",
     levels: LEVELS.map((l) => Object.assign({ doneIcon: "📬" }, l)),
     play(api, level) { play(api, level); },

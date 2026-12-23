@@ -91,18 +91,29 @@
     start(api) {
       const ROUNDS = 3;
       const FULL = 5;
-      const COLORS = ["#ff5e7e", "#5ec8ff", "#7be08a", "#ffd24d", "#c77dff"];
+      const COLORS = ["#f0483e", "#3b93f0", "#f7b91f"]; // the three in the picture, for the drawing that stands in
       let round = 0, pumps = 0;
-      const art = api.el("div", { class: "balloon__art art-fill", aria: { hidden: "true" } });
+      // A balloon with a face (toys.js): it wonders, smiles as it fills, and laughs
+      // when it goes. The pump's handle really goes down.
+      const T = window.JoshToys;
+      let color = 0;
+      const pic = T.toy("balloon", () => window.JoshArt.balloon(COLORS[color]));
+      const pump = T.toy("pump", () => "⬆️");
+      const art = api.el("div", { class: "balloon__art", aria: { hidden: "true" } }, [pic.el]);
       const bal = api.el("div", { class: "balloon" }, [art]);
-      const pumpBtn = api.el("button", { class: "btn-big", type: "button", dataset: { correct: "1" } }, ["Pump! ⬆️"]);
+      const pumpBtn = api.el("button", { class: "choice balloon__pump tap", type: "button", dataset: { correct: "1" }, aria: { label: "Pump!" } }, [pump.el, api.el("span", { class: "balloon__word", text: "Pump!" })]);
       const nextBtn = api.el("button", { class: "btn-big", type: "button", hidden: "" }, ["Again 🎈"]);
-      api.stage.append(bal, pumpBtn, nextBtn);
+      // The pump and "Again" share one place, so the balloon never hops
+      api.stage.append(api.el("div", { class: "balloon__sky" }, [bal]), api.el("div", { class: "toy__yard" }, [pumpBtn, nextBtn]));
+      T.place("glade", api.stage);
 
-      function draw() { art.style.width = (58 + pumps * 20) + "px"; }
+      function draw() {
+        art.style.setProperty("--full", String(pumps / FULL));
+        pic.show(color * 3 + (pumps >= FULL ? 2 : pumps >= 2 ? 1 : 0));
+      }
       function newRound() {
         pumps = 0;
-        art.innerHTML = (window.JoshArt && window.JoshArt.balloon) ? window.JoshArt.balloon(api.randItem(COLORS)) : "🎈";
+        color = round % 3;
         draw();
         bal.classList.remove("balloon--float");
         pumpBtn.hidden = false; pumpBtn.dataset.correct = "1";
@@ -113,6 +124,7 @@
         if (pumps >= FULL) return;
         pumps += 1;
         draw();
+        pump.play([1, 0], 150);
         api.say(String(pumps));
         if (pumps === FULL) {
           delete pumpBtn.dataset.correct; pumpBtn.hidden = true;
@@ -548,31 +560,37 @@
   });
 
   // ---- Silly Face Maker (cycle a hat / face / glasses — pure autonomy) ----
+  // Three see-through pictures of one head, laid on each other (toys.js), so
+  // every hat and every pair of glasses fits every face: 90 of them. Each button
+  // wears the one he has now.
   F.register({
     id: "silly-face",
     icon: "😜",
     title: "Silly Face Maker",
     skill: "cause→effect / autonomy [P]",
     start(api) {
+      const T = window.JoshToys;
       const LAYERS = [
-        { key: "hat", cls: "silly2__hat", label: "hat", opts: ["🎩", "👑", "🧢", "🎓", "⛑️"] },
-        { key: "face", cls: "silly2__face", label: "face", opts: ["😀", "😜", "🤪", "😎", "🥳", "😝"] },
-        { key: "spex", cls: "silly2__spex", label: "glasses", opts: ["🕶️", "👓", "🥽"] },
+        { key: "face", pic: "silly-face", label: "face", opts: ["😀", "😜", "🤪", "😮", "😂", "😆"] },
+        { key: "spex", pic: "silly-specs", label: "glasses", opts: ["🕶️", "👓", "🤩"] },
+        { key: "hat", pic: "silly-hat", label: "hat", opts: ["🎩", "👑", "🧢", "🎉", "⛑️"] },
       ];
       api.setPrompt("Make a silly face!", ["🎩", "😜", "🕶️"]);
       const face = api.el("div", { class: "silly2__stage", aria: { hidden: "true" } });
-      const spans = {};
-      LAYERS.forEach((ly) => { ly.idx = 0; const s = api.el("span", { class: ly.cls }, [ly.opts[0]]); spans[ly.key] = s; face.appendChild(s); });
       const btns = api.el("div", { class: "choices choices--3" });
       let taps = 0, won = false;
-      LAYERS.forEach((ly) => {
-        const b = api.el("button", { class: "choice silly2__btn tap", type: "button", dataset: { toy: "1" }, aria: { label: "change " + ly.label } }, [ly.opts[0]]);
+      const old = (ly) => (f) => '<span class="silly2__' + ly.key + '">' + ly.opts[f] + "</span>";
+      LAYERS.forEach((ly) => { ly.idx = 0; ly.on = T.toy(ly.pic, old(ly)); face.appendChild(ly.on.el); });
+      ["hat", "face", "spex"].forEach((key) => {
+        const ly = LAYERS.find((l) => l.key === key);
+        const look = T.toy(ly.pic, (f) => ly.opts[f]);
+        const b = api.el("button", { class: "choice silly2__btn silly2__btn--" + key + " tap", type: "button", dataset: { toy: "1" }, aria: { label: "change " + ly.label } }, [look.el]);
         b.addEventListener("click", () => {
           ly.idx = (ly.idx + 1) % ly.opts.length;
-          spans[ly.key].textContent = ly.opts[ly.idx];
-          b.textContent = ly.opts[ly.idx];
+          ly.on.show(ly.idx); look.show(ly.idx);
+          face.classList.remove("silly2__stage--boing"); void face.offsetWidth; face.classList.add("silly2__stage--boing");
           api.tickPlay();
-          try { if (A && A.tone && A.isMuted && !A.isMuted()) A.tone(500 + ly.idx * 40, { duration: 0.08 }); } catch (e) { /* ignore */ }
+          api.tone(500 + ly.idx * 40, { duration: 0.08 });
           taps += 1;
           if (taps >= 6) {
             if (!won) { won = true; api.win({ say: "What a fantastic silly face!" }); } else api.roundWin();
@@ -581,6 +599,7 @@
         btns.appendChild(b);
       });
       api.stage.append(face, btns);
+      T.place("party", api.stage);
     },
   });
 
@@ -596,6 +615,7 @@
       const heroSvg = (window.JoshArt && window.JoshArt.hero) ? window.JoshArt.hero("#e23636") : "🕷️";
       const city = api.el("div", { class: "swing__city" });
       api.stage.append(city);
+      window.JoshToys.place("city", api.stage);
       let buildings = [];
       function newRound() {
         step = 0; city.innerHTML = ""; buildings = [];
@@ -604,7 +624,10 @@
         api.speak();
         for (let i = 0; i < N; i++) {
           const rank = seq.indexOf(i);
-          const b = api.el("button", { class: "swing__bldg tap", type: "button", aria: { label: "building " + (rank + 1) } }, [
+          const tower = window.JoshToys.toy("towers", () => '<span class="swing__old"></span>');
+          tower.show(i);
+          const b = api.el("button", { class: "swing__bldg swing__bldg--" + (i % 2 ? "tall" : "low") + " tap", type: "button", aria: { label: "building " + (rank + 1) } }, [
+            tower.el,
             api.el("span", { class: "swing__num", aria: { hidden: "true" } }, [String(rank + 1)]),
             api.el("span", { class: "swing__hero art-fill", aria: { hidden: "true" } }),
           ]);
@@ -641,19 +664,19 @@
     start(api) {
       const NEED = 5;
       let candles = 0, phase = "add";
-      const cake = api.el("button", { class: "cake__cake tap", type: "button", aria: { label: "the cake" } }, [
-        api.el("span", { class: "cake__flames", aria: { hidden: "true" } }),
-        api.el("span", { class: "cake__base", aria: { hidden: "true" } }, ["🎂"]),
-      ]);
-      const flames = cake.querySelector(".cake__flames");
+      // Frames 0-5 are that many candles alight, 6 is all five blown out (toys.js).
+      const OUT = 6;
+      const pic = window.JoshToys.toy("cake", (f) => '<span class="cake__flames">' + (f === OUT ? "💨" : "🕯️".repeat(f)) + '</span><span class="cake__base">🎂</span>');
+      const cake = api.el("button", { class: "cake__cake tap", type: "button", aria: { label: "the cake" } }, [pic.el]);
       const pile = api.el("button", { class: "choice cake__pile tap", type: "button", dataset: { correct: "1" }, aria: { label: "add a candle" } }, ["🕯️"]);
       api.stage.append(cake, pile);
+      window.JoshToys.place("party", api.stage);
       api.setPrompt("Josh is turning FIVE! Add 5 candles!", ["🎂", "🕯️", "5️⃣"]);
       api.speak();
       pile.addEventListener("click", () => {
         if (phase !== "add") return;
         candles += 1;
-        flames.appendChild(api.el("span", { class: "cake__candle", aria: { hidden: "true" } }, ["🕯️"]));
+        pic.show(candles);
         api.say(String(candles));
         if (candles >= NEED) {
           phase = "blow";
@@ -667,7 +690,8 @@
         if (phase !== "blow") return;
         phase = "done";
         delete cake.dataset.correct;
-        flames.innerHTML = "💨";
+        pic.show(OUT);
+        api.tone(240, { duration: 0.3, type: "triangle" });
         api.win({ say: "Happy birthday, Josh! Hooray!" });
       });
     },
@@ -772,14 +796,19 @@
       const CARS = C.CAR_WASH_CARS || ["🚗"];
       const ROUNDS = 2;
       let round = 0;
-      const carEl = api.el("div", { class: "cw__car cw--muddy", aria: { hidden: "true" } }, [CARS[0]]);
+      // Muddy, soapy, scrubbed, under the water, sparkling: a picture for every
+      // station (toys.js). The classes only colour the drawing that stands in.
+      const T = window.JoshToys, PICS = ["car-red", "car-blue"];
+      const carEl = api.el("div", { class: "cw__car cw--muddy", aria: { hidden: "true" } });
       const row = api.el("div", { class: "choices choices--4 cw__stations" });
       api.stage.append(carEl, row);
+      T.place("wash", api.stage);
 
       function newRound() {
         let step = 0;
-        carEl.className = "cw__car cw--muddy";
-        carEl.textContent = CARS[round % CARS.length];
+        const emoji = CARS[round % CARS.length], pic = T.toy(PICS[round % PICS.length], () => emoji);
+        carEl.className = "cw__car cw--muddy cw__car--in";
+        carEl.innerHTML = ""; carEl.appendChild(pic.el);
         row.innerHTML = "";
         api.setPrompt("Wash the car! Soap, scrub, rinse, dry.", ["🧼", "🧽", "💨"]);
         api.speak();
@@ -791,12 +820,13 @@
             carEl.classList.add(st.cls);
             api.say(st.say);
             step += 1;
+            pic.show(step);
             if (step >= STATIONS.length) {
               carEl.classList.add("cw--clean"); carEl.classList.remove("cw--muddy");
               try { if (A && A.tone && A.isMuted && !A.isMuted()) A.tone(520, { duration: 0.14, type: "square" }); } catch (e) { /* ignore */ }
               round += 1;
               if (round >= ROUNDS) api.win({ say: "Sparkly clean! Beep beep — thank you!" });
-              else { api.roundWin({ say: "All clean! Here comes another one." }); api.nextRound(newRound, 700); }
+              else { api.roundWin({ say: "All clean! Here comes another one." }); api.nextRound(newRound, 1600); }
               return;
             }
             flag();
@@ -945,15 +975,18 @@
       const pole = api.el("div", { class: "bounce__pole", aria: { hidden: "true" } });
       for (let i = 0; i < TOP; i++) pole.appendChild(api.el("span", { class: "bounce__notch" }));
       const buddy = api.el("button", { class: "bounce__buddy tap art-fill", type: "button", dataset: { toy: "1" }, aria: { label: "bounce the buddy" }, html: (B && B.art) ? B.art() : "⭐" });
-      const tramp = api.el("div", { class: "bounce__tramp", aria: { hidden: "true" }, text: "🟦" });
+      const bed = window.JoshToys.toy("tramp", () => "🟦"); // flat, sat right down in, flung up
+      const tramp = api.el("div", { class: "bounce__tramp", aria: { hidden: "true" } }, [bed.el]);
       const stage = api.el("div", { class: "bounce__stage" }, [pole, buddy, tramp]);
       api.stage.append(stage);
+      window.JoshToys.place("garden", api.stage);
       buddy.addEventListener("click", () => {
         api.tickPlay();
         height = height >= TOP ? 1 : height + 1;
         bounces += 1;
         [...pole.children].forEach((n, i) => n.classList.toggle("bounce__notch--on", i < height));
-        buddy.style.setProperty("--boing", (height * 18) + "px");
+        buddy.style.setProperty("--boing", String(height / TOP)); // of the room there is above him
+        bed.play([1, 2, 0], 120);
         buddy.classList.remove("bounce__buddy--boing"); void buddy.offsetWidth; buddy.classList.add("bounce__buddy--boing");
         api.say(String(bounces));
         if (height >= TOP) {

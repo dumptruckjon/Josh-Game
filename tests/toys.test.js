@@ -187,6 +187,167 @@ test("🐶 Puppy Love: a pat wags, the soap is a bath, the bone is in its mouth,
   assert.equal(await page.evaluate(() => document.querySelector("#screen-puppy-love").dataset.won), "1");
 });
 
+// ---- part 2: nine more games ----
+const now = (sel) => frame(page, sel);
+const S = (id) => "#screen-" + id;
+
+test("🚗 The Car Wash: muddy, soapy, scrubbed, rinsed, sparkling — a picture for every station, two different cars", async () => {
+  await go(page, "car-wash");
+  await ready(page);
+  const cars = [];
+  for (let round = 0; round < 2; round++) {
+    await page.waitForFunction(() => document.querySelector("#screen-car-wash .cw__car .pic").dataset.frame === "0");
+    cars.push(await page.evaluate(() => document.querySelector("#screen-car-wash .cw__car .pic").dataset.pic));
+    for (let k = 1; k <= 4; k++) {
+      await pause(page);
+      await page.locator(S("car-wash") + " .cw__station[data-correct]").tap();
+      await shows(page, ".cw__car", k, "station " + k);
+    }
+    if (!round) { await page.waitForTimeout(1200); assert.equal(await now(".cw__car"), 4, "he gets to see it sparkle before the next one"); }
+  }
+  assert.deepEqual(cars, ["car-red", "car-blue"]);
+});
+
+test("🦕 Dino Dig: the find really lies under the sand, whole tiles of it, and what he digs up is the answer", async () => {
+  await go(page, "dino-dig");
+  await ready(page);
+  for (let round = 0; round < 2; round++) {
+    await page.waitForFunction(() => document.querySelectorAll("#screen-dino-dig .dig__patch[data-correct]").length === 9);
+    // not a hair of the find shows before the first brush: look at the seams
+    const gaps = await page.evaluate(() => {
+      const pit = document.querySelector(".dig__pit").getBoundingClientRect(), t = [...document.querySelectorAll(".dig__patch .pic")].map((e) => e.getBoundingClientRect());
+      let bare = 0;
+      for (let y = pit.top + 1; y < pit.bottom; y += 3) for (let x = pit.left + 1; x < pit.right; x += 3) if (!t.some((r) => x >= r.left - 0.5 && x <= r.right + 0.5 && y >= r.top - 0.5 && y <= r.bottom + 0.5)) bare += 1;
+      return bare;
+    });
+    assert.equal(gaps, 0, "the sand covers the whole pit");
+    const hidden = await now(".dig__found");
+    for (let k = 0; k < 9; k++) await page.locator(S("dino-dig") + " .dig__patch[data-correct]").first().tap();
+    await page.locator(S("dino-dig") + " .dig__chip[data-correct]").waitFor({ state: "visible" });
+    assert.equal(await now(".dig__found"), hidden, "who was buried is who came up");
+    assert.equal(await now(".dig__chip[data-correct]"), hidden, "and is the right answer");
+    const all = await page.evaluate(() => [...document.querySelectorAll("#screen-dino-dig .dig__chip .pic")].map((e) => e.dataset.frame));
+    assert.equal(new Set(all).size, 3, "three different animals to choose from");
+    await pause(page);
+    await page.locator(S("dino-dig") + " .dig__chip[data-correct]").tap();
+  }
+  await page.waitForFunction(() => document.querySelector("#screen-dino-dig").dataset.won === "1");
+});
+
+test("🎂 Birthday Cake: every tap lights one more candle, and one breath puts out all five", async () => {
+  await go(page, "birthday-cake");
+  await ready(page);
+  for (let k = 1; k <= 5; k++) { await page.locator(".cake__pile").tap(); await shows(page, ".cake__cake", k, k + " candles"); }
+  await pause(page);
+  await page.locator(".cake__cake").tap();
+  await shows(page, ".cake__cake", 6, "smoke");
+  assert.equal(await page.evaluate(() => document.querySelector("#screen-birthday-cake").dataset.won), "1");
+});
+
+test("🎈 Pump the Balloon: it grows with every pump, cheers up on the way, laughs when it goes, and never pushes the pump about", async () => {
+  await go(page, "balloon");
+  await ready(page);
+  const colors = [];
+  // where the pump STANDS: a pressed button shrinks a little, which is not moving
+  const stands = async () => { await page.locator(".balloon__pump").waitFor({ state: "visible" }); return page.evaluate(() => { let y = 0; for (let e = document.querySelector(".balloon__pump"); e; e = e.offsetParent) y += e.offsetTop; return y; }); };
+  for (let round = 0; round < 3; round++) {
+    const at = await stands();
+    let last = 0;
+    const moods = [];
+    for (let k = 0; k <= 5; k++) {
+      await page.waitForTimeout(330);
+      const w = (await box(page, ".balloon__art")).w;
+      assert.ok(w > last + 8, "pump " + k + ": " + Math.round(last) + " -> " + Math.round(w) + "px");
+      last = w;
+      const f = await now(".balloon__art"); moods.push(f % 3);
+      if (!k) colors.push(Math.floor(f / 3));
+      if (k < 5) { await page.locator(".balloon__pump").tap(); if (k < 4) assert.ok(Math.abs(await stands() - at) < 1, "the pump stays put"); }
+    }
+    assert.deepEqual(moods, [0, 0, 1, 1, 1, 2]);
+    if (round < 2) { await page.waitForTimeout(100); await page.locator(S("balloon") + " .btn-big[data-correct]").tap(); }
+  }
+  assert.deepEqual(colors, [0, 1, 2], "a new colour every time");
+  await page.waitForFunction(() => document.querySelector(".balloon").getBoundingClientRect().bottom < 0, null, { timeout: 4000 });
+});
+
+test("😜 Silly Face: his hat, face and glasses change on the head and on their own button, and every piece fits every head", async () => {
+  await go(page, "silly-face");
+  await ready(page);
+  const at = () => page.evaluate(() => [...document.querySelectorAll("#screen-silly-face .silly2__stage .pic")].map((e) => { const r = e.getBoundingClientRect(); return { pic: e.dataset.pic, f: Number(e.dataset.frame), x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) }; }));
+  const first = await at();
+  assert.deepEqual(first.map((q) => q.pic), ["silly-face", "silly-specs", "silly-hat"], "the hat goes on last");
+  assert.ok(first.every((q) => q.x === first[0].x && q.y === first[0].y && q.w === first[0].w && q.h === first[0].h), "three pictures of one head, exactly on top of each other");
+  for (const [key, n] of [["hat", 5], ["face", 6], ["spex", 3]]) {
+    for (let k = 1; k <= n; k++) {
+      await page.locator(".silly2__btn--" + key).tap();
+      const pic = { hat: "silly-hat", face: "silly-face", spex: "silly-specs" }[key];
+      await settles(async () => (await at()).find((q) => q.pic === pic).f, k % n);
+      await shows(page, ".silly2__btn--" + key, k % n, "the button wears it too");
+    }
+  }
+});
+
+test("🍎 Count & Feed: the friend he is told about is the one on the screen; every snack is a big bite, and the last one is seen", async () => {
+  await go(page, "count-feed");
+  await ready(page);
+  for (let round = 0; round < 4; round++) {
+    await page.waitForFunction(() => document.querySelectorAll("#screen-count-feed .feed__snack[data-correct]").length > 0 && Number(document.querySelector(".feed__eater .pic").dataset.frame) % 3 === 0);
+    const who = Math.floor(await now(".feed__eater") / 3);
+    const name = await page.evaluate((w) => window.JoshContent.EATERS[w].name, who);
+    assert.match(await page.locator(S("count-feed") + " .game__promptText").textContent(), new RegExp("Feed " + name + " "));
+    const n = await page.locator(S("count-feed") + " .feed__snack[data-correct]").count();
+    for (let k = 0; k < n; k++) { await page.locator(S("count-feed") + " .feed__snack[data-correct]").first().tap(); await shows(page, ".feed__eater", who * 3 + 1, "wide open"); }
+    if (round < 3) { await page.waitForTimeout(450); assert.equal(Math.floor(await now(".feed__eater") / 3), who, "still munching before the next friend comes"); }
+    await page.waitForTimeout(700);
+  }
+});
+
+test("🌻 Grow a Flower: wet after every drink, taller after every sun, and a flower with a face at the end", async () => {
+  await go(page, "plant-care");
+  await ready(page);
+  const seen = [await now(".plant__pot")];
+  for (let k = 0; k < 6; k++) { await pause(page); await page.locator(S("plant-care") + " .plant__supply[data-correct]").tap(); await shows(page, ".plant__pot", k + 1, "tap " + (k + 1)); seen.push(await now(".plant__pot")); }
+  assert.deepEqual(seen, [0, 1, 2, 3, 4, 5, 6]);
+});
+
+test("🏙️ Web Swing: five different towers, and he lands on each roof", async () => {
+  await go(page, "web-swing");
+  await ready(page);
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#screen-web-swing .swing__bldg .pic")].map((e) => Number(e.dataset.frame)).sort()), [0, 1, 2, 3, 4]);
+  // the roof, read off the picture: the first row of the tower's own colour
+  const roofs = await page.evaluate(async () => {
+    const T = window.JoshToys, s = T.SHEETS.towers, img = new Image();
+    img.src = T.srcOf("towers"); await img.decode();
+    const c = document.createElement("canvas"); c.width = s.w * s.n; c.height = s.h;
+    const x = c.getContext("2d"); x.drawImage(img, 0, 0);
+    return [0, 1, 2, 3, 4].map((i) => { for (let y = 0; y < s.h; y++) { const d = x.getImageData(i * s.w, y, s.w, 1).data; let n = 0; for (let k = 3; k < d.length; k += 4) if (d[k] > 250) n += 1; if (n > s.w * 0.55) return 1 - y / s.h; } return 0; });
+  });
+  for (let k = 0; k < 5; k++) {
+    const b = page.locator(S("web-swing") + " .swing__bldg[data-correct]");
+    const i = Number(await b.locator(".pic").getAttribute("data-frame"));
+    await b.tap();
+    const feet = await page.evaluate((f) => { const e = document.querySelector('#screen-web-swing .swing__bldg .pic[data-frame="' + f + '"]').closest(".swing__bldg"), r = e.querySelector(".pic").getBoundingClientRect(), h = e.querySelector(".swing__hero").getBoundingClientRect(); return e.querySelector(".swing__hero svg") ? (r.bottom - h.bottom) / r.height : -1; }, i);
+    assert.ok(Math.abs(feet - roofs[i]) < 0.09, "tower " + i + ": his feet at " + feet.toFixed(2) + ", its roof at " + roofs[i].toFixed(2));
+    await pause(page);
+  }
+});
+
+test("⬆️ Boing: the trampoline gives under him and flings him up, higher every time", async () => {
+  await go(page, "buddy-bounce");
+  await ready(page);
+  const tops = [];
+  for (let k = 0; k < 4; k++) {
+    await page.locator(".bounce__buddy").tap();
+    await shows(page, ".bounce__tramp", 1, "right down in it");
+    let top = 1e9;
+    for (let q = 0; q < 12; q++) { top = Math.min(top, (await box(page, ".bounce__buddy")).y); await page.waitForTimeout(25); }
+    tops.push(top);
+    await until(page, ".bounce__tramp", 0);
+    await page.waitForTimeout(150);
+  }
+  assert.ok(tops[3] < tops[0] - 40, "the fourth bounce is higher than the first: " + tops.map(Math.round));
+});
+
 test("🧸 less motion: the lever goes straight to the heap, and nothing rolls, bumps or fades", async () => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   try {
@@ -203,14 +364,20 @@ test("🧸 less motion: the lever goes straight to the heap, and nothing rolls, 
 });
 
 test("🧸 on his phone each toy is big, stands clear of the words and the buttons, nothing scrolls, and the scene reaches every edge", async () => {
-  for (const [id, toy, least] of [["dump-truck", ".truck__rig", 380], ["hatch-egg", ".egg", 330], ["puppy-love", ".puppy__pup", 300]]) {
+  const games = [["dump-truck", ".truck__rig", 380], ["hatch-egg", ".egg", 330], ["puppy-love", ".puppy__pup", 300],
+    ["car-wash", ".cw__car", 380], ["dino-dig", ".dig__pit", 300], ["birthday-cake", ".cake__cake", 330], ["balloon", ".balloon__sky", 300], ["silly-face", ".silly2__stage", 340],
+    ["plant-care", ".plant__pot", 240], ["buddy-bounce", ".bounce__stage", 300], ["count-feed", ".feed__eater", 220]];
+  // every game that stands in a place is in the list
+  const used = await page.evaluate(() => [...document.querySelectorAll(".screen.game .place")].map((e) => e.closest(".screen").dataset.id));
+  assert.deepEqual(used.filter((id) => id !== "web-swing" && !games.some((g) => g[0] === id)), [], "a picture game this test does not measure");
+  for (const [id, toy, least] of games) {
     await go(page, id);
     await page.evaluate((i) => { const b = document.querySelector("#screen-" + i + " .game__again"); if (b && !b.hidden) b.click(); }, id);
     await ready(page);
     await page.waitForTimeout(700);
     const m = await page.evaluate(([i, q]) => {
       const s = document.querySelector("#screen-" + i), B = (e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, r: r.right, b: r.bottom, w: r.width }; };
-      const next = [...s.querySelectorAll(".choices, .truck__yard")].map(B);
+      const next = [...s.querySelectorAll(".choices, .truck__yard, .toy__yard, .cake__pile, .feed__tray")].filter((e) => !e.closest(q) && e.getClientRects().length).map(B);
       return { toy: B(s.querySelector(q)), words: B(s.querySelector(".game__prompt")), next, place: B(s.querySelector(".place__pic")),
         wide: document.documentElement.scrollWidth - document.documentElement.clientWidth, tall: document.documentElement.scrollHeight - innerHeight,
         under: s.querySelector(".place").contains(document.elementFromPoint(6, innerHeight - 8)) };
@@ -224,6 +391,43 @@ test("🧸 on his phone each toy is big, stands clear of the words and the butto
   }
 });
 
+test("🧸 no picture game ever has anything to scroll, from its first round to its last, in the font his phone uses or in a wider one", async () => {
+  // Measured on the first round alone, Dump Truck fitted. Its second round can
+  // have two rows of rocks, and in the font of the online machine its words
+  // take two lines: 3px too tall, and only there.
+  const dir = require("node:path").join(__dirname, "..", "scripts"), fs = require("node:fs");
+  const ids = fs.readdirSync(dir).filter((f) => /^games-/.test(f)).flatMap((f) => fs.readFileSync(require("node:path").join(dir, f), "utf8").split("F.register({").slice(1))
+    .filter((g) => /\.place\("/.test(g)).map((g) => /id: "([\w-]+)"/.exec(g)[1]);
+  const play = async (font) => {
+    const { c, p } = await open({ reducedMotion: "reduce" });
+    await p.goto(baseURL, { waitUntil: "load" });
+    if (font) await p.addStyleTag({ content: `* { font-family: "${font}", "Noto Color Emoji", sans-serif !important; }` });
+    const bad = [];
+    let steps = 0;
+    for (const id of ids) {
+      await go(p, id);
+      const r = await p.evaluate(async (i) => {
+        const s = document.querySelector("#screen-" + i), nap = (ms) => new Promise((ok) => setTimeout(ok, ms));
+        let over = 0, n = 0, wins = 0;
+        for (let k = 0; k < 140 && wins < 2; k++) {
+          if (s.dataset.won) { wins += 1; await nap(80); const a = s.querySelector(".game__again"); if (!a.hidden) a.click(); await nap(80); continue; }
+          over = Math.max(over, document.documentElement.scrollHeight - innerHeight);
+          const t = [...s.querySelectorAll("[data-correct], [data-toy]")].find((e) => e.getClientRects().length && !e.disabled);
+          if (t) { t.click(); n += 1; }
+          await nap(60);
+        }
+        return { over, n };
+      }, id);
+      steps += r.n;
+      if (r.over > 0) bad.push(`${id}: ${r.over}px in ${font || "the page's font"}`);
+    }
+    await c.close();
+    assert.ok(ids.length >= 3 && steps >= ids.length * 5, `fixture: ${ids.length} games, ${steps} taps`);
+    return bad;
+  };
+  assert.deepEqual((await Promise.all([play(""), play("DejaVu Sans")])).flat(), []);
+});
+
 test("🧸 the words over a scene are easy to read, as painted", async () => {
   // A picture has no colour the page could be asked for, so this reads the
   // screen: the words' own colour against what is really behind them.
@@ -234,12 +438,19 @@ test("🧸 the words over a scene are easy to read, as painted", async () => {
   const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
   const lum = (p) => 0.2126 * lin(p[0]) + 0.7152 * lin(p[1]) + 0.0722 * lin(p[2]);
   let runs = 0;
-  for (const id of ["dump-truck", "hatch-egg", "puppy-love"]) {
-    await go(page, id);
+  const ids = ["dump-truck", "hatch-egg", "puppy-love", "car-wash", "birthday-cake", "web-swing", // one for every place
+    "town:kitchen/pizza", "town:mail/pets", "town:train/first", "town:garden/plant"];
+  const places = [];
+  for (const id of ids) {
+    const town = /^town:(\w+)\/(\w+)/.exec(id);
+    if (town) { await page.evaluate(([, w, l]) => window.__TOWN.start(w, l, { seed: 3 }), town); await page.locator("#screen-town-play").waitFor({ state: "visible" }); }
+    else await go(page, id);
     await ready(page);
     await page.waitForTimeout(500);
-    for (const sel of [".game__title", ".game__promptText"]) {
-      const q = "#screen-" + id + " " + sel;
+    places.push(await page.evaluate(() => document.querySelector(".screen.game:not([hidden]) .place").dataset.place));
+    // New Worlds asks in big pictures and a voice, so its title is the only writing there
+    for (const sel of town ? [".game__title"] : [".game__title", ".game__promptText"]) {
+      const q = "#screen-" + (town ? "town-play" : id) + " " + sel;
       const ink = await page.evaluate((k) => getComputedStyle(document.querySelector(k)).color.match(/[\d.]+/g).slice(0, 3).map(Number), q);
       const b = await box(page, q);
       await page.evaluate((k) => { document.querySelector(k).style.visibility = "hidden"; }, q);
@@ -255,7 +466,8 @@ test("🧸 the words over a scene are easy to read, as painted", async () => {
       assert.ok(worst >= 4.5, id + " " + sel + " reads at " + worst.toFixed(2) + ":1 where the scene is worst for it");
     }
   }
-  assert.equal(runs, 6);
+  assert.equal(runs, 16);
+  assert.deepEqual(places.sort(), await page.evaluate(() => window.JoshToys.PLACES.slice().sort()), "every place was read over");
   await own.close();
 });
 
@@ -312,9 +524,14 @@ test("🧸 on its side the scene steps aside, and every game still fits its toy 
   } finally { await c.close(); }
 });
 
-test("😜 Silly Face: every pair of glasses is on the EYES, whatever face he picks", async () => {
-  await go(page, "silly-face");
-  const m = await page.evaluate(() => { const B = (q) => { const r = document.querySelector(q).getBoundingClientRect(); return { t: r.top, m: r.top + r.height / 2, h: r.height }; }; const f = B(".silly2__face"), g = B(".silly2__spex"); return (g.m - f.t) / f.h; });
+test("😜 Silly Face without its pictures: the old drawing's glasses are on the EYES (they sat on its chin)", async () => {
+  const { c, p } = await open();
+  await c.route(/assets\/toys\//, (r) => r.abort());
+  await p.goto(baseURL, { waitUntil: "load" });
+  await go(p, "silly-face");
+  await p.waitForFunction(() => document.querySelectorAll(".silly2__stage .pic--old").length === 3);
+  const m = await p.evaluate(() => { const B = (q) => { const r = document.querySelector(q).getBoundingClientRect(); return { t: r.top, m: r.top + r.height / 2, h: r.height }; }; const f = B(".silly2__face"), g = B(".silly2__spex"); return (g.m - f.t) / f.h; });
+  await c.close();
   assert.ok(m > 0.3 && m < 0.52, "the glasses' middle is " + Math.round(m * 100) + "% of the way down the face; the eyes are at about 40%");
 });
 
@@ -345,6 +562,51 @@ test("🧸 every frame of every toy shows ITS OWN square of the sheet, and nothi
   });
   assert.deepEqual(wrong.out, []);
   assert.ok(wrong.seen >= 50, "only " + wrong.seen + " frames looked at");
+});
+
+test("🧸 the covers: every door and every Game Night box wears its own picture, big, inside its button — and the old marks come back the day it never arrives", async () => {
+  // what a cover paints, read off the sheet the way the browser places it
+  const wears = (p, root) => p.evaluate(async (sel) => {
+    const out = [];
+    for (const c of document.querySelectorAll(sel + " .cover")) {
+      const n = c.querySelector(".cover__new"), o = c.querySelector(".cover__old"), r = c.getBoundingClientRect(), b = c.closest("button").getBoundingClientRect(), st = getComputedStyle(n);
+      const on = st.display !== "none";
+      out.push({ on, old: getComputedStyle(o).display !== "none", w: r.width, h: r.height, inside: r.left >= b.left - 1 && r.right <= b.right + 1 && r.top >= b.top - 1 && r.bottom <= b.bottom + 1, at: st.backgroundPosition, file: (/[\w-]+\.webp/.exec(st.backgroundImage) || [""])[0], k: Number(c.dataset.cover) });
+    }
+    return out;
+  }, root);
+  const { c, p } = await open();
+  try {
+    await p.goto(baseURL);
+    const T = await p.evaluate(() => window.JoshToys.SHEETS);
+    for (const [hash, root, sheet, n] of [["", "#screen-start", "front", 9], ["#town-home", "#screen-town-home", "hub", 8], ["#board-home", "#screen-board-home .bn-boxes", "games", 0]]) {
+      if (sheet === "games") await p.evaluate(() => { const done = {}; for (const b of window.BoardData.BOXES) if (b.unlockAfter) done[b.unlockAfter.box] = 9; window.__BOARD.reset({ introSeen: true, done }); });
+      await p.evaluate((h) => { location.hash = h; }, hash);
+      await p.waitForFunction((k) => document.documentElement.classList.contains("covers-" + k), sheet);
+      const want = n || await p.evaluate(() => window.BoardData.BOXES.length);
+      await p.waitForFunction(([r, k]) => document.querySelectorAll(r + " .cover").length === k, [root, want]);
+      const got = await wears(p, root);
+      const s = T[sheet];
+      for (const g of got) {
+        assert.ok(g.on && !g.old, sheet + " " + g.k + ": the picture, not the old mark");
+        assert.equal(g.file, sheet + ".webp");
+        assert.ok(g.inside && g.w >= 50 && Math.abs(g.w - g.h) < 1, sheet + " " + g.k + ": " + Math.round(g.w) + "x" + Math.round(g.h) + ", square and inside its button");
+        // its own square of the sheet: a percentage position over (cols - 1) and (rows - 1) steps
+        const [x, y] = g.at.split(" ").map(parseFloat), rows = Math.ceil(s.n / s.cols);
+        assert.ok(Math.abs(x / 100 * (s.cols - 1) - g.k % s.cols) < 0.01 && Math.abs(y / 100 * (rows - 1) - Math.floor(g.k / s.cols)) < 0.01, sheet + " " + g.k + " shows square " + g.at);
+      }
+      assert.deepEqual(got.map((g) => g.k).sort((a, b) => a - b), Array.from({ length: want }, (_, i) => i), "every picture on the sheet is worn exactly once");
+    }
+  } finally { await c.close(); }
+  const { c: c2, p: q } = await open();
+  try {
+    await c2.route(/assets\/toys\//, (r) => r.abort());
+    await q.goto(baseURL);
+    await q.waitForTimeout(400);
+    const got = await wears(q, "#screen-start");
+    assert.equal(got.length, 9);
+    assert.ok(got.every((g) => !g.on && g.old), "no picture: the old marks stay");
+  } finally { await c2.close(); }
 });
 
 test("🧸 no page errors the whole way through", () => { assert.deepEqual(pageErrors, []); });

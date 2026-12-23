@@ -37,7 +37,31 @@
     choc: { pic: "🍫", label: "Chocolate", one: "piece of chocolate", many: "pieces of chocolate", add: "🍫" },
     cherry: { pic: "🍒", label: "Cherries", one: "cherry", many: "cherries", add: "🍒" },
     oven: { pic: "🔥", label: "Oven", one: "oven", say1: "the oven", act: "bake", verb: "put it in" },
-  };  const COUNT = ["", "one", "two", "three", "four", "five", "six"];
+  };
+  // The pictures (toys.js, drawn by tools/town-art.py). FOODS is the sheet's own
+  // order: everything on the counter, then the small things a dish is built from.
+  const FOODS = ["straw", "banana", "grape", "egg", "milk", "flour", "spoon", "pan", "dough", "fill", "pot", "sauce", "cheese", "mush", "olive", "scoop", "choc", "cherry", "oven",
+    "yolk", "pancake", "skin", "dumpling", "shrooms", "ring", "ball", "splash", "heap"];
+  const OLD_BIT = { yolk: "🍳", pancake: "🥞", skin: "⚪", dumpling: "🥟", shrooms: "🍄", ring: "🫒", ball: "🍨", splash: "🥛", heap: "🌾" };
+  // What one tap leaves in the dish (an egg is a yolk, a mushroom is a slice).
+  const BIT = { straw: "straw", banana: "banana", grape: "grape", egg: "yolk", milk: "splash", flour: "heap", mush: "shrooms", olive: "ring", scoop: "ball", choc: "choc", cherry: "cherry" };
+  const VESSEL = { bowl: 0, batter: 1, pan: 2, dough: 3, sauce: 4, cheese: 5, baked: 6, board: 7, steam: 8, glass: 9 };
+  const OLD_VESSEL = ["🥣", "🥣", "🍳", "🫓", "🍅", "🧀", "🍕", "🟫", "🍲", "🍨"];
+  const GRANDMA = 1; // her picture on the front door's sheet (tools/cover-art.py FRONT)
+  const DISHES = ["", "salad", "pancakes", "pizza", "sundae", "dumplings"];
+  // Where the k-th thing of n lies in a dish: [left %, top %, width %] of its middle.
+  function spot(where, k, n) {
+    if (where === "board") return n > 3 ? [k < 3 ? 27 + k * 23 : 38 + (k - 3) * 23, k < 3 ? 40 : 62, 25] : [50 + (k - (n - 1) / 2) * 26, 50, 26]; // two rows, so four or five stay on the board
+    if (where === "steam") return [50 + (k - (n - 1) / 2) * 11, 41 + 5 * (k % 2), 15];
+    if (where === "pan") return [42, 56 - k * 6.5, 42];
+    if (where === "glass") return [[34, 40, 33], [58, 40, 33], [46, 24, 33]][k % 3];
+    if (where === "topping") return [[24, 36, 14], [50, 32, 14], [66, 38, 14]][k % 3];
+    if (where === "cherry") return [[46, 5, 15], [62, 18, 15]][k % 2];
+    const a = k * 2.4, r = Math.sqrt((k + 0.35) / 9); // seeds in a sunflower: never two on one spot
+    if (where === "pizza") return [50 + 26 * r * Math.cos(a), 49 + 21 * r * Math.sin(a), 15];
+    return [49 + 27 * r * Math.cos(a), 40 + 13 * r * Math.sin(a), 24]; // a bowl
+  }
+  const COUNT = ["", "one", "two", "three", "four", "five", "six"];
   const ZH = ["", "一", "二", "三", "四", "五", "六"];
   const NOTES = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66];
   const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -58,7 +82,7 @@
     { id: "pizza", name: "Pizza", icon: "🍕", doneIcon: "🍕", dish: "🍕", eater: "Viraj", vessel: "dough",
       tools: ["sauce", "cheese", "mush", "olive", "oven"],
       steps: [{ t: "sauce", n: 1 }, { t: "cheese", n: 1 }, { t: "mush", n: [2, 4] }, { t: "olive", n: [2, 3] }, { t: "oven", n: 1 }] },
-    { id: "sundae", name: "Ice Cream Sundae", icon: "🍨", doneIcon: "🍨", dish: "🍨", eater: "Asher", vessel: "bowl",
+    { id: "sundae", name: "Ice Cream Sundae", icon: "🍨", doneIcon: "🍨", dish: "🍨", eater: "Asher", vessel: "glass",
       // no spoon: nobody STIRS a sundae (the cherries go on top, and it's done)
       tools: ["scoop", "choc", "cherry"],
       steps: [{ t: "scoop", n: [2, 3] }, { t: "choc", n: [1, 3] }, { t: "cherry", n: [1, 2] }] },
@@ -71,31 +95,50 @@
     const C = global.JoshContent, Art = global.JoshArt;
     const f = r.eaterPic ? null : C && C.FRIENDS && C.FRIENDS.find((x) => x.name === r.eater);
     if (f && Art && Art.friend) { try { return Art.friend(f.art); } catch (e) { /* fall back */ } }
-    return r.eaterPic || (f && f.emoji) || "🙂";
+    if (r.eaterPic) return global.JoshToys ? global.JoshToys.cover("front", GRANDMA, r.eaterPic) : r.eaterPic;
+    return (f && f.emoji) || "🙂";
   }
 
   function play(api, r) {
     const rng = api.rng;
     const steps = r.steps.map((s) => ({ t: s.t, n: Array.isArray(s.n) ? s.n[0] + Math.floor(rng() * (s.n[1] - s.n[0] + 1)) : s.n }));
+    const food = (id) => api.pic("foods", (f) => OLD_BIT[FOODS[f]] || TOOLS[FOODS[f]].pic, FOODS.indexOf(id));
     const scene = el("div", "kit-scene");
     // the recipe card: a picture and a count per step
     const card = el("div", "kit-card");
     card.setAttribute("role", "img");
     card.setAttribute("aria-label", "The recipe: " + steps.map((s) => many(TOOLS[s.t], s.n)).join(", "));
     const cells = steps.map((s) => {
-      const c = el("span", "kit-step", '<span class="kit-step__pic" aria-hidden="true">' + TOOLS[s.t].pic + "</span>" +
-        (s.n > 1 ? '<span class="kit-step__n">×' + s.n + "</span>" : "") + '<span class="kit-step__tick" aria-hidden="true">✓</span>');
+      const c = el("span", "kit-step", (s.n > 1 ? '<span class="kit-step__n">×' + s.n + "</span>" : "") + '<span class="kit-step__tick" aria-hidden="true">✓</span>');
+      c.dataset.tool = s.t;
+      c.prepend(food(s.t).el);
       card.appendChild(c);
       return c;
     });
     // the bowl / pan / board, and who is waiting to eat
     const bench = el("div", "kit-bench");
-    const pot = el("div", "kit-pot kit-pot--" + r.vessel, '<span class="kit-pot__in" aria-hidden="true"></span><span class="kit-pot__stack" aria-hidden="true"></span>');
+    const vessel = api.pic("vessel", (f) => OLD_VESSEL[f], VESSEL[r.vessel]);
+    const pot = el("div", "kit-pot");
+    pot.append(vessel.el);
     pot.setAttribute("role", "img");
-    pot.setAttribute("aria-label", "The " + r.vessel);
+    pot.setAttribute("aria-label", { bowl: "The bowl", dough: "The pizza dough", board: "The board", glass: "The ice cream dish" }[r.vessel]);
+    const inPot = []; // what is in the dish, in the order he put it there
+    function put(id, where, k, n) {
+      const b = el("span", "kit-bit"), at = spot(where, k, n);
+      b.dataset.food = id;
+      b.setAttribute("aria-hidden", "true");
+      b.appendChild(food(id).el);
+      b.style.left = at[0].toFixed(1) + "%"; b.style.top = at[1].toFixed(1) + "%"; b.style.width = at[2] + "%";
+      pot.appendChild(b);
+      inPot.push(b);
+      return b;
+    }
+    const clear = () => { inPot.splice(0).forEach((b) => b.remove()); };
     // A friend is drawn the way the rest of the app draws them (JoshArt.friend
     // from content.js FRIENDS), so River looks like River here too.
-    const eater = el("div", "kit-eater", '<span class="kit-eater__face" aria-hidden="true">' + faceOf(r) + '</span><span class="kit-eater__yum" aria-hidden="true">😋</span><span class="kit-eater__plate" aria-hidden="true">🍽️</span>');
+    const eater = el("div", "kit-eater", '<span class="kit-eater__face" aria-hidden="true">' + faceOf(r) + '</span><span class="kit-eater__yum" aria-hidden="true">😋</span><span class="kit-eater__plate" aria-hidden="true"></span>');
+    const plate = api.pic("dish", (f) => (f ? r.dish : "🍽️"));
+    eater.querySelector(".kit-eater__plate").appendChild(plate.el);
     eater.setAttribute("role", "img");
     eater.setAttribute("aria-label", r.eater + " is waiting");
     bench.append(pot, eater);
@@ -103,7 +146,8 @@
     const counter = el("div", "kit-counter kit-counter--" + r.tools.length);
     const btn = {};
     for (const id of r.tools) {
-      const b = el("button", "kit-tool tap", '<span aria-hidden="true">' + TOOLS[id].pic + "</span>");
+      const b = el("button", "kit-tool tap");
+      b.appendChild(food(id).el);
       b.type = "button";
       b.setAttribute("aria-label", TOOLS[id].label);
       b.dataset.tool = id;
@@ -113,7 +157,6 @@
     scene.append(card, bench, counter);
     api.stage.appendChild(scene);
 
-    const inEl = pot.querySelector(".kit-pot__in"), stackEl = pot.querySelector(".kit-pot__stack");
     let k = 0, done = 0, total = 0, busy = false;
     const step = () => steps[k];
     const ask = () => {
@@ -144,7 +187,7 @@
       api.later(() => {
         pot.classList.add("kit-pot--served");
         eater.classList.add("kit-eater--happy");
-        eater.querySelector(".kit-eater__plate").textContent = r.dish;
+        plate.show(DISHES.indexOf(r.id));
         eater.setAttribute("aria-label", r.eater + " is eating");
         if (r.zh) { api.sayZh("好吃！"); api.later(() => api.done("Grandma says hao chi! That means yummy!"), 900); }
         else api.done(r.eater + " says yum! You made " + r.name.toLowerCase() + "!");
@@ -156,14 +199,21 @@
       done += 1;
       total += 1;
       const n = done;
-      if (tool.add) inEl.textContent += tool.add;
-      else if (tool.act === "stir") { pot.classList.add("kit-pot--mixed"); inEl.textContent = ""; if (!steps.some((x) => x.t === "pan")) stackEl.textContent = r.dish; }
-      else if (tool.act === "cook") { pot.classList.add("kit-pot--pan"); inEl.textContent = ""; stackEl.textContent += r.dish; }
-      else if (tool.act === "skins") { inEl.textContent = "⚪".repeat(steps.find((x) => x.t === "fill").n); }
-      else if (tool.act === "fill") { inEl.textContent = "🥟".repeat(n) + "⚪".repeat(Math.max(0, s.n - n)); }
-      else if (tool.act === "boil") { pot.classList.add("kit-pot--steam"); stackEl.textContent = "💨"; }
-      else if (tool.act === "sauce") { pot.classList.add("kit-pot--sauce"); }
-      else if (tool.act === "bake") pot.classList.add("kit-pot--baked"); // the toppings stay: it is HIS pizza
+      if (id === "cheese") vessel.show(VESSEL.cheese);
+      else if (tool.add) {
+        const where = r.vessel === "dough" ? "pizza" : r.vessel !== "glass" ? "bowl" : id === "scoop" ? "glass" : id === "choc" ? "topping" : "cherry";
+        put(BIT[id], where, where === "pizza" || where === "bowl" ? inPot.length : n - 1);
+      } else if (tool.act === "stir") {
+        pot.classList.add("kit-pot--mixed");
+        // batter turns smooth; a fruit salad gets tossed
+        if (steps.some((x) => x.t === "pan")) { clear(); vessel.show(VESSEL.batter); }
+        else inPot.forEach((b, i) => { const at = spot("bowl", (i * 5 + 2) % 9); b.style.left = at[0].toFixed(1) + "%"; b.style.top = at[1].toFixed(1) + "%"; b.style.transform = "translate(-50%, -50%) rotate(" + (i * 47 % 90 - 45) + "deg)"; });
+      } else if (tool.act === "cook") { vessel.show(VESSEL.pan); put("pancake", "pan", n - 1); }
+      else if (tool.act === "skins") { const all = steps.find((x) => x.t === "fill").n; for (let i = 0; i < all; i++) put("skin", "board", i, all); }
+      else if (tool.act === "fill") { const skin = inPot[n - 1]; skin.dataset.food = "dumpling"; skin.innerHTML = ""; skin.appendChild(food("dumpling").el); }
+      else if (tool.act === "boil") { const many = inPot.length; clear(); vessel.show(VESSEL.steam); for (let i = 0; i < many; i++) put("dumpling", "steam", i, many); }
+      else if (tool.act === "sauce") vessel.show(VESSEL.sauce);
+      else if (tool.act === "bake") vessel.show(VESSEL.baked); // the toppings stay: it is HIS pizza
       api.tone(NOTES[Math.min(NOTES.length - 1, n - 1)], { duration: 0.2 });
       api.good(pot);
       if (r.zh && tool.act === "fill") api.sayZh(ZH[n]);
@@ -198,8 +248,9 @@
     name: "Little Kitchen",
     icon: "🍳",
     color: "#ffd6c2",
+    place: "kitchen",
     say: "Welcome to the Little Kitchen! What shall we cook?",
-    levels: RECIPES.map((r) => ({ id: r.id, name: r.name, icon: r.icon, doneIcon: r.doneIcon, recipe: r })),
+    levels: RECIPES.map((r) => ({ id: r.id, name: r.name, icon: r.icon, doneIcon: r.doneIcon, doorPic: ["dish", DISHES.indexOf(r.id)], recipe: r })),
     play(api, level) { play(api, level.recipe); },
     recipes: RECIPES,
     tools: TOOLS,

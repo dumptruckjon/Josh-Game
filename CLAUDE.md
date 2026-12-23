@@ -11251,6 +11251,8 @@ tooling.
 │   ├── hole-check.js           # 🕳️ Gobble Hole's AUTHORING check (PLAN_GOBBLE §17): `node tools/hole-check.js [ids,…]` prints each place's things per tier, the bot's win time, the progress margin at every grow (x2.0 is the floor), its challenge set (`twistsOf`) and a FAIL line for any law it breaks, in seconds rather than the suite's minutes. The full proof is still `node --test tests/hole-logic.test.js`.
 │   ├── jig-art.py              # 🧩 the ten puzzle pictures as code: scenes built from simple shapes, path traced with Blender (`pip install bpy pillow`; `python3 tools/jig-art.py truck --out assets/puzzles`, `--draft` for a quick small one). Look at the full-size render: a draft hides flat ends and gaps
 │   ├── toy-art.py              # 🧸 the pictures in Josh's games: each toy a function of its frame number, built from jig-art.py's blocks and path traced with Blender into one sheet (`/usr/bin/python3.11` with `pip install bpy==4.2.0 pillow`; `--draft` to look, `--only 3,8` for some frames, `--redo 6` to make one again, JOBS and THREADS for how much of the machine)
+│   ├── town-art.py             # 🧸 the pictures in New Worlds (the digger, the kitchen's foods, the street, the garden bed, the trains and their track): the same workshop as toy-art.py, which it imports, with the same options
+│   ├── cover-art.py            # 🧸 the covers: a picture for every world on the front door (Josh and his grandma among them), for each of the New Worlds and for all 44 Game Night boxes; the same workshop again, and `fit()` fills each frame by measuring the model through the camera
 │   ├── poopa-art.py            # 💩 cuts Josh's drawings out of photographs of his pages (hand-typed polygons) and draws the junk in the same pencil and crayon, into assets/poopa and scripts/poopa-art.js. The photographs are NOT in the repo and never go in it: `python3 -I tools/poopa-art.py <folder of page photos> --out assets/poopa`
 │   ├── map-gen.js              # 🗺️ builds scripts/map-shapes.js: `node tools/map-gen.js <dir>` where <dir> holds Natural Earth geojson (110m/50m countries, 10m states) and d3-geo; every place is a real [lon, lat] in content.js, a pin sits on its spot or is moved with a line to it
 │   ├── ci-triage.js            # 🔧 CI failure classifier: reads a test run (TAP) or a GitHub job log and
@@ -11319,7 +11321,7 @@ tooling.
 ├── PLAN_WORLD_5.md             # 🔧 ✅ BUILT: World 5 "The Garage" — L17-L20, 2 new threat shapes (slow-immune Grease Racer, capped-load Bolt Bucket), the Toolbox Titan boss, a 5th endless arena. §11 records what shipped AND the four negative results (bypass shapes, air pressure, conveyor, boss hp) with their measurements.
 ├── PLAN_TOWN.md                # ✨ BUILDING: New Worlds — why a hub (eight more front doors do not fit a phone), the shell and its contract, the eight worlds ranked and built one at a time, each starting with three or four levels for the owner to trial with Josh
 ├── PLAN_PUZZLE.md              # 🧩 ✅ BUILT: Puzzle World — what a jigsaw needs on his phone, the ten, how the art and the cut are made, how to add one
-├── PLAN_TOYS.md                # 🧸 IN PROGRESS: real pictures in Josh's games — what a picture has to do, the four parts, what is left alone and why, how one is made and added
+├── PLAN_TOYS.md                # 🧸 ✅ BUILT: real pictures in Josh's games — what a picture has to do, the four parts, what is left alone and why, how one is made and added
 ├── PLAN_POOPA.md               # 💩 ✅ BUILT: POOPA, a game by Josh — what he said and what the game does with it, how it plays, the eight books, how his drawings are lifted off his pages (first name only, no photographs), and how to add more (ask him first)
 ├── PLAN_COLOR.md               # 🎨 ✅ BUILT: the Color Book — research (what makes color-by-number great, what a 4-year-old changes, what was not done), the twelve-page ladder, the page step by step, the architecture and its laws, §8 the six new shelves and ✏️ draw your own, §9 giant pictures that scroll, §10 his favorites, packed with things to color
 ├── PLAN_BOARD.md               # 🎲 BATCHES 1, 2 AND 3 BUILT (§11: 💯 Hundred Hop, 🐔 Hen House, 🧺 Picnic Lotto, 👀 Twin Spot), BATCH 4 IN PROGRESS (§12, games of skill: 🧠 Peek-a-Pair, 🚪 Shut the Doors, 🌰 Acorn Pots and 🁢 Dot Dominoes and 🏴‍☠️ Treasure Dig built — batch 4 done): Game Night — the brainstorm and the ranking (13 classics on weighted criteria), the owner's ten decisions, the turn routine, the no-lose rules, the architecture, 🍎 Apple Spin as built (§6), the batch-1 audit (§8, incl. the taller board measured and refused), and the second audit (§9: two bugs, seven fun upgrades)
@@ -17281,3 +17283,26 @@ is still tapping" was tested with two real taps against a 0.9s look, and a slow
 machine took longer: do both taps in one go inside the page. And a script that
 waits for a file to EXIST must not stop the writer the moment it does — the file
 was there, and empty: write beside it and move it into place.
+
+**REAL PICTURES, PARTS 2 TO 4 (2026-12; PLAN_TOYS.md): the new pictures were
+fine, and testing them with real taps found two bugs that were already live.**
+(1) **A quick child's right answer was thrown away.** The echo guard keeps the
+answer that won a round deaf "until the next prompt is set", and Grow a Flower
+never sets one: water, sun, water, sun, and the second sun inside 1.5s of the
+first did nothing. It ends the moment he plays on now (an answered tap on
+anything else), and the fixture taps that shape. It showed up as a test that
+failed one run in three, and the fix for a flaky test would have been a longer
+pause: ask first whether the tap was LOST or REFUSED. (2) **The road roller
+drove to the wrong piece.** `api.gap()` measured from where the roller stood,
+and it had already been moved, so every piece after the first was off. A
+distance to move by is measured from home (the current transform taken out).
+Two smaller ones. A picture that hangs past its column by a PERCENTAGE stays
+inside the page's margin on a phone and runs off the side on anything wider: cap
+the scene, not the picture. And a new field on shared data (`pic` on a level)
+silently took over one that a world already had; it is `doorPic`.
+And part 1's first deploy was refused after a green local run: Dump Truck's
+second round can have two rows of rocks, its words take two lines in the online
+machine's wider font, and the page was 3px too tall. That is this file's
+"Chocolate" lesson for the sixth time, on the HEIGHT of a page. The test had
+looked at each game's first round in one font; it now plays every picture game to
+its end in both.

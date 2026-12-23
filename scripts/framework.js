@@ -123,6 +123,11 @@
     //      win REVEALS (a "Next ▶") is the next thing to press, not the old
     //      round — the first cut closed the whole stage and made Number
     //      Builder's Next deaf for 1.5s;
+    //      And only until he plays ON: an answered tap on anything else means the
+    //      next round is under way, whether or not the game set a new prompt.
+    //      Grow a Flower takes water, sun, water, sun on two buttons and never
+    //      sets one, so a quick child's second sun, inside 1.5s of the first,
+    //      did nothing at all;
     //   3. an echo cannot land on something NEW → nobody can aim at a thing
     //      that was not ON SCREEN when the first tap began. On screen, not merely
     //      in the DOM: "I Did It!"'s last sticker REVEALS a hidden "I did it!"
@@ -226,6 +231,7 @@
         }
         return;
       }
+      if (key !== finished) finished = null; // he has played on (rule 2)
       lastTap = { key, at, known: onScreen() };
     }, true);
     // what the child could SEE when he tapped (rule 3): an element with no box

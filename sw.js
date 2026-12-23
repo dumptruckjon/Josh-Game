@@ -89,8 +89,12 @@ const CORE = [
 const PICTURES = ["puppy", "truck", "rocket", "dino", "sea", "train", "balloons", "panda", "castle", "town"]
   .flatMap((id) => ["./assets/puzzles/" + id + "-s.jpg", "./assets/puzzles/" + id + ".jpg"])
   .concat(["small", "text", "big"].map((id) => "./assets/poopa/" + id + ".webp"))
-  .concat(["truck", "rocks", "pup-gold", "pup-spot", "pup-grey", "egg"].map((id) => "./assets/toys/" + id + ".webp"))
-  .concat(["site", "garden", "glade"].map((id) => "./assets/toys/" + id + ".jpg"));
+  .concat(["truck", "rocks", "pup-gold", "pup-spot", "pup-grey", "egg", "car-red", "car-blue", "cake", "finds", "sand", "balloon", "pump",
+    "silly-face", "silly-hat", "silly-specs", "eaters", "flower", "tramp", "towers",
+    "digger", "hole", "roadwork", "roadbit", "blocks", "crane", "mixer", "mixstuff", "path", "foods", "vessel", "dish", "houses", "mailvan", "parcel",
+    "bed", "gtools", "carrot", "appletree", "apple", "gbasket", "flutter", "track", "trains",
+    "front", "hub", "games"].map((id) => "./assets/toys/" + id + ".webp"))
+  .concat(["site", "garden", "glade", "wash", "party", "city", "kitchen", "street", "yard", "plot"].map((id) => "./assets/toys/" + id + ".jpg"));
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();

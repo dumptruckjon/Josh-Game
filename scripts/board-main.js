@@ -267,7 +267,7 @@
       '<div class="bn-modes" role="list">' +
         '<button class="bn-mode bn-mode--cpu tap" type="button" role="listitem" data-mode="cpu" aria-label="' + SAY.cpu + '">' +
           '<span class="bn-mode__pic" aria-hidden="true"><span class="bn-tablet">🙂</span></span>' +
-          '<span class="bn-mode__label">a friend in the iPad</span></button>' +
+          '<span class="bn-mode__label">a friend in the phone</span></button>' +
         '<button class="bn-mode bn-mode--here tap" type="button" role="listitem" data-mode="here" aria-label="' + SAY.here + '">' +
           '<span class="bn-mode__pic" aria-hidden="true">🙋</span>' +
           '<span class="bn-mode__label">a friend here with me</span></button>' +
@@ -612,7 +612,7 @@
     zh.innerHTML = save.zh ? 'Grown-ups: count in <span lang="zh-CN">中文</span>' : "Grown-ups: count in English";
     zh.setAttribute("aria-pressed", save.zh ? "true" : "false");
     const tb = shelf.querySelector(".bn-tablemode");
-    tb.textContent = save.table ? "Grown-ups: iPad flat on a table" : "Grown-ups: iPad held";
+    tb.textContent = save.table ? "Grown-ups: phone flat on a table" : "Grown-ups: phone held";
     tb.setAttribute("aria-pressed", save.table ? "true" : "false");
   }
   function paintBoxes(list, open) {
@@ -641,10 +641,15 @@
     }
   }
 
-  // A box's picture: its emoji, or its drawn art (the shelf, and the box's
+  // A box's picture: a cover (tools/cover-art.py `games`, in the shelf's own
+  // order) with its emoji or its drawn art standing in (the shelf, and the box's
   // own picture over who's playing — a non-reader cannot read the title, so
   // the picture he just tapped is what says "yes, this game")
-  function boxPic(b) { return b.art === "domino" ? domSVG(5, 2, false) : b.art === "domino6" ? domSVG(6, 6, false) : b.art === "doors" ? doorsBoxSVG() : b.art === "doors9" ? doorsBoxSVG(9) : b.pic; }
+  function boxPic(b) {
+    const old = boxArt(b);
+    return global.JoshToys ? global.JoshToys.cover("games", DATA.BOXES.indexOf(b), old) : old;
+  }
+  function boxArt(b) { return b.art === "domino" ? domSVG(5, 2, false) : b.art === "domino6" ? domSVG(6, 6, false) : b.art === "doors" ? doorsBoxSVG() : b.art === "doors9" ? doorsBoxSVG(9) : b.pic; }
 
   // ---- Who's playing -------------------------------------------------------------
   // the who/pick screens for TONIGHT: the three pictures, in order
@@ -697,7 +702,7 @@
       btn.setAttribute("role", "listitem");
       btn.dataset.who = p.id;
       // (a friend in the iPad plays their own way: a word for the grown-up)
-      btn.setAttribute("aria-label", p.say + (cpu ? " in the iPad" + (p.tag ? ", " + p.tag : "") : ""));
+      btn.setAttribute("aria-label", p.say + (cpu ? " in the phone" + (p.tag ? ", " + p.tag : "") : ""));
       btn.innerHTML = '<span class="bn-person__face' + (cpu ? " bn-tablet" : "") + '" aria-hidden="true">' + R.faceHTML(p) + "</span>" +
         '<span class="bn-person__label">' + p.say + "</span>" +
         (cpu && p.tag ? '<span class="bn-person__tag" aria-hidden="true">' + p.tag + "</span>" : "");

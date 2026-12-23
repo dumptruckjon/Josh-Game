@@ -290,3 +290,11 @@ and looked at. Six defects, none of which a green suite had seen:
 - **The sundae's first step was the 🍨 it makes**, and its last step stirred it.
   Scoops are 🍦 and there is no stir; no recipe's card may show its own dish.
 
+## Real pictures (2026-12, PLAN_TOYS.md part 3)
+
+Five worlds wear rendered pictures now: the Dig Site's machines, the Little
+Kitchen's foods and bowls, Delivery Day's street, the Garden's bed and tree, and
+the Train Yard's track and trains. Each has its own scene behind it. The rules of
+every level are untouched, and the flat drawings stay as stand-ins for the day a
+picture does not arrive. Shape Builder, Band Room and Marble Run keep their own
+look: there the shapes, the notes and the ramps ARE the puzzle.

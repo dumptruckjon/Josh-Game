@@ -45,29 +45,35 @@
   }
 
   // ---- 1. Plant Flowers -------------------------------------------------------------
-  const STAGES = ["🕳️", "🌰", "🌱", "🌿"]; // dug, seeded, sprout, leaves
+  // The bed's pictures (toys.js): soil, dug, seeded, a wet sprout, leaves, then
+  // the six flowers in FLOWERS' own order.
+  const BED_OLD = ["", "🕳️", "🌰", "🌱", "🌿"], BLOOM = 5;
+  const bedOld = (f) => (f < BLOOM ? BED_OLD[f] : FLOWERS[f - BLOOM]);
   function plant(api) {
     const n = 3, waters = 2;
     const scene = el("div", "gar-scene");
     const beds = el("div", "gar-beds");
     const plots = [];
     for (let i = 0; i < n; i++) {
-      const b = el("button", "gar-bed tap", '<span class="gar-bed__in" aria-hidden="true"></span>');
+      const b = el("button", "gar-bed tap");
+      const pic = api.pic("bed", bedOld);
+      b.appendChild(pic.el);
       b.type = "button";
       b.setAttribute("aria-label", "Garden bed " + (i + 1));
       beds.appendChild(b);
-      plots.push({ b, stage: -1, wet: 0 });
+      plots.push({ b, pic, stage: -1, wet: 0 });
     }
     const tools = el("div", "gar-tools");
-    const mk = (pic, label) => { const b = el("button", "gar-tool tap", '<span aria-hidden="true">' + pic + "</span>"); b.type = "button"; b.setAttribute("aria-label", label); tools.appendChild(b); return b; };
-    const shovel = mk("⛏️", "Dig"), seed = mk("🌰", "Seed"), can = mk("💧", "Water"), sun = mk("☀️", "Sun");
+    const TOOLS = ["⛏️", "🌰", "💧", "☀️"];
+    const mk = (f, label) => { const b = el("button", "gar-tool tap"); b.appendChild(api.pic("gtools", (k) => TOOLS[k], f).el); b.type = "button"; b.setAttribute("aria-label", label); tools.appendChild(b); return b; };
+    const shovel = mk(0, "Dig"), seed = mk(1, "Seed"), can = mk(2, "Water"), sun = mk(3, "Sun");
     scene.append(beds, tools);
     api.stage.appendChild(scene);
     let p = 0, phase = "dig";
     const cur = () => plots[p];
-    const paint = (x) => { x.b.querySelector(".gar-bed__in").textContent = x.stage < 0 ? "" : x.stage >= 4 ? x.flower : STAGES[x.stage]; };
+    const paint = (x) => x.pic.show(x.stage >= 4 ? BLOOM + FLOWERS.indexOf(x.flower) : x.stage + 1);
     const tool = { dig: shovel, seed, water: can, sun };
-    const say = { dig: "Dig a hole! Tap the pick.", seed: "Now drop in a seed!", water: "Water it! Two splashes.", sun: "Now the sun!" };
+    const say = { dig: "Dig a hole! Tap the shovel.", seed: "Now drop in a seed!", water: "Water it! Two splashes.", sun: "Now the sun!" };
     function ask() { cur().b.classList.add("gar-bed--now"); api.next(tool[phase]); }
     api.prompt("⛏️ 🌰 💧 ☀️ ➡️ 🌷", "Let's plant three flowers! " + say.dig);
     ask();
@@ -114,24 +120,37 @@
     }));
   }
 
+  // What he picks stands up in the basket, side by side, so he can count it.
+  function into(basket, pic, k) {
+    const s = el("span", "gar-in");
+    s.style.left = 24 + k * 13 + "%";
+    s.appendChild(pic);
+    basket.appendChild(s);
+  }
+
   // ---- 2. Pull Carrots ---------------------------------------------------------------
   function carrots(api) {
     const want = 3 + Math.floor(api.rng() * 3); // 3..5
     const total = 6;
     const scene = el("div", "gar-scene");
-    const sign = el("div", "gar-sign", '<span aria-hidden="true">🥕</span> × <b>' + want + "</b>");
+    const carrot = (f) => api.pic("carrot", (k) => ["🌿", "🕳️", "🥕"][k], f); // growing, the hole it leaves, pulled
+    const sign = el("div", "gar-sign", " × <b>" + want + "</b>");
+    sign.prepend(carrot(2).el);
     sign.setAttribute("role", "img");
     sign.setAttribute("aria-label", "Pull " + want + " carrots");
     const patch = el("div", "gar-patch");
     const tops = [];
     for (let i = 0; i < total; i++) {
-      const b = el("button", "gar-top tap", '<span aria-hidden="true">🌿</span>');
+      const b = el("button", "gar-top tap");
+      b.pic = carrot(0);
+      b.appendChild(b.pic.el);
       b.type = "button";
       b.setAttribute("aria-label", "A carrot top");
       patch.appendChild(b);
       tops.push(b);
     }
-    const basket = el("div", "gar-basket", '<span class="gar-basket__in" aria-hidden="true"></span><span aria-hidden="true">🧺</span>');
+    const basket = el("div", "gar-basket");
+    basket.appendChild(api.pic("gbasket", () => "🧺").el);
     basket.setAttribute("role", "img");
     basket.setAttribute("aria-label", "The basket");
     scene.append(sign, patch, basket);
@@ -144,10 +163,10 @@
       if (b.classList.contains("gar-top--pulled")) { api.bump(b, "That one is pulled! Pick another."); return; }
       got += 1;
       b.classList.add("gar-top--pulled");
-      b.querySelector("span").textContent = "🕳️";
+      b.pic.show(1);
       b.setAttribute("aria-label", "A hole");
       b.disabled = true;
-      basket.querySelector(".gar-basket__in").textContent += "🥕";
+      into(basket, carrot(2).el, got - 1);
       api.tone(NOTES[got - 1], { duration: 0.2 });
       api.good(basket, COUNT[got] + "!");
       if (got === want) {
@@ -163,16 +182,23 @@
     const green = 6 - red;
     const kinds = shuffle(Array.from({ length: red }, () => "red").concat(Array.from({ length: green }, () => "green")), api.rng);
     const scene = el("div", "gar-scene");
+    const apple = (f) => api.pic("apple", (k) => (k ? "🍏" : "🍎"), f);
     const tree = el("div", "gar-tree");
+    const wood = el("div", "gar-tree__pic");
+    wood.appendChild(api.pic("appletree", () => '<span class="gar-oldtree"></span>').el);
+    const boughs = el("div", "gar-boughs");
+    tree.append(wood, boughs);
     const buttons = kinds.map((k) => {
-      const b = el("button", "gar-apple gar-apple--" + k + " tap", '<span aria-hidden="true">' + (k === "red" ? "🍎" : "🍏") + "</span>");
+      const b = el("button", "gar-apple gar-apple--" + k + " tap");
+      b.appendChild(apple(k === "red" ? 0 : 1).el);
       b.type = "button";
       b.setAttribute("aria-label", k === "red" ? "A red apple" : "A green apple");
       b.dataset.kind = k;
-      tree.appendChild(b);
+      boughs.appendChild(b);
       return b;
     });
-    const basket = el("div", "gar-basket", '<span class="gar-basket__in" aria-hidden="true"></span><span aria-hidden="true">🧺</span>');
+    const basket = el("div", "gar-basket");
+    basket.appendChild(api.pic("gbasket", () => "🧺").el);
     basket.setAttribute("role", "img");
     basket.setAttribute("aria-label", "The basket");
     scene.append(tree, basket);
@@ -188,7 +214,7 @@
       b.disabled = true;
       b.classList.add("gar-apple--picked");
       b.setAttribute("aria-label", "Picked");
-      basket.querySelector(".gar-basket__in").textContent += "🍎";
+      into(basket, apple(0).el, got - 1);
       api.tone(NOTES[got - 1], { duration: 0.2 });
       api.good(basket, COUNT[got] + "!");
       if (got === red) { api.next([]); api.later(() => api.done("All " + COUNT[red].toLowerCase() + " red apples! Yum!"), api.reduce() ? 0 : 500); }
@@ -198,20 +224,29 @@
 
   // ---- 4. Butterflies ---------------------------------------------------------------
   // Each colour is a different flower, so the match reads by shape too.
-  const BLOOMS = [{ c: "red", say: "red", pic: "🌹", hex: "#e23b3b" }, { c: "yellow", say: "yellow", pic: "🌻", hex: "#f2c200" }, { c: "pink", say: "pink", pic: "🌸", hex: "#ff7ac0" }];
+  const BLOOMS = [{ c: "red", say: "red", pic: "🌹" }, { c: "yellow", say: "yellow", pic: "🌻" }, { c: "pink", say: "pink", pic: "🌸" }];
   function butterflies(api) {
     const flowers = shuffle(BLOOMS.slice(0, 3), api.rng);
     const order = shuffle(flowers.slice(), api.rng);
     const scene = el("div", "gar-scene");
     const sky = el("div", "gar-sky");
-    const fly = el("div", "gar-fly", '<span class="gar-fly__wing" aria-hidden="true">🦋</span><span class="gar-fly__dot" aria-hidden="true"></span>');
+    const WINGS = ["red", "yellow", "pink"]; // the sheet's own order, two frames each: wings up, wings out
+    const flutter = (c, f) => api.pic("flutter", () => "🦋", WINGS.indexOf(c) * 2 + (f || 0));
+    const bloomPic = (f) => api.pic("bed", bedOld, BLOOM + FLOWERS.indexOf(f.pic));
+    const fly = el("div", "gar-fly");
+    const wings = flutter("red");
+    // it is thinking of its flower, so the match reads without the colour or the voice
+    const dot = el("span", "gar-fly__dot");
+    const wish = api.pic("bed", bedOld, BLOOM);
+    dot.appendChild(wish.el);
+    fly.append(wings.el, dot);
     fly.setAttribute("role", "img");
     sky.appendChild(fly);
     const bed = el("div", "gar-flowers");
     const btns = flowers.map((f) => {
-      const b = el("button", "gar-flower tap", '<span aria-hidden="true">' + f.pic + "</span>");
+      const b = el("button", "gar-flower tap");
+      b.appendChild(bloomPic(f).el);
       b.type = "button";
-      b.style.setProperty("--flower", f.hex);
       b.setAttribute("aria-label", "A " + f.say + " flower");
       b.dataset.c = f.c;
       bed.appendChild(b);
@@ -223,8 +258,9 @@
     const now = () => order[k];
     function show() {
       const f = now();
-      fly.style.setProperty("--fly", f.hex);
-      fly.querySelector(".gar-fly__dot").textContent = f.pic;
+      wish.show(BLOOM + FLOWERS.indexOf(f.pic));
+      const w = WINGS.indexOf(f.c) * 2;
+      wings.play([w, w + 1, w, w + 1, w, w + 1], 160); // it flutters in
       fly.setAttribute("aria-label", "A " + f.say + " butterfly");
       api.next(btns.find((b) => b.dataset.c === f.c));
     }
@@ -239,7 +275,9 @@
       api.move(fly, g.dx, g.dy - 30, 600);
       api.later(() => {
         b.classList.add("gar-flower--visited");
-        b.querySelector("span").textContent = now().pic + "🦋";
+        const on = el("span", "gar-landed");
+        on.appendChild(flutter(now().c, 1).el);
+        b.appendChild(on);
         k += 1;
         api.tone(NOTES[k + 1], { duration: 0.25 });
         api.good(b, "Yes! " + COUNT[k] + "!");
@@ -256,14 +294,15 @@
     id: "garden",
     name: "Josh's Garden",
     icon: "🌱",
+    place: "plot",
     color: "#d8f5c8",
     say: "Welcome to your garden! Every game you play makes it grow.",
     banner,
     levels: [
-      { id: "plant", name: "Plant Flowers", icon: "🌰", doneIcon: "🌷", play: plant },
-      { id: "carrots", name: "Pull Carrots", icon: "🥕", doneIcon: "🥕", play: carrots },
-      { id: "apples", name: "Pick Apples", icon: "🍎", doneIcon: "🧺", play: apples },
-      { id: "butterflies", name: "Butterflies", icon: "🦋", doneIcon: "🦋", play: butterflies },
+      { id: "plant", name: "Plant Flowers", icon: "🌰", doneIcon: "🌷", doorPic: ["bed", 6], play: plant },
+      { id: "carrots", name: "Pull Carrots", icon: "🥕", doneIcon: "🥕", doorPic: ["carrot", 2], play: carrots },
+      { id: "apples", name: "Pick Apples", icon: "🍎", doneIcon: "🧺", doorPic: ["apple", 0], play: apples },
+      { id: "butterflies", name: "Butterflies", icon: "🦋", doneIcon: "🦋", doorPic: ["flutter", 0], play: butterflies },
     ],
     play(api, level) { level.play(api); },
     bloom,

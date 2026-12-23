@@ -200,7 +200,8 @@
     g.innerHTML = "";
     for (const w of WORLDS) {
       const done = w.levels.filter((l) => starsOf(w, l) > 0).length;
-      const b = door("town-door town-door--world", w.icon, w.name, w.name + ", " + done + " of " + w.levels.length + " done", "⭐ " + done + " / " + w.levels.length);
+      const pic = global.JoshToys ? global.JoshToys.cover("hub", WORLDS.indexOf(w), w.icon) : w.icon;
+      const b = door("town-door town-door--world", pic, w.name, w.name + ", " + done + " of " + w.levels.length + " done", "⭐ " + done + " / " + w.levels.length);
       b.style.setProperty("--town-color", w.color || "#fff3c4");
       b.dataset.world = w.id;
       b.addEventListener("click", () => { location.hash = "#town-" + w.id; });
@@ -225,6 +226,16 @@
       const b = door("town-door town-door--level" + (n ? " town-door--done" : "") + (l === next ? " town-door--next" : ""),
         pic, l.name, l.name + (n ? ", done" : "") + (gold ? ", " + (w.goldName || "gold") : ""), (i + 1) + (n ? " ⭐" : "") + (gold ? " " + w.goldIcon : ""));
       b.style.setProperty("--town-color", w.color || "#fff3c4");
+      // a level may name the picture its door wears: [toy, frame] (scripts/toys.js)
+      if (l.doorPic && global.JoshToys) {
+        const t = global.JoshToys.toy(l.doorPic[0], () => pic), slot = b.querySelector(".town-door__pic");
+        const s = global.JoshToys.SHEETS[l.doorPic[0]];
+        t.show(l.doorPic[1]);
+        t.el.style.width = Math.round(Math.min(108, 84 * s.w / s.h)) + "px"; // a tall crane and a wide lorry take the same room
+        slot.textContent = "";
+        slot.classList.add("town-door__pic--toy");
+        slot.appendChild(t.el);
+      }
       b.dataset.level = l.id;
       b.addEventListener("click", () => { pending = { w, l }; location.hash = "#town-play"; });
       g.appendChild(b);
@@ -273,6 +284,8 @@
     play.className = "screen town-screen game town-play town-play--" + w.id;
     const st = stageEl();
     st.innerHTML = "";
+    if (w.place) global.JoshToys.place(w.place, st);
+    else { const was = play.querySelector(":scope > .place"); if (was) was.remove(); }
     const prompt = play.querySelector(".town-prompt");
     prompt.textContent = "";
     spoken = "";
@@ -283,6 +296,9 @@
       rng: rngFrom(seed),
       reduce,
       live: () => me === run && visible(play),
+      // A real picture (toys.js) for the stage: { el, show, play }. `old(frame)`
+      // is the drawing that stands in if it never arrives.
+      pic(id, old, f) { const t = global.JoshToys.toy(id, old); if (f) t.show(f); return t; },
       later(fn, ms) { return later(() => { if (me === run && visible(play)) fn(); }, ms); },
       prompt(icons, line) { prompt.textContent = icons || ""; spoken = line || ""; sayLive(spoken); },
       say: (t, o) => { if (me === run) sayLive(t, o); },
@@ -313,10 +329,18 @@
         el.style.transition = reduce() ? "none" : "transform " + (ms || 500) + "ms ease-in-out";
         el.style.transform = dx || dy ? "translate(" + Math.round(dx) + "px, " + Math.round(dy) + "px)" : "";
       },
-      // How far a's centre is from b's, in px (to send a truck to a hole).
+      // The move() that puts a's centre on b's (to send a truck to a hole). It is
+      // measured from a's HOME, wherever a is now, because that is what move()
+      // counts from: the road roller, already out on the road, was sent back to
+      // the top of the screen instead of on to the next piece. And it never
+      // leaves the side of the screen, which would push the whole page sideways.
       gap(a, b) {
-        const r = a.getBoundingClientRect(), s = b.getBoundingClientRect();
-        return { dx: (s.left + s.width / 2) - (r.left + r.width / 2), dy: (s.top + s.height / 2) - (r.top + r.height / 2) };
+        const s = b.getBoundingClientRect(), at = /matrix\(([^)]+)\)/.exec(global.getComputedStyle(a).transform);
+        const [tx, ty] = at ? at[1].split(",").slice(4).map(Number) : [0, 0];
+        const home = (e) => { const q = e.getBoundingClientRect(); return { left: q.left - tx, right: q.right - tx, top: q.top - ty, width: q.width, height: q.height }; };
+        const r = home(a), ink = home(a.querySelector(".pic") || a); // its picture is a little wider than it is
+        const W = doc.documentElement.clientWidth, dx = (s.left + s.width / 2) - (r.left + r.width / 2);
+        return { dx: Math.max(Math.min(0, 4 - ink.left), Math.min(Math.max(0, W - 4 - ink.right), dx)), dy: (s.top + s.height / 2) - (r.top + r.height / 2) };
       },
       // The level is finished: the board closes (nothing on it answers), the
       // ⭐ is recorded at once, and the party comes after a beat.

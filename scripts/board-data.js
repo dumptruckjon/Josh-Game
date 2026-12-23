@@ -714,7 +714,7 @@
   const SAY = {
     shelf: "Pick a game!",
     who: "Who's playing with you?",
-    cpu: "Play with a friend in the iPad!",
+    cpu: "Play with a friend in the phone!",
     here: "A friend is here with me!",
     // §18 E: both hands up at the party
     highFive: "High five!",

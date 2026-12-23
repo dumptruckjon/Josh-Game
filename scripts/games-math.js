@@ -17,18 +17,24 @@
       const ROUNDS = 4;
       let round = 0;
 
-      const eaterEl = api.el("div", { class: "feed__eater", aria: { hidden: "true" } });
+      // Each friend waits, opens wide and munches (toys.js `eaters`: three frames
+      // each, in the order of EATERS).
+      let who = 0;
+      const pic = window.JoshToys.toy("eaters", (f) => C.EATERS[Math.floor(f / 3)].emoji);
+      const eaterEl = api.el("div", { class: "feed__eater", aria: { hidden: "true" } }, [pic.el]);
       const countEl = api.el("div", { class: "feed__count", aria: { live: "polite" } });
       const tray = api.el("div", { class: "feed__tray" });
       api.stage.append(eaterEl, countEl, tray);
+      window.JoshToys.place("glade", api.stage);
 
       function newRound() {
         const eater = api.randItem(C.EATERS);
+        who = C.EATERS.indexOf(eater) * 3;
         const n = api.randInt(1, 8);
         const snack = api.randItem(C.SNACKS);
         let fed = 0;
 
-        eaterEl.textContent = eater.emoji;
+        pic.show(who);
         countEl.textContent = "0 / " + n;
         api.setPrompt("Feed " + eater.name + " " + n + "!", ["👀", snack, "😋"]);
         api.speak();
@@ -49,6 +55,7 @@
             eaterEl.classList.remove("chomp");
             void eaterEl.offsetWidth;
             eaterEl.classList.add("chomp");
+            pic.play([who + 1, who + 2, who + 2, who], 200);
             api.say(String(fed));
             if (fed === n) {
               round += 1;
@@ -56,7 +63,7 @@
                 api.win({ say: "You fed everyone! Yay!" });
               } else {
                 api.roundWin();
-                newRound();
+                api.nextRound(newRound, 1000); // …once the last bite has gone down
               }
             }
           });

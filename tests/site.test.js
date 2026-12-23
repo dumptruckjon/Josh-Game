@@ -8368,3 +8368,18 @@ test("guardrail: his class's units and the known rule have ONE owner, which Word
   assert.equal(H.cleanEntry({ d: ["2026-01-01", "2026-01-02", "2026-01-03", "2026-01-04"] }).d.length, H.HZ_KNOWN, "only the last HZ_KNOWN days are kept");
   assert.deepEqual(H.unitChars(1), [...new Set([...H.UNITS[1][0]])], "a unit's characters, each once");
 });
+
+test("nothing Josh or a grown-up reads or hears calls his phone an iPad", () => {
+  // He plays on a phone, and Game Night still offered him "a friend in the iPad".
+  // Read from string literals (never a comment) of everything the pages load.
+  const bad = [];
+  let seen = 0;
+  for (const f of SCRIPTS) for (const s of stringLiterals(read(f))) { seen += 1; if (/\biPad\b/i.test(s.text)) bad.push(f + ":" + s.line + " " + s.text.slice(0, 60)); }
+  for (const f of PAGES) {
+    const body = read(f).replace(/<!--[\s\S]*?-->/g, "").replace(/<style[\s\S]*?<\/style>/g, "");
+    for (const m of body.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/g)) for (const s of stringLiterals(m[1])) { seen += 1; if (/\biPad\b/i.test(s.text)) bad.push(f + " " + s.text.slice(0, 60)); }
+    if (/\biPad\b/i.test(body.replace(/<script[\s\S]*?<\/script>/g, ""))) bad.push(f + " (its markup)");
+  }
+  assert.ok(seen > 15000, "fixture: the strings were read (" + seen + ")");
+  assert.deepEqual(bad, []);
+});

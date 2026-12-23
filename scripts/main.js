@@ -142,6 +142,11 @@
       try { art = window.JoshArt && window.JoshArt.friend ? window.JoshArt.friend(josh.art || {}) : ""; } catch (e) { art = ""; }
       if (art) face.innerHTML = art; else face.textContent = josh.emoji || "🧒";
     }
+    // Every door wears a real picture (tools/cover-art.py `front`, in this
+    // order), Josh's too. Only POOPA keeps its own: Josh drew it.
+    ["josh", "hl", "td", "hole", "board", "seek", "color", "jig", "town"].forEach((d, k) => {
+      if (window.JoshToys) window.JoshToys.dress(screen.querySelector("#start-" + d + " .start-tile__icon, #start-" + d + " .start-tile__art"), "front", k);
+    });
     const wire = (id, hash) => {
       const b = document.getElementById(id);
       if (b) b.addEventListener("click", () => { location.hash = hash; });
