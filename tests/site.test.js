@@ -1302,7 +1302,7 @@ test("guardrail: the Color Book and Seek & Find grown-ups resets ask the ONE gat
   // write folds ⭐ in as a max, so without it a second open tab would put
   // every wiped ⭐ straight back (Gobble Hole §22).
   const strip = (t) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-  for (const [file, id, hook] of [["scripts/color-main.js", "color-reset", "__COLOR"], ["scripts/seek-main.js", "seek-reset", "__SEEK"], ["scripts/jig-main.js", "jig-reset", "__JIG"]]) {
+  for (const [file, id, hook] of [["scripts/color-main.js", "color-reset", "__COLOR"], ["scripts/seek-main.js", "seek-reset", "__SEEK"], ["scripts/jig-main.js", "jig-reset", "__JIG"], ["scripts/poopa-main.js", "poopa-reset", "__POOPA"]]) {
     const h = strip(read(file));
     assert.match(h, /JoshGate[\s\S]{0,80}\.ask\(\{[\s\S]*?resetProgress\(/, file + ": the ⚙️ asks the shared gate, and its confirm goes through the one wipe");
     assert.ok(!/toLowerCase\(\)\s*===/.test(h), file + " checks no word itself");
@@ -1393,7 +1393,7 @@ test("guardrail: Look From Above's top-down map stays aligned with the isometric
 });
 
 // ---------- 华丽 (the hidden grandma world) guardrails ----------
-test("the front door: nine world tiles open Josh's / 华丽's / the fort / Gobble Hole / Game Night / Seek & Find / Color Book / Puzzles / New Worlds DIRECTLY (no gates)", () => {
+test("the front door: ten world tiles open POOPA / Josh's / 华丽's / the fort / Gobble Hole / Game Night / Seek & Find / Color Book / Puzzles / New Worlds DIRECTLY (no gates)", () => {
   // By request (2026-07) the name gates are gone: the app opens on a start page
   // whose tiles navigate straight to each world. Lock both halves — the start
   // page exists AND no gate machinery remains to re-lock a world. 🕳️ Gobble
@@ -1401,9 +1401,11 @@ test("the front door: nine world tiles open Josh's / 华丽's / the fort / Gobbl
   // and 🎲 Game Night as the fifth (2026-10), right after Gobble Hole's.
   const html = read("index.html");
   assert.match(html, /id="screen-start"/, "index.html carries the front-door screen");
-  for (const tile of ["start-josh", "start-hl", "start-td", "start-hole", "start-board", "start-seek", "start-color", "start-jig", "start-town"]) {
+  for (const tile of ["start-poopa", "start-josh", "start-hl", "start-td", "start-hole", "start-board", "start-seek", "start-color", "start-jig", "start-town"]) {
     assert.ok(html.includes('id="' + tile + '"'), "the front door has the " + tile + " tile");
   }
+  // POOPA is the game Josh designed and drew (2026-12): the first door, across the top
+  assert.ok(html.indexOf('id="start-poopa"') < html.indexOf('id="start-josh"'), "POOPA's door comes first");
   assert.ok(html.indexOf('id="start-hole"') > html.indexOf('id="start-td"'), "the Gobble Hole door comes after the fort's");
   assert.ok(html.indexOf('id="start-board"') > html.indexOf('id="start-hole"'), "the Game Night door comes after Gobble Hole's");
   assert.ok(html.indexOf('id="start-seek"') > html.indexOf('id="start-board"'), "the Seek & Find door comes after Game Night's");
@@ -1412,6 +1414,7 @@ test("the front door: nine world tiles open Josh's / 华丽's / the fort / Gobbl
   assert.ok(html.indexOf('id="start-town"') > html.indexOf('id="start-jig"'), "the New Worlds door comes last");
   assert.match(html, /id="home-door"/, "Josh's home carries the 🚪 back-to-front-door button");
   const mainjs = read("scripts/main.js");
+  assert.match(mainjs, /wire\("start-poopa", "#poopa-home"\)/, "Poopa's tile opens his shelf of books directly");
   assert.match(mainjs, /wire\("start-josh", "#home"\)/, "the Josh tile opens his launcher");
   assert.match(mainjs, /wire\("start-hl", "#hl-home"\)/, "the 👵🏻 tile opens her world directly");
   assert.match(mainjs, /wire\("start-td", "#td-home"\)/, "the 🏰 tile opens the fort directly");

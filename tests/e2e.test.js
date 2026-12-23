@@ -3489,6 +3489,12 @@ test("CONTRAST: every ACTIVE text run in Josh's and 华丽's worlds clears AA", 
     await look("#jig-home", "#screen-jig-home", "puzzles");
     await pg.evaluate(() => { location.hash = "#jig-play"; window.__JIG.start("town"); });
     await look("#jig-play", "#screen-jig-play", "puzzle play");
+    // 💩 POOPA: his shelf with a book finished, a page, the brush, and the party
+    await pg.waitForFunction(() => window.PoopaRender.isReady());
+    await pg.evaluate(() => { window.__POOPA.reset(); const s = window.__POOPA.save(); s.done[1] = 2; });
+    await look("#poopa-home", "#screen-poopa-home", "poopa home");
+    await pg.evaluate(() => { location.hash = "#poopa-play"; });
+    await look("#poopa-play", "#screen-poopa-play", "poopa play");
     // ✨ New Worlds: the hub, every world's levels, and every level at its
     // start (derived from the registry, so a new world is audited the day it lands)
     await pg.evaluate(() => window.__TOWN.reset());
@@ -8060,11 +8066,13 @@ test("📊 Grown-ups: the progress page reads every world's own save, writes not
     assert.deepEqual(sk && sk[1], "0 / " + (await pg.evaluate(() => window.SeekData.PLACES.length)), "Seek & Find's places are counted out of every place");
     const cb = r.rows.find(([l]) => l.includes("Color Book"));
     assert.deepEqual(cb && cb[1], "0 / " + (await pg.evaluate(() => window.ColorData.PAGES.length)), "Color Book's pages are counted out of every page");
+    const po = r.rows.find(([l]) => l.includes("Poopa"));
+    assert.deepEqual(po && po[1], "0 / " + (await pg.evaluate(() => window.PoopaData.BOOKS.length)), "Poopa's books are counted out of every book");
     const hl = r.rows.find(([l]) => l.includes("华丽"));
     assert.deepEqual(hl && hl[1], "0 / " + want.hl, "her games are counted out of her own total");
     const lasts = await pg.evaluate(() => [...document.querySelectorAll("#screen-progress .progress__last")].map((p) => p.textContent));
     assert.deepEqual(lasts, ["Last played: today", "Last opened: yesterday",
-      "🕳️ Gobble Hole last played: 3 days ago", "🎲 Game Night last played: not yet", "🔍 Seek & Find last played: not yet", "🎨 Color Book last played: not yet", "🧩 Puzzles last played: not yet"],
+      "🕳️ Gobble Hole last played: 3 days ago", "🎲 Game Night last played: not yet", "🔍 Seek & Find last played: not yet", "🎨 Color Book last played: not yet", "🧩 Puzzles last played: not yet", "💩 Poopa last played: not yet"],
       "each area says when it was last opened, in calendar days, and a time from the future is not trusted");
     // Every bar on a card lines up: the count beside it ("0 / 9", "1 / 66")
     // must not change how long the bar is.
@@ -8429,7 +8437,7 @@ test("Word Cards ✍️ 写今天的字: today's six on the writing pad, easiest
 test("📊 last played: each area stamps only its own key when it is opened", async () => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
   const pg = await ctx.newPage();
-  const lasts = () => pg.evaluate(() => Object.fromEntries(["games", "words", "gobble", "night", "seek", "color", "jig"].map((k) => [k, localStorage.getItem("josh-last-" + k)])));
+  const lasts = () => pg.evaluate(() => Object.fromEntries(["games", "words", "gobble", "night", "seek", "color", "jig", "poopa"].map((k) => [k, localStorage.getItem("josh-last-" + k)])));
   const go = async (h, sel) => { await pg.evaluate((x) => { location.hash = x; }, h); await pg.waitForSelector(sel + ":not([hidden])"); };
   try {
     await pg.goto(baseURL + "#home", { waitUntil: "load" });
@@ -8438,7 +8446,7 @@ test("📊 last played: each area stamps only its own key when it is opened", as
     await go("#home", "#screen-home");
     await go("#progress", "#screen-progress");
     await go("#stickers", "#screen-stickers");
-    assert.deepEqual(await lasts(), { games: null, words: null, gobble: null, night: null, seek: null, color: null, jig: null }, "home, progress and the sticker book open no area");
+    assert.deepEqual(await lasts(), { games: null, words: null, gobble: null, night: null, seek: null, color: null, jig: null, poopa: null }, "home, progress and the sticker book open no area");
     const id = await pg.evaluate(() => window.JoshGames.find((g) => !g.hl).id);
     await go("#" + id, "#screen-" + id);
     let l = await lasts();
@@ -8458,6 +8466,9 @@ test("📊 last played: each area stamps only its own key when it is opened", as
     await go("#jig-home", "#screen-jig-home");
     l = await lasts();
     assert.ok(Number(l.jig) > 0 && !l.words, "Puzzles stamps jig");
+    await go("#poopa-home", "#screen-poopa-home");
+    l = await lasts();
+    assert.ok(Number(l.poopa) > 0 && !l.words, "Poopa stamps poopa");
     await pg.evaluate(() => { location.hash = "#hl-home"; });
     await pg.waitForSelector("#screen-hl-home:not([hidden])");
     const before = await lasts();

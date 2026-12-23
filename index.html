@@ -91,11 +91,18 @@
   </header>
 
   <main id="screens">
-    <!-- The front door: the app opens here — six big tiles, one per world.
+    <!-- The front door: the app opens here — one big tile per world.
          No name gates: each tile navigates straight to its world. -->
     <section id="screen-start" class="screen start">
       <h1 class="start__title">Who's playing? 👇</h1>
       <div class="start-grid" role="list" aria-label="Choose your world">
+        <!-- POOPA: a game Josh made up, wrote and drew himself (PLAN_POOPA.md).
+             The wide door across the top. poopa-main.js puts his own title and
+             his own Poopa on it. -->
+        <button id="start-poopa" class="start-tile start-tile--poopa tap" type="button" role="listitem" aria-label="Poopa, a game by Josh">
+          <span class="start-tile__art art-fill" aria-hidden="true">💩</span>
+          <span class="start-tile__label">Poopa</span>
+        </button>
         <button id="start-josh" class="start-tile start-tile--josh tap" type="button" role="listitem" aria-label="Josh's games">
           <span class="start-tile__art art-fill" aria-hidden="true"></span>
           <span class="start-tile__label">Josh's Games</span>
@@ -213,6 +220,11 @@
   <script src="scripts/jig-data.js?v=__BUILD__" defer></script>
   <script src="scripts/jig-logic.js?v=__BUILD__" defer></script>
   <script src="scripts/jig-main.js?v=__BUILD__" defer></script>
+  <script src="scripts/poopa-data.js?v=__BUILD__" defer></script>
+  <script src="scripts/poopa-logic.js?v=__BUILD__" defer></script>
+  <script src="scripts/poopa-art.js?v=__BUILD__" defer></script>
+  <script src="scripts/poopa-render.js?v=__BUILD__" defer></script>
+  <script src="scripts/poopa-main.js?v=__BUILD__" defer></script>
   <script src="scripts/town-main.js?v=__BUILD__" defer></script>
   <script src="scripts/town-dig.js?v=__BUILD__" defer></script>
   <script src="scripts/town-kitchen.js?v=__BUILD__" defer></script>

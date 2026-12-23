@@ -121,6 +121,33 @@ test("offline: every puzzle's picture was stored on the first visit, so a jigsaw
   }
 });
 
+test("offline: Poopa opens and plays in the car though he never opened it at home — his drawings were stored on the first visit", async () => {
+  if (LIVE) return;
+  await page.waitForFunction(async () => {
+    const c = await caches.open((await caches.keys())[0]);
+    return (await c.keys()).filter((r) => /assets\/poopa\//.test(r.url)).length >= 3;
+  }, null, { timeout: 15000 });
+  await context.setOffline(true);
+  await pause();
+  try {
+    await page.reload({ waitUntil: "load" });
+    await page.waitForFunction(() => window.PoopaRender.isReady());
+    assert.deepEqual(await page.evaluate(() => ["poopa", "title", "tVERY", "cJOSH", "boom", "tooth"].filter((k) => !window.PoopaRender.has(k))), [], "every sheet of his drawings opened with the plug pulled");
+    await page.evaluate(() => { location.hash = "#poopa-play"; });
+    await page.waitForFunction(() => window.__POOPA.state());
+    const ate = await page.evaluate(() => {
+      const P = window.__POOPA, L = window.PoopaLogic;
+      for (let i = 0; i < 1200 && P.state().eaten < 2; i++) { const s = P.state(), a = L.advice(s), j = s.J.find((q) => q.id === a.id); P.run(1, j ? { x: j.x, y: j.y } : null); }
+      return P.state().eaten;
+    });
+    assert.ok(ate >= 2, "and he can eat (" + ate + ")");
+  } finally {
+    await resume();
+    await context.setOffline(false);
+    await page.goto(baseURL, { waitUntil: "load" });
+  }
+});
+
 test("offline: a captive portal cannot poison the runtime cache (audit guardrail)", async () => {
   if (LIVE) return;
   // A hotel/plane captive portal answers 200 text/html for EVERY URL. Without

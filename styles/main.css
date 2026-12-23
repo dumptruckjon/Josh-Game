@@ -232,14 +232,6 @@ body {
   padding: 12px;
 }
 .start-tile:active { transform: scale(0.97); }
-/* On a tall phone the doors grow with the screen: on Josh's iPhone 17 Pro the
-   five sat in the top two-thirds with ~270px of empty floor below. The floor
-   is the old 136px, so a short phone is unchanged; the door's picture grows
-   with it. Portrait only — on its side a phone has the height least. */
-@media (orientation: portrait) and (max-width: 599px) {
-  .start-tile { min-height: clamp(136px, 18vh, 190px); }
-  .start-tile__icon, .start-tile__art { width: clamp(84px, 10.5vh, 108px); height: clamp(84px, 10.5vh, 108px); font-size: clamp(3.8rem, 6vh, 4.6rem); }
-}
 /* ONE shared mark box for every door. Measured INK, not boxes: Josh's
    JoshArt.friend portrait inks 56x77 inside a 96x96 box while 👵🏻 inks 58x63
    and 🏰 inks 72x70 at their own font size — so the PRIMARY door carried the
@@ -249,6 +241,15 @@ body {
 .start-tile__icon, .start-tile__art {
   display: flex; align-items: center; justify-content: center;
   width: 84px; height: 84px; font-size: 3.8rem; line-height: 1;
+}
+/* On a tall phone the doors grow with the screen: on Josh's iPhone 17 Pro the
+   five sat in the top two-thirds with ~270px of empty floor below. Sized so
+   that all ten (POOPA's wide door, three rows of two, a short row of three)
+   end above its home bar. Portrait only — on its side a phone has the height
+   least. */
+@media (orientation: portrait) and (max-width: 599px) {
+  .start-tile { display: grid; min-height: clamp(100px, 13.8vh, 166px); padding-top: 8px; padding-bottom: 8px; gap: 4px; }
+  .start-tile__icon, .start-tile__art { width: clamp(60px, 8.6vh, 100px); height: clamp(60px, 8.6vh, 100px); font-size: clamp(2.8rem, 5vh, 4.2rem); }
 }
 .start-tile__art svg { width: 100%; height: 100%; display: block; }
 /* The size follows the door's WIDTH: two columns leave a 320px phone 112px of
@@ -2848,7 +2849,7 @@ body.hl-mode .brand { color: #ffe9b0; }
      40-card grid could only ever be two stretched columns or four cards
      NARROWER than a phone's, which is the "a tablet must never be stingier"
      law it was caught breaking. */
-  .screen:not(.start):not(.home):not(.hl-home):not(.category):not(.stickers):not(.td-home):not(.hole-home):not(.hole-landpage):not(.hole-play):not(.seek-home):not(.seek-album):not(.color-home):not(.jig-home) {
+  .screen:not(.start):not(.home):not(.hl-home):not(.category):not(.stickers):not(.td-home):not(.hole-home):not(.hole-landpage):not(.hole-play):not(.seek-home):not(.seek-album):not(.color-home):not(.jig-home):not(.poopa-home):not(.poopa-play) {
     /* `width: 100%` is load-bearing, not decoration: `#screens` becomes a
        COLUMN FLEX container in a game (main.css `body.in-game #screens`), and
        an auto cross-axis margin on a flex item cancels the stretch and
@@ -2879,16 +2880,15 @@ body.hl-mode .brand { color: #ffe9b0; }
    on a tablet in portrait (a full 260px row put it 185px past the fold at
    810x1080). After the tablet block so it wins there. */
 @media (min-width: 600px) and (orientation: portrait) {
-  .start-tile { min-height: 236px; }
+  .start-tile { display: grid; min-height: clamp(150px, 18vh, 236px); padding-top: 10px; padding-bottom: 10px; gap: 6px; }
+  .start-tile__icon, .start-tile__art { width: clamp(90px, 11.4vh, 148px); height: clamp(90px, 11.4vh, 148px); font-size: clamp(4rem, 7vh, 6rem); }
   .start-tile.start-tile--short { display: grid; min-height: 112px; padding-top: 8px; padding-bottom: 8px; gap: 2px; }
   .start-tile--short .start-tile__art { width: 64px; height: 64px; font-size: 2.8rem; }
 }
-@media (min-width: 600px) and (orientation: landscape) {
-  /* nine doors in two full rows: five, then four a little wider */
-  .start-grid { grid-template-columns: repeat(20, minmax(0, 1fr)); }
-  .start-tile, .start-tile.start-tile--short { grid-column: span 4; }
-  .start-tile:nth-child(n + 6) { grid-column: span 5; }
-  .start-tile.start-tile--short { grid-column: span 5; }
+@media (orientation: landscape) {
+  /* ten doors in two full rows of five */
+  .start-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .start-tile, .start-tile.start-tile--short { grid-column: span 1; }
 }
 
 /* ---------- Short screens: every door above the fold ----------
@@ -2900,20 +2900,23 @@ body.hl-mode .brand { color: #ffe9b0; }
    AFTER the tablet block so a short LANDSCAPE tablet gets it too. */
 @media (max-height: 700px) {
   .start__title { margin: 2px 0 8px; font-size: 1.1rem; }
-  .start-tile { display: grid; min-height: 100px; padding: 8px 12px; gap: 4px; }
-  .start-tile__icon, .start-tile__art { width: 60px; height: 60px; font-size: 2.8rem; }
+  .start-tile { display: grid; min-height: 88px; padding: 6px 12px; gap: 2px; }
+  .start-tile__icon, .start-tile__art { width: 52px; height: 52px; font-size: 2.5rem; }
   .start-tile__label { font-size: clamp(0.8rem, 4.2vw, 1rem); }
 }
-/* …and the smallest phones (320x568) need one more step for FOUR doors. */
+/* …and the smallest phones (320x568) need one more step for FIVE rows. */
 @media (max-height: 600px) {
-  .start-tile { min-height: 88px; padding: 6px 12px; }
-  .start-tile__icon, .start-tile__art { width: 52px; height: 52px; font-size: 2.4rem; }
+  .start__title { display: none; }
+  .start-grid { margin-top: -10px; }
+  .start-tile { display: grid; min-height: 76px; padding: 3px 12px; gap: 0; }
+  .start-tile.start-tile--short { min-height: 76px; padding-top: 3px; padding-bottom: 3px; }
+  .start-tile__icon, .start-tile__art { width: 46px; height: 46px; font-size: 2.2rem; }
 }
-/* Nine doors in TWO rows (landscape): the first five are (100vw - 96px) / 5 wide, so
+/* Ten doors in TWO rows (landscape): each is (100vw - 96px) / 5 wide, so
    the label follows THAT width — a phone on its side leaves a door only ~75px
    of room, where a flat 1rem "Josh's Games" ran far past its edge. After the
    short-screen block on purpose, so it wins on a short landscape screen too. */
-@media (min-width: 600px) and (orientation: landscape) {
+@media (orientation: landscape) {
   .start-tile { padding-left: 4px; padding-right: 4px; }
   .start-tile__label { font-size: clamp(0.8rem, calc((100vw - 96px) * 0.021), 1.3rem); }
 }
@@ -6159,3 +6162,126 @@ body.in-game .screen.jig-play { flex: 1 1 auto; display: flex; flex-direction: c
   .jig-tray--here .jig-slot canvas, .jig-ghost, .jig-play--won .jig-board { animation: none; }
   .jig-fly--go { transition: none; }
 }
+
+/* ---------- POOPA, a game by Josh (PLAN_POOPA.md) ----------
+   #poopa-home: his title, his friends, his shelf of books, his credits.
+   #poopa-play: his page (one canvas) and two pads, SPIT and BRUSH. Never
+   scrolls. The paper is one small static tile (poopa-render.js draws it). */
+body.poopa-mode { background-color: #fbf7ec; background-image: var(--poopa-paper, none); background-repeat: repeat; }
+.poopa-screen .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.poopa-screen canvas { display: block; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.poopa-plain { display: block; font-size: 1.1rem; font-weight: 800; color: #2c303c; text-align: center; }
+.poopa-bar { margin-bottom: 12px; }
+
+.poopa-title { margin: 0 auto; width: 100%; max-width: 420px; }
+.poopa-title__pic { width: auto !important; height: auto !important; max-width: 100%; max-height: 118px; margin: 0 auto; }
+.poopa-scene { width: 100%; max-width: 460px; height: 190px; margin: 4px auto 0; }
+.poopa-tag, .poopa-credits, .poopa-party__by { margin: 14px 0 0; }
+.poopa-ink { width: auto !important; height: auto !important; max-width: 100%; margin: 0 auto; }
+.poopa-shelf { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 110px)); justify-content: center; gap: 16px; margin: 20px 0 0; padding: 0; }
+/* one page of his paper, folded into a book, with what is new in it */
+.poopa-book {
+  position: relative; display: grid; grid-template-columns: minmax(0, 100%); justify-items: center; align-content: space-between;
+  min-height: 146px; padding: 10px 6px 8px; border: 3px solid #2c303c; border-radius: 6px 14px 14px 6px;
+  background: linear-gradient(90deg, #e2d3b4 0, #e2d3b4 9px, #fffdf6 9px, #fffdf6 100%);
+  box-shadow: 0 6px 14px rgba(60, 40, 20, 0.22); font-size: 2rem; font-weight: 900; color: #2c303c;
+}
+.poopa-book:active { transform: scale(0.96); }
+.poopa-book__pic { display: grid; place-items: center; height: 56px; width: 100%; }
+.poopa-book__what { max-width: 82%; max-height: 52px; width: auto !important; height: auto !important; }
+.poopa-book__won { display: grid; grid-auto-flow: column; justify-content: center; column-gap: 3px; min-height: 26px; align-items: end; }
+.poopa-book--next { box-shadow: 0 0 0 4px #8f5334, 0 6px 14px rgba(60, 40, 20, 0.22); animation: poopaNext 1.8s ease-in-out infinite; }
+@keyframes poopaNext { 0%, 100% { transform: rotate(-1deg); } 50% { transform: rotate(1.6deg) scale(1.03); } }
+
+body.in-game .screen.poopa-play { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; position: relative; }
+.poopa-play .poopa-bar { margin-bottom: 6px; }
+.poopa-field { position: relative; flex: 1 1 auto; min-height: 180px; margin: 0 calc(-1 * var(--pad)); }
+.poopa-page { position: absolute; left: 0; top: 0; width: 100%; height: 100%; touch-action: none; cursor: pointer; }
+.poopa-pads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 8px; }
+.poopa-pad {
+  display: grid; grid-auto-flow: column; justify-content: center; align-items: center; column-gap: 8px;
+  height: 84px; min-width: 0; padding: 0 6px; border: 3px solid #2c303c; border-radius: 26px 22px 28px 20px;
+  background: #fff8e4; box-shadow: 0 5px 0 #c9b48a; touch-action: manipulation;
+}
+.poopa-brush { background: #eaf6ff; box-shadow: 0 5px 0 #a3c4dc; }
+.poopa-pad:active { transform: translateY(4px); box-shadow: 0 1px 0 #c9b48a; }
+.poopa-pad__teeth { position: relative; display: block; }
+.poopa-pad__gunk { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); opacity: 0; }
+/* this is the one to press now: a thick brown ring, and it hops */
+.poopa-pad--go { border-color: #8f3d14; box-shadow: 0 0 0 5px #8f3d14, 0 5px 0 5px #c9b48a; animation: poopaGo 0.62s ease-in-out infinite; }
+@keyframes poopaGo { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+.poopa-pads--rest .poopa-pad { opacity: 0.45; }
+.poopa-play--won .poopa-pads { display: none; }
+.poopa-party { margin-top: 8px; text-align: center; }
+.poopa-party__by { margin: 0 0 12px; }
+.poopa-party__row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.poopa-party .btn-big { min-width: 0; width: 100%; height: 84px; padding: 0 8px; font-size: 2rem; }
+.poopa-next { display: grid; grid-auto-flow: column; justify-content: center; align-items: center; column-gap: 12px; }
+.poopa-next__n { background: #fffdf6; border-radius: 8px; box-shadow: 0 0 0 6px #fffdf6; }
+@media (max-height: 620px) {
+  .poopa-pad, .poopa-party .btn-big { height: 76px; }
+  .poopa-party__by { display: none; }
+}
+/* a shorter phone: his friends stand smaller, so the next book is on the first
+   screen; on the shortest there is only room for his title */
+@media (orientation: portrait) and (max-height: 700px) {
+  .poopa-title__pic { max-height: 100px; }
+  .poopa-scene { height: 140px; }
+  .poopa-shelf { margin-top: 14px; }
+}
+@media (orientation: portrait) and (max-height: 600px) {
+  .poopa-title__pic { max-height: 84px; }
+  .poopa-scene { height: 106px; }
+}
+@media (max-height: 520px) {
+  .poopa-title__pic { max-height: 84px; }
+  .poopa-home .poopa-scene { display: none; }
+}
+@media (max-width: 359px) {
+  .poopa-pad { display: grid; column-gap: 4px; }
+  .poopa-pad__word { height: 26px !important; width: auto !important; }
+}
+/* on its side the pads stand beside the page */
+@media (orientation: landscape) {
+  body.in-game .screen.poopa-play { display: grid; grid-template-columns: minmax(0, 1fr) 176px; grid-template-rows: auto minmax(0, 1fr); column-gap: 16px; }
+  .poopa-play .poopa-bar { grid-column: 1 / -1; }
+  .poopa-field { margin: 0; }
+  .poopa-pads { grid-template-columns: minmax(0, 1fr); align-content: center; margin: 0; }
+  .poopa-party { margin: 0; align-self: center; }
+  .poopa-party__row { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 600px) {
+  .poopa-scene { max-width: 620px; }
+  .poopa-ink { min-width: 520px; }
+  /* the 🔇 floats in the slot a 720px game bar leaves for it: keep to that bar */
+  .poopa-play .poopa-bar { width: 100%; max-width: 720px; margin-left: auto; margin-right: auto; }
+  .poopa-shelf { grid-template-columns: repeat(auto-fit, minmax(130px, 160px)); }
+}
+@media (min-width: 600px) and (min-height: 700px) {
+  .poopa-book { min-height: 190px; }
+  .poopa-title__pic { max-height: 170px; }
+  .poopa-scene { height: 280px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .poopa-book--next, .poopa-pad--go { animation: none; }
+}
+/* His door, the first one: the whole width, in his own drawing. */
+.start-tile.start-tile--poopa { background: #fbf7ec; box-shadow: 0 0 0 3px #2c303c, 0 10px 26px rgba(0, 0, 0, 0.14); }
+.start-tile--poopa .start-tile__label { color: #2c303c; }
+/* upright: friends, his title, Poopa, side by side across the top */
+@media (orientation: portrait) {
+  .start-tile.start-tile--poopa { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); column-gap: 12px; align-items: center; min-height: clamp(76px, 10.2vh, 128px); padding: 4px 12px; }
+  .start-tile--poopa .start-tile__art { grid-column: 3; grid-row: 1; width: auto; height: auto; font-size: 2.6rem; justify-self: start; }
+  .start-tile--poopa .start-tile__label { grid-column: 2; grid-row: 1; }
+}
+/* on its side it is a door like the others: Poopa over his title */
+@media (orientation: landscape) {
+  .poopa-door__friends { display: none !important; }
+  .poopa-door__title { max-height: 1.35em !important; }
+  .start-tile--poopa .start-tile__label { line-height: 1.2; height: 1.2em; }
+}
+.start-tile--poopa canvas { width: auto !important; height: auto !important; max-width: 100%; display: block; }
+.poopa-door__him { max-height: clamp(52px, 9vh, 112px); }
+.poopa-door__title { max-height: clamp(50px, 7.4vh, 92px); }
+.poopa-door__friends { grid-column: 1; grid-row: 1; justify-self: end; display: grid; grid-auto-flow: column; column-gap: 6px; align-items: end; }
+.poopa-door__friends canvas { max-height: clamp(48px, 7vh, 84px); }

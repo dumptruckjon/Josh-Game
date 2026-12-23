@@ -64,7 +64,7 @@ async function playOut(label) {
 
 test("the front door's LAST door opens New Worlds: a door per world, each with its levels, and 🚪 comes back", async () => {
   await go("", "#screen-start");
-  assert.equal(await page.locator(".start-tile").count(), 9, "nine world doors");
+  assert.equal(await page.locator(".start-tile").count(), 10, "ten world doors");
   assert.equal(await page.locator(".start-tile").last().getAttribute("id"), "start-town", "New Worlds is the last door");
   assert.ok(await page.locator("#start-town .town-mark").count(), "the door wears the worlds inside it");
   await page.locator("#start-town").click();

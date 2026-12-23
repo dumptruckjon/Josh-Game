@@ -190,6 +190,9 @@
     const o = c.createOscillator();
     o.type = opts.type || "triangle";
     o.frequency.value = freq;
+    // `to`: the note slides there by its end (a slide whistle, a falling thud)
+    const slide = (osc, f) => { if (f > 0 && osc.frequency.exponentialRampToValueAtTime) { osc.frequency.setValueAtTime(osc.frequency.value, t); osc.frequency.exponentialRampToValueAtTime(f, t + dur); } };
+    slide(o, opts.to);
     o.connect(g);
 
     let o2 = null;
@@ -197,6 +200,7 @@
       o2 = c.createOscillator();
       o2.type = "sine";
       o2.frequency.value = freq * 2.005;   // an octave, barely detuned so it shimmers
+      slide(o2, opts.to ? opts.to * 2.005 : 0);
       const g2 = c.createGain();
       g2.gain.value = 0.16;
       o2.connect(g2); g2.connect(g);
@@ -235,6 +239,45 @@
       else playFreq(c, freq, opts);
     } catch (e) { /* ignore */ }
   }
+  // A puff of NOISE — a chomp, a scrub, a BANG — through the same bus and the
+  // same voice cap as every note. from/to: how bright it starts and ends (Hz).
+  let hiss = null;
+  function noise(opts) {
+    opts = opts || {};
+    try {
+      const c = audioCtx();
+      if (!c || !c.createBuffer || !c.createBufferSource || !c.createBiquadFilter) return;
+      const play = () => {
+        if (voices >= MAX_VOICES) return;
+        if (!hiss) {
+          hiss = c.createBuffer(1, Math.floor(c.sampleRate * 1.5), c.sampleRate);
+          const d = hiss.getChannelData(0);
+          let s = 0x2545f491;
+          for (let i = 0; i < d.length; i++) { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; d[i] = s / 2147483648; }
+        }
+        const dur = Math.min(2.5, opts.duration || 0.2), peak = opts.gain || 0.2, t = c.currentTime + 0.02;
+        const n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+        n.buffer = hiss; n.loop = true;
+        f.type = opts.band ? "bandpass" : "lowpass";
+        f.frequency.setValueAtTime(opts.from || 1200, t);
+        f.frequency.exponentialRampToValueAtTime(Math.max(30, opts.to || opts.from || 1200), t + dur);
+        f.Q.value = opts.band ? 1.4 : 0.6;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(peak, t + Math.min(0.02, dur * 0.2));
+        g.gain.exponentialRampToValueAtTime(Math.max(0.0008, peak * 0.02), t + dur);
+        g.gain.linearRampToValueAtTime(0, t + dur + 0.03);
+        n.connect(f); f.connect(g); g.connect(master(c) || c.destination);
+        voices++;
+        let freed = false;
+        const done = () => { if (freed) return; freed = true; voices = Math.max(0, voices - 1); };
+        n.onended = done;
+        setTimeout(done, (dur + 0.5) * 1000);
+        n.start(t); n.stop(t + dur + 0.05);
+      };
+      if (c.state === "suspended" && c.resume) c.resume().then(play).catch(() => {});
+      else play();
+    } catch (e) { /* ignore */ }
+  }
   // Warm the audio context on the first user gesture so the first note isn't the
   // one that "spends" the resume. Best-effort, safe to call repeatedly.
   function unlock() {
@@ -260,5 +303,5 @@
   // A soft, low, NON-punishing "hmm, try another" note (never a harsh buzzer).
   function bumpCue() { cue([{ freq: 246.94, opts: { type: "sine", duration: 0.22, gain: 0.16 } }]); }
 
-  global.JoshAudio = { isMuted, setMuted, toggle, say, lineKey, tone, unlock, winCue, goodCue, bumpCue, KEY };
+  global.JoshAudio = { isMuted, setMuted, toggle, say, lineKey, tone, noise, unlock, winCue, goodCue, bumpCue, KEY };
 })(typeof window !== "undefined" ? window : globalThis);

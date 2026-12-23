@@ -146,6 +146,7 @@
       const b = document.getElementById(id);
       if (b) b.addEventListener("click", () => { location.hash = hash; });
     };
+    wire("start-poopa", "#poopa-home");
     wire("start-josh", "#home");
     wire("start-hl", "#hl-home");
     wire("start-td", "#td-home");
@@ -191,7 +192,7 @@
   })();
   let awayAt = 0, newerBuild = false;
   function updateSafeHere() {
-    return !location.hash || /^#(home|cat-|stickers|today|progress|hole-home|hole-land-|board-home|seek-home|seek-album|color-home|jig-home|town-(?!play)|hl-home|td-home)/.test(location.hash);
+    return !location.hash || /^#(home|cat-|stickers|today|progress|hole-home|hole-land-|board-home|seek-home|seek-album|color-home|jig-home|poopa-home|town-(?!play)|hl-home|td-home)/.test(location.hash);
   }
   function reloadIfNewer() {
     if (newerBuild && !document.hidden && updateSafeHere()) location.reload();
@@ -662,6 +663,7 @@
       seek: null,
       color: null,
       jig: null,
+      poopa: null,
     };
     // His class's units, from Word Cards' own record (wc-hz-seen) through the
     // ONE shared rule and checker (HzUnits), so this page and the unit pages in
@@ -722,6 +724,14 @@
         const k = progRead("josh-jig-v1");
         const st = k && k.stars && typeof k.stars === "object" ? k.stars : {};
         out.jig = { won: JD.PUZZLES.filter((p) => typeof st[p.id] === "number" && st[p.id] > 0).length, total: JD.PUZZLES.length };
+      }
+    } catch (e) { /* the page still shows the rest */ }
+    try {
+      const PD = window.PoopaData;
+      if (PD && PD.BOOKS) {
+        const k = progRead("josh-poopa-v1");
+        const dn = k && k.done && typeof k.done === "object" ? k.done : {};
+        out.poopa = { won: PD.BOOKS.filter((b, i) => typeof dn[i + 1] === "number" && dn[i + 1] > 0).length, total: PD.BOOKS.length };
       }
     } catch (e) { /* the page still shows the rest */ }
     return out;
@@ -835,6 +845,8 @@
       line(o, "🎨 Color Book last played: " + lastSeen("color", now), "progress__last");
       if (d.jig) bar2(o, "🧩 Puzzles", d.jig.won, d.jig.total);
       line(o, "🧩 Puzzles last played: " + lastSeen("jig", now), "progress__last");
+      if (d.poopa) bar2(o, "💩 Poopa books", d.poopa.won, d.poopa.total);
+      line(o, "💩 Poopa last played: " + lastSeen("poopa", now), "progress__last");
       bar2(o, "👵🏻 华丽's games", d.huali.won, d.huali.total);
       screen.dataset.won = String(d.josh.won);
     };
@@ -956,6 +968,11 @@
       try { if (window.PuzzleWorld && window.PuzzleWorld.onLeave) window.PuzzleWorld.onLeave(); } catch (e) { /* ignore */ }
     }
 
+    // …and Poopa: leaving keeps the page he is on in the save.
+    if (id.indexOf("poopa-") !== 0) {
+      try { if (window.PoopaGame && window.PoopaGame.onLeave) window.PoopaGame.onLeave(); } catch (e) { /* ignore */ }
+    }
+
     // 🏰 the fort (Dad's TD world, opened from the front door — no gate).
     // JonTD.route handles every known td-* hash; an unknown one falls through
     // to the front door. Leaving the fort pauses its game loop and drops the
@@ -1028,6 +1045,18 @@
       try {
         if (window.PuzzleWorld && window.PuzzleWorld.route && window.PuzzleWorld.route(id)) return;
       } catch (e) { /* a Puzzle World failure must never break Josh's site */ }
+      location.hash = "";
+      return;
+    }
+
+    // POOPA (Josh's own game, PLAN_POOPA.md): PoopaGame.route handles every
+    // known poopa-* hash; an unknown one falls through to the front door.
+    // Isolated: its failure can never break the rest of the site.
+    if (id.indexOf("poopa-") === 0) {
+      markLast("poopa");
+      try {
+        if (window.PoopaGame && window.PoopaGame.route && window.PoopaGame.route(id)) return;
+      } catch (e) { /* a Poopa failure must never break Josh's site */ }
       location.hash = "";
       return;
     }

@@ -169,7 +169,7 @@ test("the viewport meta opts into safe areas", async () => {
   assert.match(content, /viewport-fit=cover/);
 });
 
-test("the front door: eight giant world tiles, all ABOVE THE FOLD, marks equally weighted", async () => {
+test("the front door: ten giant world tiles, all ABOVE THE FOLD, marks equally weighted", async () => {
   // This test ran at a fixed 780px height, which is exactly why it never saw
   // the defect: measured on the shipped build, the THIRD door was 152px below
   // the fold at 320x568, 42px at 360x640, 15px at 375x667 and 63px in
@@ -186,17 +186,31 @@ test("the front door: eight giant world tiles, all ABOVE THE FOLD, marks equally
   // 🎨 Color Book made it SEVEN (2026-11): in portrait the wide door across
   // the bottom, its picture beside its name so the fourth row is a short one
   // (and the doors a little shorter on tall phones); seven across in landscape.
+  // POOPA made it TEN (2026-12), and it is Josh's own game, so it is the one
+  // door that is a different shape on purpose: the whole width across the top,
+  // with his drawn title between his drawings. On its side, five over five.
   for (const [w, h] of [[390, 780], [320, 780], [320, 568], [360, 640], [375, 667], [844, 390], [667, 375], [810, 1080], [834, 1112], [1024, 768]]) {
     await page.setViewportSize({ width: w, height: h });
     await showScreen(page, "#start", "#screen-start");
+    await page.waitForFunction(() => document.querySelector("#start-poopa .poopa-door__title")); // his pictures have arrived
     // 🕳️ Gobble Hole joined as the fourth door (2026-09): four tiles, not
     // three, must now fit above the fold at every size in this list.
-    assert.equal(await page.locator(".start-tile").count(), 9, "nine world tiles (🎨 Color Book, 🧩 Puzzles and ✨ New Worlds share a short fourth row)");
+    assert.equal(await page.locator(".start-tile").count(), 10, "ten world tiles (POOPA wide across the top; 🎨 Color Book, 🧩 Puzzles and ✨ New Worlds share a short last row)");
     await noOverflow(page, `start@${w}x${h}`);
     await auditActiveScreen(page, `start@${w}x${h}`);
     const m = await page.evaluate(() => {
-      const ts = [...document.querySelectorAll(".start-tile")];
+      const all = [...document.querySelectorAll(".start-tile")], poopa = document.getElementById("start-poopa");
+      const upright = innerHeight > innerWidth, r0 = (e) => e.getBoundingClientRect();
+      // upright POOPA's door is its own shape (measured by itself below)
+      const ts = upright ? all.filter((t) => t !== poopa) : all;
+      // three to a row, so narrower than the rows of two (on its side, all alike)
+      const narrow = (t) => t.classList.contains("start-tile--short") && r0(t).width < r0(ts[0]).width - 4;
+      const pb = r0(poopa), kids = [...poopa.querySelectorAll("canvas")].map(r0).filter((q) => q.width);
       return {
+        poopa: { upright, first: all[0] === poopa, top: all.every((t) => t === poopa || r0(t).top >= pb.top - 1), wide: pb.width / r0(poopa.parentNode).width,
+          drawn: kids.length, inside: kids.every((q) => q.left >= pb.left && q.right <= pb.right && q.top >= pb.top && q.bottom <= pb.bottom),
+          gap: upright ? kids.map((q) => [q.left, q.right]).sort((a, b) => a[0] - b[0]).reduce((g, q, i, a) => (i ? Math.min(g, q[0] - a[i - 1][1]) : g), 99) : 0,
+          title: Math.round(r0(poopa.querySelector(".poopa-door__title") || poopa).height) },
         last: Math.max(...ts.map((t) => t.getBoundingClientRect().bottom)),
         // Where each label sits INSIDE its own tile: the three mark boxes used
         // to differ (Josh's SVG portrait inks 56x77 where 👵🏻 inks 58x63 and
@@ -206,9 +220,9 @@ test("the front door: eight giant world tiles, all ABOVE THE FOLD, marks equally
         // stacked doors; its name must be centred in it instead.
         // The three short doors of the fourth row are a different shape too: they
         // are compared with each other, not with the tall doors.
-        short: ts.filter((t) => t.classList.contains("start-tile--short") && getComputedStyle(t).minHeight !== getComputedStyle(ts[0]).minHeight)
+        short: ts.filter((t) => narrow(t))
           .map((t) => Math.round(t.querySelector(".start-tile__label").getBoundingClientRect().top - t.getBoundingClientRect().top)),
-        offsets: ts.filter((t) => !(t.classList.contains("start-tile--short") && getComputedStyle(t).minHeight !== getComputedStyle(ts[0]).minHeight)).filter((t) => {
+        offsets: ts.filter((t) => !(narrow(t))).filter((t) => {
           const a = t.querySelector(".start-tile__art"), l = t.querySelector(".start-tile__label");
           return !a || l.getBoundingClientRect().top >= a.getBoundingClientRect().bottom - 2;
         }).map((t) => Math.round(t.querySelector(".start-tile__label").getBoundingClientRect().top - t.getBoundingClientRect().top)),
@@ -242,7 +256,11 @@ test("the front door: eight giant world tiles, all ABOVE THE FOLD, marks equally
       };
     });
     assert.ok(m.last <= m.vh,
-      `all nine doors must be reachable without scrolling at ${w}x${h} — the last one ends ${Math.round(m.last - m.vh)}px past the fold`);
+      `all ten doors must be reachable without scrolling at ${w}x${h} — the last one ends ${Math.round(m.last - m.vh)}px past the fold`);
+    const pd = m.poopa;
+    assert.ok(pd.first && pd.top, `POOPA is the first door, at the top, at ${w}x${h}`);
+    assert.ok(pd.drawn >= (pd.upright ? 4 : 2) && pd.inside, `his drawings are on the door and inside it at ${w}x${h} (${JSON.stringify(pd)})`);
+    if (pd.upright) assert.ok(pd.wide > 0.99 && pd.gap >= 0 && pd.title >= 40, `upright it spans the whole width, his title big, no drawing on another, at ${w}x${h} (${JSON.stringify(pd)})`);
     assert.ok(m.room.px >= 3,
       `every door's name must fit on one line with room at ${w}x${h} — "${m.room.name}" has ${m.room.px}px to spare`);
     assert.ok(Math.max(...m.offsets) - Math.min(...m.offsets) <= 4,
@@ -299,6 +317,87 @@ test("✨ New Worlds fits every screen: the hub, every world's levels, and every
   } finally {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion: null });
+  }
+});
+
+test("💩 Poopa fits every screen: his shelf, a page, the tooth brushing and the party — big taps, 16px apart (the mute too), the page never scrolls, the whole oval on screen", async () => {
+  // How wide the round page must be at each size: his picture is the game, so
+  // the pads and the bar may never squeeze it. Josh plays on an iPhone 17 Pro,
+  // upright, and nothing else (the test after next runs every page there, with
+  // the island and the home bar); a small phone and a phone on its side are here
+  // so that nothing breaks. Measured, and floored a little under.
+  const least = { "402x874": 395, "320x568": 255, "874x402": 200 };
+  try {
+    for (const at of Object.keys(least)) {
+      const [w, h] = at.split("x").map(Number);
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForFunction(() => window.PoopaRender.isReady());
+      for (const won of [0, 7]) {
+        await page.evaluate((n) => {
+          window.__POOPA.reset();
+          const done = {}; for (let i = 1; i <= n; i++) done[i] = 1 + (i % 3);
+          localStorage.setItem("josh-poopa-v1", JSON.stringify({ v: 1, done, at: null, seen: {}, gen: Date.now() + 2000 }));
+        }, won);
+        await showScreen(page, "#start", "#screen-start");
+        await showScreen(page, "#poopa-home", "#screen-poopa-home");
+        await page.waitForTimeout(150);
+        await noOverflow(page, `poopa shelf ${won}@${at}`);
+        await auditActiveScreen(page, `poopa shelf ${won}@${at}`);
+        const b = await page.evaluate(() => { const q = document.querySelector(".poopa-book--next").getBoundingClientRect(); return { t: q.top, b: q.bottom, vh: innerHeight, n: document.querySelectorAll(".poopa-book").length }; });
+        assert.ok(b.n === 1 || b.n >= 6, `fixture: the shelf holds what he finished (${b.n})`);
+        // all of it on every upright phone; a phone on its side (and the 480px
+        // one) shows the top of it, so he can see there is a book to scroll to
+        assert.ok(h >= 560 ? b.b <= b.vh + 1 : b.t + 60 <= b.vh, `${at}: the next book is on the first screen (${Math.round(b.t)}..${Math.round(b.b)} of ${b.vh})`);
+      }
+      await showScreen(page, "#poopa-play", "#screen-poopa-play");
+      for (const what of ["page 1", "HUGE", "brushing"]) {
+        await page.evaluate((k) => {
+          const P = window.__POOPA;
+          P.open(k === "page 1" ? 1 : 4, k === "page 1" ? 0 : 2, k === "brushing" ? 1 : 0);
+          if (k === "brushing") window.PoopaLogic.startBrush(P.state());
+        }, what);
+        await page.waitForTimeout(what === "brushing" ? 500 : 200);
+        if (what === "brushing") assert.equal(await page.evaluate(() => window.__POOPA.state().phase), "brush", "fixture: he is brushing");
+        await noOverflow(page, `poopa ${what}@${at}`);
+        await auditActiveScreen(page, `poopa ${what}@${at}`);
+        const m = await page.evaluate(() => {
+          const r = (e) => e.getBoundingClientRect(), c = r(document.querySelector(".poopa-page")), v = window.__POOPA.stage().view;
+          const oval = { l: c.left + v.ox, t: c.top + v.oy, r: c.left + v.ox + 100 * v.k, b: c.top + v.oy + 140 * v.k };
+          const btns = [...document.querySelectorAll("#screen-poopa-play button")].map(r).filter((q) => q.width), mute = r(document.getElementById("sound-toggle"));
+          const gap = (p, q) => Math.max(q.left - p.right, p.left - q.right, q.top - p.bottom, p.top - q.bottom);
+          return { w: 100 * v.k, on: oval.l >= -1 && oval.t >= -1 && oval.r <= innerWidth + 1 && oval.b <= innerHeight + 1,
+            clear: btns.every((q) => q.left >= oval.r - 1 || q.right <= oval.l + 1 || q.top >= oval.b - 1 || q.bottom <= oval.t + 1),
+            last: Math.max(oval.b, ...btns.map((q) => q.bottom)), doc: document.documentElement.scrollHeight, vh: innerHeight, mute: Math.min(...btns.map((q) => gap(mute, q))) };
+        });
+        assert.ok(m.w >= least[at], `poopa ${what}@${at}: the round page is ${Math.round(m.w)}px wide, wanted ${least[at]}`);
+        assert.ok(m.on && m.clear, `poopa ${what}@${at}: the whole oval is on screen and no button covers it (${JSON.stringify(m)})`);
+        assert.ok(m.last <= m.vh + 1 && m.doc <= m.vh + 1, `poopa ${what}@${at}: nothing below the fold, nothing scrolls (${Math.round(m.last)}, ${m.doc} of ${m.vh})`);
+        assert.ok(m.mute >= 15, `poopa ${what}@${at}: the mute stands clear of the bar (${Math.round(m.mute)}px)`);
+      }
+      await page.evaluate(() => {
+        const P = window.__POOPA, L = window.PoopaLogic;
+        P.open(1, 3, 0); P.quick(true);
+        for (let i = 0; i < 60 * 400 && P.state().phase !== "over"; i++) {
+          const s = P.state(), a = L.advice(s), j = a.do === "eat" && s.J.find((q) => q.id === a.id);
+          if (a.do === "spit" && i % 20 === 0) L.spit(s);
+          if (a.do === "brush" && i % 30 === 0) L.startBrush(s);
+          if (a.do === "rub" && i % 12 === 0) L.dabNext(s);
+          const to = j ? { x: j.x, y: j.y } : null;
+          if (s.phase === "play" || s.phase === "brush") { L.step(s, to); if (s.phase === "play" || s.phase === "brush") { L.take(s); continue; } }
+          P.run(20, to);
+        }
+      });
+      await page.waitForFunction(() => !document.querySelector(".poopa-party").hidden, null, { timeout: 8000 });
+      await page.waitForTimeout(200);
+      await noOverflow(page, `poopa party@${at}`);
+      await auditActiveScreen(page, `poopa party@${at}`);
+      const e = await page.evaluate(() => ({ b: [".poopa-again", ".poopa-next"].concat(innerHeight > 620 ? [".poopa-party__by"] : []).map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [q, r.top, r.bottom, r.width]; }), vh: innerHeight, doc: document.documentElement.scrollHeight }));
+      for (const [q, t, b, wide] of e.b) assert.ok(wide > 40 && t >= 0 && b <= e.vh + 1, `${q} is on screen with no scrolling at ${at} (${Math.round(t)}..${Math.round(b)} of ${e.vh})`);
+      assert.ok(e.doc <= e.vh + 1, `the party never scrolls at ${at}`);
+    }
+  } finally {
+    await page.evaluate(() => { window.__POOPA.quick(false); window.__POOPA.reset(); });
+    await page.setViewportSize({ width: 390, height: 844 });
   }
 });
 
@@ -2886,6 +2985,71 @@ test("📱 Josh's iPhone 17 Pro: all ten puzzles — every piece, the board, the
       if (end.y + end.height > IP17.h - IP17.bottom + 1) bad.push(id + ": ▶ in the home bar");
     }
     assert.deepEqual(bad, []);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test("📱 Josh's iPhone 17 Pro: every page of every Poopa book, the brushing, the bang and the party sit between the Dynamic Island and the home bar, his round page as wide as the phone", async () => {
+  const { ctx, p } = await ip17Page();
+  const errs = []; p.on("pageerror", (e) => errs.push(e.message));
+  try {
+    await p.goto(baseURL + "#poopa-home", { waitUntil: "load" });
+    const pad = await p.evaluate(() => parseFloat(getComputedStyle(document.querySelector(".topbar")).paddingTop));
+    assert.ok(pad >= IP17.top, "fixture: the safe area applied");
+    await p.waitForFunction(() => window.PoopaRender.isReady());
+    const bad = [];
+    const look = (label) => p.evaluate(([k, T, B, H]) => {
+      const out = [], r = (e) => e.getBoundingClientRect(), won = !document.querySelector(".poopa-party").hidden;
+      for (const e of document.querySelectorAll("#screen-poopa-play button, #sound-toggle")) {
+        const q = r(e); if (!q.width) continue;
+        const n = String(e.className).split(" ").pop() || e.id;
+        if (q.top < T) out.push(n + " under the island (" + Math.round(q.top) + ")");
+        if (q.bottom > H - B + 1) out.push(n + " in the home bar (" + Math.round(q.bottom) + ")");
+      }
+      const c = r(document.querySelector(".poopa-page")), v = window.__POOPA.stage().view;
+      const top = c.top + v.oy, bottom = top + 140 * v.k, left = c.left + v.ox, right = left + 100 * v.k;
+      if (top < T || bottom > H - B + 1 || left < -1 || right > innerWidth + 1) out.push("his page runs off the glass");
+      if (!won && 100 * v.k < 372) out.push("his page is only " + Math.round(100 * v.k) + "px wide");
+      if (document.documentElement.scrollHeight > H + 1) out.push("the page scrolls");
+      return out.map((x) => k + ": " + x);
+    }, [label, IP17.top, IP17.bottom, IP17.h]);
+    await p.evaluate(() => { location.hash = "#poopa-play"; });
+    await p.locator("#screen-poopa-play").waitFor({ state: "visible" });
+    const shape = await p.evaluate(() => [window.PoopaData.BOOKS.length, window.PoopaData.PAGES.length]);
+    assert.deepEqual(shape, [8, 4], "eight books of four pages");
+    for (let b = 1; b <= shape[0]; b++) for (let g = 0; g < shape[1]; g++) {
+      await p.evaluate(([x, y]) => window.__POOPA.open(x, y, 0), [b, g]);
+      await p.waitForTimeout(60);
+      bad.push(...await look("book " + b + " page " + (g + 1)));
+      // every piece of junk is where a finger can reach it, on the glass
+      bad.push(...await p.evaluate(([k, T, B, H]) => {
+        const c = document.querySelector(".poopa-page").getBoundingClientRect(), v = window.__POOPA.stage().view;
+        return window.__POOPA.state().J.map((j) => ({ x: c.left + v.ox + j.x * v.k, y: c.top + v.oy + j.y * v.k }))
+          .filter((q) => q.x < 6 || q.x > innerWidth - 6 || q.y < T || q.y > H - B).map(() => k + ": junk off the glass");
+      }, ["book " + b + " page " + (g + 1), IP17.top, IP17.bottom, IP17.h]));
+    }
+    await p.evaluate(() => { const P = window.__POOPA; P.open(1, 3, 1); window.PoopaLogic.startBrush(P.state()); });
+    await p.waitForTimeout(500);
+    bad.push(...await look("brushing"));
+    await p.evaluate(() => {
+      const P = window.__POOPA, L = window.PoopaLogic;
+      P.open(1, 3, 0); P.quick(true);
+      for (let i = 0; i < 60 * 400 && P.state().phase !== "over"; i++) {
+        const s = P.state(), a = L.advice(s), j = a.do === "eat" && s.J.find((q) => q.id === a.id);
+        if (a.do === "spit" && i % 20 === 0) L.spit(s);
+        if (a.do === "brush" && i % 30 === 0) L.startBrush(s);
+        if (a.do === "rub" && i % 12 === 0) L.dabNext(s);
+        const to = j ? { x: j.x, y: j.y } : null;
+          if (s.phase === "play" || s.phase === "brush") { L.step(s, to); if (s.phase === "play" || s.phase === "brush") { L.take(s); continue; } }
+          P.run(20, to);
+      }
+    });
+    await p.waitForFunction(() => !document.querySelector(".poopa-party").hidden, null, { timeout: 8000 });
+    await p.waitForTimeout(150);
+    bad.push(...await look("the party"));
+    assert.deepEqual(bad, [], "on an iPhone 17 Pro");
+    assert.deepEqual(errs, [], "no uncaught page errors");
   } finally {
     await ctx.close();
   }

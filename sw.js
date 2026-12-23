@@ -57,6 +57,11 @@ const CORE = [
   "./scripts/jig-data.js",
   "./scripts/jig-logic.js",
   "./scripts/jig-main.js",
+  "./scripts/poopa-data.js",
+  "./scripts/poopa-logic.js",
+  "./scripts/poopa-art.js",
+  "./scripts/poopa-render.js",
+  "./scripts/poopa-main.js",
   "./scripts/town-main.js",
   "./scripts/town-dig.js",
   "./scripts/town-kitchen.js",
@@ -76,11 +81,12 @@ const CORE = [
   "./assets/icon-512.png",
   "./assets/icon-maskable-512.png",
 ];
-// Puzzle World's pictures (about 3MB). Stored apart from CORE, one by one and
+// Puzzle World's pictures (about 3MB) and Poopa's drawings. Stored apart from CORE, one by one and
 // after it: addAll is all-or-nothing, so one picture lost to a bad connection
 // must never cost the app its scripts.
 const PICTURES = ["puppy", "truck", "rocket", "dino", "sea", "train", "balloons", "panda", "castle", "town"]
-  .flatMap((id) => ["./assets/puzzles/" + id + "-s.jpg", "./assets/puzzles/" + id + ".jpg"]);
+  .flatMap((id) => ["./assets/puzzles/" + id + "-s.jpg", "./assets/puzzles/" + id + ".jpg"])
+  .concat(["small", "text", "big"].map((id) => "./assets/poopa/" + id + ".webp"));
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();

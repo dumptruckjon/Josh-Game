@@ -65,7 +65,7 @@ async function tapShape(i, dx, dy) {
 }
 const fillOf = (i) => page.evaluate((k) => document.querySelector('.color-holder path[data-i="' + k + '"]').getAttribute("fill"), i);
 
-test("the front door's SEVENTH door opens the Color Book: a page per picture, white until painted, the next one glowing", async () => {
+test("the front door's Color Book door opens it: a page per picture, white until painted, the next one glowing", async () => {
   await page.evaluate(() => { window.__COLOR.reset(); location.hash = ""; });
   await page.locator("#screen-start").waitFor({ state: "visible" });
   const order = await page.evaluate(() => [...document.querySelectorAll(".start-tile")].map((t) => t.id));

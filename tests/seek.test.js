@@ -81,7 +81,7 @@ async function freshPlace(id) {
   await page.waitForTimeout(400);
 }
 
-test("the front door's SIXTH door opens Seek & Find, with a door per place, and 🚪 comes back", async () => {
+test("the front door's Seek & Find door opens it, with a door per place, and 🚪 comes back", async () => {
   await page.evaluate(() => { location.hash = ""; });
   await page.locator("#screen-start").waitFor({ state: "visible" });
   const order = await page.evaluate(() => [...document.querySelectorAll(".start-tile")].map((t) => t.id));
