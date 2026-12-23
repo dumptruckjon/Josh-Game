@@ -118,7 +118,7 @@
             dataset: ch.correct ? { correct: "1" } : {}, aria: { label: "object" },
           });
           b.addEventListener("click", () => {
-            if (ch.correct) { round += 1; if (round >= ROUNDS) api.win({ say: "That's the shape!" }); else { api.roundWin(); newRound(); } }
+            if (ch.correct) { round += 1; if (round >= ROUNDS) api.win({ say: "That's the shape!" }); else { api.roundWin(); api.nextRound(newRound); } }
             else api.tryAgain(b);
           });
           choices.appendChild(b);
@@ -231,7 +231,7 @@
             dataset: ch.correct ? { correct: "1" } : {}, aria: { label: "object" },
           });
           b.addEventListener("click", () => {
-            if (ch.correct) { round += 1; if (round >= ROUNDS) api.win({ say: "That's the shape!" }); else { api.roundWin(); newRound(); } }
+            if (ch.correct) { round += 1; if (round >= ROUNDS) api.win({ say: "That's the shape!" }); else { api.roundWin(); api.nextRound(newRound); } }
             else api.tryAgain(b);
           });
           choices.appendChild(b);
@@ -287,7 +287,7 @@
             dataset: ch.correct ? { correct: "1" } : {}, aria: { label: ch.name }, html: miniMap(idx),
           });
           b.addEventListener("click", () => {
-            if (ch.correct) { api.say(ch.name); round += 1; if (round >= ROUNDS) api.win({ say: "You know where they live!" }); else { api.roundWin(); newRound(); } }
+            if (ch.correct) { api.say(ch.name); round += 1; if (round >= ROUNDS) api.win({ say: "You know where they live!" }); else { api.roundWin(); api.nextRound(newRound); } }
             else api.tryAgain(b);
           });
           chips.appendChild(b);
@@ -338,7 +338,7 @@
             dataset: ch.correct ? { correct: "1" } : {}, aria: { label: ch.name },
           });
           b.addEventListener("click", () => {
-            if (ch.correct) { api.say(ch.name); round += 1; if (round >= ROUNDS) api.win({ say: "You know your continents!" }); else { api.roundWin(); newRound(); } }
+            if (ch.correct) { api.say(ch.name); round += 1; if (round >= ROUNDS) api.win({ say: "You know your continents!" }); else { api.roundWin(); api.nextRound(newRound); } }
             else api.tryAgain(b);
           });
           chips.appendChild(b);
@@ -416,7 +416,7 @@
                   cb.classList.add("pop");
                   round += 1;
                   if (round >= ROUNDS) api.win({ say: r.mix.a.name + " and " + r.mix.b.name + " make " + r.mix.out.name + "! You're a paint scientist!" });
-                  else { api.roundWin({ say: r.mix.a.name + " and " + r.mix.b.name + " make " + r.mix.out.name + "!" }); newRound(); }
+                  else { api.roundWin({ say: r.mix.a.name + " and " + r.mix.b.name + " make " + r.mix.out.name + "!" }); api.nextRound(newRound); }
                 });
                 choices.appendChild(cb);
               });
@@ -513,7 +513,7 @@
             setTimeout(() => heart.remove(), 1100);
             round += 1;
             if (round >= ROUNDS) api.win({ say: "Every baby found its mama!" });
-            else { api.roundWin({ say: "The " + r.pair.babyName + "'s mama is the " + ch.name + "!" }); newRound(); }
+            else { api.roundWin({ say: "The " + r.pair.babyName + "'s mama is the " + ch.name + "!" }); api.nextRound(newRound); }
           });
           chips.appendChild(b);
         });
@@ -554,7 +554,7 @@
             api.say("The " + r.item.name + " says " + r.item.q + "!");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "You know all the animal sounds!" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           chips.appendChild(b);
         });
@@ -596,7 +596,7 @@
             api.say("Yes! " + r.food.say + " — yum!");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "You know what everyone eats!" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           chips.appendChild(b);
         });
@@ -683,7 +683,7 @@
               if (!ch.correct) { api.tryAgain(b); return; }
               api.say(cfg.win(r.item));
               round += 1;
-              if (round >= ROUNDS) api.win({ say: cfg.done }); else { api.roundWin(); newRound(); }
+              if (round >= ROUNDS) api.win({ say: cfg.done }); else { api.roundWin(); api.nextRound(newRound); }
             });
             chips.appendChild(b);
           });
@@ -756,7 +756,7 @@
             if (!ch.correct) { api.tryAgain(b); return; }
             api.say("The " + r.item.helperName + " uses " + r.item.toolName + "!");
             round += 1;
-            if (round >= ROUNDS) api.win({ say: "You know your helpers!" }); else { api.roundWin(); newRound(); }
+            if (round >= ROUNDS) api.win({ say: "You know your helpers!" }); else { api.roundWin(); api.nextRound(newRound); }
           });
           chips.appendChild(b);
         });
@@ -846,7 +846,7 @@
               track.children[step].textContent = tile.emoji; step += 1;
               if (step >= r.tiles.length) {
                 round += 1;
-                if (round >= ROUNDS) api.win({ say: "You know how things grow!" }); else { api.roundWin(); newRound(); }
+                if (round >= ROUNDS) api.win({ say: "You know how things grow!" }); else { api.roundWin(); api.nextRound(newRound); }
               } else {
                 [...choices.children].forEach((c, idx) => { if (!c.disabled && r.tiles[idx].rank === step) c.dataset.correct = "1"; else if (!c.disabled) delete c.dataset.correct; });
               }
@@ -883,7 +883,7 @@
             if (!ch.correct) { api.tryAgain(b); return; }
             api.say(r.item.toolName + " comes from " + r.item.helperName + "!");
             round += 1;
-            if (round >= ROUNDS) api.win({ say: "You know where food comes from!" }); else { api.roundWin(); newRound(); }
+            if (round >= ROUNDS) api.win({ say: "You know where food comes from!" }); else { api.roundWin(); api.nextRound(newRound); }
           });
           chips.appendChild(b);
         });

@@ -163,11 +163,19 @@
     // A won game closes the same way, so a tap on the finished board is never
     // "try again" either — only a toy ([data-toy]) keeps playing, because a toy
     // earns its sticker and then keeps going.
-    let closedBoard = null, pending = null, pendingTimer = 0, winDue = false, recorded = false;
+    //
+    // HE SEES WHAT HE GOT RIGHT. In 2026-12 about 130 games still built the next
+    // question in the same tap as the right answer, so the board changed under
+    // his finger and nothing ever showed him which card had been right (and the
+    // last letter of a word he spelled was never drawn at all). They all end a
+    // round here now, and while the board is closed the answer he tapped wears a
+    // green ring (`is-right`, main.css).
+    let closedBoard = null, pending = null, pendingTimer = 0, winDue = false, recorded = false, answered = null;
     function closeBoard() {
       closedBoard = new WeakSet();
       for (const n of stage.querySelectorAll("*")) closedBoard.add(n);
       for (const n of stage.querySelectorAll("[data-correct]")) n.removeAttribute("data-correct");
+      if (answered) answered.classList.add("is-right");
       screen.dataset.closed = "1";
     }
     function isClosed(t) {
@@ -178,6 +186,7 @@
     function reopen() {
       closedBoard = null; pending = null; winDue = false;
       clearTimeout(pendingTimer); pendingTimer = 0;
+      if (answered) answered.classList.remove("is-right"); // a game may keep the same buttons for its next round
       delete screen.dataset.closed;
     }
     function runPending() {
@@ -188,7 +197,9 @@
     function schedulePending(ms) {
       clearTimeout(pendingTimer);
       // a hidden screen keeps the round's end for when the child comes back
-      pendingTimer = live() ? setTimeout(runPending, ms) : 0;
+      // (`pace` is 1. Only a test that plays all 260 games to the end turns it
+      // down, so the walk does not spend its time looking at answers.)
+      pendingTimer = live() ? setTimeout(runPending, ms * global.JoshFramework.pace) : 0;
     }
     function record() {
       if (recorded) return;
@@ -231,6 +242,7 @@
         }
         return;
       }
+      answered = stage.contains(t) ? t.closest("[data-correct]") : null; // read before the game's own handler moves the flag on
       if (key !== finished) finished = null; // he has played on (rule 2)
       lastTap = { key, at, known: onScreen() };
     }, true);
@@ -298,6 +310,7 @@
       // question twice in two wordings.
       setPrompt(text, icons, spoken) {
         finished = null; // a new round has begun, so the finished one is gone (echo rule 2)
+        if (mascotEl) mascotEl.classList.remove("mascot--cheer", "mascot--wiggle"); // his arms come down for the next question
         currentPrompt = spoken || text || "";
         promptText.textContent = text || "";
         iconsEl.textContent = (icons || []).join(" ");
@@ -409,23 +422,13 @@
         cue(() => FX.stars && FX.stars());
         sayLive((opts && opts.say) || randItem((zh ? HL.PRAISE : C.PRAISE_SPOKEN) || ["Yay"]));
         againBtn.hidden = false;
-        // MEASURED 2026-07: on a short screen the just-revealed Again button can
-        // sit BELOW the fold — on a 320x568 phone it was 37px past the bottom in
-        // odd-one-out and 35px in music-pad, and in landscape it was 156-220px
-        // down on every game sampled. Josh wins, and the one button he wants is
-        // off the screen. Bring it into view from the ONE place a game is won, so
-        // all 240 games inherit it (and honour reduced-motion, like every other
-        // movement in the app).
-        try {
-          const still = global.matchMedia && global.matchMedia("(prefers-reduced-motion: reduce)").matches;
-          againBtn.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
-        } catch (e) { /* ignore */ }
+        fitWin();
         // Josh's chosen buddy pops in to celebrate (his pick threads through every
         // win). Falls back to a random homage hero if no buddy module/choice.
         try {
           const ART = global.JoshArt;
           let html = "";
-          try { if (global.JoshBuddy && global.JoshBuddy.art) html = global.JoshBuddy.art(); } catch (e) { /* ignore */ }
+          try { if (global.JoshBuddy && global.JoshBuddy.art) html = global.JoshBuddy.art(null, true); } catch (e) { /* ignore */ }
           if (!html && ART && ART.hero) {
             const colors = ["#e23636", "#ec4e9c", "#2b6cff"];
             html = ART.hero(colors[Math.floor(Math.random() * colors.length)]);
@@ -433,7 +436,8 @@
           if (html) {
             const cheer = el("div", { class: "win-hero", html: html, aria: { hidden: "true" } });
             screen.appendChild(cheer);
-            setTimeout(() => cheer.remove(), 1700);
+            screen.classList.add("has-pop"); // the buddy beside the board IS the one who jumps in: never two of him
+            setTimeout(() => { cheer.remove(); if (!screen.querySelector(".win-hero")) screen.classList.remove("has-pop"); }, 1700);
           }
         } catch (e) { /* ignore */ }
         record(); // once per play, even when a win({ after }) recorded it at the tap
@@ -461,11 +465,23 @@
       },
     };
 
+    // THE FINISHED SCREEN FITS THE PHONE. The button a win reveals makes the page
+    // taller, and MEASURED 2026-12 on the iPhone 17 Pro, scrolling down to it
+    // pushed 🏠 up under the Dynamic Island in 31 of 260 games (all of 古筝's bar
+    // was gone). So nothing scrolls now: the words that asked the question step
+    // aside when there is no room for them (it has been answered), and Again
+    // holds on to the bottom of the screen (main.css) however tall the game is.
+    function fitWin() {
+      screen.classList.remove("is-tight");
+      const d = document.documentElement;
+      if (!screen.hidden && d.scrollHeight > d.clientHeight + 1) screen.classList.add("is-tight");
+    }
+
     function start() {
       clearTimers(); // stale api.later timers from the previous run die here
       echoUntil = 0; finished = null; // a fresh game has no finished round to guard
       reopen(); recorded = false; // …no closed board, no round waiting to end, nothing recorded
-      screen.classList.remove("is-won");
+      screen.classList.remove("is-won", "is-tight");
       delete screen.dataset.won;
       firstTryStreak = 0; missedSinceWin = false; // fresh game → fresh difficulty
       delete screen.dataset.streak;
@@ -475,6 +491,7 @@
       // over the fresh round. Clear any lingering pop on (re)start so a new round
       // always starts clean (and querySelector(".win-hero") can't grab a stale one).
       screen.querySelectorAll(".win-hero").forEach((n) => n.remove());
+      screen.classList.remove("has-pop");
       stage.innerHTML = "";
       try { def.start(api); } catch (e) { console.error("Josh: game '" + def.id + "' failed:", e); }
     }
@@ -483,12 +500,12 @@
     screen.__started = false;
     // Back on the game with a round still waiting to end → end it now (its beat
     // is long over); otherwise say the question again.
-    screen.__onShow = () => { if (pending) runPending(); else speak(); };
+    screen.__onShow = () => { if (pending) runPending(); else speak(); if (screen.dataset.won) fitWin(); };
     // Navigation kills the game's timers (audit) — and PAUSES a round's end: the
     // answered board stays closed and the next round waits for the child.
     screen.__onHide = () => { clearTimers(); clearTimeout(pendingTimer); pendingTimer = 0; };
     return screen;
   }
 
-  global.JoshFramework = { register, buildGameScreen, el, shuffle, randItem, randInt, pickIndex };
+  global.JoshFramework = { pace: 1, register, buildGameScreen, el, shuffle, randItem, randInt, pickIndex };
 })(typeof window !== "undefined" ? window : globalThis);

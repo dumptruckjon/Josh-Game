@@ -71,6 +71,14 @@ test("🧸 the page's table and the tool that draws the sheets agree, frame for 
   const car = /\n    toy\((\d+), (\d+), (\d+), (\d+)\)\(f\)\n\n\nfor _k, _c in ([^\n]+)/.exec(py);
   assert.ok(car, "the cars' own line in the tool");
   for (const m of car[5].matchAll(/\("(\w+)", \("#/g)) seen["car-" + m[1]] = { w: +car[1], h: +car[2], n: +car[3], cols: +car[4] };
+  // the buddies: one line each in the tool's own tables, two pictures (his friends, three)
+  const bud = read("tools/buddy-art.py"), size = /^W, H = (\d+), (\d+)/m.exec(bud);
+  const keys = (name) => [...new RegExp("^" + name + " = \\{([\\s\\S]*?)\\}", "m").exec(bud)[1].matchAll(/"(\w+)": [("]/g)].map((m) => m[1]);
+  const add = (id, n) => { seen["bud-" + id] = { w: +size[1], h: +size[2], n, cols: n }; };
+  assert.ok(/_reg\(_k, lambda up, v=_v: kid\(\*v, up\), 3\)/.test(bud), "a friend has a third picture");
+  for (const k of keys("FRIENDS")) add(k, 3);
+  for (const k of keys("HEROES").concat(keys("PUPS"), keys("NUMS").map((n) => "num" + n), "star")) add(k, 2);
+  for (const m of bud.matchAll(/^@A\.toy\((\d+), (\d+), (\d+), (\d+)\)\ndef t_(\w+)/gm)) seen[m[5]] = { w: +m[1], h: +m[2], n: +m[3], cols: +m[4] };
   assert.deepEqual(seen, T.SHEETS, "the same toys, the same frames");
   assert.deepEqual([...py.matchAll(/^@place\ndef p_(\w+)/gm)].map((m) => m[1]).sort(), T.PLACES.slice().sort(), "the same places");
 });
@@ -87,6 +95,25 @@ test("🧸 every toy and place is used by a game, every one a game asks for exis
   const list = new Function("return " + m[1])().filter((u) => /\/toys\//.test(u));
   assert.deepEqual(list.sort(), Object.keys(T.SHEETS).concat(T.PLACES).map((id) => "./" + T.srcOf(id)).sort(), "sw.js stores every one");
   assert.ok(!/assets\/toys/.test(/const CORE = \[([\s\S]*?)\n\];/.exec(read("sw.js"))[1]), "…but not in CORE, whose addAll is all or nothing");
+});
+
+test("🧸 the buddies are the friends, heroes and pups he knows: each picture is made from the same skin, hair, shirt, coat and hat as the drawing", () => {
+  const bud = read("tools/buddy-art.py");
+  const table = (name) => {
+    const body = new RegExp("^" + name + " = \\{([^\\n]*\\n[\\s\\S]*?)\\n?\\}", "m").exec(bud)[1].replace(/#[^"\n]*$/gm, "").replace(/\bNone\b/g, "null").replace(/\(/g, "[").replace(/\)/g, "]");
+    return JSON.parse("{" + body.trim().replace(/,\s*$/, "") + "}");
+  };
+  const F = table("FRIENDS"), P = table("PUPS");
+  assert.equal(C.FRIENDS.length, Object.keys(F).length);
+  for (const f of C.FRIENDS) {
+    assert.equal(f.art.pic, "bud-" + f.name.toLowerCase());
+    assert.deepEqual(F[f.name.toLowerCase()], [f.art.skin, f.art.hair, f.art.style, f.art.shirt], f.name + " looks like " + f.name);
+  }
+  const heroes = JSON.parse(/^HEROES = (\{.*\})/m.exec(bud)[1]);
+  assert.deepEqual(C.HEROES.map((h) => [h.pic, h.color]), Object.entries(heroes).map(([k, c]) => ["bud-" + k, c]));
+  const pups = C.PUPS.filter((p) => p.pic);
+  assert.equal(pups.length, Object.keys(P).length);
+  for (const p of pups) assert.deepEqual(P[p.pic.slice(4)], [p.art.coat, p.art.ears, p.art.patch || null, p.art.cap || null, p.collar], p.name);
 });
 
 test("🧸 what a frame shows is what the game says: the truck's loads have their own tipping frames, and the eggs hatch what is named", () => {
@@ -106,6 +133,25 @@ test("🧸 what a frame shows is what the game says: the truck's loads have thei
   assert.equal(T.SHEETS.eaters.n, 3 * C.EATERS.length);
   assert.deepEqual([...py.slice(py.indexOf("def t_finds("), py.indexOf("def t_sand(")).matchAll(/i == \d: +# ([\w -]+)|    else: +# ([\w -]+)/g)].map((m) => (m[1] || m[2]).replace(/^a (long neck)$/, "a long-neck")), C.DIG_POOL.map((d) => d.name), "the find he sees is the name he hears");
   assert.equal(T.SHEETS["car-red"].n, 1 + C.CAR_WASH_STATIONS.length, "muddy, then a picture for every station");
+});
+
+test("🧸 a crowd's pictures stand in the game's own order: heroes by color, pups by name, number friends by count, and the thing with a part gone", () => {
+  const bud = read("tools/buddy-art.py"), toy = read("tools/toy-art.py"), list = (n) => JSON.parse(new RegExp("^" + n + " = (\\[[^\\n]*\\])", "m").exec(bud)[1]);
+  const A = require("../scripts/art.js");
+  assert.deepEqual(A.CROWD, list("CROWD"), "the page and the tool line the heroes up the same way");
+  for (const h of C.HEROES) assert.ok(A.CROWD.includes(h.color), h.name + " is in the crowd");
+  const who = /key: "red", hex: "(#\w+)"[\s\S]*?key: "blue", hex: "(#\w+)"[\s\S]*?key: "green", hex: "(#\w+)"/.exec(read("scripts/content.js"));
+  for (const c of who.slice(1)) assert.ok(A.CROWD.includes(c), "Who Is It? asks for a hero in " + c);
+  const pack = JSON.parse("[" + /^PACK = \[([\s\S]*?)\]\n/m.exec(bud)[1].replace(/\bNone\b/g, "null").replace(/\(/g, "[").replace(/\)/g, "]") + "]");
+  assert.deepEqual(pack, C.PUPS.map((p) => [p.art.coat, p.art.ears, p.art.patch || null, p.art.cap || null, p.collar]), "each pup looks like the one it is called");
+  assert.equal(T.SHEETS.pack.n, C.PUPS.length);
+  assert.deepEqual(list("BLOCKS"), C.BLOCK_COLORS, "each number friend in its own color");
+  assert.equal(T.SHEETS.numpals.n, 10);
+  // what is missing: the tool's if-has(1..3) are the scene's own three parts, in order
+  const fix = toy.slice(toy.indexOf("def t_fixit("), toy.indexOf("def t_liftoff(")), OF = { "a friendly round face": "face", "a house": "house", "a flower": "flower", "a snowman": "snowman" };
+  const drawn = [...fix.matchAll(/(?:who == \d|else): +# ([\w ]+): ([^\n]+)/g)].map((m) => [OF[m[1]], m[2].replace(/^a hat$/, "hat").split(/, /).map((x) => x.replace(/^(a|an) /, "").replace(/^carrot nose$/, "nose"))]);
+  assert.deepEqual(drawn, C.FIXABLE_SCENES.map((s) => [s.name, s.parts.map((p) => p.key)]), "the part that is gone is the part he is asked for");
+  assert.equal(T.SHEETS.fixit.n, 4 * C.FIXABLE_SCENES.length, "whole, and without each of its three parts");
 });
 
 test("🧸 New Worlds: the kitchen's list of foods is the sheet's own order, every tool has its picture, and there is a frame for every flower, block and house", () => {
@@ -130,6 +176,23 @@ test("🧸 New Worlds: the kitchen's list of foods is the sheet's own order, eve
 });
 
 test("🧸 the covers: every door and every box wears ITS OWN picture, because the sheets are drawn in the doors' own order", () => {
+  // Shape Builder: the tool draws the page's own parts, in its order, and the
+  // tray's sheet is every kind (a rectangle lying and standing) in every colour.
+  const SL = require("../scripts/town-shapes.js"), tw = read("tools/town-art.py");
+  const SHP = tw.slice(tw.indexOf("SHP = {"), tw.indexOf("\n}\n", tw.indexOf("SHP = {")));
+  for (const pic of SL.PICS) {
+    const line = new RegExp('"' + pic.id + '": \\[(.*)\\],').exec(SHP)[1];
+    assert.deepEqual([...line.matchAll(/\("(\w+)", (\d+), (\d+), (\d+), (\d+), "(#\w+)"\)/g)].map((m) => [m[1], +m[2], +m[3], +m[4], +m[5], m[6]]),
+      pic.parts.map((p) => [p.k, p.x, p.y, p.w, p.h, p.fill]), pic.id + ": every block is rendered where its outline is drawn");
+    assert.equal(T.SHEETS["shp-" + pic.id].n, pic.parts.length + 1, pic.id + ": a picture for every part, and one of it finished");
+    for (const p of pic.parts) assert.ok(SL.COLOURS.includes(p.fill), pic.id + ": the tray has a piece in " + p.fill);
+  }
+  assert.deepEqual([.../SHPC = \[([^\]]+)\]/.exec(tw)[1].matchAll(/#\w+/g)].map((m) => m[0]), SL.COLOURS, "the tray's colours, in one order");
+  assert.deepEqual([.../SHPK = \[(.+)\]\n/.exec(tw)[1].matchAll(/"(\w+)", \d+, \d+, (\d+), (\d+)/g)].map((m) => m[1] + (m[1] === "rectangle" ? (+m[3] > +m[2] ? " standing" : " lying") : "")),
+    [...SL.KINDS.slice(0, 3), "rectangle lying", "rectangle standing"], "and its kinds");
+  assert.equal(T.SHEETS["shp-tray"].n, (SL.KINDS.length + 1) * SL.COLOURS.length);
+  assert.match(read("scripts/town-shapes.js"), /doorPic: \[p\.art, p\.parts\.length\]/, "a door shows its picture finished");
+  assert.equal(T.SHEETS.band.n, 2 * require("../scripts/town-band.js").BAND.length + 1, "each animal waiting, and playing, and then all of them");
   const py = read("tools/cover-art.py"), order = (n) => new RegExp("^" + n + ' = "([^"]+)"\\.split\\(\\)', "m").exec(py)[1].split(" ");
   const boxes = require("../scripts/board-data.js").BOXES.map((b) => b.id);
   assert.deepEqual(order("GAMES"), boxes, "Game Night's boxes, in the shelf's own order");
@@ -139,9 +202,16 @@ test("🧸 the covers: every door and every box wears ITS OWN picture, because t
   const DOOR = { josh: "josh", hl: "hl", fort: "td", hole: "hole", games: "board", seek: "seek", color: "color", jig: "jig", town: "town" };
   assert.deepEqual(order("FRONT").map((n) => DOOR[n]), doors);
   assert.equal(T.SHEETS.front.n, doors.length);
+  // his own home: the tiles main.js dresses, beside the tool's names
+  const main = read("scripts/main.js"), TILE = { fun: "play", calm: "friends" };
+  const tilesOf = /const HOME_PICS = \[([^\]]*)\]\.concat\(\s*\[([^\]]*)\]/.exec(main);
+  const home = [...tilesOf[1].matchAll(/tile--(\w+)/g)].map((m) => m[1]).concat([...tilesOf[2].matchAll(/"(\w+)"/g)].map((m) => m[1]));
+  assert.deepEqual(order("HOME").map((n) => TILE[n] || n), home);
+  assert.equal(T.SHEETS.home.n, home.length);
+  assert.deepEqual(home.slice(3).sort(), [...main.slice(main.indexOf("const CATEGORIES"), main.indexOf("const HOME_PICS")).matchAll(/\{ id: "(\w+)"/g)].map((m) => m[1]).sort(), "every category has its picture");
   assert.equal(order("FRONT")[+/const GRANDMA = (\d+);/.exec(read("scripts/town-kitchen.js"))[1]], "hl", "the grandma waiting for her dumplings is the grandma on her own door");
   // a level's door in New Worlds shows a picture that exists, and no two in a world show the same one
-  for (const w of ["dig", "garden", "kitchen"]) {
+  for (const w of ["dig", "garden", "kitchen", "band", "marble"]) {
     const src = read("scripts/town-" + w + ".js"), pics = [...src.matchAll(/doorPic: \["(\w+)", (\d+)\]/g)].map((m) => [m[1], +m[2]]);
     if (w === "kitchen") { assert.match(src, /doorPic: \["dish", DISHES\.indexOf\(r\.id\)\]/); continue; }
     assert.equal(pics.length, 4, w + ": every level has its picture");

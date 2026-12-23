@@ -193,7 +193,7 @@
       const wrap = api.el("div", { class: "grow__wrap" });
       const ghost = api.el("div", {
         class: "grow__ghost art-fill", aria: { hidden: "true" },
-        html: (window.JoshArt && window.JoshArt.numberFriend) ? window.JoshArt.numberFriend(GOAL, "#c9d3e0") : "",
+        html: (window.JoshArt && window.JoshArt.pic) ? window.JoshArt.pic.number(GOAL, "#c9d3e0") : "",
       });
       const stage = api.el("button", {
         class: "grow__stage tap art-fill", type: "button", dataset: { correct: "1" },
@@ -206,7 +206,7 @@
       api.speak();
 
       function draw() {
-        stage.innerHTML = (window.JoshArt && window.JoshArt.numberFriend) ? window.JoshArt.numberFriend(n, BLOCKS[(n - 1) % BLOCKS.length]) : "🧱";
+        stage.innerHTML = (window.JoshArt && window.JoshArt.pic) ? window.JoshArt.pic.number(n, BLOCKS[(n - 1) % BLOCKS.length]) : "🧱";
         num.textContent = String(n);
       }
       draw();
@@ -240,7 +240,7 @@
       const svg = document.createElementNS(svgNS, "svg");
       svg.setAttribute("class", "thwip__web");
       svg.setAttribute("preserveAspectRatio", "none");
-      const hero = api.el("div", { class: "thwip__hero art-fill", aria: { hidden: "true" }, html: (window.JoshArt && window.JoshArt.hero) ? window.JoshArt.hero(heroColor) : "🕷️" });
+      const hero = api.el("div", { class: "thwip__hero art-fill", aria: { hidden: "true" }, html: (window.JoshArt && window.JoshArt.pic) ? window.JoshArt.pic.big(heroColor) : "🕷️" });
       const grid = api.el("div", { class: "choices choices--3 thwip__bugs" });
       stage.append(svg, hero, grid);
       api.stage.append(stage);
@@ -329,6 +329,7 @@
       // turns "colour a grid of numbers" into "look what you made!".
       function finishPicture() {
         const pic = currentPic || {};
+        legend.hidden = true; // no more colors to pick: the picture he made takes their place, on the same screen
         reveal.textContent = pic.reveal || "🎉";
         reveal.classList.remove("cbn__reveal--on"); void reveal.offsetWidth; reveal.classList.add("cbn__reveal--on");
         api.say("You made a " + (pic.name || "picture") + "!");
@@ -339,7 +340,7 @@
       function newRound() {
         const pic = PICS[round % PICS.length];
         currentPic = pic;
-        cells = []; selected = null; remaining = {};
+        cells = []; selected = null; remaining = {}; legend.hidden = false;
         reveal.classList.remove("cbn__reveal--on"); reveal.textContent = "";
         api.setPrompt("Pick a color, then tap its numbers!", ["🎨", "🔢", "👆"]);
         api.speak();
@@ -383,7 +384,7 @@
     start(api) {
       const villains = (C.VILLAINS && C.VILLAINS.length) ? C.VILLAINS : [{ name: "Baddie", emoji: "👾" }];
       api.setPrompt("Web up the silly baddies!", ["🕸️", "👉", "😆"]);
-      const heroSvg = (window.JoshArt && window.JoshArt.hero) ? window.JoshArt.hero("#e23636") : "🕷️";
+      const heroSvg = (window.JoshArt && window.JoshArt.pic) ? window.JoshArt.pic.big("#e23636") : "🕷️";
       const hero = api.el("div", { class: "villains__hero art-fill", aria: { hidden: "true" }, html: heroSvg });
       const field = api.el("div", { class: "villains" });
       api.stage.append(hero, field);
@@ -508,7 +509,7 @@
           round += 1;
           if (round >= ROUNDS) api.win({ say: "You know all the seasons!" });
           // NAME it — a spoken picture is silence (" belongs in Spring!").
-          else { api.roundWin({ say: (C.SEASON_ITEM_NAMES[r.item] || r.item) + " belongs in " + r.seasonName + "!" }); newRound(); }
+          else { api.roundWin({ say: (C.SEASON_ITEM_NAMES[r.item] || r.item) + " belongs in " + r.seasonName + "!" }); api.nextRound(newRound); }
         });
         grid.appendChild(b);
         return b;
@@ -612,7 +613,7 @@
     start(api) {
       const N = 5, ROUNDS = 2;
       let round = 0, step = 0, dir = 1;
-      const heroSvg = (window.JoshArt && window.JoshArt.hero) ? window.JoshArt.hero("#e23636") : "🕷️";
+      const heroSvg = (window.JoshArt && window.JoshArt.pic) ? window.JoshArt.pic.big("#e23636") : "🕷️";
       const city = api.el("div", { class: "swing__city" });
       api.stage.append(city);
       window.JoshToys.place("city", api.stage);

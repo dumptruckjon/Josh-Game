@@ -1396,6 +1396,124 @@ def shoot(path, w, h, draft, clear, build):
     bpy.ops.render.render(write_still=True)
 
 
+# ---- What's Missing?: four things, whole and with each of their three parts gone
+# (scripts/content.js FIXABLE_SCENES, in its order: a test holds the two together).
+@toy(480, 480, 16, 4)
+def t_fixit(i):
+    who, gone = i // 4, i % 4                       # 0: nothing is gone
+    has = lambda k: gone != k
+    stage((0, -14, 3.4), (0, 0, 1.75), 96)
+    if who == 0:                                    # a friendly round face: eyes, nose, mouth
+        sph((0, 0, 1.75), (1.55, 1.3, 1.5), "#ffd977")
+        cheeks(.98, -.98, 1.42, .2)
+        for t in (-1, 1):
+            sph((t * 1.56, .05, 1.8), (.2, .26, .32), "#ffcb52")
+        for k in range(3):
+            tube([(-.18 + k * .18, 0, 3.16), (-.24 + k * .24, -.04, 3.48)], .06, "#b9691c")
+        if has(1):
+            for t in (-1, 1):
+                eye((t * .56, -1.16, 2.06), .3)
+        if has(2):
+            sph((0, -1.36, 1.62), (.24, .24, .2), "#f08a3c")
+        if has(3):
+            half = lambda r, q: [(r * math.cos(t), q * math.sin(t)) for t in [math.pi + math.pi * k / 18 for k in range(19)]]
+            with at(0, -1.24, 1.26, rx=-14):         # a big open smile
+                poly((0, 0, 0), half(.66, .62), .16, "#8c2233", b=.05)
+                poly((0, -.07, -.3), half(.36, .22), .1, "#ff7d8f", b=.03)
+                box((0, -.08, -.07), (1.02, .08, .15), "#ffffff", .03)
+    elif who == 1:                                  # a house: roof, door, window
+        box((0, 0, 1.05), (2.7, 1.9, 2.1), "#ffd98a", .1)
+        box((0, 0, .1), (2.86, 2.06, .2), "#c9a27a", .06)
+        if has(1):
+            poly((0, 0, 2.05), [(-1.72, 0), (1.72, 0), (0, 1.34)], 2.3, "#e8503f", b=.09)
+            box((.86, .3, 2.98), (.42, .42, .9), "#b9604a", .05)
+        if has(2):
+            box((.55, -.97, .75), (.82, .16, 1.42), "#8a5a2b", .08)
+            box((.55, -1.05, .75), (.62, .06, 1.2), "#a8713a", .05)
+            sph((.8, -1.12, .72), .08, "#ffd23f")
+        if has(3):
+            box((-.66, -.97, 1.25), (.94, .14, .94), "#ffffff", .06)
+            box((-.66, -1.04, 1.25), (.74, .08, .74), mat("#8fd3ff", .1, 1, .25), .04)
+            box((-.66, -1.09, 1.25), (.74, .05, .07), "#ffffff", .02)
+            box((-.66, -1.09, 1.25), (.07, .05, .74), "#ffffff", .02)
+    elif who == 2:                                  # a flower: petals, stem, leaf
+        lathe([(0, 0), (.62, 0), (.84, .74), (.92, .78), (.92, .9), (.74, .9), (.7, .8), (0, .78)], lambda z: "#e8804a")
+        sph((0, 0, .8), (.7, .7, .12), "#6b4426")
+        if has(2):
+            tube([(0, 0, .8), (.06, 0, 1.4), (0, 0, 2.2)], .1, "#4caf50")
+        if has(3):
+            for t, z in ((-1, 1.3), (1, 1.5)):
+                sph((t * .46, -.04, z), (.5, .12, .22), "#5cc75a", (0, t * -34, 0))
+        if has(1):
+            for k in range(8):
+                a = math.pi * k / 4
+                sph((.66 * math.cos(a), -.04, 2.55 + .66 * math.sin(a)), (.42, .16, .3), "#ff7fb6" if k % 2 else "#ff94c4", (0, -math.degrees(a), 0))
+        sph((0, -.12, 2.55), (.42, .24, .42), "#ffc928")
+        for t in (-1, 1):
+            sph((t * .15, -.35, 2.62), (.05, .03, .08), INK)
+        smile((0, -.35, 2.46), .14, .025, drop=.5)
+    else:                                           # a snowman: eyes, a carrot nose, a hat
+        S_ = mat("#f4f9ff", .6, .1)
+        sph((0, 0, .82), (1.1, 1.02, .9), S_)
+        sph((0, 0, 2.06), (.82, .78, .76), S_)
+        for z in (.62, 1.0):
+            sph((0, -1.0, z), .1, "#3a4152")
+        tor((0, 0, 1.5), .6, .15, "#ef4a43")
+        box((.4, -.66, 1.12), (.28, .16, .72), "#ef4a43", .06, (0, 8, 0))
+        for t in (-1, 1):
+            tube([(t * .95, 0, 1.1), (t * 1.42, -.06, 1.6), (t * 1.7, -.08, 1.76)], .055, "#8a5a2b")
+        for k in range(5):
+            x = -.3 + k * .15
+            sph((x, -.76 + abs(x) * .16, 1.76 + abs(x) * .42 - .03), .05, "#3a4152")
+        if has(1):
+            for t in (-1, 1):
+                sph((t * .28, -.7, 2.26), (.11, .08, .13), INK)
+                sph((t * .28 - .04, -.78, 2.31), .035, "#ffffff")
+        if has(2):
+            tube([(0, -.7, 2.06), (.24, -1.0, 2.04), (.56, -1.2, 1.98)], .15, "#ff8a2a", taper=[1.1, .7, .12])
+        if has(3):
+            cyl((0, .02, 2.72), .9, .1, "#2f3650", b=.04)
+            cyl((0, .02, 3.12), .58, .8, "#2f3650", b=.06)
+            cyl((0, .02, 2.86), .6, .16, "#ef4a43", b=.03)
+
+
+# ---- the countdown rocket: waiting on its pad, lit, and away.
+@toy(360, 520, 3, 3)
+def t_liftoff(i):
+    up = (0, .12, .75)[i]
+    stage((0, -14, 3.2), (0, 0, 1.95), 78)
+    if i < 2:
+        cyl((0, 0, .1), 1.3, .2, "#8b93a7", b=.05)
+        cyl((0, 0, .22), 1.05, .08, "#ffc928", b=.03)
+        for t in (-1, 1):
+            tube([(t * 1.15, .3, .2), (t * 1.15, .3, 2.2)], .08, "#ef6a43")
+            tube([(t * 1.15, .3, 1.9), (t * .6, .1, 1.9)], .06, "#ef6a43")
+    with at(0, 0, .55 + up):
+        lathe([(0, 0), (.42, 0), (.62, .5), (.68, 1.3), (.56, 2.1), (.3, 2.74), (0, 3.02)], lambda z: "#ef4a43" if z > 2.05 else ("#4a86f0" if .42 < z < .62 else "#f4f7ff"))
+        tor((0, -.66, 1.5), .32, .08, "#ffc928", (90, 0, 0))
+        sph((0, -.64, 1.5), (.3, .1, .3), mat("#8fe0ff", .06, 1, .3))
+        for t in (-1, 1):
+            sph((t * .1, -.75, 1.55), (.05, .03, .07), INK)
+        smile((0, -.76, 1.43), .1, .02, drop=.5)
+        for a in (0, 120, 240):                     # fins
+            r = math.radians(a - 90)
+            with at(0, 0, 0, rz=a):
+                poly((.0, -.62, .0), [(-.05, .9), (.05, .9), (.05, -.32), (-.05, -.32)], .0 or .5, "#ef4a43", b=.02)
+        for t in (-1, 1):
+            poly((t * .58, 0, .2), [(0, .8), (t * .56, .1), (t * .56, -.42), (0, -.1)][::t], .14, "#ef4a43", b=.04)
+        cyl((0, 0, -.06), .32, .2, "#5b6478", r2=.38)
+        if i:
+            h = (.62, 1.15)[i - 1]
+            lathe([(0, -h), (.2, -h * .6), (.36, -h * .2), (.26, 0), (0, 0)], lambda z: mat("#ff7a1a", .4, 0, 1.1), p=(0, 0, -.14))
+            lathe([(0, -h * .66), (.12, -h * .4), (.2, -h * .1), (.14, 0), (0, 0)], lambda z: mat("#ffe04a", .4, 0, 2.0), p=(0, -.22, -.14))
+    if i:                                           # the smoke it leaves
+        q = random.Random(3)
+        for k in range(15 if i == 2 else 11):
+            a = k * 2.4
+            r = q.uniform(.5, 1.35)
+            sph((r * math.cos(a), r * .7 * math.sin(a), .22 + q.uniform(0, .3)), q.uniform(.26, .46), mat("#ffffff", .9, 0, .12))
+
+
 def tidy(im):
     """The unseen floor leaves a whisper of grey right to the picture's edge,
     which reads as a faint box round the toy: take it off, and let a shadow

@@ -219,6 +219,9 @@
       try { top.innerHTML = w.banner(); } catch (e) { top.innerHTML = ""; }
     } else if (top) top.remove();
     const next = w.levels.find((l) => !starsOf(w, l));
+    // a world with only a few levels gives each a bigger door (his phone is tall)
+    const rows = Math.ceil(w.levels.length / 2);
+    g.className = "town-levels" + (rows <= 3 ? " town-levels--few town-levels--" + rows : "");
     w.levels.forEach((l, i) => {
       const n = starsOf(w, l);
       const pic = n && l.doneIcon ? l.doneIcon : l.icon;
@@ -231,7 +234,7 @@
         const t = global.JoshToys.toy(l.doorPic[0], () => pic), slot = b.querySelector(".town-door__pic");
         const s = global.JoshToys.SHEETS[l.doorPic[0]];
         t.show(l.doorPic[1]);
-        t.el.style.width = Math.round(Math.min(108, 84 * s.w / s.h)) + "px"; // a tall crane and a wide lorry take the same room
+        t.el.style.width = "calc(" + Math.round(Math.min(108, 84 * s.w / s.h)) + "px * var(--door-k, 1))"; // a tall crane and a wide lorry take the same room
         slot.textContent = "";
         slot.classList.add("town-door__pic--toy");
         slot.appendChild(t.el);

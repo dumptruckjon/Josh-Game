@@ -13,11 +13,11 @@
 
   function buildRoster() {
     const R = [];
-    (C.HEROES || []).forEach((h) => R.push({ id: "hero-" + String(h.name).toLowerCase(), label: h.name, make: () => (ART.hero ? ART.hero(h.color) : "") }));
-    (C.FRIENDS || []).forEach((f) => R.push({ id: "friend-" + String(f.name).toLowerCase(), label: f.name, make: () => (ART.friend ? ART.friend(f.art || {}) : "") }));
-    [[3, "#e23636"], [5, "#7be08a"], [7, "#c77dff"]].forEach((p) => R.push({ id: "num-" + p[0], label: "Number " + p[0], make: () => (ART.numberFriend ? ART.numberFriend(p[0], p[1]) : "") }));
-    (C.PUPS || []).slice(0, 3).forEach((p) => R.push({ id: "pup-" + String(p.name).toLowerCase(), label: p.name, make: () => (ART.pup ? ART.pup(p.collar, p.art) : "") }));
-    R.push({ id: "star", label: "Star", make: () => (ART.star ? ART.star() : "") });
+    (C.HEROES || []).forEach((h) => R.push({ id: "hero-" + String(h.name).toLowerCase(), label: h.name, pic: h.pic, make: () => (ART.hero ? ART.hero(h.color) : "") }));
+    (C.FRIENDS || []).forEach((f) => R.push({ id: "friend-" + String(f.name).toLowerCase(), label: f.name, pic: (f.art || {}).pic, make: () => (ART.friend ? ART.friend(Object.assign({}, f.art, { pic: "" })) : "") }));
+    [[3, "#e23636", "bud-num3"], [5, "#7be08a", "bud-num5"], [7, "#c77dff", "bud-num7"]].forEach((p) => R.push({ id: "num-" + p[0], label: "Number " + p[0], pic: p[2], make: () => (ART.numberFriend ? ART.numberFriend(p[0], p[1]) : "") }));
+    (C.PUPS || []).slice(0, 3).forEach((p) => R.push({ id: "pup-" + String(p.name).toLowerCase(), label: p.name, pic: p.pic, make: () => (ART.pup ? ART.pup(p.collar, p.art) : "") }));
+    R.push({ id: "star", label: "Star", pic: "bud-star", make: () => (ART.star ? ART.star() : "") });
     return R.filter((b) => b && typeof b.make === "function");
   }
   const ROSTER = buildRoster();
@@ -36,30 +36,37 @@
     try { localStorage.setItem(KEY, id); } catch (e) { /* ignore */ }
     try { global.dispatchEvent(new CustomEvent("josh-buddy", { detail: { id: id } })); } catch (e) { /* ignore */ }
   }
-  function art(id) {
+  // His buddy as a real picture (two of them: saying hello, and `cheer`, both
+  // arms up), with the drawing underneath until it arrives. A string, because
+  // everything that shows him builds from strings.
+  function art(id, cheer) {
     const b = id ? get(id) : current();
-    try { return b ? b.make() : ""; } catch (e) { return ""; }
+    let old = "";
+    try { old = b ? b.make() : ""; } catch (e) { old = ""; }
+    const T = global.JoshToys;
+    return b && b.pic && T && T.cover ? T.cover(b.pic, cheer ? 1 : 0, old, true) : old;
   }
 
   function eln(tag, cls) { const n = document.createElement(tag); if (cls) n.className = cls; return n; }
 
   // Mount the home companion + the picker overlay (idempotent). beforeEl (the
-  // game grid) lets the companion sit ABOVE the tiles in normal flow, so it never
-  // overlaps a tap target.
+  // home's first tile) puts the companion in the grid beside it, in normal flow,
+  // so it never overlaps a tap target.
   function mount(homeEl, beforeEl) {
     if (!homeEl || ROSTER.length === 0 || homeEl.querySelector(".buddy")) return;
 
     const wrap = eln("div", "buddy");
+    wrap.setAttribute("role", "listitem");
     const pick = eln("button", "buddy__pick tap");
     pick.type = "button";
     pick.setAttribute("aria-label", "Your buddy — tap to change");
     const face = eln("span", "buddy__face art-fill");
     face.setAttribute("aria-hidden", "true");
     const tag = eln("span", "buddy__tag");
-    tag.textContent = "That's my buddy!";
+    tag.textContent = "My buddy";
     pick.appendChild(face);
     wrap.append(pick, tag);
-    if (beforeEl && beforeEl.parentNode === homeEl) homeEl.insertBefore(wrap, beforeEl);
+    if (beforeEl && homeEl.contains(beforeEl)) beforeEl.parentNode.insertBefore(wrap, beforeEl);
     else homeEl.appendChild(wrap);
 
     const overlay = eln("div", "buddyc");
@@ -78,7 +85,7 @@
       opt.setAttribute("aria-label", b.label);
       const a = eln("span", "buddyc__art art-fill");
       a.setAttribute("aria-hidden", "true");
-      try { a.innerHTML = b.make(); } catch (e) { a.textContent = "⭐"; }
+      try { a.innerHTML = b.make(); } catch (e) { a.textContent = "⭐"; } // the drawing: fifteen pictures are only fetched when he opens this
       opt.appendChild(a);
       opt.addEventListener("click", () => { choose(b.id); render(); highlight(); close(); });
       grid.appendChild(opt);
@@ -89,7 +96,10 @@
 
     function render() { try { face.innerHTML = art(); } catch (e) { face.textContent = "⭐"; } }
     function highlight() { grid.querySelectorAll(".buddyc__opt").forEach((o) => o.classList.toggle("buddyc__opt--sel", o.dataset.buddy === currentId())); }
-    function open() { overlay.hidden = false; highlight(); }
+    function open() {
+      overlay.hidden = false; highlight();
+      grid.querySelectorAll(".buddyc__opt").forEach((o) => { if (!o.querySelector(".cover")) o.querySelector(".buddyc__art").innerHTML = art(o.dataset.buddy); });
+    }
     function close() { overlay.hidden = true; }
     pick.addEventListener("click", open);
     overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); }); // tap the dim area to cancel

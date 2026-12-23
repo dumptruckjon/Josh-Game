@@ -322,7 +322,17 @@ const BOARD_MIDTURN = [
   ["call", (L, st) => { for (let g = 0; g < 80 && !(st.phase === "call" && st.turn === 0); g++) { if (st.turn !== 0 || st.phase === "hop") L.autoTurn(st); else L.roll(st); } return st.phase === "call" && st.turn === 0; }],
 ];
 
+// For a walk that plays EVERY game to its end: the beat that holds an answered
+// board up for the child to see is shortened (framework.js `pace`), or the walk
+// spends minutes looking at answers. Anything about the beat itself uses a
+// context without this.
+const fastRounds = (context, pace = 0.03) => context.addInitScript((k) => {
+  let F;
+  Object.defineProperty(window, "JoshFramework", { configurable: true, get: () => F, set(v) { v.pace = k; F = v; } });
+}, pace);
+
 module.exports = {
+  fastRounds,
   findChromium, webkitAvailable, startServer, launchBrowser, launchMobileBrowser, ROOT,
   missingScripts,
   withNavRetries, NAV_ATTEMPTS, TRANSIENT,

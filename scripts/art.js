@@ -367,7 +367,7 @@
     const skin = spec.skin || "#e8b98c";
     const hair = spec.hair || "#241a14";
     const shirt = spec.shirt || "#5ec8ff";
-    return wrap(
+    const svg = wrap(
       lit('<rect x="29" y="60" width="42" height="34" rx="13" fill="{F}"/>', shirt) +
       '<circle cx="26" cy="42" r="4.5" fill="' + skin + '"/><circle cx="74" cy="42" r="4.5" fill="' + skin + '"/>' +
       lit('<circle cx="50" cy="40" r="24" fill="{F}"/>', skin, DOME) +
@@ -376,6 +376,11 @@
       '<circle cx="38" cy="49" r="3.4" fill="rgba(255,120,120,0.26)"/><circle cx="62" cy="49" r="3.4" fill="rgba(255,120,120,0.26)"/>' +
       '<path d="M43 50 Q50 56 57 50" stroke="#2a1a12" stroke-width="2.5" fill="none" stroke-linecap="round"/>'
     );
+    // One of his real friends has a real picture (tools/buddy-art.py): their
+    // portrait, with this drawing under it until it arrives. Every place that
+    // shows who is who gets it from here.
+    const T = global.JoshToys;
+    return spec.pic && T && T.cover ? T.cover(spec.pic, 2, svg, true) : svg;
   }
 
   // "What's Missing?" scenes — each is a set of named parts drawn from basic
@@ -427,6 +432,20 @@
     return wrap(inner);
   }
 
-  global.JoshArt = { hero, numberFriend, pup, truck, star, rocket, balloon, home, kid, friend, fixable, shade };
+  // The same characters as real pictures (tools/buddy-art.py), each with its
+  // drawing under it until the picture arrives. A game that shows a CROWD of them
+  // takes them off one small sheet; `big` is the one who stands alone.
+  const CROWD = ["#e23636", "#ec4e9c", "#2b6cff", "#38b000"]; // the order the heroes stand in on their sheet
+  const over = (id, k, old) => (id && k >= 0 && global.JoshToys && global.JoshToys.cover ? global.JoshToys.cover(id, k, old, true) : old);
+  const named = (list, test) => ((global.JoshContent || {})[list] || []).findIndex(test);
+  const pic = {
+    hero: (color) => over("heroes", CROWD.indexOf(color), hero(color)),
+    big: (color) => { const h = ((global.JoshContent || {}).HEROES || [])[named("HEROES", (x) => x.color === color)]; return over(h && h.pic, 0, hero(color)); },
+    pup: (p) => over("pack", named("PUPS", (x) => x.name === p.name), pup(p.collar, p.art)),
+    number: (n, color) => over("numpals", n >= 1 && n <= 10 ? n - 1 : -1, numberFriend(n, color)),
+    star: () => over("bud-star", 0, star("#ffd24d")),
+  };
+
+  global.JoshArt = { hero, numberFriend, pup, truck, star, rocket, balloon, home, kid, friend, fixable, shade, pic, CROWD };
   if (typeof module !== "undefined" && module.exports) module.exports = global.JoshArt;
 })(typeof window !== "undefined" ? window : globalThis);

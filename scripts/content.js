@@ -27,19 +27,21 @@
     // DIFFERENT kids (distinct skin + hair + shirt), gently reflecting each one.
     // Raegar: Indian/Russian · River: Chinese · Viraj: Indian · Josh: white/Chinese ·
     // Asher: Chinese (like River, but a different kid: his own spiky hair and shirt).
+    // `pic` is each one's rendered picture (scripts/toys.js, tools/buddy-art.py),
+    // made to match the rest of the line; the drawing stands in until it is here.
     FRIENDS: [
-      { name: "Raegar", emoji: "🧑🏽", art: { skin: "#d9a066", hair: "#3a2417", style: "wavy", shirt: "#4caf6d" } },
-      { name: "River", emoji: "🧒🏻", art: { skin: "#f3d0aa", hair: "#1b1b22", style: "bowl", shirt: "#2bb3c0" } },
-      { name: "Viraj", emoji: "🧑🏾", art: { skin: "#a9713f", hair: "#17110d", style: "curly", shirt: "#ff9f43" } },
-      { name: "Asher", emoji: "👦🏻", art: { skin: "#f6d9b8", hair: "#101016", style: "spiky", shirt: "#e85d9e" } },
-      { name: "Josh", emoji: "🧒", art: { skin: "#f1c9a5", hair: "#1a1a20", style: "fringe", shirt: "#e23636" } },
+      { name: "Raegar", emoji: "🧑🏽", art: { pic: "bud-raegar", skin: "#d9a066", hair: "#3a2417", style: "wavy", shirt: "#4caf6d" } },
+      { name: "River", emoji: "🧒🏻", art: { pic: "bud-river", skin: "#f3d0aa", hair: "#1b1b22", style: "bowl", shirt: "#2bb3c0" } },
+      { name: "Viraj", emoji: "🧑🏾", art: { pic: "bud-viraj", skin: "#a9713f", hair: "#17110d", style: "curly", shirt: "#ff9f43" } },
+      { name: "Asher", emoji: "👦🏻", art: { pic: "bud-asher", skin: "#f6d9b8", hair: "#101016", style: "spiky", shirt: "#e85d9e" } },
+      { name: "Josh", emoji: "🧒", art: { pic: "bud-josh", skin: "#f1c9a5", hair: "#1a1a20", style: "fringe", shirt: "#e23636" } },
     ],
     // Josh's heroes (Spidey & His Amazing Friends), kept silly + friendly.
     // (Emoji + names only — original homage, not the copyrighted artwork.)
     HEROES: [
-      { name: "Spidey", emoji: "🕷️", color: "#e23636" },
-      { name: "Ghost-Spider", emoji: "🕸️", color: "#ec4e9c" },
-      { name: "Spin", emoji: "🕸️", color: "#2b6cff" },
+      { name: "Spidey", emoji: "🕷️", color: "#e23636", pic: "bud-red" },
+      { name: "Ghost-Spider", emoji: "🕸️", color: "#ec4e9c", pic: "bud-pink" },
+      { name: "Spin", emoji: "🕸️", color: "#2b6cff", pic: "bud-blue" },
     ],
     // Rescue pups (Paw Patrol homage) — a name + pup emoji + a rescue vehicle.
     // collar = each pup's signature colour, so the rescue scene shows visibly
@@ -50,11 +52,11 @@
     // right answer depends on telling them apart, so this is correctness, not
     // decoration; `content.test.js` asserts the whole tuple is unique per pup.
     PUPS: [
-      { name: "Chase", emoji: "🐕‍🦺", job: "🚓", collar: "#2b6cff",
+      { name: "Chase", emoji: "🐕‍🦺", job: "🚓", collar: "#2b6cff", pic: "bud-gold",
         art: { coat: "#d8a86b", ears: "floppy", cap: "#2b6cff" } },
-      { name: "Marshall", emoji: "🐶", job: "🚒", collar: "#e23636",
+      { name: "Marshall", emoji: "🐶", job: "🚒", collar: "#e23636", pic: "bud-spots",
         art: { coat: "#f4ece0", ears: "floppy", patch: "#4a4038", cap: "#e23636" } },
-      { name: "Skye", emoji: "🐩", job: "🚁", collar: "#ff7ac0",
+      { name: "Skye", emoji: "🐩", job: "🚁", collar: "#ff7ac0", pic: "bud-rose",
         art: { coat: "#f6c9dd", ears: "round" } },
       { name: "Rubble", emoji: "🐶", job: "🚜", collar: "#ffd24d",
         art: { coat: "#c99a52", ears: "pointy", cap: "#ffd24d" } },

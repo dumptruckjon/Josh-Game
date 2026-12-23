@@ -1774,7 +1774,8 @@ test("makeNameHunt: every distractor balloon is OUTSIDE the name; targets fill e
         if (c.correct) assert.ok(nameSet.has(c.ch.toUpperCase()));
         else assert.ok(!nameSet.has(c.ch.toUpperCase()), "no distractor is secretly a name letter");
       });
-      assert.ok(r.cells.length >= 9);
+      assert.ok(r.cells.length === 9 || r.cells.length === 12, entry.name + " deals " + r.cells.length + " balloons: a row is left ragged");
+      assert.ok(r.cells.length >= entry.letters.length + 3, "and there are balloons that are not in the name");
     }
   }
 });

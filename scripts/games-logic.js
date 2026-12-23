@@ -40,7 +40,7 @@
             if (t.correct) {
               round += 1;
               if (round >= ROUNDS) api.win();
-              else { api.roundWin(); newRound(); }
+              else { api.roundWin(); api.nextRound(newRound); }
             } else {
               api.tryAgain(b);
             }
@@ -87,9 +87,11 @@
           });
           b.addEventListener("click", () => {
             if (ch.correct) {
+              const q = seqEl.lastChild; // the pattern goes on: his answer takes the ❓'s place
+              q.textContent = ch.token; q.classList.remove("pattern__q");
               round += 1;
               if (round >= ROUNDS) api.win();
-              else { api.roundWin(); newRound(); }
+              else { api.roundWin(); api.nextRound(newRound); }
             } else {
               api.tryAgain(b);
             }
@@ -133,7 +135,7 @@
             dataset: ch.correct ? { correct: "1" } : {}, aria: { label: ch.emoji.name + " shadow" },
           });
           b.addEventListener("click", () => {
-            if (ch.correct) { round += 1; if (round >= ROUNDS) api.win(); else { api.roundWin(); newRound(); } }
+            if (ch.correct) { round += 1; if (round >= ROUNDS) api.win(); else { api.roundWin(); api.nextRound(newRound); } }
             else api.tryAgain(b);
           });
           choices.appendChild(b);
@@ -185,7 +187,7 @@
               need += 1;
               if (need > count) {
                 round += 1;
-                if (round >= ROUNDS) api.win(); else { api.roundWin(); newRound(); }
+                if (round >= ROUNDS) api.win(); else { api.roundWin(); api.nextRound(newRound); }
               } else flagNext();
             } else api.tryAgain(b);
           });
@@ -306,7 +308,7 @@
               b.dataset.done = "1"; delete b.dataset.correct; b.classList.add("order__item--done");
               api.say(String(it.value));
               step += 1;
-              if (step >= count) { round += 1; if (round >= ROUNDS) api.win(); else { api.roundWin(); newRound(); } }
+              if (step >= count) { round += 1; if (round >= ROUNDS) api.win(); else { api.roundWin(); api.nextRound(newRound); } }
               else flagNext();
             } else api.tryAgain(b);
           });
@@ -345,7 +347,7 @@
             dataset: i === r.diffIndex ? { correct: "1" } : {}, aria: { label: "picture" },
           });
           b.addEventListener("click", () => {
-            if (i === r.diffIndex) { round += 1; if (round >= ROUNDS) api.win(); else { api.roundWin(); newRound(); } }
+            if (i === r.diffIndex) { round += 1; if (round >= ROUNDS) api.win(); else { api.roundWin(); api.nextRound(newRound); } }
             else api.tryAgain(b);
           });
           afterRow.appendChild(b);
@@ -396,7 +398,7 @@
             class: "wi__card tap", type: "button",
             dataset: correct ? { correct: "1" } : {}, aria: { label: "character" },
           }, [
-            api.el("span", { class: "wi__hero art-fill", aria: { hidden: "true" }, html: (window.JoshArt && window.JoshArt.hero) ? window.JoshArt.hero(col.hex) : "🦸" }),
+            api.el("span", { class: "wi__hero art-fill", aria: { hidden: "true" }, html: (window.JoshArt && window.JoshArt.pic) ? window.JoshArt.pic.hero(col.hex) : "🦸" }),
             api.el("span", { class: "wi__item", aria: { hidden: "true" } }, [it.emoji]),
           ]);
           // Round-1 demo: gently fade the ones ruled out by the clues.
@@ -404,7 +406,7 @@
           card.addEventListener("click", () => {
             if (correct) {
               round += 1;
-              if (round >= ROUNDS) api.win({ say: "You found the right one!" }); else { api.roundWin(); newRound(); }
+              if (round >= ROUNDS) api.win({ say: "You found the right one!" }); else { api.roundWin(); api.nextRound(newRound); }
             } else api.tryAgain(card);
           });
           grid.appendChild(card);
@@ -476,7 +478,7 @@
             html: footprint(ch.occ),
           });
           b.addEventListener("click", () => {
-            if (ch.correct) { round += 1; if (round >= ROUNDS) api.win({ say: "You saw it from above!" }); else { api.roundWin(); newRound(); } }
+            if (ch.correct) { round += 1; if (round >= ROUNDS) api.win({ say: "You saw it from above!" }); else { api.roundWin(); api.nextRound(newRound); } }
             else api.tryAgain(b);
           });
           choices.appendChild(b);
@@ -521,7 +523,7 @@
               step += 1;
               if (step >= r.tiles.length) {
                 round += 1;
-                if (round >= ROUNDS) api.win({ say: "You put the story in order!" }); else { api.roundWin(); newRound(); }
+                if (round >= ROUNDS) api.win({ say: "You put the story in order!" }); else { api.roundWin(); api.nextRound(newRound); }
               } else {
                 // promote the next-in-order tile to be the correct tap
                 [...choices.children].forEach((c, idx) => {
@@ -579,7 +581,9 @@
             dataset: ch.correct ? { correct: "1" } : {}, aria: { label: "picture" },
           });
           b.addEventListener("click", () => {
-            if (ch.correct) { round += 1; if (round >= ROUNDS) api.win({ say: "You solved it!" }); else { api.roundWin(); newRound(); } }
+            const blank = grid.querySelector(".sudoku__cell--blank");
+            if (ch.correct && blank) { blank.textContent = ch.sym; blank.classList.remove("sudoku__cell--blank"); }
+            if (ch.correct) { round += 1; if (round >= ROUNDS) api.win({ say: "You solved it!" }); else { api.roundWin(); api.nextRound(newRound); } }
             else api.tryAgain(b);
           });
           choices.appendChild(b);
@@ -633,7 +637,7 @@
             mouse.classList.remove("pop"); void mouse.offsetWidth; mouse.classList.add("pop");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "Every piece fit! Squeak squeak — thank you!" });
-            else { api.roundWin({ say: "The " + r.shape.name + " fits!" }); newRound(); }
+            else { api.roundWin({ say: "The " + r.shape.name + " fits!" }); api.nextRound(newRound); }
           });
           chips.appendChild(b);
         });
@@ -717,7 +721,7 @@
       const ROUNDS = 3;
       let round = 0, r = null, step = 0, demoing = false, lastGood = -1, lastGoodAt = 0;
       const heroEl = api.el("div", { class: "cb__hero art-fill", aria: { hidden: "true" } });
-      if (window.JoshArt && window.JoshArt.hero) heroEl.innerHTML = window.JoshArt.hero("#e23636");
+      if (window.JoshArt && window.JoshArt.pic) heroEl.innerHTML = window.JoshArt.pic.big("#e23636");
       const pad = api.el("div", { class: "cb__pad" });
       const replay = api.el("button", { class: "btn-big cb__replay", type: "button", aria: { label: "Watch the beat again" } }, ["▶️ 👀"]);
       api.stage.append(heroEl, pad, replay);
@@ -742,7 +746,7 @@
           if (step >= r.seq.length) {
             round += 1;
             if (round >= ROUNDS) api.win({ say: "You copied every beat! You're a drummer!" });
-            else { api.roundWin({ say: "You got the beat!" }); newRound(); }
+            else { api.roundWin({ say: "You got the beat!" }); api.nextRound(newRound); }
           } else arm();
         });
         pad.appendChild(b);
@@ -817,7 +821,7 @@
             api.say("The opposite of " + r.item.word + " is " + r.item.aword + "!");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "You know your opposites!" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           chips.appendChild(b);
         });
@@ -869,7 +873,7 @@
             row.children[r.blankIdx].classList.remove("pattern__cell--blank");
             api.say("You fixed the pattern!");
             round += 1;
-            if (round >= ROUNDS) api.win({ say: "Pattern fixer!" }); else { api.roundWin(); newRound(); }
+            if (round >= ROUNDS) api.win({ say: "Pattern fixer!" }); else { api.roundWin(); api.nextRound(newRound); }
           });
           choices.appendChild(b);
         });
@@ -918,7 +922,7 @@
             grid.children[3].innerHTML = dot(r.missing); grid.children[3].classList.remove("mtx__cell--blank");
             api.say("You finished the grid!");
             round += 1;
-            if (round >= ROUNDS) api.win({ say: "Grid genius!" }); else { api.roundWin(); newRound(); }
+            if (round >= ROUNDS) api.win({ say: "Grid genius!" }); else { api.roundWin(); api.nextRound(newRound); }
           });
           choices.appendChild(b);
         });
@@ -956,7 +960,7 @@
             if (i !== r.correctIdx) { api.tryAgain(b); return; }
             api.say(r.side === "left" ? "That's the left one!" : "That's the right one!");
             round += 1;
-            if (round >= ROUNDS) api.win({ say: "You know left and right!" }); else { api.roundWin(); newRound(); }
+            if (round >= ROUNDS) api.win({ say: "You know left and right!" }); else { api.roundWin(); api.nextRound(newRound); }
           });
           boxes.appendChild(b);
         }
@@ -1015,7 +1019,7 @@
             if (!ch.correct) { api.tryAgain(b); return; }
             api.say(r.n + " blocks!");
             round += 1;
-            if (round >= ROUNDS) api.win({ say: "You counted them all!" }); else { api.roundWin(); newRound(); }
+            if (round >= ROUNDS) api.win({ say: "You counted them all!" }); else { api.roundWin(); api.nextRound(newRound); }
           });
           choices.appendChild(b);
         });
@@ -1057,7 +1061,7 @@
             if (!ch.correct) { api.tryAgain(b); return; }
             api.say("Same shape, turned around!");
             round += 1;
-            if (round >= ROUNDS) api.win({ say: "You turned it in your head!" }); else { api.roundWin(); newRound(); }
+            if (round >= ROUNDS) api.win({ say: "You turned it in your head!" }); else { api.roundWin(); api.nextRound(newRound); }
           });
           choices.appendChild(b);
         });
@@ -1208,7 +1212,7 @@
             box.classList.remove("fit__box--open"); void box.offsetWidth; box.classList.add("fit__box--open");
             api.say("It fits inside!");
             round += 1;
-            if (round >= ROUNDS) api.win({ say: "You know what fits!" }); else { api.roundWin(); newRound(); }
+            if (round >= ROUNDS) api.win({ say: "You know what fits!" }); else { api.roundWin(); api.nextRound(newRound); }
           });
           row.appendChild(b);
         });
@@ -1224,20 +1228,41 @@
       const C = api.C; const ROUNDS = 3; let round = 0, last = -1;
       const paths = api.el("div", { class: "wp__paths" });
       api.stage.append(paths);
+      // A road that winds from one side of the card to the other, always whole
+      // inside it: its own heights are fitted to the picture. (They used to be
+      // drawn as they came, up to 16 units below a 60-unit picture, so the RIGHT
+      // road was cut in the middle too and looked as broken as the others.) A
+      // wrong road has a river across it, from the top of the card to the bottom.
+      const PW = 232, PH = 88;
       function pathSVG(points, broken) {
-        const pts = points.split(" ").map((p) => p.split(",").map(Number));
-        let svg = '<svg viewBox="0 0 100 60" preserveAspectRatio="none" class="wp__svg" aria-hidden="true">';
-        if (broken) {
-          const mid = Math.floor(pts.length / 2);
-          const a = pts.slice(0, mid).map((p) => p.join(",")).join(" ");
-          const b = pts.slice(mid + 1).map((p) => p.join(",")).join(" ");
-          svg += '<polyline points="' + a + '" fill="none" stroke="#a9773e" stroke-width="5" stroke-linecap="round"/>';
-          svg += '<polyline points="' + b + '" fill="none" stroke="#a9773e" stroke-width="5" stroke-linecap="round"/>';
-          const m = pts[mid]; svg += '<text x="' + (m[0] - 4) + '" y="' + (m[1] * 0.6 + 4) + '" font-size="11">🌊</text>';
-        } else {
-          svg += '<polyline points="' + points + '" fill="none" stroke="#a9773e" stroke-width="5" stroke-linecap="round"/>';
+        const raw = points.split(" ").map((p) => p.split(",").map(Number));
+        const ys = raw.map((p) => p[1]), lo = Math.min(...ys), hi = Math.max(...ys);
+        const pts = raw.map(([x, y]) => [Math.round(12 + (x / 100) * (PW - 24)), Math.round(24 + ((y - lo) / (hi - lo || 1)) * (PH - 44))]);
+        let d = "M" + pts[0].join(" ");
+        for (let i = 0; i < pts.length - 1; i++) {
+          const h = (pts[i + 1][0] - pts[i][0]) / 2; // flat at every bend, so the curve never passes one
+          d += " C" + (pts[i][0] + h) + " " + pts[i][1] + " " + (pts[i + 1][0] - h) + " " + pts[i + 1][1] + " " + pts[i + 1].join(" ");
         }
-        return svg + "</svg>";
+        const road = (w, c, more) => '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round"' + (more || "") + "/>";
+        let svg = '<svg viewBox="0 0 ' + PW + " " + PH + '" class="wp__svg" aria-hidden="true">' +
+          road(17, "#8a5f2e") + road(12, "#d9a866", ' class="wp__road"') + road(2.5, "#fff6e0", ' stroke-dasharray="7 9"');
+        if (broken) {
+          const m = pts[Math.floor(pts.length / 2)][0], bank = (x) => " C" + (x + 12) + " 30 " + (x - 12) + " 58 " + x + " " + PH;
+          svg += '<path class="wp__river" d="M' + (m - 19) + " 0" + bank(m - 19) + " L" + (m + 19) + " " + PH + " C" + (m + 7) + " 58 " + (m + 31) + " 30 " + (m + 19) + ' 0 Z" fill="#4fb8ef" stroke="#1f7fb5" stroke-width="3"/>';
+          for (const y of [18, 44, 70]) svg += '<path d="M' + (m - 11) + " " + y + ' q5.5 -7 11 0 t11 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>';
+        }
+        return svg + '<text class="wp__walker" x="' + pts[0][0] + '" y="' + (pts[0][1] + 9) + '" font-size="28" text-anchor="middle">🕷️</text></svg>';
+      }
+      // the right road: the spider walks it home before the next one comes
+      function walkHome(card) {
+        const road = card.querySelector(".wp__road"), who = card.querySelector(".wp__walker");
+        const len = road.getTotalLength(), t0 = Date.now(), MS = 900;
+        const still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        (function step() {
+          const u = still ? 1 : Math.min(1, (Date.now() - t0) / MS), q = road.getPointAtLength(len * u);
+          who.setAttribute("x", q.x); who.setAttribute("y", q.y + 9 - Math.abs(Math.sin(u * Math.PI * 5)) * 6 * (1 - u));
+          if (u < 1 && card.isConnected) requestAnimationFrame(step);
+        })();
       }
       function newRound() {
         const r = L.makeWhichPath(C.PATH_TRIOS, undefined, last); last = r.idx;
@@ -1247,15 +1272,16 @@
         r.trio.forEach((pts, i) => {
           const b = api.el("button", {
             class: "choice wp__path tap", type: "button",
-            html: '<span class="wp__hero">🕷️</span>' + pathSVG(pts, i !== r.answerIdx) + '<span class="wp__home">🏠</span>',
+            html: pathSVG(pts, i !== r.answerIdx) + '<span class="wp__home">🏠</span>',
             dataset: i === r.answerIdx ? { correct: "1" } : {}, aria: { label: "path" },
           });
           b.addEventListener("click", () => {
             if (i !== r.answerIdx) { api.tryAgain(b); api.say("Oh no, a river break!"); return; }
             b.classList.add("wp__path--go");
+            walkHome(b);
             api.say("That path leads all the way home!");
             round += 1;
-            if (round >= ROUNDS) api.win({ say: "You found the way home!" }); else { api.roundWin(); newRound(); }
+            if (round >= ROUNDS) api.win({ say: "You found the way home!", after: 1000 }); else { api.roundWin(); api.nextRound(newRound, 1100); }
           });
           paths.appendChild(b);
         });
@@ -1309,10 +1335,16 @@
       const ART = window.JoshArt;
       const ROUNDS = 4;
       let round = 0, last = -1, cur = null;
-      const pic = api.el("div", { class: "miss__pic art-fill", aria: { hidden: "true" } });
+      // The pictures (toys.js "fixit") come four to a thing: whole, then each part gone.
+      const shot = window.JoshToys.toy("fixit", () => (ART && ART.fixable && cur ? ART.fixable(cur.scene.name, gone) : ""));
+      let gone = null;
+      const pic = api.el("div", { class: "miss__pic", aria: { hidden: "true" } }, [shot.el]);
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(pic, chips);
-      function draw(without) { pic.innerHTML = (ART && ART.fixable) ? ART.fixable(cur.scene.name, without) : ""; }
+      function draw(without) {
+        gone = without;
+        shot.show(C.FIXABLE_SCENES.indexOf(cur.scene) * 4 + (without ? 1 + cur.scene.parts.findIndex((p) => p.key === without) : 0));
+      }
       function newRound() {
         const r = L.makeMissingPart(C.FIXABLE_SCENES, undefined, last); last = r.idx; cur = r;
         draw(r.missing.key);

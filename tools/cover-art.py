@@ -844,5 +844,164 @@ def t_hub(i):
     fit()
 
 
+HOME = "today surprise stickers numbers letters thinking find science fun world calm".split()
+
+
+@toy(360, 360, 11, 4)
+def t_home(i):
+    """The tiles on Josh's home. Each stays the very thing its emoji was: he
+    finds his way by the picture."""
+    k = HOME[i]
+    if k == "today":                                # the sun, with a face
+        look(z=1.5, lens=96, floor=False)
+        S_ = "#ffc21f"
+        for n in range(12):
+            a = math.pi * n / 6
+            with at(0, .1, 1.5, ry=math.degrees(a)):
+                cyl((0, 0, 1.62), .24, .62 if n % 2 else .84, "#ff9d1c", r2=.03, b=.03)
+        sph((0, 0, 1.5), (1.22, .85, 1.22), S_)
+        for t in (-1, 1):
+            eye((t * .4, -.76, 1.68), .17, white=False)
+        smile((0, -.86, 1.3), .36, .055, drop=.6)
+        cheeks(.72, -.62, 1.32, .16, "#ff8a5c")
+    elif k == "surprise":
+        look(z=1.2, lens=100)
+        die((0, 0, 1.12), 1.9, 5, 6, 3, WHT, RED, rz=24)
+        for x, y, z, r, c in ((-1.4, -.5, 2.1, .26, GLD), (1.45, -.4, 2.0, .3, PNK), (1.25, -.8, .3, .24, BLU)):
+            star((x, y, z), r, c, .1)
+    elif k == "stickers":                           # an open book, full of stickers
+        look(z=1.4, lens=98)
+        with at(0, .3, 1.35, rx=62):
+            for t in (-1, 1):
+                with at(0, 0, 0, ry=t * -7):
+                    box((t * 1.02, 0, 0), (2.1, 2.9, .12), PUR, .06)
+                    box((t * .98, 0, .14), (1.92, 2.7, .2), "#fffaf0", .06)
+                    for x, y, c, d in ((.55, .8, (GLD, RED), "star"), (1.38, .72, (PNK, BLU), "heart"), (.95, -.1, (BLU, GRN), "ball"), (.52, -.88, (GRN, PNK), "heart"), (1.4, -.82, (RED, ORA), "star")):
+                        c = mat(c[t > 0], .7, 0)    # paper: a shiny one is washed out by the light
+                        cyl((t * x, y, .27), .4, .06, WHT, b=.02)
+                        if d == "star":
+                            star((t * x, y, .33), .34, c, .1, (0, 0, 0))
+                        elif d == "heart":
+                            heart((t * x, y, .33), .26, c, .1, (0, 0, 0))
+                        else:
+                            cyl((t * x, y, .33), .27, .1, c, b=.04)
+    elif k in ("numbers", "letters"):
+        look(z=1.35, lens=98)
+        t3 = ("1", "2", "3") if k == "numbers" else ("A", "B", "C")
+        c3 = (RED, BLU, GRN) if k == "numbers" else (PNK, GLD, "#25b5c4")
+        for t, c, x, z, rz in zip(t3, c3, (-.84, .84, 0), (.76, .76, 2.22), (14, -12, 5)):
+            with at(x, 0, z, rz=rz):
+                box((0, 0, 0), (1.46, 1.46, 1.46), c, .14)
+                box((0, -.72, 0), (1.12, .06, 1.12), WHT, .1)
+                if t == "1":                        # with a flag and a foot, so it is no letter I
+                    box((.04, -.78, 0), (.2, .1, .8), c, .04)
+                    box((-.1, -.78, .3), (.3, .1, .17), c, .04, (0, -38, 0))
+                    box((.04, -.78, -.37), (.56, .1, .17), c, .04)
+                else:
+                    words(t, (0, -.78, -.01), 1.15, c, .1)
+    elif k == "thinking":                           # the brain, thinking hard
+        look(z=1.45, lens=98)
+        P_, D = "#ff9dbb", "#f27da2"
+        for t in (-1, 1):
+            sph((t * .62, .05, 1.62), (.92, .98, .98), P_)
+            for n, (b0, a0, a1) in enumerate(((1.12, -.9, 1.1), (.74, -.62, 1.3), (.36, -.28, 1.42), (-.08, .5, 1.5), (-.42, .62, 1.4))):  # its folds
+                pts = []
+                for m in range(13):
+                    a, b = a0 + (a1 - a0) * m / 12, b0 + .13 * math.sin(m * 1.25 + n * 2.1)
+                    pts.append((t * (.62 + .92 * math.sin(a) * math.cos(b)), .05 - .98 * math.cos(a) * math.cos(b), 1.62 + .98 * math.sin(b)))
+                tube(pts, .1, D)
+        sph((0, .4, .78), (.8, .5, .4), D)
+        cyl((0, .3, .5), .22, .8, D, b=.08)
+        for t in (-1, 1):
+            eye((t * .36, -1.0, 1.42), .19, white=True)
+        smile((0, -1.02, 1.02), .26, .05, drop=.6)
+        cheeks(.74, -.88, 1.12, .15, "#ff6f95")
+        with at(1.45, -.3, 2.75, s=.6):             # its idea
+            sph((0, 0, .1), .5, mat("#ffe14d", .2, .8, .5))
+            cyl((0, 0, -.5), .24, .4, "#aeb6c8", b=.05)
+    elif k == "find":                               # the glass, and a ladybird found in it
+        look(z=1.35, lens=98)
+        with at(-.25, 0, 1.75, ry=-40):
+            tor((0, -.1, 0), 1.08, .17, "#7a55e0", (90, 0, 0))
+            cyl((0, .1, 0), 1.04, .05, "#dff4ff", (90, 0, 0))
+            cyl((0, -.1, -1.35), .14, .3, GLD, b=.04)
+            cyl((0, -.1, -2.05), .23, 1.2, "#7a55e0", b=.1)
+        with at(-.25, .02, 1.68, s=.62):
+            sph((0, 0, 0), (.95, .3, .92), RED)
+            sph((0, -.05, .9), (.5, .26, .36), INK)
+            box((0, -.28, -.05), (.07, .1, 1.6), INK, .02)
+            for x, z in ((-.46, .34), (.46, .34), (-.42, -.34), (.42, -.34)):
+                sph((x, -.22, z), (.19, .1, .19), INK)
+            for t in (-1, 1):
+                sph((t * .2, -.27, .95), (.14, .08, .16), WHT)
+                sph((t * .18, -.34, .95), (.065, .04, .085), INK)
+        tube([(-1.0, -.24, 2.0), (-.9, -.24, 2.28), (-.66, -.24, 2.5)], .06, WHT)
+    elif k == "science":                            # a microscope
+        look(z=1.45, lens=96)
+        B_, D = "#3b86ef", "#27539e"
+        box((0, .1, .16), (2.0, 1.5, .3), D, .12)
+        tube([(.75, .3, .3), (1.05, .3, 1.1), (.85, .3, 2.0), (.3, .25, 2.35)], .2, B_)
+        box((-.05, .05, .98), (1.4, 1.0, .14), D, .05)
+        cyl((-.15, -.05, 1.09), .34, .06, GRN, b=.02)
+        with at(-.12, .05, 2.05, ry=-14):
+            cyl((0, 0, 0), .36, 1.3, WHT, b=.08)
+            cyl((0, 0, .84), .27, .5, B_, b=.06)
+            cyl((0, 0, 1.12), .32, .14, INK, b=.04)
+            cyl((0, 0, -.76), .2, .34, GLD, b=.05)
+        cyl((1.02, -.0, 1.35), .24, .2, GLD, (90, 0, 0), b=.05)
+        for x, z, r, c in ((-1.35, .95, .16, "#7be0a0"), (-1.55, 1.5, .11, "#7be0a0"), (-1.2, 1.9, .13, "#7be0a0")):
+            sph((x, -.2, z), r, mat(c, .1, .8, .2))
+    elif k == "fun":                                # a party popper going off
+        look(z=1.45, lens=96, floor=False)
+        with at(-.65, 0, .85, ry=38):
+            lathe([(0, -1.1), (.08, -1.08), (.62, .55), (.7, .62), (.56, .64), (0, .5)], lambda z: PUR)
+            for z, r in ((-.55, .27), (-.1, .43), (.35, .58)):
+                tor((0, 0, z), r - .01, .06, GLD)
+        q = random.Random(12)
+        for n in range(24):
+            a, r = math.radians(q.uniform(8, 82)), q.uniform(1.0, 2.6)
+            x, z, y = -.35 + r * math.cos(a) * 1.02, 1.1 + r * math.sin(a) * .95, q.uniform(-.7, .5)
+            c = (RED, BLU, GRN, GLD, PNK, ORA)[n % 6]
+            if n % 4 == 0:
+                star((x, y, z), .2, c, .08, (90, q.uniform(0, 72), 0))
+            elif n % 4 == 2:
+                sph((x, y, z), .1, c)
+            else:
+                box((x, y, z), (.24, .05, .15), c, .02, (q.uniform(0, 80), q.uniform(0, 80), q.uniform(0, 80)))
+        for c, pts in ((RED, [(-.2, -.2, 1.35), (.2, -.4, 2.1), (-.3, -.4, 2.6), (.1, -.4, 3.1)]), (BLU, [(.05, -.2, 1.15), (.9, -.4, 1.2), (1.25, -.4, .75), (1.9, -.4, .95)]), (GLD, [(0, -.3, 1.3), (.7, -.5, 1.8), (.9, -.5, 2.5), (1.6, -.5, 2.6)])):
+            tube(pts, .065, c)
+    elif k == "world":                              # the globe on its stand
+        look(z=1.5, lens=96)
+        cyl((0, 0, .1), .8, .2, "#8a5c3a", b=.08)
+        cyl((0, 0, .36), .16, .5, GLD, b=.05)
+        with at(0, 0, 1.85, ry=-20):
+            sph((0, 0, 0), 1.2, "#3aa0f0", seg=64)
+            q = random.Random(21)
+            for a0, b0, n, sz in ((-.45, .45, 10, .42), (-.2, -.35, 7, .34), (.75, .3, 9, .42), (.65, -.55, 5, .28), (0, 1.3, 5, .3), (-1.35, .1, 6, .34)):
+                for _ in range(n):                  # soft green lands, made of flat balls
+                    a, b = a0 + q.uniform(-.3, .3), b0 + q.uniform(-.24, .24)
+                    x, y, z = math.sin(a) * math.cos(b), -math.cos(a) * math.cos(b), math.sin(b)
+                    r = sz * q.uniform(.5, .8)
+                    sph((x * 1.13, y * 1.13, z * 1.13), (r * .62, r * .62, r * .62), "#57c163", seg=24)
+            for t in (-1, 1):
+                sph((0, 0, t * 1.3), .12, GLD)
+        tor((0, 0, 1.85), 1.42, .07, GLD, (90, 0, 0))
+    else:                                           # calm & friends: two hands, holding
+        look(z=1.4, lens=98, floor=False)
+        for t, sk, sl in ((-1, "#f3c9a0", RED), (1, "#a9713f", "#25b5c4")):
+            cyl((t * 1.75, 0, 1.35), .5, .9, sl, (0, 90, 0), b=.14)
+            tor((t * 1.32, 0, 1.35), .44, .1, WHT, (0, 90, 0))
+            tube([(t * 1.35, 0, 1.35), (t * .9, 0, 1.38), (t * .5, -.02, 1.4)], .36, sk)
+            sph((t * .42, -.02 - t * .1, 1.4), (.62, .36, .5), sk)
+        for n in range(4):                          # his fingers round her hand, hers behind
+            sph((.12 + .02 * n, -.42, 1.72 - n * .22), (.36, .14, .12), "#f3c9a0", (0, 0, 0))
+        tube([(-.55, -.3, 1.72), (-.25, -.45, 2.0), (.12, -.42, 2.08)], .13, "#f3c9a0")
+        tube([(.55, -.1, 1.75), (.3, -.3, 2.06), (.0, -.36, 2.2)], .12, "#a9713f")
+        heart((0, -.2, 3.0), .5, RED, .3)
+        for x, z, r in ((-.85, 2.75, .2), (.85, 2.8, .22)):
+            heart((x, -.1, z), r, PNK, .14)
+    fit()
+
+
 if __name__ == "__main__":
     A.main()

@@ -1,6 +1,6 @@
 # 🧸 Real pictures in Josh's games
 
-**Status: BUILT (2026-12), all four parts.** The owner, after Puzzle World's art: "Now that
+**Status: BUILT (2026-12), all six parts.** The owner, after Puzzle World's art: "Now that
 we have the new art engine what else can/should we improve?", then "Yes. Do those
 and then keep going." Each part shipped on its own.
 
@@ -10,6 +10,8 @@ and then keep going." Each part shipped on its own.
 | 2 | nine more: Car Wash, Dino Dig, Birthday Cake, Pump the Balloon, Silly Face, Count & Feed, Grow a Flower, Web Swing, Boing! Boing! | built |
 | 3 | New Worlds: Dig Site, Little Kitchen, Delivery Day, Josh's Garden, Train Yard (`tools/town-art.py`) | built |
 | 4 | covers: the front door, New Worlds' doors, all 44 Game Night boxes (`tools/cover-art.py`) | built |
+| 5 | his fifteen buddies (`tools/buddy-art.py`) and the tiles on his home (`home` in `tools/cover-art.py`) | built |
+| 6 | Band Room, Shape Builder and Marble Run; the heroes, pups and number friends that come in crowds; the countdown rockets; What's Missing? | built |
 
 **Left alone on purpose:** the letter, counting and sorting games (a plain picture
 is clearer when the picture IS the question), Seek & Find, Gobble Hole and the
@@ -84,3 +86,30 @@ And part 4, the covers:
   Game Night box is white.
 - **Only POOPA keeps its own mark**: Josh drew it.
 - A New Worlds level's door shows a picture from the level itself (`doorPic: ["crane", 0]`).
+
+And part 5, his buddies and his home:
+
+- **A buddy is a sheet of his own**, so only the one he picked is fetched; the
+  chooser loads the rest when it is opened. Picture 0 says hello, 1 has his arms up
+  (CSS shows it while he cheers), and a friend's 2 is a portrait.
+- **A friend is drawn in one place**: `pic` on the friend in `content.js`, and
+  `JoshArt.friend` hands back the portrait, so co-op banners, races, name spelling
+  and Game Night all changed at once.
+- **The heroes are our own**: one plain color, big white eyes, a gold star.
+- **A tile keeps its object.** He finds Numbers by its picture, so each new picture
+  is the thing its emoji was: blocks with 1 2 3, blocks with A B C, a brain, a glass.
+
+And part 6, the rest of New Worlds and the crowds:
+
+- **The band** (`band`, two pictures an animal, waiting and playing, and one of all
+  three): the animals stand on the stage of a little theatre (`show`), play when
+  their beat comes, and a square he lights shows its animal playing.
+- **Shape Builder** (`shp-house` and the other three): one picture per block, every
+  one a full page under one camera, then the thing finished with its lights on. The
+  tray's pieces (`shp-tray`) are every kind in every color a part can be.
+- **Marble Run** (`run`): the ramps he picks, a glass marble that rolls down them and
+  spins the way it goes, and a bucket that is delighted when it lands. Both stand in
+  the `playroom`.
+- **The crowds** (`heroes`, `pack`, `numpals`), `liftoff` for the two countdowns, and
+  `fixit`: four things, whole and with each of their three parts gone.
+- **A world with few levels gives each a bigger door**, because his phone is tall.

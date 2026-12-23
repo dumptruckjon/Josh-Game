@@ -18,8 +18,8 @@ module.exports = {
   },
   ".body__zone (base) vs --hit": {
     cue: "transient",
-    why: "a flash on a correct tap that every non-final round rebuilds away in the same tick, " +
-      "so it only ever paints on the WINNING tap, under the win celebration.",
+    why: "a flash on the right answer while the finished round holds still for its beat, when " +
+      "nothing on the board can be tapped; the next question rebuilds it away.",
   },
   ".td-hud__charge (base) vs .is-buyable": {
     cue: "attribute",

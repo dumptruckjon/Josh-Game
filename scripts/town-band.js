@@ -1,8 +1,8 @@
 // 🎸 Band Room — the seventh New World (PLAN_TOWN.md §3): an animal band plays
 // the song Josh lays out. A song is a little grid: a row per animal, a column
 // per beat; a lit square means that animal plays on that beat. Pressing ▶
-// plays it, column by column, each animal bouncing as it plays (so the song
-// can be SEEN with the sound off).
+// plays it, column by column, each animal playing on the stage and in its square
+// (so the song can be SEEN with the sound off).
 //   1. Drum Beat   — copy the card's drum pattern (one row), then play it.
 //   2. Two Friends — copy a two-row pattern (drum and bell).
 //   3. Copy Me     — the band plays three notes; tap the animals in the same
@@ -40,15 +40,44 @@
   const doc = global.document;
   if (!T || !doc) return;
   const el = (tag, cls, html) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  // One of the band (toys.js "band"): two pictures each, waiting and playing.
+  const pic = (api, r, on) => api.pic("band", () => BAND[r].pic, r * 2 + (on ? 1 : 0));
+  // The band itself, up on the stage: play(r) is one note of animal r.
+  function performers(api, rows) {
+    const row = el("div", "band-show band-show--" + rows);
+    row.setAttribute("aria-hidden", "true");
+    row.style.setProperty("--n", rows);
+    const stars = [];
+    for (let r = 0; r < rows; r++) {
+      const s = el("span", "band-star"), p = pic(api, r, false);
+      s.appendChild(p.el);
+      row.appendChild(s);
+      stars.push({ s, p, note: 0 });
+    }
+    return {
+      row,
+      play(r, ms) {
+        const x = stars[r], me = (x.note += 1);
+        x.p.show(r * 2 + 1);
+        x.s.classList.remove("pop"); void x.s.offsetWidth; x.s.classList.add("pop");
+        // only its LAST note puts it back to waiting: two notes close together overlap
+        api.later(() => { if (x.note === me) x.p.show(r * 2); }, ms || 380);
+      },
+    };
+  }
   function grid(api, rows, onTap) {
-    const g = el("div", "band-grid");
+    const g = el("div", "band-grid band-grid--" + rows);
     g.style.setProperty("--beats", BEATS);
     const cells = [];
     for (let r = 0; r < rows; r++) {
       cells.push([]);
       for (let c = 0; c < BEATS; c++) {
         // the animal is IN its square (faint when quiet), so a row needs no label
-        const b = el("button", "band-cell tap", '<span class="band-cell__pic" aria-hidden="true">' + BAND[r].pic + "</span>");
+        const b = el("button", "band-cell tap"), h = el("span", "band-cell__pic");
+        h.setAttribute("aria-hidden", "true");
+        b.__pic = pic(api, r, false);
+        h.appendChild(b.__pic.el);
+        b.appendChild(h);
         b.type = "button";
         b.setAttribute("aria-label", BAND[r].name + ", beat " + (c + 1) + ", off");
         b.addEventListener("click", () => onTap(r, c, b));
@@ -58,17 +87,17 @@
     }
     return { g, cells };
   }
-  const setCell = (b, on, r, c) => { b.classList.toggle("band-cell--on", on); b.setAttribute("aria-label", BAND[r].name + ", beat " + (c + 1) + (on ? ", on" : ", off")); };
+  const setCell = (b, on, r, c) => { b.classList.toggle("band-cell--on", on); b.__pic.show(r * 2 + (on ? 1 : 0)); b.setAttribute("aria-label", BAND[r].name + ", beat " + (c + 1) + (on ? ", on" : ", off")); };
 
-  // Play a song column by column; each lit animal bounces and sounds.
-  function playSong(api, song, cells, then) {
+  // Play a song column by column; each lit animal plays, on the stage and in its square.
+  function playSong(api, song, cells, band, then) {
     let c = 0;
     const step = () => {
       cells.forEach((row) => row.forEach((b) => b.classList.remove("band-cell--now")));
       if (c >= BEATS) { then(); return; }
       song.forEach((row, r) => {
         cells[r][c].classList.add("band-cell--now");
-        if (row[c]) { const b = cells[r][c]; api.tone(BAND[r].freq, { duration: 0.22, type: r === 0 ? "triangle" : "sine" }); b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); }
+        if (row[c]) { const b = cells[r][c]; api.tone(BAND[r].freq, { duration: 0.22, type: r === 0 ? "triangle" : "sine" }); b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); band.play(r); }
       });
       c += 1;
       api.later(step, api.reduce() ? 120 : 420);
@@ -84,10 +113,13 @@
     card.setAttribute("aria-label", "The song card");
     card.style.setProperty("--beats", BEATS);
     want.forEach((row, r) => {
-      card.appendChild(el("span", "band-card__who", BAND[r].pic));
+      const who = el("span", "band-card__who");
+      who.appendChild(pic(api, r, false).el);
+      card.appendChild(who);
       row.forEach((on) => card.appendChild(el("span", "band-card__dot" + (on ? " band-card__dot--on" : ""), "")));
     });
     const have = want.map((row) => row.map(() => false));
+    const band = performers(api, rows);
     let playing = false;
     const { g, cells } = grid(api, rows, (r, c, b) => {
       if (playing || play.dataset.done === "1") return;
@@ -95,6 +127,7 @@
       if (!want[r][c]) { api.bump(b, "Look at the card! That beat is quiet."); return; }
       have[r][c] = true;
       setCell(b, true, r, c);
+      band.play(r);
       api.tone(BAND[r].freq, { duration: 0.2, type: r === 0 ? "triangle" : "sine" });
       api.good(b);
       next();
@@ -103,7 +136,7 @@
     play.type = "button";
     play.setAttribute("aria-label", "Play the song");
     play.dataset.done = "0";
-    scene.append(card, g, play);
+    scene.append(band.row, card, g, play);
     api.stage.appendChild(scene);
     const left = () => { const out = []; want.forEach((row, r) => row.forEach((on, c) => { if (on && !have[r][c]) out.push(cells[r][c]); })); return out; };
     function next() {
@@ -117,7 +150,7 @@
       if (left().length) { api.bump(play, "Light up the song from the card first!"); return; }
       playing = true;
       api.next([]);
-      playSong(api, want, cells, () => { play.dataset.done = "1"; api.done(rows === 1 ? "What a drum beat!" : "The band played your song!"); });
+      playSong(api, want, cells, band, () => { play.dataset.done = "1"; api.done(rows === 1 ? "What a drum beat!" : "The band played your song!"); });
     });
     api.prompt("🎵 ➡️ ▶️", rows === 1 ? "Copy the card! Light up the frog's drum beats." : "Copy the card! Light up the frog and the cat.");
     next();
@@ -126,8 +159,10 @@
   function echo(api) {
     const scene = el("div", "band-scene");
     const stageRow = el("div", "band-stagerow");
-    const bs = BAND.map((a) => {
-      const b = el("button", "band-animal tap", '<span aria-hidden="true">' + a.pic + "</span>");
+    const bs = BAND.map((a, i) => {
+      const b = el("button", "band-animal tap");
+      b.__pic = pic(api, i, false);
+      b.appendChild(b.__pic.el);
       b.type = "button";
       b.setAttribute("aria-label", a.name.replace("the ", ""));
       b.dataset.id = a.id;
@@ -148,10 +183,11 @@
       api.next([]);
       let i = 0;
       const step = () => {
-        bs.forEach((b) => b.classList.remove("band-animal--lit"));
+        bs.forEach((b, r) => { b.classList.remove("band-animal--lit"); b.__pic.show(r * 2); });
         if (i >= seq.length) { showing = false; then(); return; }
         const b = bs[seq[i]];
         b.classList.add("band-animal--lit");
+        b.__pic.show(seq[i] * 2 + 1);
         api.tone(BAND[seq[i]].freq, { duration: 0.3, type: seq[i] === 0 ? "triangle" : "sine" });
         i += 1;
         api.later(step, api.reduce() ? 250 : 700);
@@ -168,6 +204,8 @@
       if (i !== seq[k]) { api.bump(b, "Not that one! Who played " + (k === 0 ? "first" : "next") + "? Tap the ear to hear it again."); return; }
       api.tone(BAND[i].freq, { duration: 0.25, type: i === 0 ? "triangle" : "sine" });
       api.good(b, COUNT[k + 1] + "!");
+      b.__pic.show(i * 2 + 1);
+      api.later(() => b.__pic.show(i * 2), 450);
       b.classList.add("band-animal--done");
       k += 1;
       if (k === seq.length) { api.next([]); api.later(() => api.done("You copied the band! Great listening!"), api.reduce() ? 0 : 500); }
@@ -178,6 +216,7 @@
   function freeSong(api) {
     const rows = 3, MIN = 4;
     const have = Array.from({ length: rows }, () => Array.from({ length: BEATS }, () => false));
+    const band = performers(api, rows);
     let playing = false;
     const scene = el("div", "band-scene");
     const count = () => have.flat().filter(Boolean).length;
@@ -185,7 +224,7 @@
       if (playing || play.dataset.done === "1") return;
       have[r][c] = !have[r][c];
       setCell(b, have[r][c], r, c);
-      if (have[r][c]) { api.tone(BAND[r].freq, { duration: 0.2, type: r === 0 ? "triangle" : "sine" }); api.good(b); }
+      if (have[r][c]) { band.play(r); api.tone(BAND[r].freq, { duration: 0.2, type: r === 0 ? "triangle" : "sine" }); api.good(b); }
       ready();
     });
     // any square, in any order, on or off: a move, never a wrong tap (data-free)
@@ -194,7 +233,7 @@
     play.type = "button";
     play.setAttribute("aria-label", "Play your song");
     play.dataset.done = "0";
-    scene.append(g, play);
+    scene.append(band.row, g, play);
     api.stage.appendChild(scene);
     function ready() {
       if (count() >= MIN) api.next(play);
@@ -205,7 +244,7 @@
       if (count() < MIN) { api.bump(play, "Light up " + (MIN - count()) + " more squares first!"); return; }
       playing = true;
       api.next([]);
-      playSong(api, have, cells, () => { play.dataset.done = "1"; api.done("What a song! You made it yourself!"); });
+      playSong(api, have, cells, band, () => { play.dataset.done = "1"; api.done("What a song! You made it yourself!"); });
     });
     api.prompt("🐸🐱🐦 ➡️ 🎵", "Make your own song! Light up four squares or more, then press play.");
     ready();
@@ -217,11 +256,12 @@
     icon: "🎸",
     color: "#ffe0e8",
     say: "Welcome to the Band Room! Let's make music.",
+    place: "show",
     levels: [
-      { id: "drum", name: "Drum Beat", icon: "🥁", doneIcon: "🥁", play: (api) => copySong(api, 1) },
-      { id: "two", name: "Two Friends", icon: "🔔", doneIcon: "🔔", play: (api) => copySong(api, 2) },
-      { id: "echo", name: "Copy Me", icon: "👂", doneIcon: "👂", play: echo },
-      { id: "song", name: "Your Song", icon: "🎵", doneIcon: "🎶", play: freeSong },
+      { id: "drum", name: "Drum Beat", icon: "🥁", doneIcon: "🥁", doorPic: ["band", 1], play: (api) => copySong(api, 1) },
+      { id: "two", name: "Two Friends", icon: "🔔", doneIcon: "🔔", doorPic: ["band", 3], play: (api) => copySong(api, 2) },
+      { id: "echo", name: "Copy Me", icon: "👂", doneIcon: "👂", doorPic: ["band", 5], play: echo },
+      { id: "song", name: "Your Song", icon: "🎵", doneIcon: "🎶", doorPic: ["band", 6], play: freeSong },
     ],
     play(api, level) { level.play(api); },
     band: BAND,

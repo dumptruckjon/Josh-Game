@@ -1147,7 +1147,7 @@
     if (!run || !win || !playVisible()) return;
     const box = win.querySelector(".hole-win__box");
     let buddy = "";
-    try { buddy = global.JoshBuddy ? global.JoshBuddy.art() : ""; } catch (e) { buddy = ""; }
+    try { buddy = global.JoshBuddy ? global.JoshBuddy.art(null, true) : ""; } catch (e) { buddy = ""; }
     const bEl = box.querySelector(".hole-win__buddy");
     if (buddy) bEl.innerHTML = buddy; else bEl.textContent = "🎉";
     box.querySelector(".hole-win__gobble").innerHTML = art();

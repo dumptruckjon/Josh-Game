@@ -179,8 +179,10 @@ test("a finished board answers nothing, and leaving a level leaves no timer runn
       await page.evaluate(([a, b]) => window.__TOWN.start(a, b, { seed: 2 }), [w.id, l]);
       await page.waitForFunction(([a, b]) => { const s = window.__TOWN.state(); return s && s.world === a && s.level === b; }, [w.id, l]);
       await playOut(w.id + "/" + l);
-      await page.waitForTimeout(300);
-      const before = await page.evaluate(() => document.querySelector("#screen-town-play .town-stage").innerHTML);
+      // what the finish itself still moves (a drum coming to rest) settles first
+      const still = () => page.evaluate(() => document.querySelector("#screen-town-play .town-stage").innerHTML);
+      let before = await still();
+      for (let k = 0; k < 20; k++) { await page.waitForTimeout(400); const now = await still(); if (now === before) break; before = now; }
       await page.evaluate(() => { for (const b of document.querySelectorAll("#screen-town-play .town-stage button")) b.click(); });
       await page.waitForTimeout(300);
       assert.equal(await page.evaluate(() => document.querySelector("#screen-town-play .town-stage").innerHTML), before, w.id + "/" + l + ": taps on a finished board change nothing");
@@ -860,18 +862,23 @@ test("🧩 Shape Builder: every picture is built from its OWN parts in order, th
       const r = await page.evaluate(() => {
         const now = document.querySelector("#screen-town-play .shp-board .shp-now");
         const right = [...document.querySelectorAll("#screen-town-play .shp-piece[data-correct]")];
-        const shapeOf = (b) => b.querySelector("svg > *");
-        const s = right[0] && shapeOf(right[0]);
+        const s = right[0] && right[0].querySelector(".pic");
         const box = (e) => { const r = e.getBBox(); return r.height > r.width * 1.15 ? "tall" : r.width > r.height * 1.15 ? "wide" : "even"; };
-        return { now: now && now.tagName, nowBox: now && box(now), rights: right.length, kind: right[0] && right[0].dataset.kind, tag: s && s.tagName, pieceBox: s && box(s),
+        return { now: now && now.tagName, nowBox: now && box(now), rights: right.length, kind: right[0] && right[0].dataset.kind, frame: s && s.dataset.pic + ":" + s.dataset.frame,
+          frames: [...document.querySelectorAll("#screen-town-play .shp-piece .pic")].map((e) => +e.dataset.frame),
+          hidden: now && [...document.querySelectorAll("#screen-town-play .shp-part--in")].some((e) => Number(getComputedStyle(e).zIndex) >= Number(getComputedStyle(now.closest(".shp-lines")).zIndex)),
+          up: [...document.querySelectorAll("#screen-town-play .shp-part")].map((e) => getComputedStyle(e).visibility === "visible"),
           pieces: [...document.querySelectorAll("#screen-town-play .shp-piece")].map((b) => b.dataset.kind) };
       });
       const want = pic.parts[k];
       assert.equal(r.rights, 1, `${pic.id} step ${k}: exactly one piece is right`);
       assert.equal(r.kind, want.k, `${pic.id} step ${k}: the right piece is the part that glows`);
       assert.equal(r.now, TAG[want.k], `${pic.id} step ${k}: the glowing slot is drawn as that shape`);
-      assert.equal(r.tag, TAG[want.k], `${pic.id} step ${k}: and the piece is drawn as that shape too`);
-      if (want.k === "rectangle") assert.equal(r.pieceBox, r.nowBox, `${pic.id} step ${k}: a rectangle piece stands the way its slot does`);
+      assert.equal(r.frame, "shp-tray:" + SL.pieceFrame(want.k, want), `${pic.id} step ${k}: and the piece's picture is that shape, in the part's own colour`);
+      if (want.k === "rectangle") assert.equal(Math.floor(r.frame.split(":")[1] / SL.COLOURS.length), r.nowBox === "tall" ? 4 : 3, `${pic.id} step ${k}: a rectangle piece stands the way its slot does`);
+      assert.equal(new Set(r.frames.map((f) => f % SL.COLOURS.length)).size, 1, `${pic.id} step ${k}: every piece wears the same colour, so only its SHAPE tells it apart`);
+      assert.deepEqual(r.up, pic.parts.map((p, i) => i < k).concat(false), `${pic.id} step ${k}: exactly the blocks he has placed are up`);
+      assert.equal(r.hidden, false, `${pic.id} step ${k}: the glowing outline is drawn over the blocks already there (a door is ON its wall)`);
       assert.equal(new Set(r.pieces).size, 3, `${pic.id} step ${k}: three different pieces`);
       if (k === 0) {
         const w = await page.evaluate(() => {
@@ -888,10 +895,12 @@ test("🧩 Shape Builder: every picture is built from its OWN parts in order, th
     await page.waitForFunction(() => document.querySelector("#screen-town-play").dataset.done === "1", null, { timeout: 4000 });
     const end = await page.evaluate(() => {
       const b = document.querySelector("#screen-town-play .shp-board");
-      return { cls: b.className, dashed: b.querySelectorAll("[stroke-dasharray]").length, parts: b.querySelectorAll("svg > *").length };
+      return { cls: b.className, dashed: b.querySelectorAll("[stroke-dasharray]").length, up: [...b.querySelectorAll(".shp-part")].map((e) => getComputedStyle(e).visibility === "visible"),
+        frames: [...b.querySelectorAll(".shp-part .pic")].map((e) => e.dataset.pic + ":" + e.dataset.frame) };
     });
     assert.equal(end.dashed, 0, pic.id + ": every part is filled in");
-    assert.equal(end.parts, pic.parts.length, pic.id + ": the picture is exactly its parts");
+    assert.ok(end.up.every(Boolean), pic.id + ": every block is up, and the finished picture over them");
+    assert.deepEqual(end.frames, pic.parts.concat(0).map((p, i) => "shp-" + pic.id + ":" + i), pic.id + ": each block is its own picture, and the last is the whole thing");
     assert.ok(end.cls.includes("shp-alive--" + pic.alive), pic.id + ": the finished picture comes alive");
   }
   assert.deepEqual(pageErrors, []);
@@ -916,13 +925,13 @@ test("🎸 Band Room: the card asks a real song (every row has a quiet beat, pro
       const dots = [...scr.querySelectorAll(".band-card__dot")].map((d) => d.classList.contains("band-card__dot--on"));
       const cells = [...scr.querySelectorAll(".band-cell")];
       const right = cells.map((c) => c.hasAttribute("data-correct"));
-      const pics = cells.map((c) => c.querySelector(".band-cell__pic").textContent);
+      const pics = cells.map((c) => +c.querySelector(".pic").dataset.frame);
       return { dots, right, pics, n: cells.length, B };
     }, BL.BEATS);
     assert.equal(r.n, rows * BL.BEATS, lv + ": a square per animal per beat");
     assert.equal(r.dots.length, r.n, lv + ": the card has a dot per square");
     // every square wears its own animal, so a row needs no label
-    r.pics.forEach((p, i) => assert.equal(p, BL.BAND[Math.floor(i / BL.BEATS)].pic, lv + ": square " + i + " wears its row's animal"));
+    r.pics.forEach((p, i) => assert.equal(p, Math.floor(i / BL.BEATS) * 2, lv + ": square " + i + " wears its row's animal, waiting"));
     // the squares to light are EXACTLY the card's lit dots, in any order
     assert.deepEqual(r.right, r.dots, lv + ": the right squares are the card's lit dots, and only those");
     // a quiet beat is never lit; it wiggles and says so
@@ -949,17 +958,29 @@ test("🎸 Band Room: the card asks a real song (every row has a quiet beat, pro
     }
     const lit = await page.evaluate(() => [...document.querySelectorAll("#screen-town-play .band-cell")].map((c) => c.classList.contains("band-cell--on")));
     assert.deepEqual(lit, r.dots, lv + ": the lit squares are exactly the card");
+    const playing = await page.evaluate(() => [...document.querySelectorAll("#screen-town-play .band-cell .pic")].map((e) => e.dataset.frame % 2 === 1));
+    assert.deepEqual(playing, r.dots, lv + ": and the animal in a lit square is PLAYING");
+    await page.waitForFunction(() => [...document.querySelectorAll("#screen-town-play .band-star .pic")].every((e) => e.dataset.frame % 2 === 0)); // the last note he lit has rung out
     // ▶ plays the song: every lit square pops (seen with the sound off), every quiet one does not
     await page.evaluate(() => {
       window.__pops = new Set();
       const cells = [...document.querySelectorAll("#screen-town-play .band-cell")];
-      window.__popObs = new MutationObserver(() => cells.forEach((c, i) => { if (c.classList.contains("pop")) window.__pops.add(i); }));
+      window.__popObs = new MutationObserver((ms) => {
+        cells.forEach((c, i) => { if (c.classList.contains("pop")) window.__pops.add(i); });
+        for (const m of ms) if (m.target.closest(".band-star") && m.target.dataset.frame % 2 === 1) window.__notes[m.target.dataset.frame >> 1] += 1;
+      });
       cells.forEach((c) => window.__popObs.observe(c, { attributes: true, attributeFilter: ["class"] }));
+      const stars = [...document.querySelectorAll("#screen-town-play .band-star .pic")];
+      window.__notes = stars.map(() => 0);
+      stars.forEach((s) => window.__popObs.observe(s, { attributes: true, attributeFilter: ["data-frame"] }));
       document.querySelector("#screen-town-play .band-play[data-correct]").click();
     });
     await page.waitForFunction(() => document.querySelector("#screen-town-play").dataset.done === "1", null, { timeout: 5000 });
     const pops = await page.evaluate(() => { window.__popObs.disconnect(); return [...window.__pops].sort((a, b) => a - b); });
     assert.deepEqual(pops, r.dots.map((on, i) => (on ? i : -1)).filter((i) => i >= 0), lv + ": ▶ plays every lit square, and only those");
+    const notes = await page.evaluate(() => window.__notes);
+    assert.deepEqual(notes, Array(rows).fill(BL.BEATS - 1), lv + ": each animal on the stage plays once for every beat it has");
+    await page.waitForFunction(() => [...document.querySelectorAll("#screen-town-play .band-star .pic")].every((e) => e.dataset.frame % 2 === 0), null, { timeout: 3000 });
   }
   // Copy Me: the band shows its order first; the right animal follows that order
   await page.evaluate(() => {
@@ -1078,12 +1099,13 @@ test("⚙️ Marble Run: every level is SOLVABLE (proven in node), a piece that 
       // check said "in"
       const b = m.parentNode.querySelector(".mrb-bucket");
       const r = m.getBoundingClientRect(), q = b ? b.getBoundingClientRect() : null;
-      return { geo: q && { mx: (r.left + r.right) / 2, my: (r.top + r.bottom) / 2, l: q.left, rt: q.right, t: q.top, h: q.height }, placed: document.querySelectorAll("#screen-town-play .mrb-cell--placed").length };
+      return { bucket: +b.querySelector(".pic").dataset.frame, gone: getComputedStyle(m).visibility === "hidden", geo: q && { mx: (r.left + r.right) / 2, my: (r.top + r.bottom) / 2, l: q.left, rt: q.right, t: q.top, h: q.height }, placed: document.querySelectorAll("#screen-town-play .mrb-cell--placed").length };
     });
     assert.equal(p, lv.t, lv.id + ": the path ends over the bucket");
     const g = end.geo;
     assert.ok(g && g.mx > g.l && g.mx < g.rt && g.my > g.t - 10 && g.my < g.t + g.h / 2,
       `${lv.id}: the marble is drawn IN the bucket's mouth (marble centre ${g && Math.round(g.mx)},${g && Math.round(g.my)}; bucket x ${g && Math.round(g.l)}-${g && Math.round(g.rt)}, top ${g && Math.round(g.t)}, height ${g && Math.round(g.h)})`);
+    assert.ok(end.bucket === 5 && end.gone, lv.id + ": and now the bucket's own picture holds it, so there is one marble, not two");
     assert.equal(end.placed, lv.gaps, lv.id + ": every gap has its piece");
   }
   assert.deepEqual(pageErrors, []);

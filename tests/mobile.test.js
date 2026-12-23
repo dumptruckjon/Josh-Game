@@ -7,7 +7,7 @@
 
 const { test, before, after } = require("node:test");
 const assert = require("node:assert");
-const { startServer, launchMobileBrowser, BOARD_MIDTURN } = require("./helpers");
+const { startServer, launchMobileBrowser, BOARD_MIDTURN, fastRounds } = require("./helpers");
 const fs = require("node:fs");
 const path = require("node:path");
 const BOARD_DATA = require("../scripts/board-data.js");
@@ -44,6 +44,7 @@ before(async () => {
     ? { viewport: IPHONE.viewport, hasTouch: true, isMobile: true }
     : IPHONE;
   context = await browser.newContext(opts);
+  await fastRounds(context);
   page = await context.newPage();
   page.on("pageerror", (e) => pageErrors.push(String(e)));
   await page.goto(baseURL, { waitUntil: "load" });
@@ -970,7 +971,9 @@ async function freshPage(w, h, inset) {
   await p.goto(baseURL, { waitUntil: "load" });
   if (inset && (inset[0] || inset[1])) {
     await p.addStyleTag({ content: `.topbar{padding-top:calc(${inset[0]}px + 10px)!important}` +
-      `#screens{padding-bottom:calc(${inset[1]}px + 16px)!important}` });
+      `#screens{padding-bottom:calc(${inset[1]}px + 16px)!important}` +
+      // on a phone a menu's bar (and a game's) starts under the inset itself, not under the topbar
+      `@media (max-width:599px){body.nav-bar #screens,body.in-game:not(.td-mode) #screens{padding-top:calc(${inset[0]}px + 16px)!important}}` });
   }
   return { ctx, p };
 }
@@ -3145,6 +3148,58 @@ test("📱 Josh's iPhone 17 Pro: every page of every Poopa book, the brushing, t
 // Inside an inner scroller a control below the scroller's edge is not "off the
 // screen", it is the next thing to scroll to — so the scroller is scrolled to
 // its end and its LAST control must come to rest above the home bar.
+// Everything he can pick on his own home, on one screen. A quarter of it was
+// below the edge of his phone: a "Josh's Games" row nobody reads, his buddy on a
+// line of his own and Today on another left Science, Fun, Friends and World to
+// be scrolled to. The mute sits in the menu's own bar now, as it does in a game.
+test("📱 iPhone 17 Pro: his home shows everything he can pick with no scrolling, and on every menu in the app the mute sits in the bar with nothing above it", async () => {
+  const { ctx, p } = await ip17Page();
+  const bad = [];
+  try {
+    await p.goto(baseURL, { waitUntil: "load" });
+    const cats = await p.evaluate(() => [...document.querySelectorAll("#screen-home [data-cat]")].map((t) => "cat-" + t.dataset.cat));
+    assert.equal(cats.length, 8, "fixture: his eight categories");
+    for (const wide of [false, true]) {
+      if (wide) await p.addStyleTag({ content: "* { font-family: 'DejaVu Sans', sans-serif !important; }" });
+      const worlds = ["hole-home", "board-home", "seek-home", "color-home", "jig-home", "town-home", "town-dig", "poopa-home"];
+      for (const id of ["home", "today", "stickers", "progress"].concat(cats, worlds)) {
+        await p.evaluate((h) => { location.hash = h; }, "#" + id);
+        await p.waitForFunction((k) => { const s = document.getElementById("screen-" + k); return s && !s.hidden; }, id);
+        await p.waitForTimeout(80);
+        const r = await p.evaluate(([T, B, H]) => {
+          const s = document.querySelector(".screen:not([hidden])"), out = [];
+          if (document.querySelector(".brand").offsetWidth) out.push("a \"Josh's Games\" row above the bar");
+          const m = document.getElementById("sound-toggle").getBoundingClientRect(), back = s.querySelector(".game__bar button").getBoundingClientRect();
+          if (m.width < 75 || m.top < T || Math.abs((m.top + m.bottom) - (back.top + back.bottom)) > 4) out.push("the mute is not in the bar (" + Math.round(m.top) + ", the bar's button at " + Math.round(back.top) + ")");
+          if (back.top > T + 20) out.push("the bar starts at " + Math.round(back.top) + ": something sits above it");
+          for (const e of s.querySelectorAll("button, a[href], .game__title")) {
+            const q = e.getBoundingClientRect(); if (!q.width) continue;
+            const gap = Math.max(q.left - m.right, m.left - q.right, q.top - m.bottom, m.top - q.bottom);
+            if (gap < (e.matches(".game__title") ? 0 : 15)) out.push("the mute crowds " + (e.className || e.id) + " (" + Math.round(gap) + ")");
+          }
+          if (s.id === "screen-home") {
+            const picks = [...s.querySelectorAll(".tile, .buddy__pick")];
+            if (picks.length !== 12) out.push(picks.length + " things to pick");
+            for (const e of picks) {
+              const q = e.getBoundingClientRect(), k = e.getAttribute("aria-label");
+              if (q.top < T || q.bottom > H - B) out.push(k + " is not on the first screen (" + Math.round(q.top) + ".." + Math.round(q.bottom) + ")");
+              const l = e.querySelector(".tile__label"); if (!l) continue;
+              const rg = document.createRange(); rg.selectNodeContents(l);
+              const ink = rg.getBoundingClientRect();
+              if (ink.left < q.left + 2 || ink.right > q.right - 2 || rg.getClientRects().length > 1) out.push(k + ": its name does not fit on it");
+              const c = e.querySelector(".cover").getBoundingClientRect();
+              if (c.width < 70 || c.bottom > ink.top + 4 && c.right > ink.left + 4) out.push(k + ": its picture (" + Math.round(c.width) + "px) is small or under its name");
+            }
+          }
+          return out;
+        }, [IP17.top, IP17.bottom, IP17.h]);
+        if (r.length) bad.push(id + (wide ? " (wide font)" : "") + ": " + r.slice(0, 4).join("; "));
+      }
+    }
+    assert.deepEqual(bad, [], "on an iPhone 17 Pro:\n" + bad.join("\n"));
+  } finally { await ctx.close(); }
+});
+
 test("📱 iPhone 17 Pro: the screens that are not games fit too — launcher, Gobble, Game Night, Seek & Find, New Worlds, Word Cards", async () => {
   const { ctx, p } = await ip17Page();
   const errs = []; p.on("pageerror", (e) => errs.push(e.message));
@@ -3601,35 +3656,77 @@ test("📱 iPhone 17 Pro: the games that GROW still fit in their later rounds", 
   }
 });
 
-test("📱 iPhone 17 Pro: after a win, Again comes to rest ABOVE the home bar, not under it", async () => {
-  // A win reveals Again and scrolls it into view (framework.js). "nearest"
-  // stops with the button flush at the screen's bottom edge — measured at
-  // 798..874 on Find the Heroes, i.e. its whole lower half under the 34px home
-  // bar, where a tap meets the swipe-home gesture. `.game__again` carries a
-  // scroll-margin of the inset + 16px, so the scroll stops clear of it.
-  // Find the Heroes is the case that separates the claims: its stage is the
-  // tallest, so the page has to scroll to reach Again at all.
-  const { ctx, p } = await ip17Page();
+test("📱 iPhone 17 Pro: every game fits ONE screen from the first tap to the party, with nothing to scroll", async () => {
+  // Found by playing all of them on the device's shape (2026-12). Two defects:
+  // (1) WHILE HE PLAYED, nine games were taller than the phone, so their last
+  // answers sat below the screen (古筝 by 233px, the countdown by 205). (2) At the
+  // WIN, the page scrolled down to reach Again, and in 31 games that pushed 🏠
+  // up under the Dynamic Island. Again now STICKS to the bottom of the screen,
+  // and a finished screen that is still too tall gives up its caption.
+  //
+  // THE CLAIM, over every game in the registry (both worlds): at no moment of
+  // play is the page taller than the phone; and at the win nothing has
+  // scrolled, 🏠 is clear of the island, and Again is above the home bar and is
+  // what a finger at its middle really hits.
+  const pages = [];
   try {
-    await p.goto(baseURL, { waitUntil: "load" });
-    await p.evaluate(() => { location.hash = "#find-hero"; });
-    await p.waitForFunction(() => { const s = document.getElementById("screen-find-hero"); return s && !s.hidden; });
-    for (let k = 0; k < 60; k++) {
-      const won = await p.evaluate(() => { const s = document.getElementById("screen-find-hero");
-        if (s.dataset.won) return true; const t = s.querySelector("[data-correct]"); if (t) t.click(); return false; });
-      if (won) break;
-      await p.waitForTimeout(900);
-    }
-    await p.waitForTimeout(900);
-    const r = await p.evaluate(() => { const a = document.querySelector("#screen-find-hero .game__again");
-      const q = a.getBoundingClientRect(); return { hidden: a.hidden, top: q.top, bottom: q.bottom, scrolled: scrollY }; });
-    assert.ok(!r.hidden, "fixture: the game was not won, so Again never showed");
-    assert.ok(r.scrolled > 0, `fixture: the page did not need to scroll to Again (scrollY ${r.scrolled}), so this cannot separate the claims`);
-    assert.ok(r.bottom <= IP17.h - IP17.bottom,
-      `Again ends at ${Math.round(r.bottom)} of ${IP17.h}: under the home bar (it starts at ${IP17.h - IP17.bottom})`);
-    assert.ok(r.top >= IP17.top, `Again starts at ${Math.round(r.top)}, under the Dynamic Island`);
+    for (let i = 0; i < 4; i++) { const q = await ip17Page(); await fastRounds(q.ctx, 0.12); pages.push(q); }
+    await Promise.all(pages.map(async ({ p }) => { await p.emulateMedia({ reducedMotion: "reduce" }); await p.goto(baseURL, { waitUntil: "load" }); }));
+    const ids = await pages[0].p.evaluate(() => window.JoshGames.map((g) => g.id));
+    assert.ok(ids.length >= 240, `fixture: only ${ids.length} games found`);
+    const queue = ids.slice(), bad = [];
+    let won = 0;
+    await Promise.all(pages.map(async ({ p }) => {
+      while (queue.length) {
+        const id = queue.shift();
+        const r = await p.evaluate(async ({ id }) => {
+          const nap = (ms) => new Promise((ok) => setTimeout(ok, ms)), D = document.documentElement;
+          location.hash = "#" + id;
+          await nap(60);
+          const s = document.getElementById("screen-" + id);
+          let tall = 0;
+          for (const t0 = Date.now(); !s.dataset.won && Date.now() - t0 < 25000;) {
+            tall = Math.max(tall, D.scrollHeight - D.clientHeight);
+            const t = [...s.querySelectorAll("[data-correct],[data-toy]")].find((e) => !e.disabled);
+            if (t) t.click();
+            await nap(20);
+          }
+          if (!s.dataset.won) return { tall, won: false };
+          await nap(400);
+          const h = s.querySelector(".game__home").getBoundingClientRect(), again = s.querySelector(".game__again"), a = again.getBoundingClientRect();
+          return { tall, won: true, sy: Math.round(scrollY), home: Math.round(h.top), top: Math.round(a.top), again: Math.round(a.bottom),
+            hit: again.contains(document.elementFromPoint(a.left + a.width / 2, a.top + a.height / 2)) };
+        }, { id });
+        if (r.tall > 0) bad.push(`${id}: ${r.tall}px taller than the phone while he plays`);
+        if (!r.won) { bad.push(`${id}: never reached its win`); continue; }
+        won++;
+        if (r.sy) bad.push(`${id}: the page scrolled ${r.sy}px at the win`);
+        if (r.home < IP17.top) bad.push(`${id}: 🏠 is at ${r.home}, under the Dynamic Island (it ends at ${IP17.top})`);
+        if (r.again > IP17.h - IP17.bottom) bad.push(`${id}: Again ends at ${r.again}, under the home bar (it starts at ${IP17.h - IP17.bottom})`);
+        if (!r.hit) bad.push(`${id}: something covers Again (${r.top}..${r.again})`);
+      }
+    }));
+    assert.deepEqual(bad, [], `on an iPhone 17 Pro:\n${bad.join("\n")}`);
+    assert.equal(won, ids.length, "every game was played to its win");
+
+    // Build a Number is as tall as the number it asks for, so a random run
+    // rarely meets its tallest moment: nine blocks up, one to go.
+    const { p } = pages[0];
+    const t = await p.evaluate(async () => {
+      const nap = (ms) => new Promise((ok) => setTimeout(ok, ms)), D = document.documentElement, rnd = Math.random;
+      const s = document.getElementById("screen-number-builder");
+      location.hash = "#number-builder"; await nap(60);
+      Math.random = () => 0.9999;
+      try { s.querySelector(".game__again").click(); } finally { Math.random = rnd; }
+      const target = Number(s.querySelector(".build__target").textContent);
+      for (let i = 0; i < 9; i++) { s.querySelector("[data-correct]").click(); await nap(5); }
+      await nap(60);
+      return { target, blocks: s.querySelectorAll(".build__block").length, over: D.scrollHeight - D.clientHeight };
+    });
+    assert.deepEqual([t.target, t.blocks], [10, 9], "fixture: nine blocks of ten are up");
+    assert.ok(t.over <= 0, `Build a Number at nine blocks is ${t.over}px taller than the phone`);
   } finally {
-    await ctx.close();
+    for (const { ctx } of pages) await ctx.close();
   }
 });
 
@@ -3688,7 +3785,7 @@ test("📱 iPhone 17 Pro: every game uses its play area — tall cards, the budd
   // grow with the height, the flat games carry the buddy, and the ending-sound
   // picture got the size it never had. THE CLAIM, over every game: (1) the
   // play spans at least 30% of the stage's height, (2) a card in an answer
-  // row (.choices) is at least 125px tall, and (3) no text runs out of its card — a bigger card
+  // row (.choices) is at least 125px tall unless its rows already fill the stage, and (3) no text runs out of its card — a bigger card
   // must never come with words that do not fit it. (Pump the Balloon was exempt
   // from (1), because it starts small; now the balloon has its own sky to grow in.)
   const { ctx, p } = await ip17Page();
@@ -3718,7 +3815,7 @@ test("📱 iPhone 17 Pro: every game uses its play area — tall cards, the budd
           n++;
           // height: answer ROWS only — a 3x3 grid or a line of five must stay
           // small, or its last row runs off the bottom (the gate caught it)
-          if (C.height < 125 && c.parentElement.closest(".choices")) short.push(Math.round(C.height));
+          if (C.height < 125 && c.parentElement.closest(".choices")) short.push(Math.round(C.height)); // judged below
           const w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
           for (let x; (x = w.nextNode());) {
             if (!x.textContent.trim()) continue;
@@ -3730,7 +3827,8 @@ test("📱 iPhone 17 Pro: every game uses its play area — tall cards, the budd
       });
       cards += r.n;
       if (r.fill < 0.30) bad.push(`${id}: the play spans ${Math.round(r.fill * 100)}% of its stage`);
-      if (r.short.length) bad.push(`${id}: choice cards only ${r.short.slice(0, 3).join(",")}px tall`);
+      // a card may be shorter only where the rows already FILL the stage (Tidy Up's four)
+      if (r.short.length && r.fill < 0.85) bad.push(`${id}: choice cards only ${r.short.slice(0, 3).join(",")}px tall`);
       if (r.spill.length) bad.push(`${id}: card text runs out of its card (${r.spill.slice(0, 3).join(", ")})`);
     }
     assert.ok(cards >= 300, `fixture: only ${cards} choice cards were measured`);

@@ -1119,6 +1119,9 @@ test("guardrail: a round ends through api.nextRound — never a game's own timer
   for (const f of games) {
     const raw = read(f), s = mask(raw);
     const blocks = [...s.matchAll(/(?:\bF\.register|\breg)\(/g)].map((m) => { const o = m.index + m[0].length - 1; return [o, shut(s, o)]; });
+    // …nor in the very tap that answered it: then he never sees what he got
+    // right (about 130 games did, until 2026-12)
+    for (const m of s.matchAll(/\bapi\.roundWin\([^;]*\);\s*newRound\s*\(/g)) bad.push(`${f}:${raw.slice(0, m.index).split("\n").length} the next round begins in the same tap — api.nextRound(newRound)`);
     for (const m of s.matchAll(/\b(setTimeout|api\.later)\(/g)) {
       timers += 1;
       const open = m.index + m[0].length - 1, args = s.slice(open + 1, shut(s, open));

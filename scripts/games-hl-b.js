@@ -111,7 +111,7 @@
           if (step >= r.seq.length) {
             round += 1;
             if (round >= ROUNDS) api.win({ say: "每一下都敲对了，节奏感真好！" });
-            else { api.roundWin({ say: "敲对了！" }); newRound(); }
+            else { api.roundWin({ say: "敲对了！" }); api.nextRound(newRound); }
           } else arm();
         });
         pad.appendChild(b);
@@ -182,7 +182,7 @@
             api.say(r.a + "加" + r.b + "等于" + r.sum + "！");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "心算又快又准！" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           chips.appendChild(b);
         });
@@ -219,7 +219,7 @@
             api.say(r.a + "加" + r.answer + "等于" + r.sum + "，对啦！");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "数感真好！" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           chips.appendChild(b);
         });
@@ -265,7 +265,7 @@
             api.say("对！是" + r.answer + "！");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "十二生肖烂熟于心！" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           chips.appendChild(b);
         });
@@ -303,7 +303,7 @@
             api.say(set.bins[r.correctIndex].why);
             round += 1;
             if (round >= ROUNDS) api.win({ say: "节日风俗样样懂！" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           bins.appendChild(b);
         });
@@ -340,7 +340,7 @@
             api.say(r.item.a + r.item.q + "，有名极了！");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "各地名菜您都门儿清！" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           chips.appendChild(b);
         });
@@ -383,7 +383,7 @@
             api.say(r.item + "是" + r.seasonName + "天的，答对了！");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "四季变化都在您心里！" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           bins.appendChild(b);
         });
@@ -423,7 +423,7 @@
               api.say("两张脸谱一模一样！");
               round += 1;
               if (round >= ROUNDS) api.win({ say: "脸谱都逃不过您的眼睛！" });
-              else { api.roundWin(); newRound(); }
+              else { api.roundWin(); api.nextRound(newRound); }
             }
           });
           grid.appendChild(b);
@@ -513,7 +513,7 @@
             if (need <= 0) {
               round += 1;
               if (round >= ROUNDS) api.win({ say: "灯笼全点亮了，真喜庆！" });
-              else { api.roundWin(); newRound(); }
+              else { api.roundWin(); api.nextRound(newRound); }
             }
           });
           grid.appendChild(b);
@@ -558,7 +558,7 @@
             api.say(r.count + mwOf[r.target] + nameOf[r.target] + "，数得真准！");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "数得又准又快！" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           chips.appendChild(b);
         });
@@ -597,7 +597,7 @@
             api.say("找到了！是" + spotName(r.target) + "！");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "藏得再深也逃不过您！" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           grid.appendChild(b);
         });
@@ -641,7 +641,7 @@
             api.say(r.color.key + "的" + r.shape + "，找到了！");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "提示一说您就找到！" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           grid.appendChild(b);
         });
@@ -692,7 +692,7 @@
             api.say("对！" + spotName(r.before[r.diffIndex]) + "变成了" + spotName(r.after[r.diffIndex]) + "！");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "火眼金睛，名不虚传！" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           botRow.appendChild(b);
         });
@@ -804,7 +804,7 @@
             api.say("对啦！缺的是" + (HL.MOON_NAMES[r.answer] || "这个") + "。月亮就是这样慢慢变圆的。");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "月有阴晴圆缺，您全知道！" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           chips.appendChild(b);
         });

@@ -1653,7 +1653,7 @@
     const nameSet = new Set(chars);
     const distractors = shuffle(letters.filter((l) => !nameSet.has(String(l).toUpperCase())), rng);
     if (!distractors.length) throw new Error("makeNameHunt needs distractor letters outside the name");
-    const size = Math.max(9, chars.length + 4);
+    const size = chars.length + 4 > 9 ? 12 : 9; // full rows: three of three, or three of four
     const cells = chars.map((ch, i) => ({ ch, correct: true, slot: i }));
     for (let i = 0; cells.length < size; i++) cells.push({ ch: distractors[i % distractors.length], correct: false });
     return { name: chars.join(""), targets: chars, cells: shuffle(cells, rng) };

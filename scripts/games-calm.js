@@ -33,7 +33,7 @@
       const star = api.el("button", {
         class: "breathe__star breathe__star--art tap art-fill", type: "button",
         dataset: { correct: "1" }, aria: { label: "breathe" },
-        html: (window.JoshArt && window.JoshArt.star) ? window.JoshArt.star("#ffd24d") : "⭐",
+        html: (window.JoshArt && window.JoshArt.pic) ? window.JoshArt.pic.star() : "⭐",
       });
       const label = api.el("div", { class: "breathe__label" }, ["Tap the star and breathe"]);
       api.stage.append(star, label);
@@ -153,7 +153,7 @@
               if (step >= path.length) {
                 round += 1;
                 if (round >= ROUNDS) api.win();
-                else { api.roundWin(); newRound(); }
+                else { api.roundWin(); api.nextRound(newRound); }
               } else if (dots[step]) {
                 dots[step].dataset.correct = "1";
               }
@@ -349,7 +349,8 @@
       let turn = 0, remaining = START;
 
       const turnEl = api.el("div", { class: "coop__turn", aria: { live: "polite" } });
-      const rocketEl = api.el("div", { class: "rocket-art art-fill", aria: { hidden: "true" }, html: (window.JoshArt && window.JoshArt.rocket) ? window.JoshArt.rocket() : "🚀" });
+      const rocket = window.JoshToys.toy("liftoff", () => window.JoshArt.rocket()); // on its pad, lit, away
+      const rocketEl = api.el("div", { class: "rocket-art", aria: { hidden: "true" } }, [rocket.el]);
       // A big live number so the countdown is VISIBLE (5→4→3→2→1→🚀), not only
       // spoken — a non-reader can watch it drop.
       const numEl = api.el("div", { class: "tc__num", aria: { hidden: "true" }, text: String(START) });
@@ -376,7 +377,9 @@
         if (gauge.children[remaining]) gauge.children[remaining].classList.remove("tc__dot--on");
         numEl.textContent = remaining > 0 ? String(remaining) : "🚀";
         api.say(remaining > 0 ? String(remaining) : "Blast off!");
+        if (remaining === 1) rocket.show(1);
         if (remaining <= 0) {
+          rocket.show(2);
           rocketEl.classList.add("rocket-art--launch");
           laneBtns.forEach((b) => delete b.dataset.correct);
           api.win({ say: "Zero — blast off! You counted down together!" });
@@ -711,7 +714,7 @@
             }
             turn = turn === 0 ? 1 : 0;
             api.roundWin();
-            newRound();
+            api.nextRound(newRound);
           });
           choices.appendChild(b);
         });
@@ -857,7 +860,7 @@
             api.say(ch.name + "! " + C.DAYS.map((d) => d.name).join(", ") + "!");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "You know the whole week!" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           chips.appendChild(b);
         });
@@ -907,7 +910,7 @@
             if (step >= r.tiles.length) {
               round += 1;
               if (round >= ROUNDS) api.win({ say: "You told the whole story together!" });
-              else { api.roundWin(); newRound(); }
+              else { api.roundWin(); api.nextRound(newRound); }
             } else {
               coopTurn(turnEl, players[turn], " — your turn!");
               [...choices.children].forEach((c, i) => { if (!c.disabled && r.tiles[i].rank === step) c.dataset.correct = "1"; else if (!c.disabled) delete c.dataset.correct; });
@@ -1163,7 +1166,7 @@
             if (blank) { blank.innerHTML = car(m); blank.style.background = m.tint; blank.classList.remove("dt__car--blank"); blank.classList.add("pop"); }
             api.say(m.name + "!");
             round += 1;
-            if (round >= ROUNDS) api.win({ say: "You know the months of the year!" }); else { api.roundWin(); newRound(); }
+            if (round >= ROUNDS) api.win({ say: "You know the months of the year!" }); else { api.roundWin(); api.nextRound(newRound); }
           });
           chips.appendChild(b);
         });
@@ -1228,7 +1231,7 @@
               api.say("There!");
               if (placed >= items.length) {
                 round += 1;
-                if (round >= ROUNDS) api.win({ say: "Dinner is ready! You set the whole table!" }); else { api.roundWin(); newRound(); }
+                if (round >= ROUNDS) api.win({ say: "Dinner is ready! You set the whole table!" }); else { api.roundWin(); api.nextRound(newRound); }
               } else reflag();
             } else api.tryAgain(slot);
           });
@@ -1268,7 +1271,7 @@
             b.classList.add("dress__item--on");
             api.say(r.pair.first.name + " first, then " + r.pair.second.name + "!");
             round += 1;
-            if (round >= ROUNDS) api.win({ say: "You know how to get dressed!" }); else { api.roundWin(); newRound(); }
+            if (round >= ROUNDS) api.win({ say: "You know how to get dressed!" }); else { api.roundWin(); api.nextRound(newRound); }
           });
           two.appendChild(b);
         });
@@ -1618,7 +1621,7 @@
               api.say("The " + goneName + " goes " + el.dataset.put + "!");
               if (placed >= set.items.length) {
                 round += 1;
-                if (round >= SETS.length) api.win({ say: "All tidy! Great cleaning up!" }); else { api.roundWin(); newRound(); }
+                if (round >= SETS.length) api.win({ say: "All tidy! Great cleaning up!" }); else { api.roundWin(); api.nextRound(newRound); }
               } else reflag();
             } else api.tryAgain(el);
           });

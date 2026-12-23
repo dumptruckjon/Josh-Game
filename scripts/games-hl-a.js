@@ -58,7 +58,7 @@
               api.say("找到了！是" + r.twin + "！");
               round += 1;
               if (round >= ROUNDS) api.win({ say: "对子全找到了！好眼力！" });
-              else { api.roundWin(); newRound(); }
+              else { api.roundWin(); api.nextRound(newRound); }
             }
           });
           grid.appendChild(b);
@@ -154,7 +154,7 @@
             api.say("对！是" + r.answer + "！");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "顺子全接上了！" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           chips.appendChild(b);
         });
@@ -185,7 +185,7 @@
             api.say("找到了！这张是" + cell.emoji + "！");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "每张都逃不过您的眼睛！" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           grid.appendChild(b);
         });
@@ -224,7 +224,7 @@
             api.say(r.n + "张，没错！");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "张张都数得清！" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           chips.appendChild(b);
         });
@@ -314,7 +314,7 @@
             api.say(r.prompt + "，" + r.answer + "。");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "诗句张口就来，真有学问！" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           chips.appendChild(b);
         });
@@ -352,7 +352,7 @@
             api.say(r.idiom.text + "！");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "成语难不倒您！" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           chips.appendChild(b);
         });
@@ -389,7 +389,7 @@
             api.say(r.item.q + "对" + r.item.a + "，答对了！");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "反义词全对！" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           chips.appendChild(b);
         });
@@ -427,7 +427,7 @@
             api.say("一" + r.pair.mw + r.pair.noun + "，对啦！");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "量词用得真地道！" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           chips.appendChild(b);
         });
@@ -470,7 +470,7 @@
             if (need <= 0) {
               round += 1;
               if (round >= ROUNDS) api.win({ say: "福气满满，全找到了！" });
-              else { api.roundWin(); newRound(); }
+              else { api.roundWin(); api.nextRound(newRound); }
             }
           });
           grid.appendChild(b);
@@ -505,7 +505,7 @@
             api.say("找到了！是「" + r.odd + "」字！");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "一眼就看穿，厉害！" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           grid.appendChild(b);
         });
@@ -602,7 +602,7 @@
             api.say("对！" + name(r.before[r.diffIndex]) + "变成了" + name(emoji) + "！");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "什么都瞒不过您！" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           afterRow.appendChild(b);
         });
@@ -659,7 +659,7 @@
             if (got >= r.k) {
               round += 1;
               if (round >= ROUNDS) api.win({ say: "三道菜一道不落，记性真好！" });
-              else { api.roundWin(); newRound(); }
+              else { api.roundWin(); api.nextRound(newRound); }
             }
           });
           grid.appendChild(b);
@@ -702,7 +702,7 @@
             if (next >= r.order.length) {
               round += 1;
               if (round >= ROUNDS) api.win({ say: "条理清清楚楚！" });
-              else { api.roundWin(); newRound(); }
+              else { api.roundWin(); api.nextRound(newRound); }
             }
           });
           row.appendChild(b);
@@ -737,10 +737,11 @@
           }, [ch.n + "元"]);
           b.addEventListener("click", () => {
             if (!ch.correct) { api.tryAgain(b); return; }
+            line.textContent = line.textContent.replace("?", String(ch.n)); // 账算完了，把答案写上
             api.say("一共" + r.total + "元，算得真快！");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "买菜算账，心里有数！" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           chips.appendChild(b);
         });
@@ -773,10 +774,11 @@
           }, [ch.n + "元"]);
           b.addEventListener("click", () => {
             if (!ch.correct) { api.tryAgain(b); return; }
+            line.textContent = line.textContent.replace("?", String(ch.n)); // 账算完了，把答案写上
             api.say("找回" + r.change + "元，一分不差！");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "账算得清清楚楚！" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           chips.appendChild(b);
         });
@@ -819,7 +821,7 @@
             api.say("填" + r.answer + "，正好不重复！");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "数独高手就是您！" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           chips.appendChild(b);
         });
@@ -852,7 +854,7 @@
             api.say(r.bigger + "大，答对了！");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "大小一眼就分清！" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           cards.appendChild(b);
         });

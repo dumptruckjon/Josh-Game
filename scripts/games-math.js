@@ -117,8 +117,8 @@
           tower.innerHTML = "";
           tower.appendChild(api.el("div", {
             class: "build__friend pop",
-            html: (window.JoshArt && window.JoshArt.numberFriend)
-              ? window.JoshArt.numberFriend(target, C.BLOCK_COLORS[(target - 1) % C.BLOCK_COLORS.length])
+            html: (window.JoshArt && window.JoshArt.pic)
+              ? window.JoshArt.pic.number(target, C.BLOCK_COLORS[(target - 1) % C.BLOCK_COLORS.length])
               : "😄",
           }));
           delete addBtn.dataset.correct;
@@ -175,8 +175,10 @@
             dataset: ch.correct ? { correct: "1" } : {}, aria: { label: String(ch.n) },
           });
           b.addEventListener("click", () => {
-            if (ch.correct) { round += 1; if (round >= ROUNDS) api.win(); else { api.roundWin(); newRound(); } }
-            else api.tryAgain(b);
+            if (!ch.correct) { api.tryAgain(b); return; }
+            const q = path.children[r.hideIndex]; // the count is whole again: his number takes the ❓'s place
+            q.textContent = String(ch.n); q.classList.remove("hop__stone--q");
+            round += 1; if (round >= ROUNDS) api.win(); else { api.roundWin(); api.nextRound(newRound); }
           });
           choices.appendChild(b);
         });
@@ -222,7 +224,8 @@
             dataset: ch.correct ? { correct: "1" } : {}, aria: { label: String(ch.n) },
           });
           b.addEventListener("click", () => {
-            if (ch.correct) { round += 1; if (round >= ROUNDS) api.win(); else { api.roundWin(); newRound(); } }
+            if (ch.correct) eq.textContent = eq.textContent.replace("?", String(ch.n)); // the sum, finished
+            if (ch.correct) { round += 1; if (round >= ROUNDS) api.win(); else { api.roundWin(); api.nextRound(newRound); } }
             else api.tryAgain(b);
           });
           choices.appendChild(b);
@@ -261,7 +264,7 @@
       function advance() {
         round += 1;
         if (round >= ROUNDS) api.win();
-        else { api.roundWin(); newRound(); }
+        else { api.roundWin(); api.nextRound(newRound); }
       }
       // B#3 / depth: after finding the bigger side, count HOW MANY MORE — turns a
       // simple "which is bigger?" ([P]) into real difference-counting ([W]).
@@ -337,6 +340,7 @@
         jar.innerHTML = "";
         for (let i = 0; i < price; i++) jar.appendChild(api.el("span", { class: "coin__slot", text: "⭕" }));
         pile.innerHTML = "";
+        pile.hidden = false;
         for (let i = 0; i < price; i++) {
           const penny = api.el("button", {
             class: "coin__penny tap", type: "button", text: "🪙",
@@ -356,7 +360,7 @@
               if (st) st.classList.remove("coin__sticker--ghost");
               round += 1;
               if (round >= ROUNDS) api.win({ say: "You bought them all!" });
-              else { api.roundWin(); nextBtn.hidden = false; nextBtn.dataset.correct = "1"; }
+              else { api.roundWin(); pile.hidden = true; nextBtn.hidden = false; nextBtn.dataset.correct = "1"; } // every penny is in the jar now: Next takes their place
             }
           });
           pile.appendChild(penny);
@@ -393,7 +397,7 @@
       // with a face), so "3 + 2" is a 3-friend and a 2-friend that merge into a
       // 5-friend you tap to count — his favourite characters ARE the maths.
       const BC = C.BLOCK_COLORS || ["#5ec8ff", "#ff9f43", "#ffd24d", "#7be08a", "#3ec7c7", "#5ec8ff", "#8a7bff", "#c77dff", "#ff7ac0", "#a0d468"];
-      const nf = (n) => (window.JoshArt && window.JoshArt.numberFriend) ? window.JoshArt.numberFriend(n, BC[(n - 1) % BC.length]) : "🧱";
+      const nf = (n) => (window.JoshArt && window.JoshArt.pic) ? window.JoshArt.pic.number(n, BC[(n - 1) % BC.length]) : "🧱";
       function group(count) {
         return api.el("div", { class: "add__group add__group--friend art-fill", aria: { hidden: "true" }, html: nf(count) });
       }
@@ -462,7 +466,7 @@
       // Each group is a Numberblocks-style number-FRIEND of that many cubes, so
       // "which has this many?" is matched by counting a friend's blocks.
       const BC = C.BLOCK_COLORS || ["#5ec8ff", "#ff9f43", "#ffd24d", "#7be08a", "#3ec7c7", "#5ec8ff", "#8a7bff", "#c77dff", "#ff7ac0", "#a0d468"];
-      const nf = (n) => (window.JoshArt && window.JoshArt.numberFriend) ? window.JoshArt.numberFriend(n, BC[(n - 1) % BC.length]) : "🧱";
+      const nf = (n) => (window.JoshArt && window.JoshArt.pic) ? window.JoshArt.pic.number(n, BC[(n - 1) % BC.length]) : "🧱";
       function newRound() {
         const r = api.fresh(() => L.makeNumberMatch(), (x) => x.n);
         numEl.textContent = String(r.n);
@@ -471,7 +475,7 @@
         groups.innerHTML = "";
         r.groups.forEach((g) => {
           const b = api.el("button", { class: "choice nm__group nm__group--friend tap art-fill", type: "button", dataset: g.correct ? { correct: "1" } : {}, aria: { label: g.count + " blocks" }, html: nf(g.count) });
-          b.addEventListener("click", () => { if (g.correct) { round += 1; if (round >= ROUNDS) api.win(); else { api.roundWin(); newRound(); } } else api.tryAgain(b); });
+          b.addEventListener("click", () => { if (g.correct) { round += 1; if (round >= ROUNDS) api.win(); else { api.roundWin(); api.nextRound(newRound); } } else api.tryAgain(b); });
           groups.appendChild(b);
         });
       }
@@ -521,7 +525,7 @@
         choices.innerHTML = "";
         r.choices.forEach((ch) => {
           const b = api.el("button", { class: "choice choice--time tap", type: "button", text: ch.label, dataset: ch.correct ? { correct: "1" } : {}, aria: { label: ch.label } });
-          b.addEventListener("click", () => { if (ch.correct) { round += 1; if (round >= ROUNDS) api.win(); else { api.roundWin(); newRound(); } } else api.tryAgain(b); });
+          b.addEventListener("click", () => { if (ch.correct) { round += 1; if (round >= ROUNDS) api.win(); else { api.roundWin(); api.nextRound(newRound); } } else api.tryAgain(b); });
           choices.appendChild(b);
         });
       }
@@ -683,7 +687,7 @@
       setBtn.addEventListener("click", () => {
         if (hand !== target) { api.tryAgain(setBtn); return; }
         round += 1;
-        if (round >= ROUNDS) api.win(); else { api.roundWin(); newRound(); }
+        if (round >= ROUNDS) api.win(); else { api.roundWin(); api.nextRound(newRound); }
       });
       newRound();
     },
@@ -715,7 +719,7 @@
         const beat = (10 - have) * 45 + 140;
         round += 1;
         if (round >= ROUNDS) api.win({ say: "You made ten!", after: beat });
-        else api.nextRound(() => { api.roundWin(); newRound(); }, beat);
+        else api.nextRound(() => { api.roundWin(); api.nextRound(newRound); }, beat);
         let i = have;
         (function step() {
           if (i >= 10) return;
@@ -796,7 +800,7 @@
             dataset: ch.correct ? { correct: "1" } : {}, aria: { label: String(ch.n) },
           });
           b.addEventListener("click", () => {
-            if (ch.correct) { round += 1; if (round >= ROUNDS) api.win({ say: "You added big numbers!" }); else { api.roundWin(); newRound(); } }
+            if (ch.correct) { round += 1; if (round >= ROUNDS) api.win({ say: "You added big numbers!" }); else { api.roundWin(); api.nextRound(newRound); } }
             else api.tryAgain(b);
           });
           choices.appendChild(b);
@@ -897,7 +901,7 @@
           dataset: correct ? { correct: "1" } : {}, aria: { label: String(n) },
         }, [api.el("span", { class: "muncher__num" }, [String(n)]), dots]);
         b.addEventListener("click", () => {
-          if (correct) { round += 1; if (round >= ROUNDS) api.win({ say: "You found the bigger number!" }); else { api.roundWin(); newRound(); } }
+          if (correct) { round += 1; if (round >= ROUNDS) api.win({ say: "You found the bigger number!" }); else { api.roundWin(); api.nextRound(newRound); } }
           else api.tryAgain(b);
         });
         return b;
@@ -1085,7 +1089,7 @@
             api.say(r.answer + "!");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "You know the number line!" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           chips.appendChild(b);
         });
@@ -1121,7 +1125,7 @@
             api.say("Five pennies make a nickel!");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "You know your coins!" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           chips.appendChild(pile);
         });
@@ -1158,7 +1162,7 @@
             api.say(r.n + " and " + r.n + " is " + r.sum + "!");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "Double trouble — you got them all!" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           chips.appendChild(b);
         });
@@ -1192,7 +1196,7 @@
             api.say(r.ask === "longest" ? "That's the longest!" : "That's the shortest!");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "You measured them all!" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           rows.appendChild(b);
         });
@@ -1207,9 +1211,10 @@
     start(api) {
       const L = window.JoshLogic;
       const ROUNDS = 3; let round = 0, step = 0, r = null;
-      const rocketEl = api.el("div", { class: "cd__rocket art-fill", aria: { hidden: "true" }, html: (window.JoshArt && window.JoshArt.rocket) ? window.JoshArt.rocket() : "🚀" });
+      const rocket = window.JoshToys.toy("liftoff", () => window.JoshArt.rocket()); // on its pad, lit, away
+      const rocketEl = api.el("div", { class: "cd__rocket", aria: { hidden: "true" } }, [rocket.el]);
       const numEl = api.el("div", { class: "cd__num", aria: { hidden: "true" } });
-      const tray = api.el("div", { class: "choices choices--3" });
+      const tray = api.el("div", { class: "choices choices--3 cd__nums" });
       api.stage.append(rocketEl, numEl, tray);
       function flagNext() {
         [...tray.children].forEach((c, i) => {
@@ -1224,7 +1229,9 @@
         api.speak();
         numEl.textContent = String(r.len);
         rocketEl.classList.remove("cd__rocket--launch");
+        rocket.show(0);
         tray.innerHTML = "";
+        tray.classList.toggle("cd__nums--many", r.items.length > 6); // ten go four across, five stay big in threes
         r.items.forEach((it) => {
           const b = api.el("button", {
             class: "choice choice--num tap", type: "button", text: String(it.value),
@@ -1237,11 +1244,12 @@
             step += 1;
             if (step >= r.items.length) {
               numEl.textContent = "🚀";
+              rocket.show(2);
               rocketEl.classList.add("cd__rocket--launch");
               round += 1;
               if (round >= ROUNDS) api.win({ say: "Blast off! You counted down!" });
-              else { api.roundWin(); newRound(); }
-            } else { numEl.textContent = String(it.value - 1); api.say(String(it.value - 1)); flagNext(); }
+              else { api.roundWin(); api.nextRound(newRound); }
+            } else { if (step === r.items.length - 1) rocket.show(1); numEl.textContent = String(it.value - 1); api.say(String(it.value - 1)); flagNext(); }
           });
           tray.appendChild(b);
         });
@@ -1276,7 +1284,7 @@
             api.say("The " + s.name + " is " + r.ask + "!");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "You know heavy and light!" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           chips.appendChild(b);
         });
@@ -1311,7 +1319,7 @@
             api.say(r.sides === 0 ? "A circle has no straight sides — zero!" : r.sides + " sides!");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "You counted every side!" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           chips.appendChild(b);
         });
@@ -1346,7 +1354,7 @@
             if (nk) { nk.classList.remove("coinmix__coin--nickel"); nk.classList.add("coinmix__coin--penny", "pop"); nk.textContent = "1¢"; for (let i = 0; i < 4; i++) pile.insertBefore(api.el("span", { class: "coinmix__coin coinmix__coin--penny pop" }, ["1¢"]), nk.nextSibling); }
             api.say(r.total + " cents!");
             round += 1;
-            if (round >= ROUNDS) api.win({ say: "You counted the money!" }); else { api.roundWin(); newRound(); }
+            if (round >= ROUNDS) api.win({ say: "You counted the money!" }); else { api.roundWin(); api.nextRound(newRound); }
           });
           chips.appendChild(b);
         });
@@ -1385,7 +1393,7 @@
             if (i !== r.correctIdx) { api.tryAgain(b); return; }
             b.classList.add("ord__animal--hop"); api.say("The " + ORD[r.ord - 1] + " one!");
             round += 1;
-            if (round >= ROUNDS) api.win({ say: "You know first, second, third!" }); else { api.roundWin(); newRound(); }
+            if (round >= ROUNDS) api.win({ say: "You know first, second, third!" }); else { api.roundWin(); api.nextRound(newRound); }
           });
           line.appendChild(b);
         });
@@ -1424,7 +1432,7 @@
             if (i !== r.answerIdx) { api.tryAgain(b); return; }
             api.say(r.n + "! That's " + (r.n < 5 ? "fewer" : "more") + " than 5.");
             round += 1;
-            if (round >= ROUNDS) api.win({ say: "Great number sense!" }); else { api.roundWin(); newRound(); }
+            if (round >= ROUNDS) api.win({ say: "Great number sense!" }); else { api.roundWin(); api.nextRound(newRound); }
           });
           bins.appendChild(b);
         });
@@ -1453,7 +1461,7 @@
             if (i !== r.answerIdx) { api.tryAgain(stack); return; }
             api.say(c.n + "!");
             round += 1;
-            if (round >= ROUNDS) api.win({ say: "You read the graph!" }); else { api.roundWin(); newRound(); }
+            if (round >= ROUNDS) api.win({ say: "You read the graph!" }); else { api.roundWin(); api.nextRound(newRound); }
           });
           graph.appendChild(stack);
         });
@@ -1485,7 +1493,7 @@
             if (i !== r.answerIdx) { api.tryAgain(b); return; }
             api.say(r.ask === "full" ? "That one is the fullest!" : "That one is the emptiest!");
             round += 1;
-            if (round >= ROUNDS) api.win({ say: "You compared them all!" }); else { api.roundWin(); newRound(); }
+            if (round >= ROUNDS) api.win({ say: "You compared them all!" }); else { api.roundWin(); api.nextRound(newRound); }
           });
           row.appendChild(b);
         });
@@ -1586,7 +1594,7 @@
               dot.classList.add("trace__dot--done"); delete dot.dataset.correct; step += 1;
               if (step >= lp.dots.length) {
                 round += 1;
-                if (round >= ROUNDS) api.win({ say: "You wrote your numbers!" }); else { api.roundWin(); newRound(); }
+                if (round >= ROUNDS) api.win({ say: "You wrote your numbers!" }); else { api.roundWin(); api.nextRound(newRound); }
               } else if (dots[step]) dots[step].dataset.correct = "1";
             } else api.tryAgain(dot);
           });

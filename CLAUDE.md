@@ -11251,8 +11251,9 @@ tooling.
 │   ├── hole-check.js           # 🕳️ Gobble Hole's AUTHORING check (PLAN_GOBBLE §17): `node tools/hole-check.js [ids,…]` prints each place's things per tier, the bot's win time, the progress margin at every grow (x2.0 is the floor), its challenge set (`twistsOf`) and a FAIL line for any law it breaks, in seconds rather than the suite's minutes. The full proof is still `node --test tests/hole-logic.test.js`.
 │   ├── jig-art.py              # 🧩 the ten puzzle pictures as code: scenes built from simple shapes, path traced with Blender (`pip install bpy pillow`; `python3 tools/jig-art.py truck --out assets/puzzles`, `--draft` for a quick small one). Look at the full-size render: a draft hides flat ends and gaps
 │   ├── toy-art.py              # 🧸 the pictures in Josh's games: each toy a function of its frame number, built from jig-art.py's blocks and path traced with Blender into one sheet (`/usr/bin/python3.11` with `pip install bpy==4.2.0 pillow`; `--draft` to look, `--only 3,8` for some frames, `--redo 6` to make one again, JOBS and THREADS for how much of the machine)
-│   ├── town-art.py             # 🧸 the pictures in New Worlds (the digger, the kitchen's foods, the street, the garden bed, the trains and their track): the same workshop as toy-art.py, which it imports, with the same options
-│   ├── cover-art.py            # 🧸 the covers: a picture for every world on the front door (Josh and his grandma among them), for each of the New Worlds and for all 44 Game Night boxes; the same workshop again, and `fit()` fills each frame by measuring the model through the camera
+│   ├── town-art.py             # 🧸 the pictures in New Worlds (the digger, the kitchen's foods, the street, the garden bed, the trains and their track, the animal band, Shape Builder's blocks, the marble's ramps and bucket, a theatre and a playroom to stand in): the same workshop as toy-art.py, which it imports, with the same options
+│   ├── cover-art.py            # 🧸 the covers: a picture for every world on the front door (Josh and his grandma among them), for each of the New Worlds, for the eleven tiles on his own home and for all 44 Game Night boxes; the same workshop again, and `fit()` fills each frame by measuring the model through the camera
+│   ├── buddy-art.py            # 🧸 his fifteen buddies (five friends, three web heroes, three pups, three number friends, a star): a sheet each, saying hello and cheering, and for the friends a portrait; and the CROWDS, small, one sheet each: the heroes to tell apart by color, all six rescue pups, the number friends 1 to 10; the same workshop again
 │   ├── poopa-art.py            # 💩 cuts Josh's drawings out of photographs of his pages (hand-typed polygons) and draws the junk in the same pencil and crayon, into assets/poopa and scripts/poopa-art.js. The photographs are NOT in the repo and never go in it: `python3 -I tools/poopa-art.py <folder of page photos> --out assets/poopa`
 │   ├── map-gen.js              # 🗺️ builds scripts/map-shapes.js: `node tools/map-gen.js <dir>` where <dir> holds Natural Earth geojson (110m/50m countries, 10m states) and d3-geo; every place is a real [lon, lat] in content.js, a pin sits on its spot or is moved with a line to it
 │   ├── ci-triage.js            # 🔧 CI failure classifier: reads a test run (TAP) or a GitHub job log and
@@ -17306,3 +17307,47 @@ machine's wider font, and the page was 3px too tall. That is this file's
 "Chocolate" lesson for the sixth time, on the HEIGHT of a page. The test had
 looked at each game's first round in one font; it now plays every picture game to
 its end in both.
+
+**HE NEVER SAW HIS OWN RIGHT ANSWER, AND HIS BUDDIES, HOME AND ROADS (2026-12).**
+Looking at every game right after the right tap, on his phone, found more than
+the new art was sent to fix. (1) **137 places built the next question in the same
+tap that answered this one**, so the ring on his answer, the ❓ turning into the
+number and the road home were never on the screen. Every one of them ends through
+`api.nextRound` now, his answer wears a green ring (`is-right`, put on by the
+framework, not by a game), and a test plays all 260 games and fails one whose
+next question comes in the same tap, whose answer is gone, or whose blank still
+shows ❓. Tests turn the beat down with `JoshFramework.pace`; a test that reads the
+board after a tap must read it in the SAME `evaluate`. (2) **The right road in
+Which Path Leads Home? looked cut**, like the wrong ones: all four roads were
+drawn past the edge of their pictures. A puzzle read off a picture needs its
+picture looked at, not only its answer. (3) **31 games put Again below the edge
+of his phone, and nine ran taller than it.** `fitWin()` in the framework makes the
+party fit, and a test plays every game to its party and allows no scrolling. (4)
+**A quarter of his home was below the edge**: the "Josh's Games" row did nothing
+for him, so on every world's menus (`body.nav-bar`) the mute sits in the menu's
+bar as it does in a game, and his buddy shares a row with 🌞 Today. All twelve things he
+can pick are on the first screen, held by a test. (5) His fifteen buddies are
+pictures now (`tools/buddy-art.py`), and one owner, `JoshBuddy.art`, puts the same
+one on his home, beside the question, at the party and in the bounce game; his
+friends' portraits come through `JoshArt.friend`, so every game that shows a
+friend got them with no change of its own.
+
+**THE REST OF THE OLD DRAWINGS (2026-12): Band Room, Shape Builder, Marble Run,
+the hero hunt, the rescue pups, the number friends, both countdown rockets and
+What's Missing? are pictures now (PLAN_TOYS.md, part 6).** Four things worth
+keeping. (1) **A thing he builds out of parts is rendered part by part under ONE
+camera with no perspective**, a full-page frame each: the page lays the frames over
+each other and every block lands exactly on its dashed outline, with no numbers to
+line up by hand. The outlines are drawn OVER the blocks, or the door he is asked for
+is hidden behind the wall it goes in. (2) **In a counting picture every unit is the
+same size.** The drawn number friends shrank their cubes as they grew, so ten was
+barely bigger than three; the pictures use one block size, one camera and one
+ground, so Grow!'s friend stands exactly in front of the ten he will be. (3) **A
+crowd comes off one small sheet, and its order is the game's own list** (`JoshArt.pic`
+is the one owner; a test holds the hero colors, the pups and the scenes' parts to
+the tool that draws them). (4) **Two of these were caught by random rounds**: Penny
+Shop was 9px too tall only when five pennies came up, and Team Puzzle only in CI's
+wider font. `REP=8` in the phone-height probe plays a game eight times; one round is
+a sample. And an old test tapped a wrong card in the same moment as a right one: the
+answered board is closed for a beat, so that tap is not a miss. Wait for the next
+question before testing what a wrong tap does to it.

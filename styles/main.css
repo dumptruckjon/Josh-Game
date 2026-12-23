@@ -355,7 +355,7 @@ body {
    half this app fixed for games. Height follows the screen (a 568-tall phone
    keeps the old 104px), with the picture and name side by side. */
 .today__grid { grid-template-columns: minmax(0, 1fr); }
-.today__tile { min-height: clamp(104px, 18vh, 170px); flex-direction: row; justify-content: flex-start; padding: 10px 24px; }
+.today__tile { min-height: clamp(104px, 21vh, 200px); flex-direction: row; justify-content: flex-start; padding: 10px 24px; }
 .today__tile .tile__icon { font-size: clamp(2.6rem, 9vh, 4.4rem); }
 .today__tile .tile__label { margin-left: 16px; font-size: 1.3rem; text-align: left; }
 .today__party { display: grid; justify-items: center; gap: 6px; margin: 20px auto 0; padding: 18px 26px;
@@ -431,6 +431,25 @@ body {
 .tile--cat .tile__icon { font-size: 3rem; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.15)); }
 .tile--cat .tile__label { color: #fff; font-size: 0.95rem; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); background: rgba(0, 0, 0, 0.55); border-radius: 999px; padding: 2px 10px; } /* pill keeps AA on the light gradient end (audit) */
 
+/* Josh's home wears pictures (the `home` sheet). They need no corner for a ⭐,
+   and they are the only thing on the tile he reads, so they get the room.
+   Everything he can pick is on his iPhone's first screen with no scrolling: his
+   buddy beside 🌞 Today, then the ten tiles; only the grown-ups' two quiet
+   buttons are below it. */
+#screen-home .tile { padding: 8px 4px; }
+#screen-home .tile__icon { width: clamp(64px, 19vw, 84px); height: clamp(64px, 19vw, 84px); display: grid; place-items: center; filter: none; }
+#screen-home .tile__icon .cover { width: 100%; height: 100%; }
+#screen-home .tile--today { grid-column: 2 / -1; }
+#screen-home .tile--today .tile__icon { width: clamp(76px, 24vw, 110px); height: clamp(76px, 24vw, 110px); }
+@media (max-width: 599px) {
+  #screen-home .tile { min-height: clamp(104px, 13.1vh, 140px); }
+  #screen-home .tile__label { white-space: nowrap; }
+  #screen-home .tile--cat .tile__label { font-size: 0.9rem; padding: 2px 9px; }
+}
+@media (max-width: 359px) {
+  #screen-home .tile__label, #screen-home .tile--cat .tile__label { font-size: 0.8rem; padding: 2px 5px; }
+}
+
 /* ---------- Game screen chrome ---------- */
 .game__bar {
   display: grid;
@@ -462,11 +481,13 @@ body {
   gap: var(--pad);
 }
 .game__foot { display: flex; justify-content: center; margin-top: 18px; }
-/* A win scrolls Again into view (framework.js); "nearest" stops with the
-   button flush at the screen's bottom edge, which on a notched phone opened
-   from the home screen is UNDER the home bar (an iPhone 17 Pro: 34px). The
-   margin makes the scroll stop clear of it. */
-.game__again { scroll-margin-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); }
+/* Won: Again holds on to the bottom of the screen, clear of the home bar, so a
+   game taller than the phone never has to scroll to it (which pushed 🏠 under
+   the Dynamic Island), and the question steps aside if the page is too tall
+   (fitWin in framework.js). */
+.screen.is-won .game__foot { position: sticky; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); z-index: 5; pointer-events: none; }
+.screen.is-won .game__again { pointer-events: auto; }
+.screen.is-tight .game__prompt { display: none; }
 
 /* ---------- A#1: fill the screen while playing, center the play, add a floor ----------
    Games were top-aligned, stranding the play in the top third with a dead
@@ -506,6 +527,22 @@ body.in-game:not(.td-mode) .topbar {
 body.in-game:not(.td-mode) .topbar .brand { display: none; }
 body.in-game:not(.td-mode) #screens { padding-top: calc(env(safe-area-inset-top, 0px) + var(--pad)); }
 body.in-game:not(.td-mode) .game__bar { grid-template-columns: var(--tap) minmax(0, 1fr) var(--tap) var(--tap); column-gap: 16px; }
+/* The same on every menu that has a bar of its own (his home, a category, each
+   world's shelf): on a phone the "Josh's Games" row above it was 96px of his
+   screen with nothing in it for him. Where the bar's last place is empty the
+   mute takes it (three columns, as they are); where 👂 or his cards sit there
+   the bar grows a fourth (`game__bar--four`, put on by the router). */
+@media (max-width: 599px) {
+  body.nav-bar .topbar {
+    position: absolute; top: 0; left: auto; right: calc(env(safe-area-inset-right, 0px) + var(--pad));
+    padding: calc(env(safe-area-inset-top, 0px) + var(--pad)) 0 0 0;
+    background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  body.nav-bar .brand { display: none; }
+  body.nav-bar #screens { padding-top: calc(env(safe-area-inset-top, 0px) + var(--pad)); }
+  body.nav-bar .game__bar--four { grid-template-columns: var(--tap) minmax(0, 1fr) var(--tap) var(--tap); column-gap: 16px; }
+  body.nav-bar .game__bar--four .game__title { font-size: clamp(1rem, 4.8vw, 1.4rem); line-height: 1.15; }
+}
 /* The title's column is narrower with four buttons beside it, so a long name
    ("Team Number Tower (2 players)") takes a size that wraps to fewer lines. */
 body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem); line-height: 1.15; }
@@ -514,7 +551,7 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
    strip carries the game), so there it steps aside but stays for a screen
    reader. */
 @media (max-width: 359px) {
-  body.in-game:not(.td-mode) .game__title {
+  body.in-game:not(.td-mode) .game__title, body.nav-bar .game__bar--four .game__title {
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
     overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
   }
@@ -576,9 +613,11 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
 .cover { display: block; position: relative; width: 1.36em; height: 1.36em; line-height: 1; }
 .cover__old { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
 .cover__new { display: none; width: 100%; height: 100%; background-repeat: no-repeat; pointer-events: none; }
-.covers-front .cover--front .cover__old, .covers-hub .cover--hub .cover__old, .covers-games .cover--games .cover__old { display: none; }
-.covers-front .cover--front .cover__new, .covers-hub .cover--hub .cover__new, .covers-games .cover--games .cover__new { display: block; }
 .start-tile__icon .cover, .start-tile__art .cover { width: 100%; height: 100%; }
+.cover--fill { width: 100%; height: 0; padding-top: 100%; }
+.cover--fill > .cover__old, .cover--fill > .cover__new { position: absolute; top: 0; left: 0; }
+/* Josh's buddy throws his arms up when he is right (his second picture). */
+.mascot--cheer .cover__new--b, .bounce__buddy--boing .cover__new--b { background-position: var(--cheer) 0 !important; }
 @media (prefers-reduced-motion: reduce) { .place__pic { animation: none !important; } }
 
 /* Two controls that take turns share one place, so nothing hops when they swap. */
@@ -590,8 +629,9 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
    a single number-cube that only inked 16% of its box, so the extra width is
    actual character rather than empty viewBox. Non-tappable, so the >=75px law
    does not apply — but it IS audited for overflow at 320px. */
-.game__mascot { width: 88px; max-width: 26vw; margin-top: 2px; }
+.game__mascot { width: clamp(88px, 15vh, 132px); height: clamp(88px, 15vh, 132px); margin-top: 2px; }
 .game__mascot svg { display: block; width: 100%; height: auto; }
+.screen.has-pop .game__mascot { visibility: hidden; }
 @keyframes mascotCheer {
   0%, 100% { transform: translateY(0) scale(1); }
   30% { transform: translateY(-14px) scale(1.06); }
@@ -636,6 +676,21 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
    unchanged. vh is a minimum here, so Safari 14's missing dvh does not matter. */
 @media (orientation: portrait) and (min-height: 800px) and (max-width: 599px) {
   .game__stage .choices .choice { min-height: clamp(96px, 15vh, 140px); } /* answer ROWS only: a 3x3 grid or a line of 5 would run off the bottom */
+  /* The games with the most on screen: everything he taps stays on ONE screen,
+     with no scrolling (mobile.test.js plays every game and fails one that is
+     taller than the phone). Nine ran off the bottom when the cards grew. */
+  .game__stage .hl-strings .choice { min-height: 80px; }
+  .game__stage .hl-lines .choice, .game__stage .hl-sudoku + .choices .choice { min-height: 112px; }
+  .game__stage .cd__nums--many .choice { min-height: 88px; }
+  .game__stage .tidy__bins .choice, .game__stage .tidy__toys .choice, .game__stage .tp__tray .choice { min-height: 112px; }
+  .game__stage .build__block { height: 24px; }
+  .game__stage .hello__grid { max-width: 288px; }
+}
+/* Four across needs 390px of phone to keep a 75px card. */
+@media (orientation: portrait) and (min-height: 800px) and (min-width: 390px) and (max-width: 599px) {
+  .cd__nums--many { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .lh__field.lh__field--four { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: none; }
+  .sudoku__grid--4 + .choices--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 .choice:active { transform: scale(0.94); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14); } /* deeper squish = better tap feedback */
 
@@ -711,7 +766,7 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
   font-size: 1.5rem; font-weight: 800; color: #14506e;
   background: #d6efff; border-radius: 16px;
 }
-.hop__stone--q { background: #fff3b0; }
+.hop__stone--q { background: #fff3b0; box-shadow: inset 0 0 0 3px #a05f00; }
 
 /* ---------- Take-Away ---------- */
 .take__scene { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; font-size: 2.2rem; }
@@ -762,6 +817,12 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
 .choice--letter { font-weight: 900; color: #2b8a5b; text-transform: uppercase; }
 .choice--word { font-size: clamp(1.5rem, 9vw, 2.4rem); font-weight: 800; color: #333; }
 .choice--used { opacity: 0.3; }
+/* The answer he just got right, while the finished round holds still for a
+   moment (framework.js closeBoard). A ring inside the card, dark beside pale, so
+   it shows on a white card and on a colored one alike, and it moves nothing. */
+.choice.is-right, .find__cell.is-right, .muncher__card.is-right, .wi__card.is-right, .sort__bin.is-right {
+  box-shadow: inset 0 0 0 5px #2c7a3f, inset 0 0 0 8px #eafbe8, var(--card-shadow);
+}
 .sight__target {
   font-size: clamp(2.6rem, 16vw, 4.2rem);
   font-weight: 900; color: #333;
@@ -912,17 +973,18 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
   border: 2px solid rgba(120, 170, 255, 0.22); box-shadow: var(--card-shadow);
 }
 /* Numberblocks-style friends as the addends / total */
-.add__group--friend { background: none; padding: 0; max-width: 96px; width: 84px; }
+.add__group--friend { background: none; padding: 0; max-width: 40%; width: 164px; }
 .add__group--friend svg { width: 100%; height: auto; display: block; }
-.add__pile--friend { width: 110px; min-height: var(--tap); padding: 8px; }
+.add__pile--friend { width: 240px; min-height: var(--tap); padding: 8px; }
 .add__pile--friend svg { width: 100%; height: auto; display: block; }
 
 /* ---------- Find the Number ---------- */
 .nm__num { font-size: 4rem; font-weight: 900; color: #5a3ec7; line-height: 1; }
 .nm__group { flex-wrap: wrap; gap: 3px; padding: 8px; }
 .nm__dot { font-size: 1.35rem; line-height: 1; }
-.nm__group--friend { padding: 8px; }
-.nm__group--friend svg { width: 74%; height: auto; display: block; }
+.nm__group--friend { padding: 2px; overflow: hidden; } /* a long shadow stops at the card */
+.nm__group--friend .cover { width: 136%; padding-top: 99% !important; margin: 0 -18%; flex: none; } /* the friends stand in the middle of their picture */
+.nm__group--friend svg { width: 100%; height: 100%; display: block; }
 
 /* ---------- What Time? ---------- */
 .clock svg { width: min(64vw, 240px); height: min(64vw, 240px); }
@@ -1005,6 +1067,11 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
   min-height: 80px; border-radius: 16px; background: var(--card);
   box-shadow: 0 5px 14px rgba(0, 0, 0, 0.1); font-size: clamp(2.2rem, 9vw, 3.3rem);
 }
+@media (min-width: 380px) {
+  /* five rows of heroes: every one of them on the one screen */
+  .find__field:has(> :nth-child(13)) .find__cell { min-height: 77px; }
+  .find__field:has(> :nth-child(13)) .find__cellArt { max-width: 70px; }
+}
 .find__cell--found { background: #d7f8de; opacity: 0.75; }
 /* Dense static scene (count-the-scene) — spans, not tap targets, so they can be small. */
 /* Child MARGINS, not flex `gap`: Safari 14.0 (Josh's iPad floor) DROPS gap in a
@@ -1014,12 +1081,12 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
 .find__field--dense { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; }
 .find__dot { font-size: 1.9rem; line-height: 1; margin: 4px; }
 /* SVG character art in the find games (heroes / pups) */
-.find__targetArt { width: 58px; }
+.find__targetArt { width: 84px; }
 .find__targetArt svg { width: 100%; height: auto; display: block; }
-.find__cell--art { display: flex; align-items: center; justify-content: center; padding: 6px; }
-.find__cellArt { width: 78%; }
+.find__cell--art { display: flex; align-items: center; justify-content: center; padding: 2px; }
+.find__cellArt { width: 100%; max-width: 96px; }
 .find__cellArt svg { width: 100%; height: auto; display: block; }
-.find__dot--art { width: 42px; }
+.find__dot--art { width: 50px; }
 .find__dot--art svg { width: 100%; height: auto; display: block; }
 
 /* ---------- Tic-Tac-Toe ---------- */
@@ -1083,8 +1150,7 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
    audited dark green is 4.21:1, which dichromacy preserves. */
 .tc__dot--on { background: #2c7a3f; }
 .tc__num { font-size: 3rem; font-weight: 900; color: #e23636; line-height: 1; margin: 2px 0; text-align: center; } /* live visible countdown */
-.rocket-art { width: 110px; height: 130px; margin: 0 auto; transition: transform 0.8s ease-in; }
-.rocket-art svg { width: 100%; height: 100%; }
+.rocket-art { width: 128px; margin: 0 auto; transition: transform 0.8s ease-in; }
 .rocket-art--launch { transform: translateY(-220px); opacity: 0.3; }
 
 /* ---------- Original SVG art (JoshArt) ---------- */
@@ -1101,12 +1167,12 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
      92px above the viewport bottom — so a plain percentage put the pop ON the
      button at some sizes. The floor clears it at every measured viewport. */
   position: fixed; left: 50%; bottom: max(112px, 14%);
-  width: clamp(128px, 34vw, 230px); height: clamp(128px, 34vw, 230px);
+  width: clamp(150px, 46vw, 270px); height: clamp(150px, 46vw, 270px);
   background: radial-gradient(circle at 50% 55%, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.6) 42%, rgba(255, 255, 255, 0) 68%);
   transform: translateX(-50%); z-index: 70; pointer-events: none; animation: heroPop 0.5s ease-out;
 }
 .win-hero svg { width: 100%; height: 100%; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.25)); }
-.build__friend { width: 76px; height: 96px; }
+.build__friend { width: 220px; }
 .build__friend svg { width: 100%; height: 100%; }
 .art-fill svg { width: 100%; height: 100%; display: block; }
 @keyframes heroPop {
@@ -1177,7 +1243,7 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
   transition: opacity 200ms ease;
 }
 .wi__card:active { transform: scale(0.97); }
-.wi__hero { display: block; width: 70%; height: 74px; }
+.wi__hero { display: block; width: 100%; max-width: 104px; margin-left: -10px; }
 .wi__item { position: absolute; right: 6px; bottom: 4px; font-size: clamp(1.5rem, 6.1vw, 2.2rem); line-height: 1; }
 .wi__card--dim { opacity: 0.32; }
 
@@ -1188,20 +1254,20 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
 
 /* ---------- Grow! (Numberblocks stack) ---------- */
 .grow__wrap {
-  position: relative; width: 200px; max-width: 72%; height: 240px; margin: 0 auto;
+  position: relative; width: 330px; max-width: 100%; margin: 0 auto;
 }
 /* a soft ground line so the friend stands on something, not in empty space */
 .grow__wrap::after {
-  content: ""; position: absolute; left: -8%; right: -8%; bottom: -6px; height: 10px;
+  content: ""; position: absolute; left: 8%; right: 8%; bottom: 10px; height: 10px; z-index: -1;
   border-radius: 50%; background: radial-gradient(closest-side, rgba(120,160,120,0.28), rgba(120,160,120,0));
 }
-.grow__ghost { position: absolute; top: 0; right: 0; bottom: 0; left: 0; opacity: 0.16; pointer-events: none; }
-.grow__ghost svg { width: 100%; height: 100%; display: block; }
+/* one picture size for every number, so each friend stands in front of the ten he will be, block on block */
+.grow__ghost { opacity: 0.2; pointer-events: none; }
+.grow__ghost svg, .grow__stage svg { width: 100%; height: 100%; display: block; }
 .grow__stage {
   position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: block; width: 100%; height: 100%; margin: 0;
   background: transparent; box-shadow: none; padding: 0;
 }
-.grow__stage svg { width: 100%; height: 100%; display: block; }
 .grow__num { text-align: center; font-size: 3rem; font-weight: 900; color: #6a4bd6; line-height: 1; margin-top: 4px; }
 @keyframes growPop { 0% { transform: scale(1); } 45% { transform: scale(1.07); } 100% { transform: scale(1); } }
 .grow--pop { animation: growPop 260ms ease-out; }
@@ -1305,7 +1371,7 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
 .thwip { position: relative; width: 100%; padding-top: 6px; }
 .thwip__web { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
 .thwip__strand { stroke: #ffffff; stroke-width: 3; opacity: 0.85; stroke-linecap: round; }
-.thwip__hero { width: 96px; height: 96px; margin: 0 auto 12px; position: relative; z-index: 2; }
+.thwip__hero { width: 132px; margin: 0 auto 6px; position: relative; z-index: 2; }
 .thwip__bugs { position: relative; z-index: 2; }
 .thwip__bug { background: #2b2f45; color: #fff; }
 .thwip__bug--webbed { background: #e8edf6; }
@@ -1390,7 +1456,7 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
 .race__mini { display: inline-block; width: 30px; vertical-align: middle; }
 
 /* ---------- Thwip the Villains (Spidey web-up toy) ---------- */
-.villains__hero { width: 92px; margin: 0 auto 10px; }
+.villains__hero { width: 128px; margin: 0 auto 10px; }
 .villains__hero svg { width: 100%; height: 100%; display: block; }
 .villains { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--pad); width: 100%; }
 .villain {
@@ -1411,16 +1477,16 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
 @keyframes webPop { 0% { transform: scale(0.3); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
 
 /* ---------- Buddy (home companion + picker) ---------- */
-.buddy { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 2px 0 18px; }
+.buddy { display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .buddy__pick {
-  width: 96px; height: 96px; min-width: var(--tap); min-height: var(--tap);
+  width: 104px; height: 104px; max-width: 100%; min-width: var(--tap); min-height: var(--tap);
   border-radius: 50%; background: radial-gradient(circle at 50% 35%, #ffffff, #eef4ff);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14); padding: 8px; display: block;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14); padding: 3px; display: block; overflow: hidden;
 }
 .buddy__pick:active { transform: scale(0.96); }
 .buddy__face { display: block; width: 100%; height: 100%; }
 .buddy__face svg { width: 100%; height: 100%; display: block; }
-.buddy__tag { font-size: 0.82rem; font-weight: 800; color: #6a4bd6; }
+.buddy__tag { margin-top: 3px; font-size: 0.82rem; font-weight: 800; color: #6a4bd6; }
 .buddyc {
   position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 60; display: flex; align-items: center; justify-content: center;
   background: rgba(20, 30, 45, 0.42); padding: var(--pad);
@@ -1626,11 +1692,11 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
 .wh__spot--cloud { animation: whCloud 0.5s ease-out; }
 
 /* ---------- 🥁 Copy My Beat ---------- */
-.cb__hero { width: 72px; }
-.cb__hero svg { width: 72px; height: 72px; display: block; }
+.cb__hero { width: 150px; }
+.cb__hero svg { width: 100%; height: 100%; display: block; }
 .cb__pad { display: grid; grid-auto-flow: column; gap: 16px; justify-content: center; /* grid, not flex: flex-gap is dropped on iOS 14.2 (audit) */ }
 .cb__drum {
-  width: 92px; height: 92px; border: none; border-radius: 50%; cursor: pointer;
+  width: min(26vw, 108px); height: min(26vw, 108px); min-width: var(--tap); min-height: var(--tap); border: none; border-radius: 50%; cursor: pointer;
   font-size: 2.2rem; box-shadow: 0 6px 0 rgba(0, 0, 0, 0.18);
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
@@ -2222,8 +2288,8 @@ body.hl-mode .brand { color: #ffe9b0; }
 .cater__seg { font-size: 1.5rem; line-height: 1; }
 
 /* Blast-Off Countdown. */
-.cd__rocket { width: 84px; margin: 0 auto; }
-.cd__rocket svg { width: 100%; height: auto; display: block; }
+.cd__rocket { width: 104px; margin: 0 auto; }
+.cd__rocket .pic__old, .rocket-art .pic__old { width: 84px; }
 .cd__num { text-align: center; font-size: 3rem; font-weight: 900; color: #e23636; line-height: 1; margin: 2px 0 8px; }
 @keyframes cdLaunch { to { transform: translateY(-40px); opacity: 0.5; } }
 .cd__rocket--launch { animation: cdLaunch 0.7s ease-in forwards; }
@@ -2623,9 +2689,9 @@ body.hl-mode .brand { color: #ffe9b0; }
 
 /* Which Path Leads Home? — three full-width path rows. */
 .wp__paths { display: grid; gap: 14px; width: 100%; max-width: 360px; margin: 6px auto; } /* grid, not flex: flex-gap is dropped on iOS 14.2 (audit) */
-.wp__path { display: flex; align-items: center; gap: 6px; min-height: 84px; padding: 6px 10px; }
-.wp__hero, .wp__home { font-size: 1.8rem; }
-.wp__svg { flex: 1 1 auto; height: 56px; }
+.wp__path { display: flex; align-items: center; min-height: 84px; padding: 0 10px 0 4px; }
+.wp__home { font-size: 2.2rem; }
+.wp__svg { flex: 1 1 auto; min-width: 0; height: auto; max-height: 112px; }
 .wp__path--go { background: #eafbe8; border-color: #7be08a; }
 
 /* Who's Behind the Curtain? — progressive bottom-up reveal. */
@@ -2830,8 +2896,8 @@ body.hl-mode .brand { color: #ffe9b0; }
 .robot__play { display: block; margin: 0 auto 12px; }
 
 /* What's Missing? — a big drawn picture. */
-.miss__pic { width: 200px; height: 200px; margin: 8px auto 14px; }
-.miss__pic svg { width: 100%; height: 100%; }
+.miss__pic { width: min(64vw, 270px, 34vh); margin: 0 auto 8px; }
+.miss__pic .pic__old { width: 100%; }
 
 /* Drive Home — a road with the car + house, two fork buttons. */
 .drive__road { position: relative; height: 70px; margin: 8px 0 12px; background: linear-gradient(180deg, #d7f0d7, #c2e6c2); border-radius: 16px; }
@@ -2855,9 +2921,14 @@ body.hl-mode .brand { color: #ffe9b0; }
 /* The pit: whoever is buried lies in it, and nine tiles of sand cover them. Each
    tile is 100px of picture on an 84px button, so the sand has no gaps to see
    through while the buttons keep their room. */
-.dig__pit { position: relative; width: 300px; height: 300px; margin: 0 auto; border-radius: 28px; overflow: hidden; background: #c99a5a; box-shadow: inset 0 6px 18px rgba(90, 56, 16, 0.45), 0 0 0 8px rgba(255, 240, 208, 0.7); display: grid; align-items: center; justify-items: center; }
+.dig__pit { position: relative; width: 300px; height: 300px; margin: 0 auto; border-radius: 28px; overflow: hidden;
+  background-color: #c99a5a; /* the earth under the sand, darker at the back, a few stones in it */
+  background-image: radial-gradient(ellipse at 14% 18%, #e2c490 0 7px, transparent 8px), radial-gradient(ellipse at 78% 12%, #8d6231 0 9px, transparent 10px),
+    radial-gradient(ellipse at 90% 46%, #e2c490 0 6px, transparent 7px), radial-gradient(ellipse at 8% 62%, #8d6231 0 6px, transparent 7px), radial-gradient(ellipse at 42% 8%, #d9b67c 0 5px, transparent 6px),
+    linear-gradient(180deg, #94673a 0, #ab7b44 24%, #c2935a 62%, #d6ac70 100%);
+  box-shadow: inset 0 14px 26px rgba(70, 42, 10, 0.5), inset 0 -6px 14px rgba(255, 226, 170, 0.35), 0 0 0 8px rgba(255, 240, 208, 0.7); display: grid; align-items: center; justify-items: center; }
 .dig__pit > * { grid-area: 1 / 1; }
-.dig__pit--done { background: #e9c98f; box-shadow: inset 0 -18px 0 rgba(150, 100, 40, 0.28), 0 0 0 8px rgba(255, 240, 208, 0.7); } /* swept: a flat floor for the find to stand on, no longer a deep hole */
+.dig__pit--done { background-color: #e9c98f; background-image: none; box-shadow: inset 0 -18px 0 rgba(150, 100, 40, 0.28), 0 0 0 8px rgba(255, 240, 208, 0.7); } /* swept: a flat floor for the find to stand on, no longer a deep hole */
 .dig__found { width: 286px; text-align: center; font-size: 7rem; line-height: 1; }
 .dig__found .pic__old, .dig__chip .pic__old { width: 100% !important; }
 .dig__chip { padding: 4px; }
@@ -4977,6 +5048,9 @@ body.in-game .screen.seek-play { flex: 1 1 auto; display: flex; flex-direction: 
   pointer-events: none;
 }
 .seek-it__pic { position: relative; display: block; width: 100%; height: auto; }
+/* His buddy's picture keeps room around him for raised arms, so among the crowd
+   he is drawn a little bigger: as much of him peeks out as the picture promises. */
+.seek-it__buddy .cover__new { transform: scale(1.18); transform-origin: 50% 90%; }
 .seek-it__buddy { height: 0; padding-bottom: 100%; }
 .seek-it__buddy svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 /* a soft contact shadow under what stands on the ground (a gradient, never a
@@ -5703,6 +5777,14 @@ body.town-mode { background: linear-gradient(165deg, #e8f6ff 0%, #fffaf0 55%, #f
 .town-door__sub { font-size: 1rem; font-weight: 800; color: #3d3d4a; }
 .town-door--done { box-shadow: 0 0 0 4px #b26a00, 0 8px 20px rgba(0, 0, 0, 0.12); }
 .town-door--next { box-shadow: 0 0 0 4px #5b2a86, 0 8px 20px rgba(0, 0, 0, 0.12); animation: townNext 1.8s ease-in-out infinite; }
+@media (orientation: portrait) and (min-height: 760px) and (max-width: 599px) {
+  .town-levels--2 { --door-k: 1.6; --door-h: 27vh; }
+  .town-levels--3 { --door-k: 1.25; --door-h: 19vh; }
+  .town-levels--few .town-door { min-height: var(--door-h); }
+  .town-levels--few .town-door__pic { font-size: calc(3.4rem * var(--door-k)); }
+  .town-levels--few .town-door__pic--toy { width: calc(108px * var(--door-k)); height: calc(84px * var(--door-k)); }
+  .town-levels--few .town-door__name { font-size: 1.25rem; }
+}
 @keyframes townNext { 0%, 100% { box-shadow: 0 0 0 4px #5b2a86, 0 8px 20px rgba(0, 0, 0, 0.12); } 50% { box-shadow: 0 0 0 8px #5b2a86, 0 8px 20px rgba(0, 0, 0, 0.12); } }
 .town-reset { display: block; margin: 24px auto 8px; }
 @media (min-width: 600px) {
@@ -5962,75 +6044,101 @@ body.in-game .screen.town-play { flex: 1 1 auto; display: flex; flex-direction: 
 
 /* ---------- 🧩 Shape Builder (town-shapes.js) ---------- */
 .shp-scene { display: grid; grid-template-columns: minmax(0, 100%); gap: 16px; }
-.shp-board { justify-self: center; width: min(100%, 360px); min-height: 220px; border-radius: 22px; background: #ffffff; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.12); overflow: hidden; } /* the picture moves INSIDE its page: a car driving the whole board pushed a 320px phone sideways */
-.shp-board svg { display: block; width: 100%; height: auto; }
+.shp-board { position: relative; justify-self: center; width: min(100%, 360px, 46vh); overflow: hidden; border: 5px solid #ffffff; border-radius: 24px; background: linear-gradient(#cdeaff, #eaf6ff 68%, #a5dc86 68%, #8fcf70); box-shadow: 0 8px 18px rgba(0, 0, 0, 0.16); } /* the picture moves INSIDE its page: a car driving the whole board pushed a 320px phone sideways */
+.shp-board--rocket { background: linear-gradient(#b9c6ff, #dfe6ff 60%, #fbe9ff); }
+.shp-board--robot { background: linear-gradient(#ffe9c9, #fff6e6 80%, #f2c48c 80%, #e9b375); }
+.shp-page { position: relative; }
+.shp-lines { position: relative; z-index: 1; } /* a door still to come is drawn ON the wall it goes in, not behind it */
+.shp-page svg { display: block; width: 100%; height: auto; }
+.shp-part { position: absolute; top: 0; left: 0; width: 100%; visibility: hidden; }
+.shp-part--in { visibility: visible; animation: shpIn 0.35s ease-out; }
+@keyframes shpIn { from { transform: translateY(22%) scale(0.86); opacity: 0.4; } 70% { transform: translateY(-2%) scale(1.02); opacity: 1; } }
+.shp-part--whole { animation: none; }
+.shp-part .pic--old .pic__old, .shp-piece .pic--old .pic__old { width: 100%; }
 .shp-now { animation: shpNow 1.2s ease-in-out infinite; }
 @keyframes shpNow { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
 .shp-tray { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .shp-piece { min-height: clamp(90px, 13vh, 130px); padding: 8px; border: none; border-radius: 20px; background: #fffdf6; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.14); }
-.shp-piece svg { display: block; width: 100%; max-width: 96px; height: auto; margin: 0 auto; }
+.shp-piece .pic, .shp-piece svg { display: block; width: 100%; max-width: 104px; height: auto; margin: 0 auto; }
 .shp-piece--away { visibility: hidden; }
-.shp-alive--launch svg { animation: shpLaunch 1.4s ease-in forwards; }
-@keyframes shpLaunch { to { transform: translateY(-40px); } }
-.shp-alive--drive svg { animation: shpDrive 1.4s ease-in-out forwards; }
-@keyframes shpDrive { 50% { transform: translateX(24px); } 100% { transform: translateX(0); } }
+/* off the top and up again from below; off one side and in at the other */
+.shp-alive--launch .shp-page { animation: shpLaunch 2.2s ease-in-out; }
+@keyframes shpLaunch { 12% { transform: translateY(2%); } 50% { transform: translateY(-110%); } 50.1% { transform: translateY(110%); } }
+.shp-alive--drive .shp-page { animation: shpDrive 2.2s ease-in-out; }
+@keyframes shpDrive { 12% { transform: translateX(-3%); } 50% { transform: translateX(110%); } 50.1% { transform: translateX(-110%); } }
 .shp-alive--lights { box-shadow: 0 0 0 4px #8a4f00, 0 0 0 9px #ffd24d, 0 0 40px rgba(255, 210, 77, 0.8); }
-.shp-alive--wave svg { animation: shpWave 0.5s ease-in-out 3; }
-@keyframes shpWave { 50% { transform: rotate(-3deg); } }
+.shp-alive--wave .shp-page { animation: shpWave 0.5s ease-in-out 3; }
+@keyframes shpWave { 25% { transform: rotate(-5deg); } 75% { transform: rotate(5deg); } }
 @media (prefers-reduced-motion: reduce) {
-  .shp-now, .shp-alive--launch svg, .shp-alive--drive svg, .shp-alive--wave svg { animation: none; }
+  .shp-now, .shp-part--in, .shp-alive--launch .shp-page, .shp-alive--drive .shp-page, .shp-alive--wave .shp-page { animation: none; }
 }
 
 /* ---------- 🎸 Band Room (town-band.js) ---------- */
 .band-scene { display: grid; grid-template-columns: minmax(0, 100%); gap: 16px; }
 .band-card { display: grid; grid-template-columns: 40px repeat(var(--beats), minmax(0, 1fr)); gap: 8px; align-items: center; padding: 10px; border-radius: 18px; background: #ffffff; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12); }
 .band-card__who { font-size: 1.8rem; line-height: 1; }
+.band-card__who .pic { width: 52px; margin: -4px -6px -8px; }
 .band-card__dot { height: 28px; border-radius: 8px; border: 3px solid #8a8a96; }
-.band-card__dot--on { background: #ff7a00; border-color: #b85500; }
+.band-card__dot--on { background: #6a4bd6; border-color: #4a30a8; }
 .band-grid { display: grid; grid-template-columns: repeat(var(--beats), minmax(0, 1fr)); gap: 16px; }
-.band-cell { min-height: 80px; border: 3px solid #8a8a96; border-radius: 16px; background: #ffffff; font-size: 2.2rem; line-height: 1; }
-.band-cell__pic { opacity: 0.35; }
+.band-cell { min-height: 80px; padding: 0; overflow: hidden; border: 3px solid #8a8a96; border-radius: 16px; background: #ffffff; font-size: 2.2rem; line-height: 1; }
+.band-cell__pic { display: block; width: 78px; margin: 0 auto -6px; opacity: 0.4; }
+/* the band, up on the stage: one big frog, or two or three side by side */
+.band-show { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 150px)); justify-content: center; gap: 4px; }
+.band-star { display: block; font-size: 3.4rem; line-height: 1; }
 .band-cell--on .band-cell__pic { opacity: 1; }
-.band-cell--on { background: #d95a00; border-color: #8a3f00; } /* dark enough that ON reads without its hue (3:1 against the white OFF) */
-.band-cell--now { box-shadow: 0 0 0 4px #2f6fe0; }
+.band-cell--on { background: #6a4bd6; border-color: #4a30a8; } /* dark enough that ON reads without its hue (3:1 against the white OFF) */
+.band-cell--now { box-shadow: 0 0 0 4px #ffffff, 0 0 0 8px #b85500; }
 .band-play, .band-again { justify-self: center; }
 .band-stagerow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.band-animal { min-height: clamp(110px, 18vh, 170px); border: none; border-radius: 22px; background: #fffdf6; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.14); font-size: clamp(3rem, 13vw, 4rem); line-height: 1; }
+.band-animal { min-height: clamp(110px, 18vh, 170px); border: none; border-radius: 22px; background: #fffdf6; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.14); font-size: clamp(3rem, 13vw, 4rem); line-height: 1; padding: 4px; }
 .band-animal--lit { box-shadow: 0 0 0 6px #b85500, 0 6px 14px rgba(0, 0, 0, 0.14); background: #fff0c8; }
 .band-animal--done { box-shadow: 0 0 0 4px #1f6b34, 0 6px 14px rgba(0, 0, 0, 0.14); }
+/* a tall phone: a level with one animal gives him (and his three squares) the room */
+@media (orientation: portrait) and (min-height: 760px) and (max-width: 599px) {
+  .band-show--1 { grid-template-columns: minmax(0, 250px); }
+  .band-grid--1 .band-cell { min-height: 112px; }
+  .band-grid--1 .band-cell__pic { width: 100px; }
+  .band-stagerow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .band-stagerow > :last-child { grid-column: 1 / -1; justify-self: center; width: calc(50% - 8px); }
+}
 
 
 /* ---------- ⚙️ Marble Run (town-marble.js) ---------- */
 .mrb-scene { display: grid; grid-template-columns: minmax(0, 100%); gap: 16px; }
-.mrb-board { justify-self: center; width: min(100%, calc(var(--cols) * 92px)); display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 6px; padding: 10px; border-radius: 20px; background: #dfe7f2; box-shadow: inset 0 0 0 4px #9aa8bd; }
-.mrb-cell { display: grid; place-items: center; min-height: clamp(56px, 8vh, 80px); border-radius: 12px; background: #f4f7fb; }
+.mrb-board { justify-self: center; width: min(100%, calc(var(--cols) * 92px)); display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 6px; padding: 14px; border-radius: 20px; background: radial-gradient(circle, #c9a26d 2px, rgba(201, 162, 109, 0) 2.6px) 0 0 / 20px 20px, #f1d9b0; box-shadow: inset 0 0 0 7px #c98f52, 0 8px 18px rgba(0, 0, 0, 0.16); } /* a wooden pegboard */
+.mrb-cell { display: grid; place-items: center; min-height: clamp(54px, calc(40vh / var(--rows)), 80px); border-radius: 12px; background: rgba(255, 255, 255, 0.62); }
 .mrb-cell--top, .mrb-cell--bottom { background: transparent; }
 .mrb-cell--now { box-shadow: 0 0 0 4px #b85500; background: #fff3c4; }
 .mrb-cell--placed { background: #fff6e6; box-shadow: inset 0 0 0 3px #8b5a2b; } /* a filled gap is RINGED, never only a warmer tint */
-.mrb-placed { display: block; width: 70%; max-width: 60px; } /* by the cell's WIDTH alone, a landscape piece was 161px tall */
+.mrb-placed { display: block; width: 100%; max-width: clamp(54px, calc(40vh / var(--rows)), 78px); } /* by the cell's WIDTH alone, a landscape piece was 161px tall */
 .mrb-placed svg { display: block; width: 100%; height: auto; }
-.mrb-bucket { font-size: 2.6rem; line-height: 1; }
+.mrb-cell > * { grid-area: 1 / 1; } /* the marble rolls over its piece, not under it */
+.mrb-bucket { display: block; width: clamp(66px, 9.6vh, 92px); margin-top: -12px; font-size: 2.6rem; line-height: 1; }
 /* the marble lands IN the bucket: both share one grid cell, the marble's lower
    half behind the bucket's front (it shipped in a second grid row, BELOW it) */
 .mrb-cell--bottom > * { grid-area: 1 / 1; }
 .mrb-cell--bottom .mrb-bucket { position: relative; z-index: 1; }
-.mrb-cell--bottom .mrb-marble { margin-bottom: 44px; } /* sits up in the bucket's mouth */
-.mrb-marble { display: block; width: 40px; height: 40px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffffff, #5ec8ff 45%, #1d6fb0); box-shadow: 0 3px 6px rgba(0, 0, 0, 0.3); }
-.mrb-cell--bottom .mrb-marble { width: 28px; height: 28px; }
+.mrb-cell--bottom .mrb-marble { margin-bottom: 52px; } /* sits up in the bucket's mouth */
+.mrb-marble { display: block; position: relative; z-index: 1; width: 40px; }
+.mrb-marble--in { visibility: hidden; } /* the bucket's picture holds it now */
+.mrb-marble .pic--old .pic__old { width: 100%; }
+.mrb-ball { display: block; width: 100%; padding-top: 100%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffffff, #5ec8ff 45%, #1d6fb0); box-shadow: 0 3px 6px rgba(0, 0, 0, 0.3); }
+.mrb-cell--bottom .mrb-marble { width: 28px; }
 .mrb-tray { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .mrb-piece { min-height: clamp(90px, 13vh, 120px); padding: 8px; border: none; border-radius: 20px; background: #fffdf6; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.14); }
-.mrb-piece svg { display: block; width: 100%; max-width: 90px; height: auto; margin: 0 auto; }
+.mrb-piece .pic, .mrb-piece svg { display: block; width: 100%; max-width: 100px; height: auto; margin: 0 auto; }
 .mrb-piece--off { opacity: 0.3; }
 /* a short screen (a phone on its side): the whole run and its ▶ on one screen */
 @media (max-height: 520px) {
   .mrb-scene { display: grid; gap: 10px; }
   .mrb-board { display: grid; gap: 4px; padding: 6px; width: min(100%, calc(var(--cols) * 64px)); }
   .mrb-cell { min-height: 34px; }
-  .mrb-placed { max-width: 30px; }
-  .mrb-bucket { font-size: 1.6rem; }
-  .mrb-marble { width: 26px; height: 26px; }
+  .mrb-placed { max-width: 36px; }
+  .mrb-bucket { width: 44px; margin-top: 0; font-size: 1.6rem; }
+  .mrb-marble { width: 26px; }
   .mrb-piece { min-height: 76px; padding: 4px; }
-  .mrb-piece svg { max-width: 60px; }
+  .mrb-piece .pic, .mrb-piece svg { max-width: 60px; }
 }
 
 /* ---------- 🧩 Puzzle World (PLAN_PUZZLE.md) ----------

@@ -8,7 +8,7 @@
 
 const { test, before, after } = require("node:test");
 const assert = require("node:assert");
-const { startServer, launchBrowser, BOARD_MIDTURN } = require("./helpers");
+const { startServer, launchBrowser, BOARD_MIDTURN, fastRounds } = require("./helpers");
 
 let server, browser, context, page, baseURL;
 const pageErrors = [];
@@ -17,6 +17,7 @@ before(async () => {
   ({ server, baseURL } = await startServer());
   browser = await launchBrowser();
   context = await browser.newContext();
+  await fastRounds(context); // the shared page plays hundreds of rounds; what a round's beat DOES is tested on a real clock below
   // Stub WebAudio to model iOS Safari FAITHFULLY: the context starts "suspended",
   // resume() is ASYNC, and currentTime only advances once running. This is what
   // makes the real iPhone/iPad bug reproducible — a note scheduled before resume
@@ -947,6 +948,8 @@ test("Adaptivity: a clean round grows the streak (api.shouldRamp); a miss resets
   // Round A — win cleanly → streak becomes 1.
   await screen.locator('.muncher__card[data-correct="1"]').first().evaluate((el) => el.click());
   await page.waitForFunction(() => document.getElementById("screen-number-muncher").dataset.streak === "1", null, { timeout: 15000 });
+  // the answered board is closed for a beat: a wrong tap on it is not a miss, so wait for round B
+  await screen.locator('.muncher__card[data-correct="1"]').first().waitFor({ state: "attached" });
 
   // Round B — miss once (wrong card = a gentle try-again), THEN win → streak resets to 0.
   await screen.locator('.muncher__card:not([data-correct="1"])').first().evaluate((el) => el.click());
@@ -1003,7 +1006,7 @@ test("Buddy: pick a companion — it persists and stars in the win celebration",
   }
   assert.ok(won, "odd-one-out should reach a win");
   // Normalise the expected buddy art through the DOM (innerHTML re-serialises SVG).
-  const expected = await page.evaluate(() => { const t = document.createElement("div"); t.innerHTML = window.JoshBuddy.art(); return t.innerHTML; });
+  const expected = await page.evaluate(() => { const t = document.createElement("div"); t.innerHTML = window.JoshBuddy.art(null, true); return t.innerHTML; });
   assert.ok(popHtml && popHtml === expected, "the win celebration must pop the chosen buddy's art");
 });
 
@@ -1191,10 +1194,10 @@ test("Make an Island: tap the MIDDLE to place the feature, surrounded on all sid
   assert.equal(await cells.nth(0).textContent(), base, "a surround tap leaves the surround unchanged");
 
   // Tap the MIDDLE → it becomes the feature, with the base on ALL 8 sides. Snapshot
-  // atomically (the round auto-advances ~1s later) so we read THIS landform.
-  await cells.nth(4).evaluate((el) => el.click());
+  // in the same breath as the tap (the round moves on by itself) so we read THIS landform.
   const snap = await screen.evaluate(() => {
     const el = document.getElementById("screen-landform-maker");
+    el.querySelectorAll(".lf__cell")[4].click();
     const texts = [...el.querySelectorAll(".lf__cell")].map((c) => c.textContent);
     const rev = el.querySelector(".lf__reveal");
     return { texts, reveal: rev ? rev.textContent : "" };
@@ -1834,8 +1837,16 @@ test("EVERY game: an answered round answers nothing, and its next round waits fo
           window.__board = board.filter((x) => x !== t && !x.contains(t) && !t.contains(x) && !x.closest("[data-toy]"));
           window.__winner = t;
           window.__html = stage.innerHTML;
+          // a blank the round asked about, still showing its question mark (the
+          // one on Listen & Answer's card says "listen", there is nothing to fill)
+          const blanks = [];
+          const tw = document.createTreeWalker(stage, NodeFilter.SHOW_TEXT);
+          for (let x; (x = tw.nextNode());) {
+            if (/^(❓|\?|？|_)$|= ?\?$|\?元$/.test(x.data.trim()) && x.parentElement.getClientRects().length && !x.parentElement.closest(".listen__qmark")) blanks.push(x.data.trim());
+          }
           return {
-            over: !prompted,
+            over: !prompted, toy: !!t.closest("[data-toy]"), blanks,
+            seen: t.isConnected && t.getClientRects().length > 0, lit: t.classList.contains("is-right"),
             next: [...stage.querySelectorAll('[data-correct="1"]')].some((x) => x !== t),
             closed: el.dataset.closed === "1",
             label: String(t.getAttribute("aria-label") || t.textContent || "").trim().slice(0, 24),
@@ -1846,9 +1857,16 @@ test("EVERY game: an answered round answers nothing, and its next round waits fo
         // bigger steps; an accepted step flags its successor at once
         if (r.none) { await p.clock.runFor(250); continue; }
         if (r.step) { await p.clock.runFor(60); continue; }
-        // The next round began at once: this game has no beat to check. (A game
-        // ends every round the same way, so its first round is the claim.)
-        if (!r.over) break;
+        // The next round began in the same tap. In 2026-12 that was still 130
+        // games: the board changed under his finger, and nothing ever showed him
+        // which card had been right. (A game ends every round the same way, so
+        // its first round is the claim.)
+        if (!r.over) { bad.push(`${id}: the tap on "${r.label}" won a round and set the NEXT question at once — he never sees what he got right (end it with api.nextRound)`); break; }
+        if (r.closed) {
+          if (!r.seen) bad.push(`${id}: "${r.label}" was the right answer and vanished with the tap`);
+          else if (!r.lit) bad.push(`${id}: the right answer "${r.label}" is not marked (is-right) on the finished board`);
+          if (r.blanks.length) bad.push(`${id}: the round is answered and its blank still reads "${r.blanks[0]}" — put his answer in it`);
+        }
         over += 1;
         await p.clock.runFor(450);
         const g = await screen.evaluate((el) => {
@@ -1901,11 +1919,13 @@ test("EVERY game: an answered round answers nothing, and its next round waits fo
     assert.deepEqual(bad, [], "a round that is over must answer nothing and wait for the child:\n" + bad.join("\n"));
     // A walk that reached no round ends proves nothing. MEASURED on the shipped
     // 240: 44 first rounds end without starting the next at once, 34 answered
-    // boards are tapped, 28 games are left and returned to inside a beat. The
-    // floors sit well under that, and fail if the driving stops reaching them.
-    assert.ok(over >= 30, `only ${over} games had a round end that did not start the next at once — the walk is not reaching them`);
-    assert.ok(tapped >= 20, `only ${tapped} answered boards were tapped`);
-    assert.ok(left >= 15, `only ${left} games were left and returned to inside a beat`);
+    // boards are tapped, 28 games are left and returned to inside a beat; since
+    // every game ends its rounds with a beat (2026-12) those are about 200, 180
+    // and 200. The floors sit well under that, and fail if the driving stops
+    // reaching them.
+    assert.ok(over >= 150, `only ${over} games had a round end that did not start the next at once — the walk is not reaching them`);
+    assert.ok(tapped >= 120, `only ${tapped} answered boards were tapped`);
+    assert.ok(left >= 150, `only ${left} games were left and returned to inside a beat`);
     assert.deepEqual(errs, [], "no page errors");
   } finally {
     await ctx.close();
@@ -2584,16 +2604,18 @@ test("Two Words Make One GLUES — and not with a flex gap (Safari 14 has none)"
   await page.emulateMedia({ reducedMotion: "reduce" });
   const drop = await page.addStyleTag({ content: ".glue__parts { gap: normal !important; }" });
   try {
-    await page.evaluate(() => { location.hash = "#word-glue"; });
+    // …and at his own speed: these tests play at a fraction of the beat, and the
+    // next pair of words was already up before the join could be measured
+    await page.evaluate(() => { window.JoshFramework.pace = 2; location.hash = "#word-glue"; });
     await page.waitForTimeout(220);
     const split = () => page.evaluate(() => {
-      const w = document.querySelectorAll(".glue__parts .glue__word");
+      const w = document.querySelectorAll("#screen-word-glue .glue__parts .glue__word");
       return Math.round(w[1].getBoundingClientRect().left - w[0].getBoundingClientRect().right);
     });
     const apart = await split();
     assert.ok(apart > 20,
       `the halves must start APART even with flex gap dropped — got ${apart}px, so nothing can slide`);
-    await page.locator(".choices [data-correct]").first().click();
+    await page.locator("#screen-word-glue [data-correct]").first().click();
     await page.waitForTimeout(80);
     const joined = await split();
     assert.ok(apart - joined >= 20,
@@ -2604,6 +2626,7 @@ test("Two Words Make One GLUES — and not with a flex gap (Safari 14 has none)"
     // rotated and took the NEXT test down with it.
     await drop.evaluate((n) => n.remove());
     await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.evaluate(() => { window.JoshFramework.pace = 0.03; });
   }
 });
 
@@ -9068,6 +9091,57 @@ test("the owner's new picks play as designed: Story Dice, Hunt at Home and the �
   } finally {
     await page.evaluate(() => { window.JoshAudio.say = window.__SAY1; if (window.__RND) Math.random = window.__RND; });
   }
+});
+
+test("Which Path Leads Home?: the right road is whole and inside its picture, every other one has a river across it", async () => {
+  // The roads were drawn as they came, up to 16 units below a picture 60 tall,
+  // so the picture cut the RIGHT road in the middle too: all three cards looked
+  // broken, and the question had no answer he could see (2026-12, found by
+  // looking at a screenshot; every test of the game passed).
+  await openGame("which-path");
+  const seen = new Set();
+  for (let k = 0; k < 24 && seen.size < 6; k++) {
+    const r = await page.evaluate(() => {
+      const s = document.getElementById("screen-which-path");
+      if (s.dataset.won) s.querySelector(".game__again").click();
+      return [...s.querySelectorAll(".wp__path")].map((c) => {
+        const svg = c.querySelector("svg"), road = c.querySelector(".wp__road"), river = c.querySelector(".wp__river");
+        const v = svg.viewBox.baseVal, b = road.getBBox(), pad = 9; // half the road's own width
+        const card = c.getBoundingClientRect(), pic = svg.getBoundingClientRect(), q = river && river.getBBox();
+        return { d: road.getAttribute("d"), right: c.dataset.correct === "1", river: !!river, w: pic.width,
+          whole: b.x - pad >= 0 && b.y - pad >= 0 && b.x + b.width + pad <= v.width && b.y + b.height + pad <= v.height,
+          pieces: (road.getAttribute("d").match(/M/g) || []).length,
+          inCard: pic.top >= card.top - 1 && pic.bottom <= card.bottom + 1,
+          across: !river || (q.y <= b.y - pad && q.y + q.height >= b.y + b.height + pad && q.x > b.x && q.x + q.width < b.x + b.width) };
+      });
+    });
+    assert.equal(r.length, 3, "three roads");
+    assert.equal(r.filter((c) => c.right).length, 1, "one right answer");
+    for (const c of r) {
+      seen.add(c.d);
+      assert.ok(c.w > 150, `the picture is ${c.w}px wide`);
+      assert.ok(c.whole, `a road runs out of its picture, which cuts it: ${c.d}`);
+      assert.ok(c.inCard, "the picture stays inside its card");
+      assert.equal(c.pieces, 1, "a road is drawn in one piece");
+      assert.equal(c.river, !c.right, c.right ? "the right road has a river across it" : "a wrong road looks whole");
+      assert.ok(c.across, "the river runs right across the road");
+    }
+    await page.evaluate(() => { const t = document.querySelector("#screen-which-path [data-correct]"); if (t) t.click(); });
+    await page.waitForFunction(() => { const s = document.getElementById("screen-which-path"); return s.dataset.won || s.querySelector("[data-correct]"); });
+  }
+  assert.equal(seen.size, 6, "all six roads were looked at");
+  // the right road ends with the spider at home
+  await openGame("home-hunt"); await openGame("which-path");
+  await page.evaluate(() => { const s = document.getElementById("screen-which-path"); if (s.dataset.won) s.querySelector(".game__again").click(); window.JoshFramework.pace = 1; });
+  try {
+    const walk = await page.evaluate(async () => {
+      const c = document.querySelector("#screen-which-path [data-correct]"), w = c.querySelector(".wp__walker"), a = Number(w.getAttribute("x"));
+      c.click();
+      for (let i = 0; i < 80 && Number(w.getAttribute("x")) < 205; i++) await new Promise((ok) => setTimeout(ok, 25));
+      return [a, Number(w.getAttribute("x"))]; // the walk stops the moment its card leaves the page, so an x at home was reached on screen
+    });
+    assert.ok(walk[0] < 40 && walk[1] >= 205, `the spider walks the whole road before the next one comes (${walk})`);
+  } finally { await page.evaluate(() => { window.JoshFramework.pace = 0.03; }); }
 });
 
 test("a right answer is SEEN before the next round: the sort bin and Simon's zone light up for a beat", async () => {

@@ -16,10 +16,10 @@
   "use strict";
   const MOVES = [{ id: "left", d: -1, say: "a ramp to the left" }, { id: "down", d: 0, say: "a chute straight down" }, { id: "right", d: 1, say: "a ramp to the right" }];
   const LEVELS = [
-    { id: "first", name: "First Drop", icon: "⚪", cols: 3, gaps: 3, s: 1, t: 1 },
-    { id: "slide", name: "Slide Over", icon: "↘️", cols: 3, gaps: 3, s: 0, t: 2 },
-    { id: "zigzag", name: "Zig Zag", icon: "〰️", cols: 4, gaps: 4, s: 0, t: 1 },
-    { id: "long", name: "Long Drop", icon: "⬇️", cols: 4, gaps: 4, s: 3, t: 0 },
+    { id: "first", name: "First Drop", icon: "⚪", doorPic: ["run", 5], cols: 3, gaps: 3, s: 1, t: 1 },
+    { id: "slide", name: "Slide Over", icon: "↘️", doorPic: ["run", 2], cols: 3, gaps: 3, s: 0, t: 2 },
+    { id: "zigzag", name: "Zig Zag", icon: "〰️", doorPic: ["run", 0], cols: 4, gaps: 4, s: 0, t: 1 },
+    { id: "long", name: "Long Drop", icon: "⬇️", doorPic: ["run", 1], cols: 4, gaps: 4, s: 3, t: 0 },
   ];
   // Can the marble at column p, with `left` gaps still to go, reach the bucket?
   const reach = (lv, p, left) => p >= 0 && p < lv.cols && Math.abs(lv.t - p) <= left;
@@ -42,12 +42,17 @@
     down: '<path d="M32 10 L32 90 M68 10 L68 90" stroke="#8b5a2b" stroke-width="10" stroke-linecap="round"/>',
     right: '<path d="M16 22 L84 78" stroke="#8b5a2b" stroke-width="14" stroke-linecap="round"/><path d="M16 22 L84 78" stroke="#d9a86a" stroke-width="6" stroke-linecap="round"/>',
   };
+  // The pictures (toys.js "run"): the three pieces, the marble, the bucket, and
+  // the bucket with the marble in it. Each has its drawing to stand in.
+  const PIC = { left: 0, down: 1, right: 2, marble: 3, bucket: 4, home: 5 };
+  const OLD = [() => piece("left"), () => piece("down"), () => piece("right"), () => '<span class="mrb-ball"></span>', () => "🪣", () => "🪣"];
   const piece = (id) => '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">' + ART[id] + "</svg>";
 
   function play(api, lv) {
     const scene = el("div", "mrb-scene");
     const board = el("div", "mrb-board");
     board.style.setProperty("--cols", lv.cols);
+    board.style.setProperty("--rows", lv.gaps + 2);
     board.setAttribute("role", "img");
     board.setAttribute("aria-label", "The marble run");
     const rows = lv.gaps + 2;
@@ -60,12 +65,18 @@
         cells[r].push(d);
       }
     }
-    cells[rows - 1][lv.t].innerHTML = '<span class="mrb-bucket" aria-hidden="true">🪣</span>';
-    const marble = el("span", "mrb-marble", "");
+    const pic = (id) => api.pic("run", (f) => OLD[f](), PIC[id]);
+    const bucket = el("span", "mrb-bucket"), pail = pic("bucket");
+    bucket.setAttribute("aria-hidden", "true");
+    bucket.appendChild(pail.el);
+    cells[rows - 1][lv.t].appendChild(bucket);
+    const marble = el("span", "mrb-marble"), ball = pic("marble").el;
+    marble.appendChild(ball);
     marble.setAttribute("aria-hidden", "true");
     const tray = el("div", "mrb-tray");
     const btns = MOVES.map((m) => {
-      const b = el("button", "mrb-piece tap", piece(m.id));
+      const b = el("button", "mrb-piece tap");
+      b.appendChild(pic(m.id).el);
       b.type = "button";
       b.setAttribute("aria-label", m.say.replace(/^a /, "A "));
       b.dataset.move = m.id;
@@ -75,6 +86,18 @@
     scene.append(board, tray);
     api.stage.appendChild(scene);
     let p = lv.s, i = 0, busy = false;
+    // The marble ROLLS to where it goes next: down onto the piece, along it, and
+    // it spins the way it rolls. (It is moved first and animated from where it
+    // was, so a quick next tap can never lose it.)
+    function roll(to, spin, ms) {
+      const a = marble.getBoundingClientRect();
+      to.appendChild(marble);
+      if (api.reduce() || !marble.animate || !a.width) return;
+      const b = marble.getBoundingClientRect(), dx = a.left + a.width / 2 - b.left - b.width / 2, dy = a.top + a.height / 2 - b.top - b.height / 2;
+      const at = (x, y) => ({ transform: "translate(" + Math.round(x) + "px," + Math.round(y) + "px)" });
+      marble.animate(spin ? [at(dx, dy), at(dx, dy * 0.45), at(0, 0)] : [at(dx, dy), at(dx * 0.5, dy * 0.4), at(0, 0)], { duration: ms, easing: "ease-in" });
+      ball.animate([{ transform: "rotate(" + -spin * 300 + "deg)" }, { transform: "none" }], { duration: ms, easing: "ease-in" });
+    }
     const put = () => { cells[i][p].appendChild(marble); };
     function ask() {
       cells.forEach((row, r) => row.forEach((c) => c.classList.toggle("mrb-cell--now", r === i + 1 && c === row[p])));
@@ -102,21 +125,27 @@
       busy = true;
       api.next([]);
       const cell = cells[i + 1][p];
-      cell.innerHTML = '<span class="mrb-placed">' + piece(m.id) + "</span>";
+      const set = el("span", "mrb-placed");
+      set.appendChild(pic(m.id).el);
+      cell.appendChild(set);
       cell.classList.add("mrb-cell--placed");
       i += 1;
       p += m.d;
       api.tone(NOTES[Math.min(NOTES.length - 1, i - 1)], { duration: 0.18 });
       api.later(() => {
-        put();
+        roll(cells[i][p], m.d, 420);
         if (i < lv.gaps) { busy = false; api.good(marble); ask(); return; }
         cells.forEach((row) => row.forEach((c) => c.classList.remove("mrb-cell--now")));
         api.later(() => {
-          cells[rows - 1][p].appendChild(marble);
-          marble.classList.add("mrb-marble--in");
-          api.tone(NOTES[4], { duration: 0.4 });
-          api.done("Plink! The marble is in the bucket!");
-        }, api.reduce() ? 0 : 400);
+          roll(cells[rows - 1][p], 0, 320);
+          api.later(() => {
+            // in: the bucket's own picture has the marble in it from here on
+            pail.show(PIC.home);
+            marble.classList.add("mrb-marble--in");
+            api.tone(NOTES[4], { duration: 0.4 });
+            api.done("Plink! The marble is in the bucket!");
+          }, api.reduce() ? 0 : 320);
+        }, api.reduce() ? 0 : 460);
       }, api.reduce() ? 0 : 300);
     }));
   }
@@ -127,6 +156,7 @@
     icon: "⚙️",
     color: "#e6ecf5",
     say: "Welcome to Marble Run! Help the marble reach the bucket.",
+    place: "playroom",
     levels: LEVELS.map((l) => Object.assign({ doneIcon: "🪣" }, l)),
     play(api, level) { play(api, level); },
     logic: MarbleLogic,

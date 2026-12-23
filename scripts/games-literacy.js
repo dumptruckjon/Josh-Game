@@ -32,7 +32,7 @@
             dataset: ch.correct ? { correct: "1" } : {}, aria: { label: ch.letter },
           });
           b.addEventListener("click", () => {
-            if (ch.correct) { round += 1; if (round >= ROUNDS) api.win(); else { api.roundWin(); newRound(); } }
+            if (ch.correct) { round += 1; if (round >= ROUNDS) api.win(); else { api.roundWin(); api.nextRound(newRound); } }
             else api.tryAgain(b);
           });
           choices.appendChild(b);
@@ -69,7 +69,7 @@
             dataset: ch.correct ? { correct: "1" } : {}, aria: { label: ch.word },
           });
           b.addEventListener("click", () => {
-            if (ch.correct) { round += 1; if (round >= ROUNDS) api.win(); else { api.roundWin(); newRound(); } }
+            if (ch.correct) { round += 1; if (round >= ROUNDS) api.win(); else { api.roundWin(); api.nextRound(newRound); } }
             else api.tryAgain(b);
           });
           choices.appendChild(b);
@@ -126,7 +126,7 @@
               if (filled === word.length) {
                 round += 1;
                 if (round >= ROUNDS) api.win({ say: "You spelled " + word + "!" });
-                else { api.roundWin({ say: word }); newRound(); }
+                else { api.roundWin({ say: word }); api.nextRound(newRound); }
               } else refreshCorrect();
             } else api.tryAgain(b);
           });
@@ -167,7 +167,7 @@
             dataset: ch.correct ? { correct: "1" } : {}, aria: { label: ch.word },
           });
           b.addEventListener("click", () => {
-            if (ch.correct) { round += 1; if (round >= ROUNDS) api.win(); else { api.roundWin(); newRound(); } }
+            if (ch.correct) { round += 1; if (round >= ROUNDS) api.win(); else { api.roundWin(); api.nextRound(newRound); } }
             else api.tryAgain(b);
           });
           choices.appendChild(b);
@@ -205,7 +205,7 @@
             dataset: i === r.correctIndex ? { correct: "1" } : {}, aria: { label: b.label },
           }, [api.el("span", { class: "sort__binLetters" }, [b.emoji])]);
           btn.addEventListener("click", () => {
-            if (i === r.correctIndex) { round += 1; if (round >= ROUNDS) api.win(); else { api.roundWin(); newRound(); } }
+            if (i === r.correctIndex) { round += 1; if (round >= ROUNDS) api.win(); else { api.roundWin(); api.nextRound(newRound); } }
             else api.tryAgain(btn);
           });
           bins.appendChild(btn);
@@ -241,7 +241,7 @@
             dataset: ch.correct ? { correct: "1" } : {}, aria: { label: ch.lower },
           });
           b.addEventListener("click", () => {
-            if (ch.correct) { round += 1; if (round >= ROUNDS) api.win(); else { api.roundWin(); newRound(); } }
+            if (ch.correct) { round += 1; if (round >= ROUNDS) api.win(); else { api.roundWin(); api.nextRound(newRound); } }
             else api.tryAgain(b);
           });
           choices.appendChild(b);
@@ -289,7 +289,7 @@
               slot.textContent = ch.letter.toUpperCase();
               slot.classList.remove("ml__slot--blank");
               round += 1;
-              if (round >= ROUNDS) api.win(); else { api.roundWin(); newRound(); }
+              if (round >= ROUNDS) api.win(); else { api.roundWin(); api.nextRound(newRound); }
             } else api.tryAgain(b);
           });
           choices.appendChild(b);
@@ -334,7 +334,7 @@
             if (ch.correct) {
               wordEl.querySelector(".digf__blank").textContent = r.digraph;
               round += 1;
-              if (round >= ROUNDS) api.win({ say: "You finished the word!" }); else { api.roundWin(); newRound(); }
+              if (round >= ROUNDS) api.win({ say: "You finished the word!" }); else { api.roundWin(); api.nextRound(newRound); }
             } else api.tryAgain(b);
           });
           choices.appendChild(b);
@@ -393,7 +393,7 @@
               step += 1;
               if (step >= lp.dots.length) {
                 round += 1;
-                if (round >= ROUNDS) api.win({ say: "You wrote your letters!" }); else { api.roundWin(); newRound(); }
+                if (round >= ROUNDS) api.win({ say: "You wrote your letters!" }); else { api.roundWin(); api.nextRound(newRound); }
               } else if (dots[step]) dots[step].dataset.correct = "1";
             } else api.tryAgain(dot);
           });
@@ -440,7 +440,7 @@
             if (cell.correct && !b.dataset.done) {
               b.dataset.done = "1"; delete b.dataset.correct; b.classList.add("find__cell--found");
               got += 1; api.say(cell.word);
-              if (got >= need) { round += 1; if (round >= ROUNDS) api.win({ say: "You found all the rhymes!" }); else { api.roundWin(); newRound(); } }
+              if (got >= need) { round += 1; if (round >= ROUNDS) api.win({ say: "You found all the rhymes!" }); else { api.roundWin(); api.nextRound(newRound); } }
             } else if (!cell.correct) api.tryAgain(b);
           });
           field.appendChild(b);
@@ -492,6 +492,7 @@
         slots.innerHTML = "";
         letters.forEach(() => slots.appendChild(api.el("span", { class: "ns__slot" }, ["_"])));
         tray.innerHTML = "";
+        tray.className = "choices ns__tray " + (r.tiles.length > 4 ? "choices--3" : "choices--4"); // five letters two across was three rows, off the phone
         r.tiles.forEach((t) => {
           const b = api.el("button", {
             class: "choice choice--letter ns__tile tap", type: "button", text: t.letter,
@@ -504,7 +505,7 @@
               slots.children[step].textContent = letters[step];
               api.say(letters[step]);
               step += 1;
-              if (step >= letters.length) { round += 1; if (round >= ROUNDS) api.win({ say: "You spelled the names! Amazing!" }); else { api.roundWin(); newRound(); } }
+              if (step >= letters.length) { round += 1; if (round >= ROUNDS) api.win({ say: "You spelled the names! Amazing!" }); else { api.roundWin(); api.nextRound(newRound, 900); } } // the finished name stays up to be read
               else flagNext();
             } else api.tryAgain(b);
           });
@@ -547,7 +548,7 @@
             if (ch.correct) {
               b.classList.add("readzap__hit");
               round += 1;
-              if (round >= ROUNDS) api.win({ say: "You read it! Zap!" }); else { api.roundWin(); newRound(); }
+              if (round >= ROUNDS) api.win({ say: "You read it! Zap!" }); else { api.roundWin(); api.nextRound(newRound); }
             } else api.tryAgain(b);
           });
           choices.appendChild(b);
@@ -587,7 +588,7 @@
             dataset: p === s.answer ? { correct: "1" } : {}, aria: { label: "picture" },
           });
           b.addEventListener("click", () => {
-            if (p === s.answer) { round += 1; if (round >= ROUNDS) api.win({ say: "You read it!" }); else { api.roundWin(); newRound(); } }
+            if (p === s.answer) { round += 1; if (round >= ROUNDS) api.win({ say: "You read it!" }); else { api.roundWin(); api.nextRound(newRound); } }
             else api.tryAgain(b);
           });
           choices.appendChild(b);
@@ -643,7 +644,7 @@
             dataset: ch.correct ? { correct: "1" } : {}, aria: { label: "character" },
           });
           b.addEventListener("click", () => {
-            if (ch.correct) { round += 1; if (round >= ROUNDS) api.win({ say: "You listened!" }); else { api.roundWin(); newRound(); } }
+            if (ch.correct) { round += 1; if (round >= ROUNDS) api.win({ say: "You listened!" }); else { api.roundWin(); api.nextRound(newRound); } }
             else api.tryAgain(b);
           });
           choices.appendChild(b);
@@ -696,7 +697,7 @@
             api.say(r.letters.join(", ") + "!"); // the completed train chants its letters
             round += 1;
             if (round >= ROUNDS) api.win({ say: "You know your alphabet order!" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           chips.appendChild(b);
         });
@@ -730,7 +731,7 @@
             api.say(r.word.word + " ends with " + r.word.letter + "!");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "Great listening!" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           chips.appendChild(b);
         });
@@ -769,7 +770,7 @@
             api.say(r.word.word + "!");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "You spelled them all!" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           chips.appendChild(b);
         });
@@ -804,7 +805,7 @@
             api.say(r.item.word + " is in the " + bin.label + " house!");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "You found every family!" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           bins.appendChild(b);
         });
@@ -905,7 +906,7 @@
             if (step >= r.tiles.length) {
               api.say(r.words.join(" ") + "!");
               round += 1;
-              if (round >= ROUNDS) api.win({ say: "You are a sentence builder!" }); else { api.roundWin(); newRound(); }
+              if (round >= ROUNDS) api.win({ say: "You are a sentence builder!" }); else { api.roundWin(); api.nextRound(newRound); }
             } else {
               [...tiles.children].forEach((c, i) => {
                 if (!c.disabled && r.tiles[i].rank === step) c.dataset.correct = "1"; else if (!c.disabled) delete c.dataset.correct;
@@ -948,7 +949,7 @@
             if (!ch.correct) { api.tryAgain(b); return; }
             api.say("Yes! " + r.scene.say);
             round += 1;
-            if (round >= ROUNDS) api.win({ say: "So silly! You did it!" }); else { api.roundWin(); newRound(); }
+            if (round >= ROUNDS) api.win({ say: "So silly! You did it!" }); else { api.roundWin(); api.nextRound(newRound); }
           });
           choices.appendChild(b);
         });
@@ -1011,7 +1012,7 @@
                 reveal.textContent = rv;
                 reveal.classList.remove("dot__reveal--on"); void reveal.offsetWidth; reveal.classList.add("dot__reveal--on");
                 round += 1;
-                if (round >= ROUNDS) api.win({ say: "You know your ABCs!" }); else { api.roundWin(); newRound(); }
+                if (round >= ROUNDS) api.win({ say: "You know your ABCs!" }); else { api.roundWin(); api.nextRound(newRound); }
               } else if (dots[step]) dots[step].dataset.correct = "1";
             } else api.tryAgain(dot);
           });
@@ -1054,6 +1055,7 @@
         slots.innerHTML = "";
         letters.forEach(() => slots.appendChild(api.el("span", { class: "ns__slot" }, ["_"])));
         tray.innerHTML = "";
+        tray.className = "choices ns__tray " + (r.tiles.length > 4 ? "choices--3" : "choices--4"); // five letters two across was three rows, off the phone
         r.tiles.forEach((t) => {
           const b = api.el("button", {
             class: "choice choice--letter ns__tile tap", type: "button", text: t.letter,
@@ -1067,7 +1069,7 @@
               if (step >= letters.length) {
                 api.say(entry.word + "!");
                 round += 1;
-                if (round >= ROUNDS) api.win({ say: "You spelled the big words!" }); else { api.roundWin(); newRound(); }
+                if (round >= ROUNDS) api.win({ say: "You spelled the big words!" }); else { api.roundWin(); api.nextRound(newRound, 900); } // the finished word stays up to be read
               } else flagNext();
             } else api.tryAgain(b);
           });
@@ -1114,7 +1116,7 @@
           dot.addEventListener("click", () => {
             if (i === step) {
               dot.classList.add("trace__dot--done"); delete dot.dataset.correct; step += 1;
-              if (step >= lp.dots.length) { round += 1; if (round >= ROUNDS) api.win({ say: "You wrote your little letters!" }); else { api.roundWin(); newRound(); } }
+              if (step >= lp.dots.length) { round += 1; if (round >= ROUNDS) api.win({ say: "You wrote your little letters!" }); else { api.roundWin(); api.nextRound(newRound); } }
               else if (dots[step]) dots[step].dataset.correct = "1";
             } else api.tryAgain(dot);
           });
@@ -1248,6 +1250,7 @@
         api.speak();
         slots.innerHTML = "";
         r.targets.forEach(() => slots.appendChild(api.el("span", { class: "ns__slot" }, ["_"])));
+        field.classList.toggle("lh__field--four", r.cells.length > 9);
         field.innerHTML = "";
         r.cells.forEach((cell) => {
           const b = api.el("button", {
@@ -1265,7 +1268,7 @@
               api.say(entry.name + "!");
               round += 1;
               if (round >= ROUNDS) api.win({ say: "You spelled the names! Amazing!" });
-              else { api.roundWin(); newRound(); }
+              else { api.roundWin(); api.nextRound(newRound); }
             }
           });
           field.appendChild(b);

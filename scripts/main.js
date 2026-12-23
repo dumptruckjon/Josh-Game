@@ -23,7 +23,7 @@
   function fillLastRow(grid) {
     const fit = () => {
       const cols = getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length;
-      const tiles = [...grid.children].filter((t) => !t.classList.contains("tile--today"));
+      const tiles = [...grid.children].filter((t) => t.classList.contains("tile") && !t.classList.contains("tile--today"));
       const want = tiles.map(() => "");
       const rem = cols < 2 ? 0 : tiles.length % cols;
       if (rem && cols % rem === 0) for (let i = tiles.length - rem; i < tiles.length; i++) want[i] = "span " + (cols / rem);
@@ -44,9 +44,12 @@
     { id: "find", icon: "🔍", title: "Find It", color: "#3ec7c7" },
     { id: "science", icon: "🔬", title: "Science", color: "#7be08a" },
     { id: "play", icon: "🎉", title: "Fun & Play", color: "#ffa64d" },
-    { id: "friends", icon: "🤝", title: "Calm & Friends", color: "#ff5e7e" },
+    { id: "friends", icon: "🤝", title: "Calm & Friends", tile: "Friends", color: "#ff5e7e" },
     { id: "world", icon: "🗺️", title: "World", color: "#4c8dff" },
   ];
+  // The home's tiles in the order of their pictures on the `home` sheet.
+  const HOME_PICS = [".tile--today", ".tile--surprise", ".tile--stickers"].concat(
+    ["numbers", "letters", "thinking", "find", "science", "play", "world", "friends"].map((c) => '[data-cat="' + c + '"]'));
   // Which category each game belongs to. Every registered game MUST appear here
   // (a test fails otherwise, so a new game can't slip in uncategorized).
   const CATEGORY_OF = {
@@ -139,7 +142,7 @@
     if (face) {
       const josh = (C.FRIENDS || []).find((f) => f.name === "Josh") || {};
       let art = "";
-      try { art = window.JoshArt && window.JoshArt.friend ? window.JoshArt.friend(josh.art || {}) : ""; } catch (e) { art = ""; }
+      try { art = window.JoshArt && window.JoshArt.friend ? window.JoshArt.friend(Object.assign({}, josh.art, { pic: "" })) : ""; } catch (e) { art = ""; }
       if (art) face.innerHTML = art; else face.textContent = josh.emoji || "🧒";
     }
     // Every door wears a real picture (tools/cover-art.py `front`, in this
@@ -168,7 +171,7 @@
   function initBuddy() {
     const home = document.getElementById("screen-home");
     const grid = document.getElementById("home-grid");
-    if (home && window.JoshBuddy && window.JoshBuddy.mount) window.JoshBuddy.mount(home, grid);
+    if (home && window.JoshBuddy && window.JoshBuddy.mount) window.JoshBuddy.mount(home, grid.firstChild);
   }
 
   // Register the service worker (PWA / offline). Best-effort; never blocks UI.
@@ -436,8 +439,7 @@
     todayTile.setAttribute("aria-label", "Today's three games");
     todayTile.innerHTML = '<span class="tile__icon" aria-hidden="true">🌞</span><span class="tile__label">Today</span>';
     todayTile.addEventListener("click", () => { location.hash = "#today"; });
-    // FIRST, as a banner across the whole row: the home was nine tiles, an
-    // even 3x3, and a tenth would leave one tile alone on a row.
+    // FIRST, as a banner: his buddy and Today share the top row.
     grid.insertBefore(todayTile, grid.firstChild);
 
     // A Sticker Book tile: opens a scrapbook that fills as Josh wins games.
@@ -463,7 +465,7 @@
       tile.style.setProperty("--cat-color", cat.color);
       tile.innerHTML = '<span class="tile__icon" aria-hidden="true"></span><span class="tile__label"></span>';
       tile.querySelector(".tile__icon").textContent = cat.icon;
-      tile.querySelector(".tile__label").textContent = cat.title;
+      tile.querySelector(".tile__label").textContent = cat.tile || cat.title;
       tile.addEventListener("click", () => { location.hash = "#cat-" + cat.id; });
       grid.appendChild(tile);
 
@@ -491,6 +493,11 @@
       screens.appendChild(screen);
     });
     fillLastRow(grid);
+    // The home's own pictures (tools/cover-art.py, `home`): each one is the same
+    // thing its emoji was, because the picture is how he finds his way.
+    HOME_PICS.forEach((sel, n) => {
+      if (window.JoshToys) window.JoshToys.dress(grid.querySelector(sel + " .tile__icon"), "home", n);
+    });
 
     // Build the actual game screens — for EVERY registered game, Josh's and
     // 华丽's alike (the framework owns all game screens; only tiles differ).
@@ -915,7 +922,17 @@
   // color-number and color-mix share the "color-" prefix and must stay games).
   const COLOR_WORLD = /^color-(home|play)$/;
 
+  // A menu with a bar of its own takes the mute into it, as a game does. Asked of
+  // the screen that is UP after routing, so a new world's shelf inherits it. The
+  // front door has no bar, 华丽's screens and the fort dress their own.
   function route() {
+    openScreen();
+    const up = [...document.querySelectorAll(".screen")].find((s) => !s.hidden);
+    const bar = up && !up.matches(".hl-screen, .td-screen") && up.querySelector(".game__bar");
+    document.body.classList.toggle("nav-bar", !!bar && !document.body.classList.contains("in-game"));
+    if (bar) bar.classList.toggle("game__bar--four", bar.children.length > 2 && bar.lastElementChild.matches("button, a"));
+  }
+  function openScreen() {
     const id = (location.hash || "").replace(/^#/, "");
     const home = document.getElementById("screen-home");
     // The sticky top bar is the one element on screen 100% of the time, and it

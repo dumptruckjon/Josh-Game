@@ -20,7 +20,7 @@ for _n in ("mat sph box cyl tor tube lathe poly star heart eye smile cheeks clou
            "scatter ground hill wheel sky sun lamp cam at INK toy place stage mesh stone far sky_clouds").split():
     globals()[_n] = getattr(A, _n)
 
-YEL, ORA, DARK, STEEL = "#ffc21f", "#ff8a1f", "#3a3a48", "#c3c9d6"
+YEL, ORA, DARK, STEEL, RD = "#ffc21f", "#ff8a1f", "#3a3a48", "#c3c9d6", "#ef4a43"
 GLASS = lambda: mat("#9fdcff", .08, 1)
 
 
@@ -1077,6 +1077,412 @@ def t_flutter(i):
             sph((s * .43, -.1, 1.53), .08, c)
             sph((s * .11, -.38, .95), (.06, .04, .09), "#ffffff")
             sph((s * .11, -.42, .94), (.035, .03, .06), INK)
+
+
+# ============================= BAND ROOM ============================
+# The frog and his drum, the cat and her bell, the bird and his whistle: each
+# one waiting, then playing.
+def bandsman(who, on, air=True):
+    hop = .16 if on else 0
+    note = lambda x, z, c, s=1: (sph((x, -.5, z), (.15 * s, .1, .12 * s), c, (0, -20, 0)), box((x + .12 * s, -.5, z + .24 * s), (.05 * s, .05, .5 * s), c, .015), box((x + .2 * s, -.5, z + .46 * s), (.2 * s, .05, .09 * s), c, .02, (0, 24, 0)))
+    if who == 0:                                    # the frog
+        G, L = "#58c04e", "#d9f2b0"
+        with at(0, .25, hop):
+            sph((0, 0, 1.05), (.86, .74, .95), G)
+            sph((0, -.42, .95), (.62, .4, .72), L)
+            sph((0, 0, 2.15), (1.16, .92, .8), G)
+            for t in (-1, 1):
+                sph((t * .58, -.1, 2.82), .38, G)
+                eye((t * .58, -.4, 2.88), .27)
+                cyl((t * .2, -.88, 2.36), .035, .03, "#3c8f3a", (90, 0, 0), b=.01)
+            if on:
+                sph((0, -.86, 1.98), (.42, .16, .24), "#7c2436")
+                sph((0, -.93, 1.88), (.24, .1, .11), "#ff7f8f")
+            else:
+                smile((0, -.92, 2.04), .52, .05, drop=.4)
+            cheeks(.82, -.62, 2.0, .17)
+        for t in (-1, 1):                           # his drumsticks, up and then down
+            hx, hz = (t * 1.12, 1.42) if on else (t * 1.28, 2.0)
+            tube([(t * .7, .1, 1.5), (t * 1.18, -.1, 1.3), (hx, -.5, hz)], .17, G)
+            sph((hx, -.52, hz), .23, G)
+            tx, tz = (t * .42, 1.12) if on else (t * .92, 2.72)
+            tube([(hx, -.58, hz), (tx, -.92, tz)], .055, "#d9a05c")
+            sph((tx, -.92, tz), .13, "#fff0d0")
+        cyl((0, -.78, .55), .82, .84, RD, b=.05, v=64)
+        for z in (.16, .95):
+            tor((0, -.78, z), .83, .075, YEL)
+        cyl((0, -.78, .99), .76, .05, "#fffaf0", b=.02, v=64)
+        for n in range(8):
+            a, d = math.radians(180 + 22.5 * n), math.radians(11)
+            tube([(.84 * math.cos(a), -.78 + .84 * math.sin(a), .2), (.84 * math.cos(a + d), -.78 + .84 * math.sin(a + d), .9)], .025, "#ffffff")
+    elif who == 1:                                  # the cat
+        O, L = "#ffa53d", "#fff1dc"
+        with at(0, .2, hop):
+            sph((0, 0, 1.0), (.78, .7, 1.0), O)
+            sph((0, -.44, .92), (.52, .34, .72), L)
+            for t in (-1, 1):
+                sph((t * .42, -.5, .2), (.3, .42, .22), L)
+            tube([(.6, .4, .4), (1.2, .5, .5), (1.32, .5, 1.1), (1.12, .5, 1.5)], .15, O)
+            sph((0, 0, 2.2), (1.06, .86, .86), O)
+            for t in (-1, 1):
+                poly((t * .66, .0, 2.78), [(-.36, 0), (.36, 0), (t * .16, .62)], .26, O, b=.07)
+                poly((t * .66, -.12, 2.82), [(-.2, 0), (.2, 0), (t * .1, .36)], .1, "#ff9db0", b=.03)
+                eye((t * .4, -.76, 2.34), .21)
+                for z in (1.98, 2.1):
+                    tube([(t * .55, -.8, z), (t * 1.2, -.7, z + (z - 2.04) * 1.4)], .022, "#8a5520")
+            for x in (-.24, 0, .24):
+                sph((x, -.4, 2.98), (.07, .34, .06), "#e07f1c", (50, 0, 0))
+            sph((0, -.8, 1.98), (.34, .2, .22), L)
+            sph((0, -1.0, 2.1), (.09, .06, .07), "#ff7f8f")
+            if on:
+                sph((0, -.94, 1.86), (.17, .1, .14), "#7c2436")
+            else:
+                smile((0, -.99, 1.94), .2, .035, drop=.5)
+        hx, hz = (-1.12, 2.3) if on else (-1.05, 1.5)  # her bell, rung high
+        tube([(-.6, .05, 1.5 + hop), (-1.0, -.2, 1.35 + hop), (hx, -.5, hz)], .16, O)
+        sph((hx, -.55, hz), .21, L)
+        tube([(.6, .05, 1.5 + hop), (.98, -.3, 1.5 + hop), (1.1, -.55, 2.0) if on else (.8, -.68, 1.1)], .16, O)
+        sph((1.1, -.58, 2.05) if on else (.76, -.72, 1.05), .2, L)
+        with at(hx, -.72, hz, ry=-34 if on else 0, s=.86):
+            cyl((0, 0, .02), .08, .5, "#a8623a", b=.03)
+            lathe([(0, -.22), (.2, -.24), (.32, -.42), (.38, -.8), (.56, -1.02), (.6, -1.06), (.5, -1.06), (0, -.9)], lambda z: YEL)
+            sph((.12 if on else 0, 0, -1.08), .13, "#c98a1a")
+    else:                                           # the bird
+        B, L = "#3fa2f2", "#e4f4ff"
+        with at(0, .2, hop):
+            sph((0, 0, 1.25), (.98, .86, 1.12), B)
+            sph((0, -.42, 1.02), (.68, .5, .8), L)
+            sph((0, 0, 2.35), (.9, .8, .78), B)
+            for n, x in enumerate((-.16, .02, .2)):
+                tube([(x, 0, 3.0), (x * 1.8, .06, 3.32 - abs(x) * .4)], .09, "#2b7fd0", taper=[1.2, .5])
+            for t in (-1, 1):
+                eye((t * .38, -.66, 2.5), .21)
+                tube([(t * .3, -.3, .3), (t * .32, -.36, .06)], .07, ORA)
+                for k in (-1, 0, 1):
+                    sph((t * .32 + k * .14, -.52, .07), (.07, .2, .06), ORA, (0, 0, k * -24))
+            cheeks(.62, -.6, 2.2, .15)
+            poly((0, -.72, 2.2), [(-.2, .02), (.2, .02), (0, .2)], .3, ORA, b=.05)
+        hz = 2.12 + hop
+        for t in (-1, 1):                           # wings to his whistle, or out beside him
+            up = on or t < 0
+            tube([(t * .8, .1, 1.7 + hop), (t * 1.16, -.3, 1.5 + hop), (t * .42, -1.05, hz - .22)] if on else [(t * .82, .1, 1.7), (t * 1.12, -.2, 1.25), (t * (.62 if t < 0 else 1.05), -.7 if t < 0 else -.2, 1.0 if t < 0 else .85)], .2, "#2b7fd0", taper=[1.3, 1, .7])
+        wx, wz, r = (0, hz - .16, 0) if on else (-.55, 1.12, 0)
+        with at(wx, -1.12 if on else -.95, wz, s=.95):    # a big red whistle
+            cyl((.12, 0, 0), .32, .4, RD, (90, 0, 0), b=.06)
+            box((-.26, 0, .18), (.78, .36, .26), RD, .06)
+            box((-.06, -.02, .33), (.16, .3, .08), DARK, .02)
+            cyl((.12, -.2, 0), .16, .06, "#ffffff", (90, 0, 0), b=.02)
+            tor((.52, 0, .1), .11, .035, YEL, (90, 0, 0))
+    if on and air:                                  # notes in the air
+        for x, z, c, k in (((-1.35, 3.0, "#ff5e9c", 1.0), (1.3, 3.15, "#8c5cf0", 1.15)) if who != 1 else ((1.3, 3.0, "#ff5e9c", 1.1), (-1.5, 3.2, "#8c5cf0", .9))):
+            note(x, z, c, k)
+
+
+# ...and the last picture is the whole band together (the door to Your Song).
+@toy(400, 420, 7, 7)
+def t_band(i):
+    if i < 6:
+        stage((.16, -14, 3.0), (.16, 0, 1.62), 106)
+        bandsman(i // 2, i % 2)
+        return
+    stage((.22, -20, 4.4), (.22, 0, 1.72), 108)
+    for who, x, y in ((1, .02, 1.5), (0, -1.36, -.5), (2, 1.48, -.4)):
+        with at(x, y, 0, s=.78):
+            bandsman(who, 1, False)
+    for x, z, c in ((-1.5, 3.2, "#ff5e9c"), (1.5, 3.3, "#8c5cf0")):
+        sph((x, -.5, z), (.2, .13, .16), c, (0, -20, 0))
+        box((x + .16, -.5, z + .32), (.07, .07, .66), c, .02)
+        box((x + .28, -.5, z + .62), (.27, .07, .12), c, .03, (0, 24, 0))
+
+
+@place
+def p_show():
+    """A little theatre: red curtains, a wooden stage, bunting and warm lamps."""
+    sky("#fff2dd", "#fff2dd", power=.85)
+    sun((40, 0, -30), 2.5)
+    cam((0, -16, 6.8), (0, 0, 4.9), 42)
+    box((0, 8.6, 7), (30, .3, 26), mat("#8fbdff", .9, 0, .62), .02)     # the painted sky behind
+    for x, z, r, c in ((-2.0, 7.7, .46, "#ffffff"), (2.1, 8.1, .4, "#ffffff"), (-2.5, 5.9, .32, "#ffe27a"), (2.5, 6.2, .34, "#ffe27a"), (.2, 7.0, .3, "#ffffff")):
+        star((x, 8.35, z), r, mat(c, .6, 0, .7), .1)
+    box((0, 0, -.3), (30, 17.6, .6), "#e2a566", .04)                  # the boards
+    for k in range(12):
+        box((-7.2 + k * 1.3, 0, .01), (.05, 17.6, .02), "#c98848", .004)
+    box((0, -8.9, -.6), (30, .3, 1.4), "#c98848", .05)
+    for t in (-1, 1):                                                 # curtains, in deep folds
+        for k in range(6):
+            cyl((t * (6.1 - k * .52), 5.6 - (k % 2) * .34, 7.4), .44, 15.6, "#ef5a5a" if k % 2 else "#d8404a", b=.1)
+        tor((t * 4.9, 5.1, 4.2), 1.5, .13, YEL, (0, 0, 0))
+        sph((t * 3.5, 4.7, 4.1), .26, YEL)
+    for k in range(11):                                               # the frill along the top
+        sph((-6.0 + k * 1.2, 4.9, 13.4), (.78, .5, 1.2), "#ef5a5a" if k % 2 else "#d8404a")
+    box((0, 4.9, 14.3), (16, .9, 1.0), YEL, .1)
+    for k in range(9):                                                # flags on a string
+        x = -4.4 + k * 1.1
+        poly((x, 4.2, 11.6 + .05 * x * x), [(-.42, .3), (.42, .3), (0, -.62)], .06, ["#ffd23f", "#57c06a", "#4aa3ff", "#ff8fc0"][k % 4], b=.01)
+    tube([(-5, 4.24, 13.15), (-2.4, 4.24, 12.2), (0, 4.24, 11.95), (2.4, 4.24, 12.2), (5, 4.24, 13.15)], .035, "#ffffff")
+    for k in range(7):                                                # lamps along the front of the stage
+        sph((-4.2 + k * 1.4, -8.6, .12), .24, mat("#fff0b0", .3, .6, .9))
+
+
+@place
+def p_playroom():
+    """A playroom: a soft wall with a window and a shelf of toys, and a floor to build on."""
+    sky("#fff8ec", "#fff8ec", power=1.0)
+    sun((46, 0, -36), 2.8)
+    cam((0, -16, 6.8), (0, 0, 4.9), 42)
+    box((0, 7.4, 6), (30, .4, 24), "#d5ecff", .02)
+    for k in range(13):                                               # wide pale stripes
+        if k % 2:
+            box((-9 + k * 1.5, 7.17, 6), (1.5, .04, 24), "#e3f3ff", .004)
+    box((0, 7.05, 3.0), (30, .3, .34), "#ffffff", .06)
+    with at(0, 6.8, 12.05):                                           # a shelf, up out of the way of the words
+        box((0, 0, 0), (9.6, 1.0, .22), "#f0b981", .06)
+        for t in (-1, 1):
+            poly((t * 3.6, .1, -.1), [(-.12, 0), (.12, 0), (.12, -.7), (-.12, -.5)], .7, "#d99a5c", b=.03)
+        box((-3.7, 0, .55), (.8, .7, .8), "#ff8fa3", .1)
+        box((-3.0, .05, .5), (.5, .6, .7), YEL, .08)
+        poly((-3.7, 0, .97), [(-.5, 0), (.5, 0), (0, .62)], .7, "#4aa3ff", b=.05)
+        sph((3.6, 0, .62), .52, "#57c06a")                            # a teddy's ball and rings
+        for k, c in enumerate(("#ef4a43", ORA, YEL)):
+            tor((2.4, 0, .26 + k * .28), .46 - k * .1, .15, c)
+        sph((2.4, 0, 1.12), .17, "#4aa3ff")
+        for k, c in enumerate(("#9660e6", "#3bb765", "#ff8a1f")):      # books
+            box((-1.7 + k * .28, 0, .62), (.24, .6, 1.0 - k * .08), c, .03, (0, 0, 0))
+    ground("#f3c993")
+    for k in range(12):
+        box((-7.2 + k * 1.3, -1, .012), (.05, 16, .02), "#e2b377", .004)
+    cyl((0, -2.6, .05), 4.7, .1, "#ff9dbb", b=.03, v=96)              # a round rug
+    cyl((0, -2.6, .1), 3.9, .06, "#ffd3e0", b=.02, v=96)
+    cyl((0, -2.6, .13), 3.1, .05, "#ffb3ca", b=.02, v=96)
+
+
+# =========================== SHAPE BUILDER ==========================
+# Every part of every picture is a chunky wooden block, seen by ONE straight-on
+# camera, a frame each: the board lays the frames over each other, so a block
+# lands exactly on its dashed outline. The last frame is the whole thing, alive.
+# The numbers are scripts/town-shapes.js's own (a 200-unit page), held to it by
+# tests/toys-logic.test.js.
+SHP = {
+    "house": [("square", 50, 92, 100, 92, "#ffb703"), ("triangle", 38, 24, 124, 70, "#e63946"), ("rectangle", 88, 130, 28, 54, "#8b5a2b")],
+    "car": [("rectangle", 22, 92, 156, 52, "#2f6fe0"), ("square", 64, 50, 46, 44, "#7fb3ff"), ("circle", 38, 128, 44, 44, "#2b2b3a"), ("circle", 118, 128, 44, 44, "#2b2b3a")],
+    "rocket": [("rectangle", 74, 60, 52, 100, "#e9eef5"), ("triangle", 74, 14, 52, 48, "#e63946"), ("circle", 86, 80, 28, 28, "#5ec8ff"), ("triangle", 46, 124, 30, 40, "#e63946"), ("triangle", 124, 124, 30, 40, "#e63946")],
+    "robot": [("rectangle", 66, 86, 68, 104, "#9aa0a8"), ("square", 70, 22, 60, 60, "#c8ccd2"), ("circle", 80, 36, 16, 16, "#2b2b3a"), ("circle", 104, 36, 16, 16, "#2b2b3a"), ("rectangle", 40, 92, 26, 56, "#ffb703"), ("rectangle", 134, 92, 26, 56, "#ffb703")],
+}
+INSIDE = {("house", 2), ("car", 2), ("car", 3), ("rocket", 2), ("robot", 2), ("robot", 3)}   # these stand in front of the rest
+
+
+def mix(a, b, k):
+    """Colour a, k of the way to b."""
+    x, y = (tuple(int(q[i:i + 2], 16) for i in (1, 3, 5)) for q in (a, b))
+    return "#%02x%02x%02x" % tuple(round(u + (v - u) * k) for u, v in zip(x, y))
+
+
+def flat(size=10, floor=None):
+    """Straight on, from a little above, with no perspective, and the app's own light."""
+    sky("#ffffff", "#ffffff", power=.95)
+    sun((46, 0, -36), 3.4)
+    cam((0, -20, 3.5), (0, 0, 0), 50)
+    d = bpy.context.scene.camera.data
+    d.type, d.ortho_scale = "ORTHO", size
+    if floor is not None:
+        me = bpy.data.meshes.new("floor")
+        me.from_pydata([(-30, -30, floor), (30, -30, floor), (30, 30, floor), (-30, 30, floor)], [], [(0, 1, 2, 3)])
+        o = bpy.data.objects.new("floor", me)
+        bpy.context.collection.objects.link(o)
+        o.is_shadow_catcher = True
+
+
+def block(k, x, y, w, h, c, front=0, d=1.3):
+    """One wooden block, its face where the outline is (x, y, w, h on the 200-unit page)."""
+    X, Z, W, H = (x + w / 2 - 100) / 20, (100 - y - h / 2) / 20, w / 20, h / 20
+    if front:
+        d = .7
+    Y = d / 2 - front * .62
+    r = min(W, H)
+    c = {"#e9eef5": "#cbd8f0"}.get(c, c)              # a white block still shows on a white card
+    up = mix(c, "#ffffff", .2)
+    m, F = min(.24, r * .15), Y - d / 2               # a raised panel inside its rim, so a block has a face
+    if k == "circle":
+        cyl((X, Y, Z), W / 2, d, c, (90, 0, 0), b=min(.16, r * .14), v=96)
+        cyl((X, F, Z), W / 2 - m, .1, up, (90, 0, 0), b=.04, v=96)
+    elif k == "triangle":
+        poly((X, Y, Z), [(-W / 2, -H / 2), (W / 2, -H / 2), (0, H / 2)], d, c, b=min(.12, r * .07))
+        e = math.hypot(W / 2, H)                      # the same distance in from all three sides
+        q = 1 - m * (W + 2 * e) / (W * H)
+        z0 = -H / 2 + m
+        poly((X, F, Z), [(-W / 2 * q, z0), (W / 2 * q, z0), (0, z0 + H * q)], .1, up, b=.03)
+    else:
+        box((X, Y, Z), (W, d, H), c, min(.16, r * .1))
+        box((X, F, Z), (W - 2 * m, .1, H - 2 * m), up, .04)
+
+
+def shp(who, i):
+    parts = SHP[who]
+    if i < len(parts):
+        flat()
+        k, x, y, w, h, c = parts[i]
+        block(k, x, y, w, h, c, (who, i) in INSIDE)
+        return
+    # finished: the same blocks together, with the light on their joins, and alive
+    flat(floor=None if who == "rocket" else (100 - max(p[2] + p[4] for p in parts)) / 20 - .02)
+    for n, (k, x, y, w, h, c) in enumerate(parts):
+        block(k, x, y, w, h, c, (who, n) in INSIDE)
+    P = lambda x, y: ((x - 100) / 20, (100 - y) / 20)
+    glow = mat("#ffd23f", .3, .5, .75)
+    with at(0, -.07, 0):                            # clear of the raised panels
+        if who == "house":
+            for x in (69, 131):                         # two lit windows, a round one in the roof, a knob, smoke
+                X, Z = P(x, 118)
+                box((X, -.06, Z), (1.05, .2, 1.05), "#ffffff", .06)
+                box((X, -.14, Z), (.84, .12, .84), glow, .04)
+                box((X, -.21, Z), (.84, .06, .08), "#ffffff", .02)
+                box((X, -.21, Z), (.08, .06, .84), "#ffffff", .02)
+            X, Z = P(100, 72)
+            cyl((X, -.04, Z), .5, .2, "#ffffff", (90, 0, 0))
+            cyl((X, -.12, Z), .38, .14, glow, (90, 0, 0))
+            X, Z = P(110, 160)
+            sph((X, -.68, Z), .13, YEL)
+            X, Z = P(134, 44)
+            box((X, .7, Z), (.8, .7, 1.7), "#c96a4a", .08)
+            for k, (dx, dz, r) in enumerate(((.1, 1.1, .28), (.36, 1.5, .34), (.76, 1.86, .4))):
+                sph((X + dx, .7, Z + dz), r, "#ffffff")
+        elif who == "car":
+            X, Z = P(87, 72)                            # someone at the wheel, lamps on, hubcaps
+            box((X, -.04, Z), (1.6, .12, 1.3), mat("#d8f2ff", .1, 1, .2), .1)
+            sph((X, -.14, Z - .16), (.46, .2, .46), "#ffcfa3")
+            sph((X, -.12, Z + .2), (.5, .2, .24), "#ef4a43")
+            for t in (-1, 1):
+                sph((X + t * .16, -.34, Z - .1), (.07, .04, .1), INK)
+            smile((X, -.35, Z - .28), .18, .03, drop=.4)
+            for x in (60, 140):
+                X, Z = P(x, 150)
+                cyl((X, -.68, Z), .56, .16, "#dfe4ee", (90, 0, 0))
+                cyl((X, -.76, Z), .2, .12, YEL, (90, 0, 0))
+            X, Z = P(171, 108)
+            sph((X, -.05, Z), (.26, .2, .36), mat("#ffe27a", .2, 1, .9))
+            X, Z = P(28, 108)
+            sph((X, -.05, Z), (.18, .16, .28), mat("#ff5a4a", .2, 1, 1.0))
+            X, Z = P(120, 114)
+            box((X, -.03, Z), (.6, .1, .14), "#ffffff", .04)
+        elif who == "rocket":
+            X, Z = P(100, 94)                           # a face at the window, a stripe, fire
+            tor((X, -.6, Z), .74, .13, YEL, (90, 0, 0))
+            for t in (-1, 1):
+                sph((X + t * .24, -.66, Z + .08), (.13, .05, .17), "#ffffff")
+                sph((X + t * .22, -.72, Z + .06), (.07, .04, .1), INK)
+            smile((X, -.68, Z - .18), .32, .04, drop=.5)
+            X, Z = P(100, 134)
+            box((X, -.02, Z), (2.62, .1, .34), "#e63946", .03)
+            for n, (r, h, c) in enumerate(((.82, 1.5, mat("#ff7a1a", .4, 0, 1.0)), (.5, 1.1, mat("#ffe04a", .4, 0, 1.8)))):
+                X, Z = P(100, 160)
+                lathe([(0, -h), (r * .5, -h * .62), (r, -h * .2), (r * .8, 0), (0, 0)], lambda z, c=c: c, p=(X, .5 - n * .35, Z))
+        else:
+            for x in (88, 112):                         # its eyes light up, it smiles, buttons, hands and a bobble
+                X, Z = P(x, 44)
+                cyl((X, -.67, Z), .28, .1, mat("#7df0ff", .2, .5, 1.8), (90, 0, 0))
+                sph((X - .1, -.76, Z + .1), .07, "#ffffff")
+            X, Z = P(100, 66)
+            smile((X, -.04, Z), .8, .07, "#2b2b3a", drop=.5)
+            X, Z = P(100, 22)
+            cyl((X, .65, Z + .3), .07, .6, STEEL)
+            sph((X, .65, Z + .72), .24, mat("#ff5e5e", .2, 1, 1.2))
+            X, Z = P(100, 116)
+            box((X, -.04, Z), (2.2, .14, 1.2), "#dfe4ee", .08)
+            for k, c in enumerate(("#ef4a43", YEL, "#3bb765")):
+                cyl((X - .62 + k * .62, -.16, Z), .2, .14, mat(c, .2, 1, .5), (90, 0, 0))
+            for x in (53, 147):
+                X, Z = P(x, 154)
+                sph((X, .5, Z), .42, "#dfe4ee")
+            for x in (84, 116):
+                X, Z = P(x, 187)
+                box((X, .4, Z), (1.2, 1.5, .4), "#5a6078", .1)
+
+
+@toy(640, 640, 4, 4)
+def t_shp_house(i):
+    shp("house", i)
+
+
+@toy(640, 640, 5, 4)
+def t_shp_car(i):
+    shp("car", i)
+
+
+@toy(640, 640, 6, 4)
+def t_shp_rocket(i):
+    shp("rocket", i)
+
+
+@toy(640, 640, 7, 4)
+def t_shp_robot(i):
+    shp("robot", i)
+
+
+# The pieces in his tray: each kind (a rectangle lying down and standing up) in
+# every colour a part can be, because a piece always wears its part's colour.
+SHPC = ["#ffb703", "#e63946", "#8b5a2b", "#2f6fe0", "#7fb3ff", "#2b2b3a", "#e9eef5", "#5ec8ff", "#9aa0a8", "#c8ccd2"]
+SHPK = [("circle", 10, 10, 80, 80), ("square", 12, 12, 76, 76), ("triangle", 8, 12, 84, 74), ("rectangle", 6, 28, 88, 44), ("rectangle", 28, 6, 44, 88)]
+
+
+@toy(240, 240, 50, 10)
+def t_shp_tray(i):
+    flat(5.4)
+    k, x, y, w, h = SHPK[i // 10]
+    block(k, x + 50, y + 50, w, h, SHPC[i % 10], d=1.1)
+
+
+# ============================ MARBLE RUN ============================
+# A ramp down to the left, a chute, a ramp to the right; the marble; the bucket,
+# waiting, and with the marble in it.
+@toy(320, 320, 6, 6)
+def t_run(i):
+    W, D = "#e9b877", "#b97a45"
+    if i < 3:
+        flat(5.2)
+        if i == 1:
+            for t in (-1, 1):
+                box((t * .98, .1, 0), (.34, 1.5, 4.7), W, .1)
+                for z in (-1.9, 1.9):
+                    box((t * .98, -.02, z), (.46, 1.62, .34), D, .08)
+            box((0, .72, 0), (1.7, .12, 4.5), "#fbe3bd", .04)
+            for z in (1.2, 0, -1.2):                 # which way it goes
+                poly((0, .62, z), [(-.42, .22), (0, -.12), (.42, .22), (.42, -.06), (0, -.42), (-.42, -.06)], .06, ORA, b=.01)
+        else:
+            t = -1 if i == 0 else 1                  # it runs down toward t
+            with at(0, 0, 0, ry=t * 38):
+                box((0, .1, -.2), (5.0, 1.5, .34), W, .1)
+                for y in (-.62, .82):
+                    box((0, y, .08), (5.0, .2, .56), D, .07)
+                for x in (-1.3, 0, 1.3):
+                    poly((x, -.74, .08), [(u * t, v) for u, v in ((-.06, .22), (.2, 0), (-.06, -.22), (-.3, -.22), (-.04, 0), (-.3, .22))][::-t], .08, YEL, b=.01)
+            for x, z in ((t * -1.5, .55), (t * 1.2, -1.55)):
+                cyl((x, .5, z - .5), .13, 1.0 if z > 0 else .9, D)
+    elif i == 3:
+        flat(2.5)
+        sph((0, 0, 0), 1.12, mat("#4ab4ff", .04, 1, .12))
+        for k in range(3):                           # a cat's eye swirl
+            a = k * 2.094
+            tube([(1.1 * math.sin(t * .5 + a) * math.sin(.35 + t * .35), -1.1 * math.cos(t * .5 + a) * math.sin(.35 + t * .35), 1.1 * math.cos(.35 + t * .35)) for t in range(7)], .1, "#ffffff" if k % 2 else "#ffe04a", taper=[.4, 1, 1.2, 1.2, 1, .7, .3])
+        sph((-.42, -.86, .5), (.22, .1, .16), mat("#ffffff", .1, 0, 1.4))
+    else:
+        flat(5.0, floor=-2.1)
+        lathe([(0, -2.05), (1.22, -2.05), (1.32, -1.95), (1.78, 1.2), (1.86, 1.28), (1.7, 1.3), (1.24, -1.8), (0, -1.85)], lambda z: "#ef5a5a")
+        tor((0, 0, 1.24), 1.78, .13, "#ffffff")
+        tor((0, 0, -.35), 1.56, .1, "#ffffff")
+        tube([(1.8 * math.cos(a), -.1 - .55 * math.sin(a), 1.15 + 1.0 * math.sin(a)) for a in [math.pi * k / 12 for k in range(13)]], .075, STEEL)
+        for t in (-1, 1):
+            sph((t * 1.84, -.1, 1.15), .19, STEEL)
+            sph((t * .5, -1.62, .35), (.22, .1, .28), "#ffffff")
+            sph((t * .47, -1.72, .33 if i == 4 else .4), (.12, .06, .16), INK)
+        if i == 4:
+            smile((0, -1.66, -.02), .5, .06, drop=.45)
+        else:                                        # plink: it is in, and he is delighted
+            sph((0, -1.6, -.02), (.46, .12, .3), "#7c2436")
+            sph((0, -1.68, -.16), (.28, .08, .13), "#ff8fa3")
+            sph((0, -.55, 1.55), .62, mat("#4ab4ff", .04, 1, .12))
+            sph((-.22, -1.05, 1.82), (.13, .06, .1), mat("#ffffff", .1, 0, 1.4))
+            for k, (x, z) in enumerate(((-1.75, 2.0), (1.75, 2.05), (-1.0, 2.35), (1.05, 2.3))):
+                star((x, -.6, z), .26, YEL if k % 2 else "#ff9dbb", .1)
 
 
 # ============================ TRAIN YARD ============================

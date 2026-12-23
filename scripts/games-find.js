@@ -43,7 +43,7 @@
       // Ghost-Spider, blue = Spin); "find all the red ones" is a colour search.
       const HERO_COLORS = (C.HEROES || []).map((h) => h.color).filter(Boolean);
       const POOL = HERO_COLORS.length >= 3 ? HERO_COLORS : ["#e23636", "#ec4e9c", "#2b6cff"];
-      const heroArt = (c) => (window.JoshArt && window.JoshArt.hero) ? window.JoshArt.hero(c) : "🕷️";
+      const heroArt = (c) => (window.JoshArt && window.JoshArt.pic) ? window.JoshArt.pic.hero(c) : "🕷️";
       function newRound() {
         const size = 9 + round * 2; // harder each round
         const r = L.makeFindHero(POOL, size);
@@ -66,7 +66,7 @@
             if (cell.correct && !b.dataset.done) {
               b.dataset.done = "1"; delete b.dataset.correct; b.classList.add("find__cell--found");
               found += 1; api.say(String(found));
-              if (found >= need) { round += 1; if (round >= ROUNDS) api.win(); else { api.roundWin(); newRound(); } }
+              if (found >= need) { round += 1; if (round >= ROUNDS) api.win(); else { api.roundWin(); api.nextRound(newRound); } }
             } else if (!cell.correct) api.tryAgain(b);
           });
           field.appendChild(b);
@@ -100,7 +100,7 @@
             dataset: cell.correct ? { correct: "1" } : {}, aria: { label: "picture" },
           });
           b.addEventListener("click", () => {
-            if (cell.correct) { round += 1; if (round >= ROUNDS) api.win(); else { api.roundWin(); newRound(); } }
+            if (cell.correct) { round += 1; if (round >= ROUNDS) api.win(); else { api.roundWin(); api.nextRound(newRound); } }
             else api.tryAgain(b);
           });
           field.appendChild(b);
@@ -142,7 +142,7 @@
             dataset: ch.correct ? { correct: "1" } : {}, aria: { label: String(ch.n) },
           });
           b.addEventListener("click", () => {
-            if (ch.correct) { round += 1; if (round >= ROUNDS) api.win(); else { api.roundWin(); newRound(); } }
+            if (ch.correct) { round += 1; if (round >= ROUNDS) api.win(); else { api.roundWin(); api.nextRound(newRound); } }
             else api.tryAgain(b);
           });
           choices.appendChild(b);
@@ -246,7 +246,7 @@
                 reveal.textContent = rv;
                 reveal.classList.remove("dot__reveal--on"); void reveal.offsetWidth; reveal.classList.add("dot__reveal--on");
                 round += 1;
-                if (round >= ROUNDS) api.win(); else { api.roundWin(); newRound(); }
+                if (round >= ROUNDS) api.win(); else { api.roundWin(); api.nextRound(newRound); }
               } else if (dots[step]) dots[step].dataset.correct = "1";
             } else api.tryAgain(dot);
           });
@@ -278,7 +278,7 @@
       // in a COUNTING game whose right answer depends on telling them apart. The
       // whole pup now goes through, so each one's coat, ears, patches and cap
       // (content.js PUPS[].art) actually reach the field.
-      const pupArt = (p) => (window.JoshArt && window.JoshArt.pup) ? window.JoshArt.pup(p.collar, p.art) : "🐶";
+      const pupArt = (p) => (window.JoshArt && window.JoshArt.pic) ? window.JoshArt.pic.pup(p) : "🐶";
       function newRound() {
         const PUPS = C.PUPS || [{ name: "Pup", job: "🚒", collar: "#e23636" }];
         const pup = api.fresh(() => api.randItem(PUPS), (p) => p.name);
@@ -306,7 +306,7 @@
             dataset: ch.correct ? { correct: "1" } : {}, aria: { label: String(ch.n) },
           });
           b.addEventListener("click", () => {
-            if (ch.correct) { round += 1; if (round >= ROUNDS) api.win({ say: "Paw Patrol saved the day!" }); else { api.roundWin(); newRound(); } }
+            if (ch.correct) { round += 1; if (round >= ROUNDS) api.win({ say: "Paw Patrol saved the day!" }); else { api.roundWin(); api.nextRound(newRound); } }
             else api.tryAgain(b);
           });
           choices.appendChild(b);
@@ -355,7 +355,7 @@
             if (cell.correct) {
               delete b.dataset.correct; b.textContent = cell.friend;
               freed += 1; api.say("Rescued!");
-              if (freed >= need) { round += 1; if (round >= ROUNDS) api.win({ say: "You freed all your friends! Hooray!" }); else { api.roundWin(); newRound(); } }
+              if (freed >= need) { round += 1; if (round >= ROUNDS) api.win({ say: "You freed all your friends! Hooray!" }); else { api.roundWin(); api.nextRound(newRound); } }
             } else {
               b.textContent = "✨"; // an empty web — no-fail, just a puff
             }
@@ -393,7 +393,7 @@
           html: '<svg viewBox="0 0 100 100" style="fill:' + color.hex + '">' + shape.svg + "</svg>",
         });
         b.addEventListener("click", () => {
-          if (correct) { round += 1; if (round >= ROUNDS) api.win({ say: "You found it!" }); else { api.roundWin(); newRound(); } }
+          if (correct) { round += 1; if (round >= ROUNDS) api.win({ say: "You found it!" }); else { api.roundWin(); api.nextRound(newRound); } }
           else api.tryAgain(b);
         });
         return b;
@@ -459,7 +459,7 @@
               b.classList.add("find__cell--found");
               delete b.dataset.correct;
               round += 1;
-              if (round >= ROUNDS) api.win({ say: "You found the twins!" }); else { api.roundWin(); newRound(); }
+              if (round >= ROUNDS) api.win({ say: "You found the twins!" }); else { api.roundWin(); api.nextRound(newRound); }
             }
           });
           field.appendChild(b);
@@ -508,7 +508,7 @@
             if (cell.correct && !b.dataset.done) {
               b.dataset.done = "1"; delete b.dataset.correct; b.classList.add("find__cell--found");
               got += 1; api.say(String(got));
-              if (got >= need) { round += 1; if (round >= ROUNDS) api.win(); else { api.roundWin(); newRound(); } }
+              if (got >= need) { round += 1; if (round >= ROUNDS) api.win(); else { api.roundWin(); api.nextRound(newRound); } }
             } else if (!cell.correct) api.tryAgain(b);
           });
           field.appendChild(b);
@@ -557,7 +557,7 @@
             if (need <= 0) {
               round += 1;
               if (round >= ROUNDS) api.win({ say: "You found every letter!" });
-              else { api.roundWin(); newRound(); }
+              else { api.roundWin(); api.nextRound(newRound); }
             }
           });
           field.appendChild(b);
@@ -600,7 +600,7 @@
             b.dataset.done = "1"; delete b.dataset.correct; b.classList.add("lh__balloon--pop");
             api.say(r.target + "!");
             need -= 1;
-            if (need <= 0) { round += 1; if (round >= ROUNDS) api.win({ say: "You found every number!" }); else { api.roundWin(); newRound(); } }
+            if (need <= 0) { round += 1; if (round >= ROUNDS) api.win({ say: "You found every number!" }); else { api.roundWin(); api.nextRound(newRound); } }
           });
           field.appendChild(b);
         });
@@ -712,7 +712,7 @@
             api.say("The " + r.item.name + " made those tracks!");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "You're a great tracker!" });
-            else { api.roundWin(); newRound(); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           chips.appendChild(b);
         });
@@ -758,7 +758,7 @@
             if (i !== r.answerIdx) { api.tryAgain(b); return; }
             api.say("Yes! There are more of those!");
             round += 1;
-            if (round >= ROUNDS) api.win({ say: "Great counting!" }); else { api.roundWin(); newRound(); }
+            if (round >= ROUNDS) api.win({ say: "Great counting!" }); else { api.roundWin(); api.nextRound(newRound); }
           });
           choices.appendChild(b);
         });
@@ -804,7 +804,7 @@
             if (i !== r.answerIdx) { api.tryAgain(b); return; }
             api.say("Detective! You found it!");
             round += 1;
-            if (round >= ROUNDS) api.win({ say: "Super detective!" }); else { api.roundWin(); newRound(); }
+            if (round >= ROUNDS) api.win({ say: "Super detective!" }); else { api.roundWin(); api.nextRound(newRound); }
           });
           return b;
         });
@@ -852,7 +852,7 @@
               api.say("Match!");
               if (matched >= picks.length) {
                 round += 1;
-                if (round >= ROUNDS) api.win({ say: "You matched them all!" }); else { api.roundWin(); newRound(); }
+                if (round >= ROUNDS) api.win({ say: "You matched them all!" }); else { api.roundWin(); api.nextRound(newRound); }
               } else reflag();
             } else api.tryAgain(b);
           });
@@ -902,7 +902,7 @@
             [...scene.children].forEach((el, i) => { if (r.cells[i] && r.cells[i].member) el.classList.add("catcount__item--hit"); });
             api.say(r.k + " " + nm + "!");
             round += 1;
-            if (round >= ROUNDS) api.win({ say: "You counted them!" }); else { api.roundWin(); newRound(); }
+            if (round >= ROUNDS) api.win({ say: "You counted them!" }); else { api.roundWin(); api.nextRound(newRound); }
           });
           chips.appendChild(b);
         });
@@ -932,7 +932,7 @@
             if (i !== r.answerIdx) { api.tryAgain(b); return; }
             api.say(r.ask === "biggest" ? "The biggest one!" : "The tiniest one!");
             round += 1;
-            if (round >= ROUNDS) api.win({ say: "You have sharp eyes!" }); else { api.roundWin(); newRound(); }
+            if (round >= ROUNDS) api.win({ say: "You have sharp eyes!" }); else { api.roundWin(); api.nextRound(newRound); }
           });
           sky.appendChild(b);
         });
@@ -971,7 +971,7 @@
             delete b.dataset.correct; b.disabled = true; b.classList.add("sandwich__cell--got");
             tray.appendChild(api.el("span", { class: "sandwich__layer pop", aria: { hidden: "true" } }, [c.e]));
             found += 1;
-            if (found >= foods.length) { round += 1; if (round >= ROUNDS) api.win({ say: "Yum! You made it!" }); else { api.roundWin(); newRound(); } }
+            if (found >= foods.length) { round += 1; if (round >= ROUNDS) api.win({ say: "Yum! You made it!" }); else { api.roundWin(); api.nextRound(newRound); } }
           });
           grid.appendChild(b);
         });
@@ -1053,7 +1053,7 @@
               api.say("You fixed it!");
               if (joined >= r.toys.length) {
                 round += 1;
-                if (round >= ROUNDS) api.win({ say: "You fixed all the toys!" }); else { api.roundWin(); newRound(); }
+                if (round >= ROUNDS) api.win({ say: "You fixed all the toys!" }); else { api.roundWin(); api.nextRound(newRound); }
               } else reflag();
             } else api.tryAgain(b);
           });
@@ -1106,7 +1106,7 @@
           found += 1;
           if (found >= need) {
             round += 1;
-            if (round >= ROUNDS) api.win({ say: "You found every shape! Sharp eyes!" }); else { api.roundWin(); newRound(); }
+            if (round >= ROUNDS) api.win({ say: "You found every shape! Sharp eyes!" }); else { api.roundWin(); api.nextRound(newRound); }
           }
         });
         built.btns.forEach((b, i) => { b.textContent = r.zones[i].emoji; if (r.zones[i].shape === r.shape) b.dataset.correct = "1"; });
@@ -1141,7 +1141,7 @@
           found += 1;
           if (found >= need) {
             round += 1;
-            if (round >= ROUNDS) api.win({ say: "You found everybody! Hooray!" }); else { api.roundWin(); newRound(); }
+            if (round >= ROUNDS) api.win({ say: "You found everybody! Hooray!" }); else { api.roundWin(); api.nextRound(newRound); }
           }
         });
         built.btns.forEach((b, i) => {

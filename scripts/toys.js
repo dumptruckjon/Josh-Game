@@ -58,14 +58,37 @@
     flutter: { w: 280, h: 260, n: 6, cols: 6 },
     track: { w: 260, h: 260, n: 5, cols: 5 },
     trains: { w: 360, h: 320, n: 3, cols: 3 },
+    band: { w: 400, h: 420, n: 7, cols: 7 },
+    run: { w: 320, h: 320, n: 6, cols: 6 },
+    "shp-house": { w: 640, h: 640, n: 4, cols: 4 },
+    "shp-car": { w: 640, h: 640, n: 5, cols: 4 },
+    "shp-rocket": { w: 640, h: 640, n: 6, cols: 4 },
+    "shp-robot": { w: 640, h: 640, n: 7, cols: 4 },
+    "shp-tray": { w: 240, h: 240, n: 50, cols: 10 },
   });
-  // The covers (tools/cover-art.py): the front door, New Worlds' doors, Game Night's boxes.
+  // The covers (tools/cover-art.py): the front door, New Worlds' doors, Game Night's boxes, his home's tiles.
   Object.assign(SHEETS, {
     front: { w: 420, h: 420, n: 9, cols: 3 },
     hub: { w: 360, h: 360, n: 8, cols: 4 },
     games: { w: 300, h: 300, n: 44, cols: 8 },
+    home: { w: 360, h: 360, n: 11, cols: 4 },
   });
-  const PLACES = ["site", "garden", "glade", "wash", "party", "city", "kitchen", "street", "yard", "plot"];
+  // More of them, small, for the games that show a crowd (tools/buddy-art.py),
+  // the countdown's rocket and the pictures with a part gone (tools/toy-art.py).
+  Object.assign(SHEETS, {
+    heroes: { w: 260, h: 260, n: 4, cols: 4 },
+    pack: { w: 240, h: 240, n: 6, cols: 6 },
+    numpals: { w: 440, h: 320, n: 10, cols: 5 },
+    liftoff: { w: 360, h: 520, n: 3, cols: 3 },
+    fixit: { w: 480, h: 480, n: 16, cols: 4 },
+  });
+  // Josh's buddies (tools/buddy-art.py), a sheet each, so only the one he picked
+  // is fetched: 0 says hello, 1 cheers.
+  // His friends have a third: their portrait.
+  for (const b of ["bud-raegar", "bud-river", "bud-viraj", "bud-asher", "bud-josh"]) SHEETS[b] = { w: 540, h: 540, n: 3, cols: 3 };
+  for (const b of ["bud-red", "bud-pink", "bud-blue", "bud-gold", "bud-spots", "bud-rose",
+    "bud-num3", "bud-num5", "bud-num7", "bud-star"]) SHEETS[b] = { w: 540, h: 540, n: 2, cols: 2 };
+  const PLACES = ["site", "garden", "glade", "wash", "party", "city", "kitchen", "street", "yard", "plot", "show", "playroom"];
   const srcOf = (id) => DIR + id + (SHEETS[id] ? ".webp" : ".jpg");
 
   const api = { SHEETS, PLACES, srcOf };
@@ -181,18 +204,33 @@
     });
   }
 
+  // A cover's sheet is here: from now on, every one of its covers on the page
+  // (whenever it was built) shows the picture and not the old mark.
+  function arrived(id) {
+    const root = doc.documentElement;
+    if (root.classList.contains("covers-" + id)) return;
+    root.classList.add("covers-" + id);
+    const st = doc.createElement("style");
+    st.textContent = ".cover--" + id + " > .cover__old { display: none; } .cover--" + id + " > .cover__new { display: block; }";
+    doc.head.appendChild(st);
+  }
+
   // A COVER: one picture off a sheet of many, worn by a door or a game's box. It
   // is a string, because most doors are built from strings. The old mark is
   // inside it and shows until the sheet is here; then CSS swaps every cover on
   // the page at once (`covers-<sheet>` on <html>), whenever it was built.
-  function cover(id, k, old) {
+  // `fill`: as wide as its box and the picture's own shape, whatever the box says about height.
+  function cover(id, k, old, fill) {
     const s = SHEETS[id];
     if (!s || !(k >= 0 && k < s.n)) return old;
-    load(id, (ok) => { if (ok) doc.documentElement.classList.add("covers-" + id); });
+    load(id, (ok) => { if (ok) arrived(id); });
     const part = (i, n) => (n > 1 ? +(i / (n - 1) * 100).toFixed(3) : 0) + "%";
     const rows = Math.ceil(s.n / s.cols);
-    return '<span class="cover cover--' + id + '" data-cover="' + k + '"><span class="cover__old">' + old + "</span>" +
-      '<span class="cover__new" style="background-image:url(' + srcOf(id) + ");background-size:" + s.cols * 100 + "% " + rows * 100 +
+    // a buddy's second picture is his cheer: CSS can put his arms up by class
+    const up = fill ? "--cheer:" + part(1, s.cols) + ";" : "";
+    const shape = fill && s.h !== s.w ? ' style="padding-top:' + (s.h / s.w * 100).toFixed(2) + '%"' : "";
+    return '<span class="cover cover--' + id + (fill ? " cover--fill" : "") + '" data-cover="' + k + '"' + shape + '><span class="cover__old">' + old + "</span>" +
+      '<span class="cover__new' + (fill ? " cover__new--b" : "") + '" style="' + up + 'background-image:url(' + srcOf(id) + ");background-size:" + s.cols * 100 + "% " + rows * 100 +
       "%;background-position:" + part(k % s.cols, s.cols) + " " + part(Math.floor(k / s.cols), rows) + '"></span></span>';
   }
   // The same for a mark that is already on the page.
