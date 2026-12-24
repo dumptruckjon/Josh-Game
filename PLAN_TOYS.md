@@ -1,6 +1,6 @@
 # 🧸 Real pictures in Josh's games
 
-**Status: BUILT (2026-12), eleven parts.** The owner, after Puzzle World's art: "Now that
+**Status: BUILT (2026-12), fourteen parts.** The owner, after Puzzle World's art: "Now that
 we have the new art engine what else can/should we improve?", then "Yes. Do those
 and then keep going." Each part shipped on its own.
 
@@ -17,6 +17,9 @@ and then keep going." Each part shipped on its own.
 | 9 | the pieces thirty-six games share: following a line, crates, letter balloons, squares of light, ones and tens | built |
 | 10 | a room behind every game, one for each shelf, and 华丽's teahouse | built |
 | 11 | Game Night on a real table, his family's faces, and New Worlds' doors in their worlds | built |
+| 12 | Train Yard: every place a train goes, every animal that waits, every level on one screen of his phone | built |
+| 13 | a picture of its own for every game on every shelf (260), and for the round buttons everywhere | built |
+| 14 | Gobble Hole's 6 lands and 72 places, Seek & Find's 18, and a scene behind the last plain menus | built |
 
 **Left alone on purpose:** the letter, counting and sorting games (a plain picture
 is clearer when the picture IS the question), Seek & Find, Gobble Hole and the
@@ -243,3 +246,48 @@ Part 11, Game Night on a real table, and New Worlds' doors in their worlds:
   Thank-You Hearts and Grandma's Visit. They are nobody's likeness. A friend "in the phone"
   looks out of a lit screen, because black hair was lost on a dark one.
 - **New Worlds' level pages** stand in the place their games are played, on the same scenes.
+
+Part 12, Train Yard:
+
+- **Sixteen places and things** (`stops`): the park, the castle, the fair, the beach… and the
+  cow, the sheep, the coal and the book. Each level's door shows where its train goes.
+- **Every New Worlds level fits on one screen of his iPhone 17 Pro** (a test plays all of
+  them): the longest yards ran off the bottom, so the station shrinks as the rows grow.
+
+Part 13, a picture for every game:
+
+- **The shelves were the last wall of emoji**, and half of them told a boy who cannot read
+  nothing (➡️ 🔀 🔤 ❓). Now each game's tile shows what he will meet inside: the frog on the
+  2-4-6 cards, the pup under the web, the car on the road home.
+- **Put together, not modelled** (`tools/tile-sheets.py`). One line a game says what goes
+  where, out of the frames the games already use; letters and numbers are drawn like fridge
+  magnets. Fifty-five small models of its own (`bits` in `tools/tile-art.py`: an ear, a
+  magnet, an owl, a mahjong tile, a scroll…) fill the gaps. A map game's tile is its own map
+  (`tools/tile-maps.js`) with the thing it is known for standing on it.
+- **One sheet a shelf** (`tl-numbers` … `tl-huali`, 200 px a picture), fetched when that
+  shelf is opened (`JoshToys.wear`) and never at the start. `TILES` in toys.js is the order;
+  a test holds it to the tool's own list and to the games on each shelf, both ways, so a new
+  game is red until it has a picture.
+- **The round buttons** (home, hear it again, the way out, sound on and off, the word cards)
+  wear the same six pictures in every world (`tl-bar`, `JoshToys.marks`). The fort keeps its own.
+
+Part 14, the doors of the other worlds:
+
+- **Gobble Hole** (`tl-lands`, `tl-hole-town` … `tl-hole-lantern`): a picture for each of its
+  six lands and seventy-two places, a sheet a land, fetched when that land's page is opened.
+  Half came out of frames that existed; thirty-seven models are its own
+  (`tools/hole-art.py`: a teddy, a fire truck, the big top, a haunted house, a hedge maze…).
+  All twelve doors of a land fit on one screen of his phone. The Gobble of the front door
+  sits on the rug under the lands (where there is room), in his meter and at his party.
+- **Each land stands in a scene of its own** (the street, the sea, the glade, the fair, the
+  city, the teahouse), and Gobble's home in the playroom.
+- **Seek & Find** (`tl-seek`): eighteen doors. The pictures INSIDE it stay the Noto art they
+  are made of; the doors belong to the app.
+- **The last plain menus**: Seek & Find and its album in the woods, the Color Book in the
+  reading room, Puzzles in the puzzle room, New Worlds in the glade, the Sticker Book in the
+  playroom. Words that lie on a scene have paper behind them.
+
+To add a game: write its line in `tools/tile-sheets.py`, put its id in the same place in
+`TILES` (toys.js), and run `python3 tools/tile-art.py bits --out /tmp/bits` (and
+`python3 tools/hole-art.py hbits --out /tmp/bits`), then
+`python3 tools/tile-art.py shelves --bits /tmp/bits --fonts DIR --maps DIR --out assets/toys`.

@@ -374,8 +374,10 @@ test("AUDIT 导航: 🚪 leaves her world, 🏠 returns to her home — one glyp
   // the one writer — a per-world init would go stale on the junk-hash path).
   assert.equal(HL.BRAND, "华丽的游戏", "her world's top-bar name");
   const app = fs.readFileSync(path.join(__dirname, "..", "scripts/main.js"), "utf8");
-  const route = app.slice(app.indexOf("function route()"));
-  assert.match(route.slice(0, 1400), /\.brand[\s\S]{0,400}HualiContent[\s\S]{0,120}BRAND/,
+  assert.match(app, /function route\(\) \{\n    openScreen\(\);/, "route() opens the screen first");
+  const from = app.indexOf("function openScreen()"), route = app.slice(from, app.indexOf("\n  }\n", from)); // all of it, and only it
+  assert.ok(from > 0 && route.length > 4000 && route.length < 30000, "the router was read whole (" + route.length + ")");
+  assert.match(route, /\.brand[\s\S]{0,400}HualiContent[\s\S]{0,120}BRAND/,
     "route() sets the brand name — it is the only place that knows which world is being entered");
 });
 

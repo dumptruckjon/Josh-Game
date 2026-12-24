@@ -1148,9 +1148,10 @@ test("🕳️ Gobble's home: every LAND door on the FIRST screen at every size, 
       assert.ok(m.minSide >= 75, `${at}: big land doors (${m.minSide}px)`);
       assert.deepEqual(m.spill, [], `${at}: every land's name stays inside its door`);
       assert.equal(m.hidden, 0, `${at}: every land door is on the first screen, clear of the home indicator — ${m.hidden} end below ${m.clear} (the last at ${m.last})`);
-      // The control both ways: Gobble's picture stays only where it fits WITH
-      // every door — a tall iPad in portrait — and steps aside elsewhere
-      if (w >= 600 && h >= 1040 && h > w) assert.ok(hero > 0, `${at}: a tall iPad in portrait keeps Gobble's picture on the home`);
+      // The control both ways: Gobble's picture (under the doors) stays only
+      // where it fits WITH every door — a tall phone or a tall tablet, upright —
+      // and steps aside elsewhere
+      if (h > w && (w >= 600 ? h >= 1040 : h >= 840)) assert.ok(hero > 0, `${at}: a tall screen keeps Gobble's picture on the home`);
       else assert.equal(hero, 0, `${at}: Gobble's picture steps aside for the doors`);
       // The grown-ups ⚙️ (start Gobble Hole over): on the home AFTER the last
       // land door, never between doors, and reachable at every size. It is
@@ -1191,7 +1192,7 @@ test("🕳️ Gobble's home: every LAND door on the FIRST screen at every size, 
           assert.ok(d.n - d.hidden >= Math.min(9, d.n), `${lat}: a phone's first screen shows at least three full rows (${d.n - d.hidden} of ${d.n})`);
           // the last door: the page scrolls to it
           const last = p.locator("#screen-hole-land .hole-door:not([hidden])").last();
-          await last.scrollIntoViewIfNeeded();
+          await p.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); // (scrollIntoViewIfNeeded leaves a door that is under the home bar)
           const r = await last.boundingBox();
           assert.ok(r && r.y >= 0 && r.y + r.height <= h - inset[1] + 0.5, `${lat}: scrolled to, the last door is all on screen (${r && Math.round(r.y)}..${r && Math.round(r.y + r.height)})`);
         }
@@ -3843,6 +3844,35 @@ test("📱 iPhone 17 Pro: every game uses its play area — tall cards, the budd
     }
     assert.ok(cards >= 300, `fixture: only ${cards} choice cards were measured`);
     assert.deepEqual(bad, [], `on an iPhone 17 Pro:\n${bad.join("\n")}`);
+  } finally { await ctx.close(); }
+});
+
+test("📱 iPhone 17 Pro: every New Worlds level fits on ONE screen as it opens, its buttons clear of the home bar, and a farm stop never hides its track", async () => {
+  // Measured 2026-12: sixteen of Train Yard's eighteen were 27 to 43px taller than
+  // his phone, so the yard slid under his finger and ▶ stood in the home bar.
+  // (The party adds a button under a tall level; that one may scroll to it.)
+  const { ctx, p } = await ip17Page();
+  try {
+    await p.goto(baseURL, { waitUntil: "load" });
+    const levels = await p.evaluate(() => window.__TOWN.worlds().flatMap((w) => w.levels.map((l) => [w.id, l])));
+    assert.ok(levels.length >= 45, "fixture: " + levels.length + " levels");
+    const bad = [];
+    let stops = 0;
+    for (const [w, l] of levels) {
+      await p.evaluate(([w, l]) => window.__TOWN.start(w, l, { seed: 3 }), [w, l]);
+      await p.locator("#screen-town-play").waitFor({ state: "visible" });
+      await p.waitForTimeout(120);
+      const v = await p.evaluate(() => {
+        const s = document.getElementById("screen-town-play");
+        const low = Math.max(...[...s.querySelectorAll("button")].filter((b) => b.getClientRects().length).map((b) => b.getBoundingClientRect().bottom));
+        return { tall: document.documentElement.scrollHeight - innerHeight, low, floor: innerHeight - 34, hides: [...s.querySelectorAll(".trn-stop")].map((e) => e.getBoundingClientRect().height / e.closest(".trn-cell").getBoundingClientRect().height) };
+      });
+      if (v.tall > 1) bad.push(w + "/" + l + " is " + v.tall + "px taller than the phone");
+      if (v.low > v.floor + 1) bad.push(w + "/" + l + ": a button ends " + Math.round(v.low - v.floor) + "px into the home bar");
+      for (const h of v.hides) { stops += 1; if (h > 0.4) bad.push(w + "/" + l + ": the farm stop covers " + Math.round(h * 100) + "% of its track"); }
+    }
+    assert.ok(stops >= 6, "fixture: " + stops + " farm stops");
+    assert.deepEqual(bad, []);
   } finally { await ctx.close(); }
 });
 

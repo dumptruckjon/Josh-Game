@@ -63,6 +63,10 @@
     );
   }
 
+  // The Gobble of the front door, for his home, his meter and his party (the
+  // drawing stands in until the picture is here).
+  function portrait() { return global.JoshToys && global.JoshToys.cover ? global.JoshToys.cover("front", 3, art()) : art(); }
+
   // ---- The save: `josh-gobble-v1`, COERCED field by field on load -----------
   // A hand-edited, truncated or older save degrades to a fresh one piece by
   // piece and can never crash the boot (the fort crashed three times on a
@@ -241,12 +245,13 @@
         '<h1 class="game__title hole-title">Gobble Hole</h1>' +
         '<button class="btn-round game__hear hole-homehear" type="button" aria-label="Hear it again">👂</button>' +
       "</div>" +
-      '<div class="hole-hero art-fill" aria-hidden="true"></div>' +
       // every ⭐ he has won, of all of them (for the grown-up; the lands show
       // their own)
       '<p class="hole-total"><span aria-hidden="true">⭐</span> <b class="hole-total__n">0</b> / <span class="hole-total__of">0</span></p>' +
       // §17: four big LAND doors; each opens its own page of places
       '<div class="hole-lands" role="list" aria-label="Pick a land"></div>' +
+      // Gobble waits on the rug under the doors, where there is room for him
+      '<div class="hole-hero art-fill" aria-hidden="true"></div>' +
       // Grown-ups only: start Gobble Hole over. Small and quiet on purpose,
       // AFTER the last door (never between doors), and behind the app's ONE
       // type-the-word gate (JoshGate, main.js) — a tap alone clears nothing.
@@ -254,7 +259,7 @@
       '<button class="reset-stars hole-reset" id="hole-reset" type="button" data-adult="1" ' +
         'aria-label="Grown-ups: start Gobble Hole over">⚙️ Grown-ups</button>';
     screens.appendChild(home);
-    home.querySelector(".hole-hero").innerHTML = art();
+    home.querySelector(".hole-hero").innerHTML = portrait();
     home.querySelector(".hole-exit").addEventListener("click", () => { location.hash = ""; });
     home.querySelector(".hole-homehear").addEventListener("click", () => sayNow(SAY.pickLand));
     home.querySelector(".hole-reset").addEventListener("click", () => {
@@ -292,6 +297,7 @@
         '<span class="hole-land__label"></span>' +
         '<span class="hole-land__stars" aria-hidden="true"></span>';
       b.querySelector(".hole-land__pic").textContent = ld.pic;
+      b.querySelector(".hole-land__pic").dataset.pic = "gl-" + ld.id; // its own picture (JoshToys.wear, when the page is opened)
       b.querySelector(".hole-land__label").textContent = ld.name;
       b.addEventListener("click", () => { location.hash = "#hole-land-" + ld.id; });
       lands.appendChild(b);
@@ -338,6 +344,7 @@
         // never an empty slot for one he missed
         '<span class="hole-door__gold" aria-hidden="true" hidden></span>';
       b.querySelector(".hole-door__icon").textContent = sc.door;
+      b.querySelector(".hole-door__icon").dataset.pic = "g-" + sc.id;
       b.querySelector(".hole-door__label").textContent = sc.name;
       b.addEventListener("click", () => openScene(sc.id));
       grid.appendChild(b);
@@ -393,7 +400,7 @@
     meterFill = play.querySelector(".hole-meter__fill");
     meterNext = play.querySelector(".hole-meter__next");
     win = play.querySelector(".hole-win");
-    play.querySelector(".hole-meter__me").innerHTML = art();
+    play.querySelector(".hole-meter__me").innerHTML = portrait();
     render = HR.create(canvas);
     play.querySelector(".hole-back").addEventListener("click", () => {
       const ld = (run && DATA.landOf(run.def.id)) || landNow || LANDS[0];
@@ -1150,7 +1157,7 @@
     try { buddy = global.JoshBuddy ? global.JoshBuddy.art(null, true) : ""; } catch (e) { buddy = ""; }
     const bEl = box.querySelector(".hole-win__buddy");
     if (buddy) bEl.innerHTML = buddy; else bEl.textContent = "🎉";
-    box.querySelector(".hole-win__gobble").innerHTML = art();
+    box.querySelector(".hole-win__gobble").innerHTML = portrait();
     box.querySelector(".hole-win__n").textContent = String(run.st.eaten);
     const wall = box.querySelector(".hole-win__wall");
     wall.textContent = "";
@@ -1172,7 +1179,10 @@
     gold.setAttribute("aria-label", "Treasures found: " + run.found.size);
     const nx = nextScene(run.def.id);
     const next = win.querySelector(".hole-next");
-    next.textContent = "▶ " + nx.door;
+    next.innerHTML = '<span aria-hidden="true">▶</span> <span class="hole-next__pic" aria-hidden="true"></span>';
+    next.querySelector(".hole-next__pic").textContent = nx.door;
+    next.querySelector(".hole-next__pic").dataset.pic = "g-" + nx.id;
+    dress(next);
     next.setAttribute("aria-label", "Next place: " + nx.name);
     win.hidden = false;
     win.__shownAt = now();
@@ -1196,6 +1206,18 @@
     endDemo();
   }
 
+  // The doors put their pictures on when their page is opened (one sheet a
+  // land), and each land's page stands in a scene of its own.
+  const SCENE_OF = { town: "street", shore: "sea", wild: "glade", crazy: "fair", hero: "city", lantern: "teahouse" };
+  function dress(root, scene) {
+    const T = global.JoshToys;
+    if (!T || !T.wear) return;
+    if (scene) T.place(scene, root);
+    // only the doors on show: a hidden land's sheet waits for its own page
+    if (root === land) land.querySelectorAll(".hole-door").forEach((b) => { if (!b.hidden) T.wear(b); });
+    else T.wear(root);
+  }
+
   // ---- Routing (main.js delegates every hole-* hash) ------------------------
   const GobbleHole = {
     route(id) {
@@ -1211,6 +1233,7 @@
         doc.body.classList.add("hole-mode");
         doc.body.classList.remove("in-game");
         paintDoors();
+        dress(home, "playroom");
         home.hidden = false;
         home.__shownAt = now();
         global.scrollTo(0, 0);
@@ -1228,12 +1251,14 @@
         doc.body.classList.remove("in-game");
         landNow = ld;
         land.querySelector(".hole-landtitle").textContent = ld.name;
+        land.dataset.land = ld.id;
         // how many doors this land has: the page lays them out in rows it
         // fills evenly (a land of six is three across even on an iPad, where
         // a land of twelve is four across)
         land.querySelector(".hole-scenes").dataset.n = String(ld.places.length);
         for (const b of land.querySelectorAll(".hole-door")) b.hidden = b.dataset.land !== ld.id;
         paintDoors();
+        dress(land, SCENE_OF[ld.id]);
         land.hidden = false;
         land.__shownAt = now();
         global.scrollTo(0, 0);

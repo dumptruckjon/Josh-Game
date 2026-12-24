@@ -58,6 +58,7 @@
     flutter: { w: 280, h: 260, n: 6, cols: 6 },
     track: { w: 260, h: 260, n: 5, cols: 5 },
     trains: { w: 360, h: 320, n: 3, cols: 3 },
+    stops: { w: 220, h: 220, n: 16, cols: 4 }, // where the trains go, who waits, and the coal (town-train.js STOP_ART)
     band: { w: 400, h: 420, n: 7, cols: 7 },
     run: { w: 320, h: 320, n: 6, cols: 6 },
     "shp-house": { w: 640, h: 640, n: 4, cols: 4 },
@@ -158,13 +159,53 @@
   for (const b of ["bud-red", "bud-pink", "bud-blue", "bud-gold", "bud-spots", "bud-rose",
     "bud-num3", "bud-num5", "bud-num7", "bud-star"]) SHEETS[b] = { w: 540, h: 540, n: 2, cols: 2 };
   SHEETS.family = { w: 540, h: 540, n: 3, cols: 3 }; // Mom, Dad and Grandma, a portrait each (art.js `family`)
+  // Every game's own picture on its shelf, one sheet a shelf, in this order (tools/tile-sheets.py
+  // puts them together out of the pictures the games already use). `tl-numbers` … `tl-huali-home`.
+  const TILES = {
+    numbers: ("count-feed number-builder skip-hop take-away which-more coin-shop add-up number-match clock place-value ten-frame set-clock make-ten big-add "
+      + "piggy-bank number-muncher fair-share quick-peek line-hop nickel-trade double-up long-short count-down seesaw side-count coin-mix ordinal-line "
+      + "about-five fruit-graph full-glass partner-up number-maker duck-add how-tall").split(" "),
+    letters: ("first-sound rhyme build-word sight-word digraph letter-match missing-letter digraph-finish letter-maker rhyme-train name-spell read-zap read-do "
+      + "listen-answer alpha-train end-sound vowel-pick word-family letter-pairs sentence-build silly-match abc-dots build-word-4 little-letters word-pairs "
+      + "rhyme-pairs name-hunt drum-parts robot-talk word-glue blend-sort").split(" "),
+    thinking: ("odd-one-out what-next shadow-match order-size memory order-num spot-diff who-is-it birds-eye story-order picture-squares piece-fit who-hid copy-beat "
+      + "opposites pattern-fix little-matrix left-right block-count turn-match copy-grid mirror-half peek-copy fits-inside which-path curtain-peek "
+      + "whats-missing drive-home goes-with color-number").split(" "),
+    find: ("find-hero find-crowd find-count dot-dot rescue web-reveal big-red-one find-twins i-spy letter-hunt number-hunt star-search whose-tracks more-in-scene "
+      + "clue-hunt match-all category-count smallest-hunt sandwich-shop treasure-map fix-toys shape-spy hide-seek dino-dig home-hunt").split(" "),
+    science: ("science-sort color-sort law-sort day-night hot-cold magnet-magic blue-planet plant-animal night-friends fast-slow solid-match landform-maker "
+      + "plane-shape continent-home continent-match color-mix sink-float mama-baby animal-sounds who-eats body-parts five-senses weather-clues who-lives-here "
+      + "helper-tools plant-care life-cycle animal-coats food-from").split(" "),
+    play: ("animals bubbles peekaboo balloon music-pad grow thwip-web thwip-villains dress-me seasons fireworks silly-face web-swing birthday-cake hatch-egg "
+      + "paint-splat car-wash dump-truck puppy-love buddy-bounce").split(" "),
+    friends: ("breathe certificate trace-path team-hop team-build team-count team-rocket team-sound-hunt memory-together team-treasure team-bridge friend-race "
+      + "feelings kind-helpers day-train team-story garden team-house world-hello team-pizza grandma-helper month-train set-table dress-order team-puzzle "
+      + "team-song team-balance team-copy worry-box thank-you tidy-up story-dice tic-tac-toe").split(" "),
+    world: ("wa-wonders china-trip wa-animals wa-map world-fly animal-safari ocean-map europe-map south-america-map asia-map africa-map north-america-map india-map "
+      + "australia-map usa-map china-map flag-friends where-world").split(" "),
+    huali: ("hl-tile-pair hl-tile-memory hl-tile-run hl-tile-odd hl-tile-count hl-tile-peek hl-poem hl-idiom hl-anton hl-mw hl-fu-hunt hl-char-odd hl-memory "
+      + "hl-changed hl-menu hl-seq-order hl-market hl-change hl-sudoku hl-compare hl-who-hid hl-echo hl-bigadd hl-missing hl-zodiac-order hl-festival "
+      + "hl-regional hl-season hl-mask-pair hl-riddle hl-lantern hl-koi hl-panda hl-hunt-two hl-diff hl-breathe hl-guzheng hl-moon hl-fu-trace hl-tea").split(" "),
+    "huali-home": ("hl-any hl-book hlc-tiles hlc-words hlc-memory hlc-math hlc-culture hlc-eyes hlc-calm").split(" "),
+    bar: ("bar-home bar-again bar-on bar-off bar-out bar-cards").split(" "),
+    "hole-town": ("g-toyroom g-picnic g-farm g-build g-town g-sports g-bath g-kitchen g-firestation g-garden g-playground g-racetrack").split(" "),
+    "hole-shore": ("g-party g-beach g-volcano g-snow g-airport g-market g-sea g-waterpark g-harbour g-mountain g-hotel g-islands").split(" "),
+    "hole-wild": ("g-maze g-cave g-castle g-factory g-jungle g-pirate g-desert g-camp g-dino g-mine g-forest g-temple").split(" "),
+    "hole-crazy": ("g-space g-circus g-cloud g-themepark g-candy g-music g-pinball g-moon g-trainland g-numbers g-chocolate g-beanstalk").split(" "),
+    "hole-hero": ("g-webcity g-web g-lab g-treats g-pumpkins g-haunted g-hospital g-police g-lifeguard g-rescue g-towyard g-boats").split(" "),
+    "hole-lantern": ("g-newyear g-dumplings g-courtyard g-pandas g-teahills g-watertown g-moongarden g-monkeys g-desk g-icecity g-kungfu g-greatwall").split(" "),
+    seek: ("s-park s-beach s-farm s-town s-zoo s-space s-sea s-snow s-party s-dino s-market s-toys s-camp s-castle s-bugs s-airport s-building s-trains").split(" "),
+    lands: ("gl-town gl-shore gl-wild gl-crazy gl-hero gl-lantern").split(" "),
+  };
+  const BIG = { lands: 360, seek: 260 }; // a bigger door wants a bigger picture
+  for (const k in TILES) SHEETS["tl-" + k] = { w: BIG[k] || 200, h: BIG[k] || 200, n: TILES[k].length, cols: 6 };
   const PLACES = ["site", "garden", "glade", "wash", "party", "city", "kitchen", "street", "yard", "plot", "show", "playroom", "night",
     "count", "read", "puzzle", "woods", "lab", "fair", "sea", "lounge", "teahouse", "gametable"];
   // A game with no scene of its own stands in its shelf's room (framework.js).
   const ROOMS = { numbers: "count", letters: "read", thinking: "puzzle", find: "woods", science: "lab", play: "fair", world: "sea", friends: "lounge", hl: "teahouse" };
   const srcOf = (id) => DIR + id + (SHEETS[id] ? ".webp" : ".jpg");
 
-  const api = { SHEETS, PLACES, ROOMS, srcOf };
+  const api = { SHEETS, PLACES, ROOMS, TILES, srcOf };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
   const doc = global.document;
 
@@ -377,5 +418,30 @@
     old.forEach((n) => keep.appendChild(n));
   }
 
-  global.JoshToys = Object.assign(api, { toy, crate, letterBalloon, units, isoStack, place, load, cover, dress, PATIENCE_MS });
+  // The tiles on a shelf put their pictures on when the shelf is opened, never
+  // before (the site builds every shelf at the start, and each has a sheet of its
+  // own). A mark says whose picture it wants: data-pic="count-feed".
+  function wear(root) {
+    root.querySelectorAll("[data-pic]").forEach((mark) => {
+      if (mark.querySelector(".cover")) return;
+      const at = /^(\w+):(\d+)$/.exec(mark.dataset.pic); // …or a sheet and a frame outright: "home:3"
+      if (at) { dress(mark, at[1], +at[2]); return; }
+      for (const k in TILES) {
+        const n = TILES[k].indexOf(mark.dataset.pic);
+        if (n >= 0) { dress(mark, "tl-" + k, n); return; }
+      }
+    });
+  }
+
+  // The round buttons every world shares (home, hear it again, sound on and off, the
+  // way out, the word cards): the same picture for the same thing, wherever he is.
+  const BAR = { "🏠": "bar-home", "👂": "bar-again", "🔊": "bar-on", "🔇": "bar-off", "🚪": "bar-out", "🃏": "bar-cards" };
+  function marks(root) {
+    [...root.querySelectorAll(".btn-round")].forEach((b) => {
+      const what = BAR[b.textContent.trim().replace(/\uFE0F/g, "")];
+      if (what && !b.querySelector(".cover")) dress(b, "tl-bar", TILES.bar.indexOf(what));
+    });
+  }
+
+  global.JoshToys = Object.assign(api, { toy, crate, letterBalloon, units, isoStack, place, load, cover, dress, wear, marks, PATIENCE_MS });
 })(typeof window !== "undefined" ? window : globalThis);

@@ -1030,6 +1030,7 @@
         doc.body.classList.remove("in-game");
         if (syncSave()) st = null; // another tab reset the book: nothing parked here survives it
         paintBook();
+        if (global.JoshToys) global.JoshToys.place("read", home); // the book is on the reading room's rug
         home.hidden = false;
         home.__shownAt = now();
         global.scrollTo(0, 0);

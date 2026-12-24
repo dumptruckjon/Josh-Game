@@ -23,10 +23,10 @@
   // itself is a 📦). cat / hat / bat share a rime, so the word must be READ.
   const WORDS = [["🐱", "cat"], ["🐶", "dog"], ["☀️", "sun"], ["🚌", "bus"], ["🎩", "hat"], ["🐷", "pig"], ["🦊", "fox"], ["🦇", "bat"], ["🛏️", "bed"], ["🐟", "fish"]];
   const LEVELS = [
-    { id: "pets", name: "Pets", icon: "🐶", kind: "pet" },
-    { id: "letters", name: "Letters", icon: "🔤", kind: "letter" },
-    { id: "words", name: "Words", icon: "📖", kind: "word" },
-    { id: "numbers", name: "Numbers", icon: "🔢", kind: "number" },
+    { id: "pets", name: "Pets", icon: "🐶", doorPic: ["pup-gold", 0], kind: "pet" },
+    { id: "letters", name: "Letters", icon: "🔤", doorPic: ["home", 4], kind: "letter" },
+    { id: "words", name: "Words", icon: "📖", doorPic: ["stops", 15], kind: "word" },
+    { id: "numbers", name: "Numbers", icon: "🔢", doorPic: ["home", 3], kind: "number" },
   ];
   const HOUSES = 6, PARCELS = 4;
   const POOL = { pet: PETS.map((p) => p[1]), letter: LETTERS, word: WORDS.map((w) => w[1]), number: ["1", "2", "3", "4", "5", "6"] };

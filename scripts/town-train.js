@@ -371,29 +371,33 @@
   }
 
   const LEVELS = [
-    { id: "first", name: "First Track", icon: "🛤️", rows: 3, cols: 3, len: [3, 3], to: "🏞️", toName: "park" },
-    { id: "bend", name: "Round the Bend", icon: "↪️", rows: 3, cols: 3, len: [5, 5], traps: 1, to: "🏰", toName: "castle" },
-    { id: "zigzag", name: "Zig Zag", icon: "〰️", rows: 4, cols: 3, len: [6, 7], traps: 1, to: "🎡", toName: "fair" },
-    { id: "longway", name: "The Long Way", icon: "🧭", rows: 4, cols: 3, len: [8, 9], traps: 2, to: "🏖️", toName: "beach" },
-    { id: "rocks", name: "Rocky Road", icon: "🪨", rows: 4, cols: 3, len: [6, 8], rocks: 2, traps: 1, to: "🏔️", toName: "mountain" },
-    { id: "bigyard", name: "Big Yard", icon: "🗺️", rows: 5, cols: 3, len: [8, 10], traps: 2, to: "🏫", toName: "school" },
-    { id: "bolts", name: "Bolted Down", icon: "🔩", rows: 4, cols: 3, len: [7, 9], bolts: 2, traps: 1, to: "🏭", toName: "factory" },
-    { id: "cows", name: "Pick Up the Cows", icon: "🐄", rows: 4, cols: 3, len: [7, 9], stops: 1, traps: 2, to: "🏡", toName: "farm" },
-    { id: "rockbolt", name: "Rocks and Bolts", icon: "⛏️", rows: 5, cols: 3, len: [8, 10], rocks: 2, bolts: 2, traps: 1, to: "🏟️", toName: "stadium" },
-    { id: "farm", name: "Farm Run", icon: "🌾", rows: 5, cols: 3, len: [9, 11], rocks: 1, stops: 1, traps: 2, to: "🏡", toName: "farm" },
-    { id: "twostops", name: "Two Stops", icon: "🐑", rows: 5, cols: 3, len: [9, 12], stops: 2, traps: 2, to: "🏡", toName: "farm" },
-    { id: "grand", name: "The Grand Line", icon: "🚄", rows: 5, cols: 3, len: [11, 13], rocks: 1, bolts: 2, stops: 2, traps: 2, to: "🏙️", toName: "city" },
-    { id: "maze", name: "Dead Ends", icon: "🧩", rows: 5, cols: 3, len: [9, 11], traps: 3, to: "🎢", toName: "fun park" },
-    { id: "coal", name: "Coal Run", icon: "🪵", rows: 4, cols: 3, len: [5, 7], coal: true, to: "🏕️", toName: "camp" },
-    { id: "twotrains", name: "Two Trains", icon: "🚅", rows: 4, cols: 3, len: [4, 6], trains: 2, traps: 1, ends: [{ to: "🏰", toName: "castle" }, { to: "🏖️", toName: "beach" }] },
-    { id: "coalcows", name: "Coal and Cows", icon: "🔥", rows: 4, cols: 3, len: [6, 8], coal: true, stops: 1, to: "🏡", toName: "farm" },
-    { id: "trainrocks", name: "Two Trains, Rocky", icon: "⛰️", rows: 5, cols: 3, len: [5, 8], trains: 2, rocks: 1, traps: 1, ends: [{ to: "🏔️", toName: "mountain" }, { to: "🏙️", toName: "city" }] },
-    { id: "bigpuzzle", name: "The Big Puzzle", icon: "🏆", rows: 5, cols: 3, len: [11, 13], stops: 2, traps: 3, to: "🏙️", toName: "city" },
+    { id: "first", name: "First Track", icon: "🛤️", doorPic: ["track", 0], rows: 3, cols: 3, len: [3, 3], to: "🏞️", toName: "park" },
+    { id: "bend", name: "Round the Bend", icon: "↪️", doorPic: ["track", 1], rows: 3, cols: 3, len: [5, 5], traps: 1, to: "🏰", toName: "castle" },
+    { id: "zigzag", name: "Zig Zag", icon: "〰️", doorPic: ["stops", 2], rows: 4, cols: 3, len: [6, 7], traps: 1, to: "🎡", toName: "fair" },
+    { id: "longway", name: "The Long Way", icon: "🧭", doorPic: ["stops", 3], rows: 4, cols: 3, len: [8, 9], traps: 2, to: "🏖️", toName: "beach" },
+    { id: "rocks", name: "Rocky Road", icon: "🪨", doorPic: ["track", 4], rows: 4, cols: 3, len: [6, 8], rocks: 2, traps: 1, to: "🏔️", toName: "mountain" },
+    { id: "bigyard", name: "Big Yard", icon: "🗺️", doorPic: ["stops", 5], rows: 5, cols: 3, len: [8, 10], traps: 2, to: "🏫", toName: "school" },
+    { id: "bolts", name: "Bolted Down", icon: "🔩", doorPic: ["track", 2], rows: 4, cols: 3, len: [7, 9], bolts: 2, traps: 1, to: "🏭", toName: "factory" },
+    { id: "cows", name: "Pick Up the Cows", icon: "🐄", doorPic: ["stops", 12], rows: 4, cols: 3, len: [7, 9], stops: 1, traps: 2, to: "🏡", toName: "farm" },
+    { id: "rockbolt", name: "Rocks and Bolts", icon: "⛏️", doorPic: ["stops", 8], rows: 5, cols: 3, len: [8, 10], rocks: 2, bolts: 2, traps: 1, to: "🏟️", toName: "stadium" },
+    { id: "farm", name: "Farm Run", icon: "🌾", doorPic: ["stops", 7], rows: 5, cols: 3, len: [9, 11], rocks: 1, stops: 1, traps: 2, to: "🏡", toName: "farm" },
+    { id: "twostops", name: "Two Stops", icon: "🐑", doorPic: ["stops", 13], rows: 5, cols: 3, len: [9, 12], stops: 2, traps: 2, to: "🏡", toName: "farm" },
+    { id: "grand", name: "The Grand Line", icon: "🚄", doorPic: ["trains", 1], rows: 5, cols: 3, len: [11, 13], rocks: 1, bolts: 2, stops: 2, traps: 2, to: "🏙️", toName: "city" },
+    { id: "maze", name: "Dead Ends", icon: "🧩", doorPic: ["stops", 10], rows: 5, cols: 3, len: [9, 11], traps: 3, to: "🎢", toName: "fun park" },
+    { id: "coal", name: "Coal Run", icon: "🪵", doorPic: ["stops", 11], rows: 4, cols: 3, len: [5, 7], coal: true, to: "🏕️", toName: "camp" },
+    { id: "twotrains", name: "Two Trains", icon: "🚅", doorPic: ["stops", 1], rows: 4, cols: 3, len: [4, 6], trains: 2, traps: 1, ends: [{ to: "🏰", toName: "castle" }, { to: "🏖️", toName: "beach" }] },
+    { id: "coalcows", name: "Coal and Cows", icon: "🔥", doorPic: ["stops", 14], rows: 4, cols: 3, len: [6, 8], coal: true, stops: 1, to: "🏡", toName: "farm" },
+    { id: "trainrocks", name: "Two Trains, Rocky", icon: "⛰️", doorPic: ["stops", 4], rows: 5, cols: 3, len: [5, 8], trains: 2, rocks: 1, traps: 1, ends: [{ to: "🏔️", toName: "mountain" }, { to: "🏙️", toName: "city" }] },
+    { id: "bigpuzzle", name: "The Big Puzzle", icon: "🏆", doorPic: ["stops", 9], rows: 5, cols: 3, len: [11, 13], stops: 2, traps: 3, to: "🏙️", toName: "city" },
   ];
   // what each train is called and where it goes: a two-train level names
   // both ends; every other level's one train goes to `to`
   const endsOf = (lv) => lv.ends || [{ to: lv.to, toName: lv.toName }];
-  const TrainLogic = { needs, kindOf, sidesOf, goodTurns, check, sideTo, follow, wins, route, makePuzzle, solve, LEVELS, STOP_KINDS, TRAIN_PICS, TRAP_RUN, routesFor, solutions, trapsOf, trainsOf, endsOf, candidate, rebase };
+  // The places and the animals as pictures, in the order they come on their sheet
+  // (tools/town-art.py `stops`), over the emoji.
+  const STOP_ART = ["park", "castle", "fair", "beach", "mountain", "school", "factory", "farm", "stadium", "city", "fun park", "camp", "cow", "sheep", "coal", "book"];
+  const art = (name, old) => (global.JoshToys && global.JoshToys.cover ? global.JoshToys.cover("stops", STOP_ART.indexOf(name), old) : old);
+  const TrainLogic = { STOP_ART, needs, kindOf, sidesOf, goodTurns, check, sideTo, follow, wins, route, makePuzzle, solve, LEVELS, STOP_KINDS, TRAIN_PICS, TRAP_RUN, routesFor, solutions, trapsOf, trainsOf, endsOf, candidate, rebase };
   if (typeof module !== "undefined" && module.exports) module.exports = TrainLogic;
   global.TrainLogic = TrainLogic;
 
@@ -457,7 +461,7 @@
     bottom.style.setProperty("--cols", lv.cols);
     const endEls = ts.map((t, i) => {
       const e = ends[i] || ends[0];
-      const sp = el("span", two ? "trn-dest" : "", e.to + (two ? '<span class="trn-badge" aria-hidden="true">' + TRAIN_PICS[i] + "</span>" : ""));
+      const sp = el("span", two ? "trn-dest" : "", art(e.toName, e.to) + (two ? '<span class="trn-badge" aria-hidden="true">' + TRAIN_PICS[i] + "</span>" : ""));
       sp.setAttribute("role", "img");
       sp.setAttribute("aria-label", "The " + e.toName + (two ? ", for train " + (i + 1) : ""));
       sp.style.gridColumn = String(t.ec + 1);
@@ -484,7 +488,7 @@
         t.b = el("button", "trn-cell trn-tile tap" + (cell.bolt ? " trn-tile--bolt" : ""),
           '<span class="trn-tile__in"></span>' +
           (cell.bolt ? '<span class="trn-bolt" aria-hidden="true">🔩</span>' : "") +
-          (stop ? '<span class="trn-stop" aria-hidden="true">' + stop.kind.pic.repeat(stop.n) + "</span>" : ""));
+          (stop ? '<span class="trn-stop" aria-hidden="true">' + art(stop.kind.one, stop.kind.pic).repeat(stop.n) + "</span>" : ""));
         t.b.firstChild.appendChild(api.pic("track", () => tileSvg(cell.kind), TRACK[cell.kind] + (cell.bolt ? TRACK.bolt : 0)).el);
         t.b.type = "button";
         t.b.setAttribute("aria-label", (cell.bolt ? "Bolted track" : "Track") + (stop ? ", " + stop.n + " " + stop.kind.many + " waiting" : ""));
@@ -615,7 +619,7 @@
           const stop = p && stopAt.get(p[0] + "," + p[1]);
           if (stop) {
             onBoard[ti].push(stop);
-            tr.riders.textContent = onBoard[ti].map((s) => s.kind.pic.repeat(s.n)).join(" ");
+            tr.riders.innerHTML = onBoard[ti].map((s) => art(s.kind.one, s.kind.pic).repeat(s.n)).join(" ");
             api.say(COUNT[stop.n] + " " + stop.kind.many + " hop on!");
           }
           j += 1;

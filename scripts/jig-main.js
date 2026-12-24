@@ -819,6 +819,7 @@
         doc.body.classList.remove("in-game");
         if (syncSave()) st = null;     // another tab started the puzzles over
         paintShelf();
+        if (global.JoshToys) global.JoshToys.place("puzzle", home);
         home.hidden = false;
         home.__shownAt = now();
         global.scrollTo(0, 0);

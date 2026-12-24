@@ -238,6 +238,7 @@
         t.el.style.width = "calc(" + Math.round(Math.min(108, 84 * s.w / s.h)) + "px * var(--door-k, 1))"; // a tall crane and a wide lorry take the same room
         slot.textContent = "";
         slot.classList.add("town-door__pic--toy");
+        if (l.doorPic[0] === "track") slot.classList.add("town-door__pic--tile");
         slot.appendChild(t.el);
       }
       b.dataset.level = l.id;
@@ -435,6 +436,7 @@
         if (visible(play)) leavePlay();
         doc.body.classList.remove("in-game");
         paintHub();
+        if (global.JoshToys) global.JoshToys.place("glade", hub);
         show(hub);
         spoken = "Pick a world!";
         later(() => { if (visible(hub)) sayLive(spoken); }, 300);

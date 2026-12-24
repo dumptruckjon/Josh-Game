@@ -319,6 +319,13 @@ body {
 }
 .tile:active { transform: scale(0.97); }
 .tile__icon { font-size: 2.6rem; line-height: 1; }
+/* The bar's round buttons and a shelf's own name wear pictures too. */
+.btn-round > .cover { width: calc(var(--tap) * 0.7); height: calc(var(--tap) * 0.7); }
+.title__pic { display: inline-block; vertical-align: -0.42em; }
+.title__pic > .cover { width: 1.7em; height: 1.7em; }
+/* A game's own picture on its shelf (JoshToys.wear). The emoji under it shows until it is here. */
+.tile__icon[data-pic] { width: clamp(64px, 21vw, 92px); height: clamp(64px, 21vw, 92px); display: grid; place-items: center; filter: none; }
+.tile__icon[data-pic] .cover { width: 100%; height: 100%; }
 .tile__label {
   font-size: 0.8rem;
   font-weight: 700;
@@ -357,6 +364,7 @@ body {
 .today__grid { grid-template-columns: minmax(0, 1fr); }
 .today__tile { min-height: clamp(104px, 21vh, 200px); flex-direction: row; justify-content: flex-start; padding: 10px 24px; }
 .today__tile .tile__icon { font-size: clamp(2.6rem, 9vh, 4.4rem); }
+.today__tile .tile__icon[data-pic] { width: clamp(84px, 17vh, 160px); height: clamp(84px, 17vh, 160px); }
 .today__tile .tile__label { margin-left: 16px; font-size: 1.3rem; text-align: left; }
 .today__party { display: grid; justify-items: center; gap: 6px; margin: 20px auto 0; padding: 18px 26px;
   border-radius: 26px; background: #fff; box-shadow: 0 8px 0 rgba(0, 0, 0, 0.12); max-width: 360px; }
@@ -488,6 +496,9 @@ body {
 .screen.is-won .game__foot { position: sticky; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); z-index: 5; pointer-events: none; }
 .screen.is-won .game__again { pointer-events: auto; }
 .screen.is-tight .game__prompt { display: none; }
+/* …and the two gaps give the last few pixels (Silly Face and Animal Safari were 3 too tall) */
+.screen.is-tight .game__bar { margin-bottom: 16px; }
+.screen.is-tight .game__foot { margin-top: 16px; }
 
 /* ---------- A#1: fill the screen while playing, center the play, add a floor ----------
    Games were top-aligned, stranding the play in the top third with a dead
@@ -611,7 +622,7 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
      green tree behind them eats a letter. The patch is a shadow's spread, so it
      adds no height: not one page got taller for it. */
   .game--place:not(.game--hl) .coop__turn, .game--place:not(.game--hl) .sort__binLabel, .game--place:not(.game--hl) .sdice__label, .game--place:not(.game--hl) .cg__label, .game--place:not(.game--hl) .spot__label,
-  .game--place:not(.game--hl) .music__hint, .game--place:not(.game--hl) .find__targetLabel, .game--place:not(.game--hl) .spy__targetLabel, .game--place:not(.game--hl) .cd__num, .game--place:not(.game--hl) .tc__num, .game--place:not(.game--hl) .vowel__word, .game--place:not(.game--hl) .solid__label, .game--place:not(.game--hl) .grow__num, .game--place:not(.game--hl) .partner__say {
+  .game--place:not(.game--hl) .music__hint, .game--place:not(.game--hl) .find__targetLabel, .game--place:not(.game--hl) .spy__targetLabel, .game--place:not(.game--hl) .cd__num, .game--place:not(.game--hl) .tc__num, .game--place:not(.game--hl) .vowel__word, .game--place:not(.game--hl) .digf__word, .game--place:not(.game--hl) .solid__label, .game--place:not(.game--hl) .grow__num, .game--place:not(.game--hl) .partner__say {
     width: -webkit-fit-content; width: fit-content; max-width: 100%; margin-left: auto; margin-right: auto; padding-left: 0.35em; padding-right: 0.35em;
     background: rgba(255, 255, 255, 0.86); box-shadow: 0 0 0 0.16em rgba(255, 255, 255, 0.86); border-radius: 0.5em;
   }
@@ -623,6 +634,9 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
   .game--place:not(.game--hl) .take__scene, .game--place:not(.game--hl) .af__scene, .game--place:not(.game--hl) .find__field--dense, .game--place:not(.game--hl) .wh__row, .game--place:not(.game--hl) .drum__dots, .game--place:not(.game--hl) .tc__dots {
     background: rgba(255, 255, 255, 0.94); box-shadow: 0 0 0 8px rgba(255, 255, 255, 0.94); border-radius: 14px;
   }
+  /* The coloring book's shelf names, and the pages of the Sticker Book: paper, not the room's toys behind them. */
+  .game--place .color-shelf { width: -webkit-fit-content; width: fit-content; max-width: 100%; padding: 2px 0.6em; border-radius: 1em; background: rgba(255, 255, 255, 0.88); }
+  .stickers.game--place .sticker-grid { background: rgba(255, 255, 255, 0.88); box-shadow: 0 0 0 10px rgba(255, 255, 255, 0.88); border-radius: 16px; }
   /* 华丽's long lines are cream, and a lantern behind one took a word. */
   .game--place .hl-bigline:not(.hl-festitem) { width: -webkit-fit-content; width: fit-content; max-width: 100%; margin-left: auto; margin-right: auto; padding: 0 0.35em; border-radius: 0.4em; background: rgba(82, 14, 13, 0.82); box-shadow: 0 0 0 0.16em rgba(82, 14, 13, 0.82); }
 }
@@ -1962,6 +1976,7 @@ body.hl-mode .brand { color: #ffe9b0; }
 .hl-tile .tile__label { color: #7c1f1f; font-weight: 800; font-size: 1.15rem; line-height: 1.2; }
 .hl-screen .home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .hl-screen .tile__icon { font-size: 3.2rem; }
+.hl-screen .tile__icon[data-pic] { width: clamp(72px, 25vw, 112px); height: clamp(72px, 25vw, 112px); }
 .hl-screen .tile { min-height: 132px; }
 .hl-screen .tile--cat { min-height: 140px; }
 /* Her SEVEN category tiles are the only way into her 40 games, and ONE cascade
@@ -3252,13 +3267,14 @@ body.hole-mode { background: linear-gradient(165deg, #efe4ff 0%, #fbefff 50%, #f
    not a button. */
 .hole-home .hole-bar, .hole-landpage .hole-bar { margin-bottom: var(--pad); }
 .hole-title { color: #4b2a86; }
-.hole-hero { width: 160px; height: 160px; margin: 0 auto 12px; }
-/* The hero is decoration; the doors are the screen. It shows only where it
-   fits WITH every door: on a tall iPad in portrait (810x1080 and up). On a
-   phone it never does on the real device (a notched iPhone opened from its
-   home screen adds a 47px status bar above the topbar), and on a 768x1024
-   iPad the twenty-four doors need its room. */
-@media (max-width: 599px), (max-height: 1039px) { .hole-hero { display: none; } }
+/* The hero is decoration; the doors are the screen. He sits on the rug under
+   them, and only where he fits with every door AND the grown-ups' button on the
+   first screen: a tall phone (Josh's, with its island and home bar), or a tall
+   tablet. Anywhere else he steps aside. */
+.hole-hero { display: none; width: 160px; height: 160px; margin: 14px auto 4px; }
+.hole-hero .cover, .hole-meter__me .cover, .hole-win__gobble .cover { width: 100%; height: 100%; }
+@media (max-width: 599px) and (min-height: 840px) { .hole-hero { display: block; width: 138px; height: 138px; } }
+@media (min-width: 600px) and (min-height: 1040px) { .hole-hero { display: block; } }
 .hole-meter__me svg, .hole-win__gobble svg, .hole-win__buddy svg { width: 100%; height: 100%; display: block; }
 /* Twenty-four places since the owner doubled them again (2026-10-06). SIX
    across from 600px: four even rows, every door on the first screen of an
@@ -3279,7 +3295,9 @@ body.hole-mode { background: linear-gradient(165deg, #efe4ff 0%, #fbefff 50%, #f
    two-column rule is only the fallback). A land's own page holds its places:
    twelve are three by four on a phone and four by three from 600px; six are
    three by two everywhere. */
-.hole-total { margin: 0 0 12px; text-align: center; font-size: 1.15rem; font-weight: 800; color: #4b2a86; }
+.hole-total { width: -webkit-fit-content; width: fit-content; margin: 0 auto 12px; padding: 0 0.6em; border-radius: 1em; background: rgba(255, 255, 255, 0.86); text-align: center; font-size: 1.15rem; font-weight: 800; color: #4b2a86; }
+/* the teahouse is dark red wood, so its title is cream (portrait only: on its side a page has no scene) */
+@media (orientation: portrait) { .hole-landpage[data-land="lantern"].game--place .hole-landtitle { color: #ffeec2; } }
 .hole-lands {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3300,6 +3318,12 @@ body.hole-mode { background: linear-gradient(165deg, #efe4ff 0%, #fbefff 50%, #f
 }
 .hole-land:active { transform: scale(0.97); }
 .hole-land__pic { font-size: 4.2rem; line-height: 1; }
+/* its picture (JoshToys.wear), as big as the door and the screen's height allow */
+.hole-land__pic[data-pic] { width: clamp(56px, min(25vw, 11.5vh), 150px); height: clamp(56px, min(25vw, 11.5vh), 150px); display: grid; place-items: center; }
+.hole-door__icon[data-pic] { width: clamp(52px, min(23vw, 10.6vh), 120px); height: clamp(52px, min(23vw, 10.6vh), 120px); display: grid; place-items: center; }
+.hole-land__pic .cover, .hole-door__icon .cover { width: 100%; height: 100%; }
+.hole-next__pic { display: inline-block; vertical-align: middle; width: 1.7em; height: 1.7em; }
+.hole-next__pic .cover { display: block; width: 100%; height: 100%; }
 .hole-land__label { font-size: 1.15rem; line-height: 1.15; font-weight: 800; color: #2e2a55; text-align: center; }
 /* the count never wraps: in CI's wider font (DejaVu Sans) "⭐ 0 / 12" took two
    lines in an 85px door at 320 wide, every door grew 16px, and the second row
@@ -5153,7 +5177,9 @@ body.seek-mode { background: linear-gradient(165deg, #dcf7e2 0%, #f4fff0 55%, #f
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
 }
 .seek-door:active { transform: scale(0.97); }
-.seek-door__pic { width: 84px; height: 84px; display: block; }
+.seek-door__pic { width: clamp(84px, 26vw, 116px); height: clamp(84px, 26vw, 116px); display: grid; place-items: center; }
+.seek-door__pic .cover, .seek-extra__pic .cover { width: 100%; height: 100%; }
+.seek-door__old { width: 84px; height: 84px; display: block; }
 .seek-door__label { font-size: clamp(0.95rem, 4.6vw, 1.2rem); font-weight: 800; color: #1d5e33; text-align: center; }
 .seek-door__stars { position: absolute; top: 8px; right: 10px; font-weight: 800; color: #5b4300; font-size: 0.95rem; }
 /* a dark gold ring (#b26a00, the buddy chooser's): a pale gold one was 1.30:1
@@ -5163,6 +5189,7 @@ body.seek-mode { background: linear-gradient(165deg, #dcf7e2 0%, #f4fff0 55%, #f
   .seek-doors { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .seek-door { min-height: 240px; }
   .seek-door__pic { width: 140px; height: 140px; }
+  .seek-door__old { width: 140px; height: 140px; }
   .seek-door__label { font-size: 1.35rem; }
 }
 
@@ -5447,6 +5474,7 @@ body.in-game .screen.seek-play { flex: 1 1 auto; display: flex; flex-direction: 
 }
 .seek-extra:active { transform: scale(0.97); }
 .seek-extra__pic { font-size: 2.2rem; line-height: 1; }
+.seek-extra__pic[data-pic] { width: 58px; height: 58px; display: grid; place-items: center; }
 .seek-extra__label { font-size: clamp(0.8rem, 3.8vw, 1.15rem); font-weight: 900; color: #5b3a00; text-align: center; line-height: 1.15; }
 .seek-albumcount { display: block; font-size: 0.85em; }
 
@@ -5944,6 +5972,7 @@ body.town-mode { background: linear-gradient(165deg, #e8f6ff 0%, #fffaf0 55%, #f
 .town-door:active { transform: scale(0.97); }
 .town-door__pic { font-size: 3.4rem; line-height: 1.1; }
 .town-door__pic--toy { display: grid; place-items: center; width: 108px; height: 84px; }
+.town-door__pic--tile .pic__win { border-radius: 14px; } /* a piece of track fills its picture to the edges */
 .town-door__name { font-size: 1.1rem; font-weight: 900; text-align: center; }
 .town-door__sub { font-size: 1rem; font-weight: 800; color: #3d3d4a; }
 .town-door--done { box-shadow: 0 0 0 4px #b26a00, 0 8px 20px rgba(0, 0, 0, 0.12); }
@@ -6120,14 +6149,17 @@ body.in-game .screen.town-play { flex: 1 1 auto; display: flex; flex-direction: 
 /* a bolted track is a different OBJECT (set when the yard is built, never toggled): greyer ground and a bolt */
 .trn-tile--bolt { --grass: #a7b59c; box-shadow: inset 0 0 0 4px #55604c, 0 6px 14px rgba(0, 0, 0, 0.14); }
 .trn-bolt { position: absolute; right: 4px; bottom: 4px; font-size: 1.3rem; line-height: 1; }
-.trn-stop { position: absolute; left: 4px; top: 4px; padding: 2px 4px; border-radius: 10px; background: #e0b65c; box-shadow: 0 0 0 2px #8a6a2a; font-size: 1.25rem; line-height: 1; } /* a hay bale: a white sheep on a white badge was invisible */
+.trn-stop { position: absolute; left: 4px; top: 4px; padding: 2px 4px; border-radius: 10px; background: #e0b65c; box-shadow: 0 0 0 2px #8a6a2a; font-size: calc(var(--tile) * 0.19); line-height: 1.15; white-space: nowrap; } /* a hay bale: a white sheep on a white badge was invisible. One line, sized by its tile: on two lines it hid the track he has to read */
 /* help after three runs that didn't get there: a ring, never only a tint */
 .trn-tile--help { box-shadow: 0 0 0 5px #ffd24d, 0 0 0 9px #8a4f00, 0 6px 14px rgba(0, 0, 0, 0.14); }
 .trn-train { position: absolute; left: 0; top: -70px; width: 76px; font-size: 2.6rem; line-height: 1; z-index: 5; visibility: hidden; }
 .trn-train--on { visibility: visible; }
-.trn-end--from { margin-bottom: -10px; font-size: 2.3rem; }
-.trn-end--from .pic { width: 84px; margin: 0 auto; } /* the station is a picture, not a tap: it may sit closer to the yard */
+.trn-end--from { margin-bottom: -12px; font-size: 2.3rem; }
+.town-play--train .town-prompt { margin-bottom: 4px; } /* four and five rows of track fill his phone to the bottom */
+.trn-end--from .pic { width: clamp(46px, calc(156px - var(--rows, 4) * 24px), 84px); margin: 0 auto; } /* the station is a picture, not a tap: it may sit closer to the yard */
 .trn-end--to { align-items: center; }
+.trn-end--to .cover { width: 1.6em; height: 1.6em; margin: 0 auto; }
+.trn-stop .cover, .trn-train__riders .cover { display: inline-block; width: 1.42em; height: 1.42em; vertical-align: middle; }
 .trn-train__riders { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); white-space: nowrap; font-size: 1rem; line-height: 1; } /* the animals ride on the train */
 .trn-end .trn-go { justify-self: stretch; width: 100%; min-width: 0; min-height: 76px; padding: 0; font-size: 2rem; }
 

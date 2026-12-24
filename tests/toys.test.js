@@ -798,6 +798,7 @@ test("🧸 the covers: every door, every tile on his home and every Game Night b
   const wears = (p, root) => p.evaluate(async (sel) => {
     const out = [];
     for (const c of document.querySelectorAll(sel + " .cover:not(.cover--fill)")) {
+      if (c.closest(".btn-round")) continue; // the bar's own marks have a test of their own
       const n = c.querySelector(".cover__new"), o = c.querySelector(".cover__old"), r = c.getBoundingClientRect(), b = c.closest("button").getBoundingClientRect(), st = getComputedStyle(n);
       const on = st.display !== "none";
       out.push({ on, old: getComputedStyle(o).display !== "none", w: r.width, h: r.height, inside: r.left >= b.left - 1 && r.right <= b.right + 1 && r.top >= b.top - 1 && r.bottom <= b.bottom + 1, at: st.backgroundPosition, file: (/[\w-]+\.webp/.exec(st.backgroundImage) || [""])[0], k: Number(c.dataset.cover) });
@@ -813,7 +814,7 @@ test("🧸 the covers: every door, every tile on his home and every Game Night b
       await p.evaluate((h) => { location.hash = h; }, hash);
       await p.waitForFunction((k) => document.documentElement.classList.contains("covers-" + k), sheet);
       const want = n || await p.evaluate(() => window.BoardData.BOXES.length);
-      await p.waitForFunction(([r, k]) => document.querySelectorAll(r + " .cover:not(.cover--fill)").length === k, [root, want]);
+      await p.waitForFunction(([r, k]) => [...document.querySelectorAll(r + " .cover:not(.cover--fill)")].filter((c) => !c.closest(".btn-round")).length === k, [root, want]);
       const got = await wears(p, root);
       const s = T[sheet];
       for (const g of got) {
@@ -836,6 +837,210 @@ test("🧸 the covers: every door, every tile on his home and every Game Night b
     assert.equal(got.length, 9);
     assert.ok(got.every((g) => !g.on && g.old), "no picture: the old marks stay");
   } finally { await c2.close(); }
+});
+
+test("🧸 every game on every shelf wears its OWN picture, big, inside its tile, put on when the shelf is opened and not before; 🌞 Today's three wear theirs, and 华丽's shelves too", async () => {
+  const { c, p } = await open();
+  const asked = [];
+  p.on("request", (r) => { const m = /assets\/toys\/(tl-[\w-]+)\.webp/.exec(r.url()); if (m) asked.push(m[1]); });
+  // every tile on the shelf: whose it is, which square of which sheet it shows, and where that sits
+  const shelf = (root, key) => p.evaluate(([sel, by]) => [...document.querySelectorAll(sel + " .tile")].filter((t) => t.getClientRects().length).map((t) => {
+    const n = t.querySelector(".cover__new"), o = t.querySelector(".cover__old"), l = t.querySelector(".tile__label"), T = window.JoshToys;
+    if (!n) return { id: t.dataset[by] || t.getAttribute("aria-label"), none: true };
+    const st = getComputedStyle(n), r = n.getBoundingClientRect(), b = t.getBoundingClientRect(), sheet = (/(tl-[\w-]+)\.webp/.exec(st.backgroundImage) || [])[1], s = T.SHEETS[sheet];
+    const [x, y] = st.backgroundPosition.split(" ").map(parseFloat), rows = Math.ceil(s.n / s.cols);
+    const k = Math.round(y / 100 * (rows - 1)) * s.cols + Math.round(x / 100 * (s.cols - 1));
+    const rg = document.createRange(); rg.selectNodeContents(l); const q = rg.getBoundingClientRect();
+    return { id: t.querySelector(".tile__icon").dataset.pic, go: t.dataset[by], shows: T.TILES[sheet.slice(3)][k], sheet, on: st.display !== "none" && getComputedStyle(o).display === "none", w: r.width, h: r.height,
+      inside: r.left >= b.left && r.right <= b.right && r.top >= b.top && r.bottom <= b.bottom, clear: q.left >= r.right - 1 || q.top >= r.bottom - 1 };
+  }), [root, key]);
+  const check = (got, where, big) => {
+    for (const g of got) {
+      assert.ok(!g.none, where + ": " + g.id + " has no picture");
+      assert.equal(g.shows, g.id, where + ": " + g.id + " shows the picture of " + g.shows);
+      assert.ok(g.on, where + ": " + g.id + " shows the picture, not the old mark");
+      assert.ok(g.inside && g.clear && g.w >= big && Math.abs(g.w - g.h) < 1, where + ": " + g.id + "'s picture is " + Math.round(g.w) + "x" + Math.round(g.h) + ", inside its tile " + g.inside + ", clear of its name " + g.clear);
+    }
+  };
+  try {
+    await p.goto(baseURL + "#home");
+    await p.waitForSelector("#screen-home:not([hidden])");
+    await p.waitForFunction(() => document.documentElement.classList.contains("covers-tl-bar"));
+    assert.deepEqual([...new Set(asked)], ["tl-bar"], "his home asks for no shelf he has not opened");
+    const { cats, hl } = await p.evaluate(() => ({ cats: Object.keys(window.JoshToys.ROOMS).filter((k) => k !== "hl"), hl: window.HualiContent.CATEGORIES.map((x) => x.id) }));
+    let games = 0;
+    for (const k of cats) {
+      await p.evaluate((h) => { location.hash = h; }, "#cat-" + k);
+      await p.waitForFunction((x) => document.documentElement.classList.contains("covers-tl-" + x), k);
+      const got = await shelf("#screen-cat-" + k, "go");
+      check(got, k, 72);
+      assert.ok(got.every((g) => g.go === g.id && g.sheet === "tl-" + k), k + ": a tile opens the game in its picture");
+      games += got.length;
+      const name = await p.evaluate((x) => { const n = document.querySelector("#screen-cat-" + x + " .game__title .cover__new"); return n && getComputedStyle(n).display !== "none" && n.getBoundingClientRect().width > 18 && Number(n.parentNode.dataset.cover); }, k);
+      const tile = await p.evaluate((x) => Number(document.querySelector('#screen-home [data-cat="' + x + '"] .cover').dataset.cover), k);
+      assert.equal(name, tile, k + ": the shelf's name wears the picture its tile on the home does");
+    }
+    assert.equal(games, await p.evaluate(() => window.JoshGames.filter((g) => !g.hl).length), "every game he has");
+    assert.deepEqual([...new Set(asked)].sort(), ["tl-bar"].concat(cats.map((k) => "tl-" + k)).sort(), "one sheet a shelf, and none of 华丽's");
+    await p.evaluate(() => { location.hash = "#today"; });
+    await p.waitForSelector("#screen-today:not([hidden])");
+    const day = await shelf("#screen-today", "today");
+    assert.equal(day.length, 3);
+    check(day, "today", 120);
+    await p.evaluate(() => { location.hash = "#hl-home"; });
+    await p.waitForFunction(() => document.documentElement.classList.contains("covers-tl-huali-home"));
+    const hers = await shelf("#screen-hl-home", "cat");
+    assert.equal(hers.length, hl.length + 2, "her seven shelves, any game, and her book");
+    check(hers, "hl-home", 72);
+    let own = 0;
+    for (const k of hl) {
+      await p.evaluate((h) => { location.hash = h; }, "#hl-cat-" + k);
+      await p.waitForFunction(() => document.documentElement.classList.contains("covers-tl-huali"));
+      const got = await shelf("#screen-hl-cat-" + k, "go");
+      check(got, k, 72);
+      assert.ok(got.every((g) => g.go === g.id), k + ": a tile opens the game in its picture");
+      own += got.length;
+    }
+    assert.equal(own, await p.evaluate(() => window.JoshGames.filter((g) => g.hl).length), "every game she has");
+  } finally { await c.close(); }
+});
+
+test("🧸 every door of Gobble Hole and of Seek & Find wears its OWN picture, big and inside it, clear of its name; a land's sheet waits for its page; and every menu stands in a scene its words can be read on", async () => {
+  const { c, p } = await open({ reducedMotion: "reduce" });
+  const asked = new Set();
+  p.on("request", (r) => { const m = /assets\/toys\/(tl-[\w-]+)\.webp/.exec(r.url()); if (m) asked.add(m[1]); });
+  const doors = (sel, pic, name) => p.evaluate(([sel, pic, name]) => [...document.querySelectorAll(sel)].filter((b) => b.getClientRects().length).map((b) => {
+    const m = b.querySelector(pic), n = m.querySelector(".cover__new"), T = window.JoshToys;
+    if (!n) return { id: m.dataset.pic, none: true };
+    const st = getComputedStyle(n), r = n.getBoundingClientRect(), q = b.getBoundingClientRect(), sheet = (/(tl-[\w-]+)\.webp/.exec(st.backgroundImage) || [])[1], s = T.SHEETS[sheet];
+    const [x, y] = st.backgroundPosition.split(" ").map(parseFloat), rows = Math.ceil(s.n / s.cols);
+    const k = Math.round(y / 100 * (rows - 1)) * s.cols + Math.round(x / 100 * (s.cols - 1));
+    const rg = document.createRange(); rg.selectNodeContents(b.querySelector(name)); const l = rg.getBoundingClientRect();
+    return { id: m.dataset.pic, of: b.dataset.scene || b.dataset.land || b.dataset.place, shows: T.TILES[sheet.slice(3)][k], on: st.display !== "none" && getComputedStyle(m.querySelector(".cover__old")).display === "none",
+      w: r.width, h: r.height, inside: r.left >= q.left - 0.5 && r.right <= q.right + 0.5 && r.top >= q.top && r.bottom <= q.bottom, clear: l.top >= r.bottom - 1 };
+  }), [sel, pic, name]);
+  const check = (got, big, mark) => {
+    for (const g of got) {
+      assert.ok(!g.none, g.id + " has no picture");
+      assert.equal(g.id, mark + g.of, "the picture is asked for by the place its door opens");
+      assert.equal(g.shows, g.id, g.id + " shows the picture of " + g.shows);
+      assert.ok(g.on && g.inside && g.clear && g.w >= big && Math.abs(g.w - g.h) < 1, g.id + ": " + JSON.stringify(g));
+    }
+    return got.length;
+  };
+  const here = (sheet) => p.waitForFunction((k) => document.documentElement.classList.contains("covers-" + k), sheet);
+  let runs = 0;
+  const reads = async (id, scene) => {
+    await p.waitForFunction((k) => document.getElementById("screen-" + k).classList.contains("game--place"), id);
+    await p.waitForTimeout(80);
+    const v = await wordsOnScene(p, id);
+    assert.deepEqual(v.places, [scene], id + "'s scene");
+    assert.deepEqual(v.bad, [], id + " on " + scene);
+    runs += v.runs;
+  };
+  try {
+    await p.goto(baseURL + "#hole-home");
+    await here("tl-lands");
+    const LANDS = await p.evaluate(() => window.HoleData.LANDS.map((l) => ({ id: l.id, n: l.places.length })));
+    assert.equal(check(await doors(".hole-land", ".hole-land__pic", ".hole-land__label"), 90, "gl-"), LANDS.length);
+    const him = await p.evaluate(() => { const e = document.querySelector(".hole-hero .cover__new"), r = e.getBoundingClientRect(), g = document.getElementById("hole-reset").getBoundingClientRect(); return { on: getComputedStyle(e).display !== "none", file: /front\.webp/.test(getComputedStyle(e).backgroundImage), k: +e.parentNode.dataset.cover, w: r.width, top: r.top, b: r.bottom, below: Math.max(...[...document.querySelectorAll(".hole-land")].map((d) => d.getBoundingClientRect().bottom)), grown: [g.top, g.bottom] }; });
+    assert.ok(him.on && him.file && him.k === 3 && him.w >= 120 && him.top >= him.below && him.grown[0] >= him.b && him.grown[1] <= PHONE.height - INSET.bottom, "Gobble sits on the rug between the doors and the grown-ups' button, all on his first screen: " + JSON.stringify(him));
+    await reads("hole-home", "playroom");
+    assert.deepEqual([...asked].filter((k) => /^tl-hole/.test(k)), [], "no land's sheet is asked for before its page is opened");
+    const scenes = new Set();
+    for (const l of LANDS) {
+      await p.evaluate((h) => { location.hash = h; }, "#hole-land-" + l.id);
+      await here("tl-hole-" + l.id);
+      await p.waitForFunction((k) => { const s = document.getElementById("screen-hole-land"); return s.dataset.land === k && s.querySelector(".place__pic"); }, l.id);
+      assert.equal(check(await doors(".hole-door", ".hole-door__icon", ".hole-door__label"), 84, "g-"), l.n, l.id);
+      assert.deepEqual([...asked].filter((k) => /^tl-hole/.test(k)).length, LANDS.indexOf(l) + 1, "one more sheet a page");
+      const at = await p.evaluate(() => document.querySelector("#screen-hole-land > .place").dataset.place);
+      scenes.add(at);
+      await reads("hole-land", at);
+    }
+    assert.equal(scenes.size, LANDS.length, "each land in a scene of its own: " + [...scenes].join(" "));
+    // ▶ after a win wears the next place's picture (toyroom's next is the picnic)
+    for (const [id, scene] of [["seek-home", "woods"], ["seek-album", "woods"], ["color-home", "read"], ["jig-home", "puzzle"], ["town-home", "glade"], ["stickers", "playroom"]]) {
+      await p.evaluate((h) => { location.hash = "#" + h; }, id);
+      await p.locator("#screen-" + id).waitFor({ state: "visible" });
+      if (id === "seek-home") {
+        await here("tl-seek");
+        assert.equal(check(await doors(".seek-door", ".seek-door__pic", ".seek-door__label"), 84, "s-"), await p.evaluate(() => window.SeekData.PLACES.length));
+        // (theirs come off two other sheets, which may arrive after the doors')
+        const extras = () => p.evaluate(() => [...document.querySelectorAll(".seek-extra__pic")].filter((e) => { const n = e.querySelector(".cover__new"); return n && n.getBoundingClientRect().width >= 50; }).length);
+        for (let k = 0; k < 100 && await extras() < 3; k++) await p.waitForTimeout(50);
+        assert.equal(await extras(), 3, "and the three buttons over them");
+      }
+      await reads(id, scene);
+      if (id !== "color-home") continue; // the names of its shelves lie on paper, wherever the page is scrolled to
+      for (let y = 1; y <= 4; y++) { await p.evaluate((n) => { const h = document.querySelectorAll("#screen-color-home .color-shelf"); h[n * 2].scrollIntoView({ block: "center" }); }, y); await p.waitForTimeout(60); await reads(id, scene); }
+    }
+    assert.ok(runs >= 18, "fixture: " + runs + " pieces of writing on the scenes");
+  } finally { await c.close(); }
+});
+
+test("🧸 the round buttons mean the same thing in every world: home, hear it again, the way out and the sound each wear one picture everywhere, and the sound's changes with it", async () => {
+  const WANT = { "🏠": "bar-home", "👂": "bar-again", "🔊": "bar-on", "🔇": "bar-off", "🚪": "bar-out", "🃏": "bar-cards" };
+  const { c, p } = await open();
+  const look = () => p.evaluate(() => [...document.querySelectorAll(".btn-round")].filter((b) => b.getClientRects().length && getComputedStyle(b).visibility !== "hidden").map((b) => {
+    const n = b.querySelector(".cover__new"), T = window.JoshToys, r = b.getBoundingClientRect();
+    const o = { mark: b.textContent.trim().replace(/\uFE0F/g, ""), says: b.getAttribute("aria-label"), pic: null };
+    if (n && getComputedStyle(n).display !== "none") {
+      const q = n.getBoundingClientRect(), st = getComputedStyle(n), s = T.SHEETS["tl-bar"];
+      o.pic = /tl-bar/.test(st.backgroundImage) ? T.TILES.bar[Math.round(parseFloat(st.backgroundPosition) / 100 * (s.cols - 1))] : "?";
+      o.mid = Math.abs((q.left + q.right) / 2 - (r.left + r.right) / 2) < 1.5 && Math.abs((q.top + q.bottom) / 2 - (r.top + r.bottom) / 2) < 1.5;
+      o.big = q.width / r.width;
+    }
+    return o;
+  }));
+  try {
+    await p.goto(baseURL);
+    const seen = new Set();
+    for (const id of ["", "home", "cat-numbers", "today", "stickers", "progress", "count-feed", "rhyme", "hl-home", "hl-stickers", "hl-poem", "hole-home", "board-home", "seek-home", "seek-album", "color-home", "jig-home", "poopa-home", "town-home", "town-dig"]) {
+      await p.evaluate((h) => { location.hash = h; }, id ? "#" + id : "");
+      if (id) await p.waitForFunction((x) => location.hash === "#" + x && [...document.querySelectorAll(".screen")].some((s) => !s.hidden && s.id !== "screen-start"), id);
+      await p.waitForFunction(() => document.documentElement.classList.contains("covers-tl-bar"));
+      const got = await look();
+      assert.ok(got.length >= 1, id + ": a round button is on the screen");
+      for (const g of got) {
+        assert.ok(WANT[g.mark], (id || "front door") + ": a round button with a mark nobody drew: " + g.mark);
+        assert.equal(g.pic, WANT[g.mark], (id || "front door") + ": " + g.says);
+        assert.ok(g.mid && g.big > 0.6 && g.big < 0.85 && g.says, (id || "front door") + ": " + g.pic + " sits in the middle of its button (" + g.big + ")");
+        seen.add(g.pic);
+      }
+    }
+    assert.deepEqual([...seen].sort(), ["bar-again", "bar-cards", "bar-home", "bar-off", "bar-out"]);
+    await p.locator("#sound-toggle").click();
+    assert.equal((await look()).find((g) => g.mark === "🔊").pic, "bar-on", "sound on");
+    await p.locator("#sound-toggle").click();
+    assert.equal((await look()).find((g) => g.mark === "🔇").pic, "bar-off", "and off again");
+  } finally { await c.close(); }
+});
+
+test("🚂 Train Yard: the place each train goes to, and every cow and sheep that waits, is the picture of the thing the game names", async () => {
+  const { c, p } = await open();
+  try {
+    await p.goto(baseURL + "#town-train");
+    await p.waitForSelector("#screen-town-train:not([hidden])");
+    const levels = await p.evaluate(() => window.TrainLogic.LEVELS.map((l) => l.id));
+    let ends = 0, riders = 0;
+    for (const id of levels) {
+      await p.evaluate((x) => window.__TOWN.start("train", x, { seed: 7 }), id);
+      await p.waitForFunction((x) => { const s = window.__TOWN.state(); return s && s.level === x && document.querySelector("#screen-town-play:not([hidden]) .trn-end--to") && document.documentElement.classList.contains("covers-stops"); }, id, { timeout: 5000 });
+      const got = await p.evaluate(() => {
+        const L = window.TrainLogic, pic = (n) => { const st = getComputedStyle(n.querySelector(".cover__new")), s = window.JoshToys.SHEETS.stops, [x, y] = st.backgroundPosition.split(" ").map(parseFloat); return { on: st.display !== "none", is: L.STOP_ART[Math.round(y / 100 * (Math.ceil(s.n / s.cols) - 1)) * s.cols + Math.round(x / 100 * (s.cols - 1))], w: n.getBoundingClientRect().width }; };
+        const scr = document.querySelector("#screen-town-play");
+        return { say: scr.textContent, to: [...scr.querySelectorAll(".trn-end--to .cover")].map(pic), stops: [...scr.querySelectorAll(".trn-stop .cover")].map(pic) };
+      });
+      const lv = await p.evaluate((x) => { const L = window.TrainLogic, l = L.LEVELS.find((q) => q.id === x); return { ends: L.endsOf(l).map((e) => e.toName), stops: l.stops || 0 }; }, id);
+      assert.deepEqual(got.to.map((g) => g.is).sort(), lv.ends.slice().sort(), id + ": where its trains go");
+      for (const g of got.to.concat(got.stops)) assert.ok(g.on && g.w >= 12, id + ": " + g.is + " is on the screen (" + Math.round(g.w) + "px)");
+      for (const g of got.stops) assert.ok(g.is === "cow" || g.is === "sheep", id + ": " + g.is + " waits at a farm");
+      assert.equal(got.stops.length > 0, lv.stops > 0, id + ": somebody waits only where the level says so");
+      ends += got.to.length; riders += got.stops.length;
+    }
+    assert.ok(ends >= 18 && riders >= 6, "fixture: " + ends + " places, " + riders + " animals");
+  } finally { await c.close(); }
 });
 
 test("🧸 his buddy: hello beside the question, arms up for a right answer and down again, one of him at the party, and a drawing when no picture comes", async () => {
@@ -895,8 +1100,8 @@ test("🧸 his buddy: hello beside the question, arms up for a right answer and 
 
     // his friends' portraits, where a game shows who is who
     await p.evaluate(() => { location.hash = "#world-hello"; });
-    await p.waitForFunction(() => { const n = [...document.querySelectorAll("#screen-world-hello .cover__new")]; return n.length === 5 && n.every((x) => getComputedStyle(x).display !== "none"); });
-    const faces = await p.evaluate(() => [...document.querySelectorAll("#screen-world-hello .cover")].map((x) => [x.dataset.cover, Math.round(x.getBoundingClientRect().width), Math.round(x.getBoundingClientRect().height)]));
+    await p.waitForFunction(() => { const n = [...document.querySelectorAll("#screen-world-hello .game__stage .cover__new")]; return n.length === 5 && n.every((x) => getComputedStyle(x).display !== "none"); });
+    const faces = await p.evaluate(() => [...document.querySelectorAll("#screen-world-hello .game__stage .cover")].map((x) => [x.dataset.cover, Math.round(x.getBoundingClientRect().width), Math.round(x.getBoundingClientRect().height)]));
     for (const [k, w, h] of faces) assert.ok(k === "2" && w >= 60 && w === h, "a portrait, square and big: " + [k, w, h]);
     assert.equal(await p.evaluate(() => document.querySelectorAll(".cover .cover").length), 0, "never a picture inside a picture");
   } finally { await c.close(); }

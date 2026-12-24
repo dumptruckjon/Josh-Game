@@ -362,6 +362,7 @@
       btn.textContent = m ? "🔇" : "🔊";
       btn.setAttribute("aria-label", m ? "Sound is off. Tap to turn sound on." : "Sound is on. Tap to turn sound off.");
       btn.setAttribute("aria-pressed", String(!m));
+      if (window.JoshToys && window.JoshToys.marks) window.JoshToys.marks(btn.parentNode);
     }
     upd();
     btn.addEventListener("click", () => { A.toggle(); upd(); });
@@ -392,6 +393,7 @@
     tile.setAttribute("aria-label", def.title);
     tile.innerHTML = '<span class="tile__icon" aria-hidden="true"></span><span class="tile__label"></span>';
     tile.querySelector(".tile__icon").textContent = def.icon;
+    tile.querySelector(".tile__icon").dataset.pic = def.id; // its own picture, put on when the shelf is opened
     tile.querySelector(".tile__label").textContent = def.title;
     tile.addEventListener("click", () => { location.hash = "#" + def.id; });
     if (wonAlready(def.id)) addBadge(tile);
@@ -484,7 +486,10 @@
       back.addEventListener("click", () => { location.hash = "#home"; });
       const title = document.createElement("h2");
       title.className = "game__title";
-      title.textContent = cat.icon + " " + cat.title;
+      const mark = document.createElement("span"); // the same picture its tile wears
+      mark.className = "title__pic"; mark.dataset.pic = "home:" + HOME_PICS.indexOf('[data-cat="' + cat.id + '"]'); mark.setAttribute("aria-hidden", "true");
+      mark.textContent = cat.icon;
+      title.append(mark, " " + cat.title);
       bar.append(back, title, document.createElement("span"));
       const cgrid = document.createElement("div");
       cgrid.className = "home-grid";
@@ -614,10 +619,12 @@
         tile.innerHTML = '<span class="tile__icon" aria-hidden="true"></span><span class="tile__label"></span>' +
           (done ? '<span class="today__done" aria-hidden="true">✅</span>' : "");
         tile.querySelector(".tile__icon").textContent = def.icon;
+        tile.querySelector(".tile__icon").dataset.pic = id;
         tile.querySelector(".tile__label").textContent = def.title;
         tile.addEventListener("click", () => { todayFrom = id; location.hash = "#" + id; });
         tgrid.appendChild(tile);
       });
+      if (window.JoshToys) { window.JoshToys.place("garden", screen); window.JoshToys.wear(tgrid); }
       const all = st.ids.length > 0 && st.done.length === st.ids.length;
       party.hidden = !all;
       if (all && !todayCheered) {
@@ -930,6 +937,8 @@
     const up = [...document.querySelectorAll(".screen")].find((s) => !s.hidden);
     const bar = up && !up.matches(".hl-screen, .td-screen") && up.querySelector(".game__bar");
     document.body.classList.toggle("nav-bar", !!bar && !document.body.classList.contains("in-game"));
+    // the bar's round buttons wear their pictures (the fort is Jon's, and keeps its own)
+    if (up && window.JoshToys && window.JoshToys.marks && !up.matches(".td-screen")) window.JoshToys.marks(up);
     if (bar) bar.classList.toggle("game__bar--four", bar.children.length > 2 && bar.lastElementChild.matches("button, a"));
   }
   function openScreen() {
@@ -1118,6 +1127,7 @@
         window.scrollTo(0, 0);
         const T = window.JoshToys, room = T && T.ROOMS && T.ROOMS[id.slice(4)];
         if (room) T.place(room, cs); // the shelf stands in the same room its games do
+        if (T && T.wear) T.wear(cs);
         return;
       }
     }
@@ -1150,6 +1160,7 @@
       if (ss) {
         ss.hidden = false;
         document.body.classList.remove("in-game");
+        if (window.JoshToys) window.JoshToys.place("playroom", ss); // the book lies open on the playroom floor
         if (typeof refreshStickers === "function") refreshStickers();
         window.scrollTo(0, 0);
         return;

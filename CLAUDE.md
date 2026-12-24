@@ -11255,6 +11255,10 @@ tooling.
 │   ├── town-art.py             # 🧸 the pictures in New Worlds (the digger, the kitchen's foods, the street, the garden bed, the trains and their track, the animal band, Shape Builder's blocks, the marble's ramps and bucket, a theatre and a playroom to stand in): the same workshop as toy-art.py, which it imports, with the same options
 │   ├── cover-art.py            # 🧸 the covers: a picture for every world on the front door (Josh and his grandma among them), for each of the New Worlds, for the eleven tiles on his own home and for all 44 Game Night boxes; the same workshop again, and `fit()` fills each frame by measuring the model through the camera
 │   ├── buddy-art.py            # 🧸 his fifteen buddies (five friends, three web heroes, three pups, three number friends, a star): a sheet each, saying hello and cheering, and for the friends a portrait; his FAMILY (Mom, Dad, Grandma: a portrait each, `JoshArt.family`); and the CROWDS, small, one sheet each: the heroes to tell apart by color, all six rescue pups, the number friends 1 to 10; the same workshop again
+│   ├── tile-art.py             # 🧸 the pictures on the shelves: `bits` renders fifty-five small models (an ear, a magnet, a mahjong tile…), `shelves` puts every tile together through tile-sheets.py
+│   ├── tile-sheets.py          # 🧸 one line a game: which frames of which sheets make its tile, and where; also the round buttons' six pictures. The order is `TILES` in scripts/toys.js, held to it by a test. Gobble Hole's and Seek & Find's doors are here too
+│   ├── hole-art.py             # 🧸 the 37 small models only Gobble Hole's doors needed (a fire truck, the big top, a volcano…); tile-sheets.py calls them `hbits`
+│   ├── tile-maps.js            # 🧸 the World maps as plain pictures for tile-sheets.py: `node tools/tile-maps.js DIR`
 │   ├── poopa-art.py            # 💩 cuts Josh's drawings out of photographs of his pages (hand-typed polygons) and draws the junk in the same pencil and crayon, into assets/poopa and scripts/poopa-art.js. The photographs are NOT in the repo and never go in it: `python3 -I tools/poopa-art.py <folder of page photos> --out assets/poopa`
 │   ├── map-gen.js              # 🗺️ builds scripts/map-shapes.js: `node tools/map-gen.js <dir>` where <dir> holds Natural Earth geojson (110m/50m countries, 10m states) and d3-geo; every place is a real [lon, lat] in content.js, a pin sits on its spot or is moved with a line to it
 │   ├── ci-triage.js            # 🔧 CI failure classifier: reads a test run (TAP) or a GitHub job log and
@@ -17427,3 +17431,26 @@ it. (4) **A place and a sheet may not share a name** (`table`): one loads, and t
 quietly gets its picture. (5) The first runs of two older parts' tests failed only in the
 full run: each leaned on a page the test before it had left (a listener with the same
 name, a word already on the paper). A test that needs a fresh page opens one.
+
+**A PICTURE FOR EVERY GAME (2026-12; PLAN_TOYS.md, parts 12 and 13).** (1) **260 pictures
+cost an afternoon because they were put together, not modelled**: one line a game, out of
+frames that already existed, so the tile shows the very thing he meets inside. (2) **A
+hidden mark has no box.** Five older tests measured the emoji under a picture and read
+"0 wide, at the left edge" as "runs out of its card"; skip what has no width. (3)
+**`ImageChops.offset` wraps**: a shadow slid off the bottom came back in at the top. (4)
+**`textwrap` breaks words at hyphens**: "odd-one-out" became three names and every picture
+after it was one game along; compare the list the page has with the one the tool drew, which
+a test now does. (5) White things vanish on a white card (a cow, a web, a house): give them
+a ground of their own. (6) A glow shorter than a busy machine's glance is watched for from
+BEFORE the tap, with a MutationObserver, not polled for after it.
+
+**GOBBLE HOLE'S 78 DOORS AND THE LAST PLAIN MENUS (2026-12; PLAN_TOYS.md, part 14).** (1) **A
+menu's room is worth a scene as much as a game's**: Gobble Hole, Seek & Find, the Color Book,
+Puzzles, New Worlds and the Sticker Book each stood on a plain sky; every land of Gobble Hole
+has a place of its own now, out of scenes that already existed. (2) **A part that joins every
+bar joins every count**: once the round buttons wore pictures, two older tests that counted
+"the pictures on this page" waited for a number that could never come. Count inside the part
+you mean. (3) **A random word is a random width**: "thermometer" reached a bookcase that
+"shoe" does not, so the word had no paper behind it and only one run in a dozen could see
+it. Writing on a scene gets its paper whatever today's round says. (4) A model with a face
+has to be looked at: the first peach was two cheeks and a crease.

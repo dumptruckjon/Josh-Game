@@ -76,6 +76,7 @@
     tile.setAttribute("aria-label", def.title);
     tile.innerHTML = '<span class="tile__icon" aria-hidden="true"></span><span class="tile__label"></span>';
     tile.querySelector(".tile__icon").textContent = def.icon;
+    tile.querySelector(".tile__icon").dataset.pic = def.id; // its own picture (JoshToys.wear, when the shelf is opened)
     tile.querySelector(".tile__label").textContent = def.title;
     tile.addEventListener("click", () => { location.hash = "#" + def.id; });
     if (wonAlready(def.id)) {
@@ -95,6 +96,7 @@
     s.__started = true;
     s.__onShow = function () {
       if (window.JoshToys && !s.classList.contains("stickers")) window.JoshToys.place(window.JoshToys.ROOMS.hl, s); // her menus stand in her teahouse too (not her book: its stickers are see-through until she wins them)
+      if (window.JoshToys) window.JoshToys.wear(s);
       if (onShow) onShow();
     };
   }
@@ -155,7 +157,7 @@
     surprise.type = "button";
     surprise.setAttribute("role", "listitem");
     surprise.setAttribute("aria-label", HL.SURPRISE_TILE);
-    surprise.innerHTML = '<span class="tile__icon" aria-hidden="true">🎲</span><span class="tile__label">' + HL.SURPRISE_TILE + "</span>";
+    surprise.innerHTML = '<span class="tile__icon" data-pic="hl-any" aria-hidden="true">🎲</span><span class="tile__label">' + HL.SURPRISE_TILE + "</span>";
     surprise.addEventListener("click", () => {
       const g = games[Math.floor(Math.random() * games.length)];
       if (g) location.hash = "#" + g.id;
@@ -167,7 +169,7 @@
     stickersTile.type = "button";
     stickersTile.setAttribute("role", "listitem");
     stickersTile.setAttribute("aria-label", HL.STICKERS_TITLE);
-    stickersTile.innerHTML = '<span class="tile__icon" aria-hidden="true">🏮</span><span class="tile__label">' + HL.STICKERS_TILE + "</span>";
+    stickersTile.innerHTML = '<span class="tile__icon" data-pic="hl-book" aria-hidden="true">🏮</span><span class="tile__label">' + HL.STICKERS_TILE + "</span>";
     stickersTile.addEventListener("click", () => { location.hash = "#hl-stickers"; });
     grid.appendChild(stickersTile);
 
@@ -184,6 +186,7 @@
       tile.style.setProperty("--cat-color", cat.color);
       tile.innerHTML = '<span class="tile__icon" aria-hidden="true"></span><span class="tile__label"></span>';
       tile.querySelector(".tile__icon").textContent = cat.icon;
+      tile.querySelector(".tile__icon").dataset.pic = cat.id;
       tile.querySelector(".tile__label").textContent = cat.title;
       tile.addEventListener("click", () => { location.hash = "#hl-cat-" + cat.id; });
       grid.appendChild(tile);

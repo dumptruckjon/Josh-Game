@@ -184,9 +184,9 @@
         '<button class="btn-round game__hear seek-homehear" type="button" aria-label="Hear it again">👂</button>' +
       "</div>" +
       '<div class="seek-extras">' +
-        '<button class="seek-extra seek-surprise tap" type="button" aria-label="Surprise! A place picked for you"><span class="seek-extra__pic" aria-hidden="true">🎲</span><span class="seek-extra__label">Surprise!</span></button>' +
-        '<button class="seek-extra seek-nightbtn tap" type="button" aria-label="Night hunt: find things with a flashlight"><span class="seek-extra__pic" aria-hidden="true">🔦</span><span class="seek-extra__label">Night Hunt</span></button>' +
-        '<button class="seek-extra seek-albumbtn tap" type="button"><span class="seek-extra__pic" aria-hidden="true">📒</span><span class="seek-extra__label">My Finds <span class="seek-albumcount"></span></span></button>' +
+        '<button class="seek-extra seek-surprise tap" type="button" aria-label="Surprise! A place picked for you"><span class="seek-extra__pic" data-pic="home:1" aria-hidden="true">🎲</span><span class="seek-extra__label">Surprise!</span></button>' +
+        '<button class="seek-extra seek-nightbtn tap" type="button" aria-label="Night hunt: find things with a flashlight"><span class="seek-extra__pic" data-pic="games:13" aria-hidden="true">🔦</span><span class="seek-extra__label">Night Hunt</span></button>' +
+        '<button class="seek-extra seek-albumbtn tap" type="button"><span class="seek-extra__pic" data-pic="home:6" aria-hidden="true">📒</span><span class="seek-extra__label">My Finds <span class="seek-albumcount"></span></span></button>' +
       "</div>" +
       '<div class="seek-doors" role="list" aria-label="Pick a place"></div>' +
       // Grown-ups only: start Seek & Find over. Small and quiet on purpose,
@@ -216,7 +216,12 @@
       b.className = "seek-door tap";
       b.dataset.place = p.id;
       b.setAttribute("role", "listitem");
-      b.appendChild(img(D.KINDS[p.door].art, "seek-door__pic"));
+      const pic = doc.createElement("span");
+      pic.className = "seek-door__pic";
+      pic.dataset.pic = "s-" + p.id; // its own picture (JoshToys.wear, when the page is opened)
+      pic.setAttribute("aria-hidden", "true");
+      pic.appendChild(img(D.KINDS[p.door].art, "seek-door__old"));
+      b.appendChild(pic);
       const lab = doc.createElement("span");
       lab.className = "seek-door__label";
       lab.textContent = p.name;
@@ -903,6 +908,12 @@
     clearLater();
   }
 
+  // The menus stand in the woods, like the finding games on Josh's own shelf.
+  function stand(page) {
+    const T = global.JoshToys;
+    if (T && T.wear) { T.place(T.ROOMS.find, page); T.wear(page); }
+  }
+
   // ---- Routing (main.js delegates every seek-* hash) ---------------------------------
   const SeekFind = {
     route(id) {
@@ -915,6 +926,7 @@
         doc.body.classList.remove("in-game");
         if (syncSave()) run = null; // another tab reset it: nothing parked here survives
         paintDoors();
+        stand(home);
         home.hidden = false;
         home.__shownAt = now();
         global.scrollTo(0, 0);
@@ -929,6 +941,7 @@
         doc.body.classList.remove("in-game");
         if (syncSave()) run = null;
         paintAlbum();
+        stand(album);
         album.hidden = false;
         album.__shownAt = now();
         global.scrollTo(0, 0);
