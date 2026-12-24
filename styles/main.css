@@ -364,7 +364,7 @@ body {
 .today__grid { grid-template-columns: minmax(0, 1fr); }
 .today__tile { min-height: clamp(104px, 21vh, 200px); flex-direction: row; justify-content: flex-start; padding: 10px 24px; }
 .today__tile .tile__icon { font-size: clamp(2.6rem, 9vh, 4.4rem); }
-.today__tile .tile__icon[data-pic] { width: clamp(84px, 17vh, 160px); height: clamp(84px, 17vh, 160px); }
+.today__tile .tile__icon[data-pic] { flex: none; width: clamp(84px, 17vh, 160px); height: clamp(84px, 17vh, 160px); } /* flex: none, so a long name wraps instead of squashing the picture */
 .today__tile .tile__label { margin-left: 16px; font-size: 1.3rem; text-align: left; }
 .today__party { display: grid; justify-items: center; gap: 6px; margin: 20px auto 0; padding: 18px 26px;
   border-radius: 26px; background: #fff; box-shadow: 0 8px 0 rgba(0, 0, 0, 0.12); max-width: 360px; }
@@ -538,6 +538,7 @@ body.in-game:not(.td-mode) .topbar {
 body.in-game:not(.td-mode) .topbar .brand { display: none; }
 body.in-game:not(.td-mode) #screens { padding-top: calc(env(safe-area-inset-top, 0px) + var(--pad)); }
 body.in-game:not(.td-mode) .game__bar { grid-template-columns: var(--tap) minmax(0, 1fr) var(--tap) var(--tap); column-gap: 16px; }
+body.in-game:not(.td-mode) .game__bar--three { grid-template-columns: var(--tap) minmax(0, 1fr) var(--tap); }
 /* The same on every menu that has a bar of its own (his home, a category, each
    world's shelf): on a phone the "Josh's Games" row above it was 96px of his
    screen with nothing in it for him. Where the bar's last place is empty the
@@ -881,7 +882,7 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
 /* ---------- Logic & puzzles (shadow, order, memory) ---------- */
 .shape--target { display: flex; justify-content: center; }
 .shape--target svg { width: clamp(96px, 32vw, 150px); height: clamp(96px, 32vw, 150px); }
-.choice--shape svg { width: 64px; height: 64px; display: block; }
+.choice--shape svg { width: clamp(64px, 19vw, 84px); height: clamp(64px, 19vw, 84px); display: block; }
 .order__item { line-height: 1; }
 .order__item--done { box-shadow: inset 0 0 0 5px #2c7a3f, var(--card-shadow); opacity: 0.75; }
 .memory-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--pad); width: 100%; }
@@ -1191,6 +1192,7 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
 .find__target { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 4px; }
 .find__targetEmoji { font-size: 3rem; line-height: 1; }
 .find__targetLabel { font-size: 1.2rem; font-weight: 800; color: #c2185b; }
+.find__targetLetter { min-width: 64px; margin-right: 8px; padding: 6px 12px; border-radius: 18px; background: #fff; box-shadow: var(--card-shadow); font-weight: 900; color: #5b3fd0; text-align: center; }
 .find__egs { display: inline-flex; gap: 6px; align-items: center; } /* "…like these" category examples */
 .find__eg { font-size: 1.6rem; line-height: 1; }
 .find__field { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--pad); width: 100%; }
@@ -1386,8 +1388,8 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
 .wi__card--dim { opacity: 0.32; }
 
 /* ---------- Shape's Real Twin (3D solids) ---------- */
-.solid__shape { width: 120px; height: 120px; margin: 4px auto 0; }
-.solid__shape svg { width: 100%; height: 100%; display: block; }
+.solid__shape { width: min(190px, 48vw); margin: 0 auto -6px; }
+.solid__shape svg { width: 100%; height: auto; display: block; }
 .solid__label { text-align: center; font-size: 1.3rem; font-weight: 800; color: #33445a; margin-bottom: 10px; }
 
 /* ---------- Grow! (Numberblocks stack) ---------- */
@@ -1556,10 +1558,10 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
 /* ---------- Where Do They Live? (continents) ---------- */
 .geo__animal { text-align: center; font-size: 3.2rem; line-height: 1; margin-bottom: 4px; }
 .geo__map { width: 100%; max-width: 420px; margin: 0 auto 12px; }
-.geo__map svg { width: 100%; height: auto; display: block; border-radius: 10px; }
-.geo__chip { min-height: 88px; border: 4px solid rgba(0,0,0,0.12); }
-.geo__homeChip { min-height: 108px; padding: 6px; background: #eaf5ff; }
-.geo__homeChip svg { width: 100%; height: auto; display: block; }
+.geo__map svg { width: 100%; height: auto; display: block; border-radius: 18px; background: linear-gradient(180deg, #a9defb, #7cc6f2); box-shadow: var(--card-shadow); }
+.game__stage .geo__chip { position: relative; padding: 4px; background: linear-gradient(180deg, #a9defb, #7cc6f2); }
+.geo__chip svg { width: 100%; max-width: 128px; height: auto; display: block; margin: 0 auto; }
+.geo__here { position: absolute; top: 50%; left: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; font-size: 38px; line-height: 46px; text-align: center; }
 
 /* ---------- Spell My Name ---------- */
 .ns__face { width: 92px; margin: 0 auto 2px; }
@@ -1672,16 +1674,13 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
   display: flex; align-items: center; justify-content: center; padding: 8px; overflow: hidden;
 }
 .sticker-slot:active { transform: scale(0.96); }
-/* An unearned slot used to be `opacity: 0` art behind a 2rem ❓ — so 170 of the
-   200 slots looked EXACTLY alike and the book showed a wall of question marks
-   instead of a collection to fill. The art is now a faint GHOST of the sticker
-   you will win: the shape and its silhouette are legible, the colour is not, so
-   the page reads as 200 different prizes waiting. Earned still snaps to full
-   opacity and colour, so "I got that one" stays unmistakable. */
-.sticker-slot__seal { font-size: 1.35rem; opacity: 0.28; }
+/* A sticker he has not won yet is a faint GHOST of the one he will win (the game's
+   own picture), so the page reads as a collection to fill and not as a wall of
+   question marks. A won one snaps to full colour, so "I got that one" is
+   unmistakable. */
 .sticker-slot__art {
   position: absolute; top: 0; right: 0; bottom: 0; left: 0; padding: 10px;
-  opacity: 0.22; transform: scale(0.82);
+  opacity: 0.28; transform: scale(0.82);
   transition: opacity 0.3s ease, transform 0.3s ease;
 }
 /* NO `filter: grayscale()` here, deliberately. The first cut desaturated the ghost
@@ -1690,16 +1689,17 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
    known WebKit compositing cliff — 200 of them on one scrolling page. It never
    showed up locally because WebKit is not installed in the dev sandbox and the
    mobile suite falls back to Chromium (17s), which is exactly the documented
-   reason never to claim an iOS fix on Chromium evidence. 22% opacity alone
+   reason never to claim an iOS fix on Chromium evidence. 28% opacity alone
    already reads as a ghost: the silhouette is legible and the colour is washed
    out against the card, which is the whole effect the filter was buying. */
 .sticker-slot__art svg { width: 100%; height: 100%; display: block; }
+.sticker-slot__art .cover { width: 100%; height: 100%; }
+.sticker-slot__art[data-pic] { padding: 5px; }
 /* Earned: the sticker "sticks" in, the seal disappears, the card warms up. */
 .sticker-slot.is-won {
   border-style: solid; border-color: rgba(255, 210, 77, 0.9);
   background: linear-gradient(180deg, #ffffff, #fff6da);
 }
-.sticker-slot.is-won .sticker-slot__seal { display: none; }
 .sticker-slot.is-won .sticker-slot__art { opacity: 1; transform: scale(1); }
 @keyframes stickerPlop {
   0% { transform: scale(0.3) rotate(-12deg); }
@@ -1775,22 +1775,28 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
 .qp__cloud--pic .pic { width: 104%; margin: 0 -2%; flex: none; }
 .qp__box--open .qp__cloud--pic { opacity: 1; padding: 0; align-items: center; justify-content: center; transform: translateY(-66%) scale(0.5); }
 
-/* ---------- 🚂 Alphabet Train ---------- */
-.at__train { display: flex; gap: 8px; align-items: center; justify-content: center; font-weight: 900; }
-/* the engine at the head of a train of letters, days or months (toys.js "loco"), and wheels under every car */
-.train .train__engine { width: 84px; flex: none; margin: 0 -4px -10px -6px; }
-.train .at__car, .train .dt__car { position: relative; margin-bottom: 8px; }
-.train .at__car::after, .train .dt__car::after {
-  content: ""; position: absolute; left: 12%; right: 12%; bottom: -10px; height: 12px;
-  background: radial-gradient(circle at 6px 6px, #ffd54a 0 2px, #2d2c38 2.6px 5.6px, transparent 6px) 0 0 / 12px 12px no-repeat, radial-gradient(circle at 6px 6px, #ffd54a 0 2px, #2d2c38 2.6px 5.6px, transparent 6px) 100% 0 / 12px 12px no-repeat;
+/* ---------- 🚂 The trains (letters, days, months): an engine, and wagons that
+   carry the page's own words on their sides (toys.js `wagon`), on a real track ---------- */
+.train {
+  display: flex; align-items: flex-end; justify-content: center; width: 100%; padding: 0 4px 5px;
+  background:
+    linear-gradient(#a9b6c9, #6d7d95) 0 calc(100% - 5px) / 100% 3px no-repeat,
+    repeating-linear-gradient(90deg, #a9713f 0 9px, transparent 9px 17px) 0 100% / 100% 6px no-repeat;
 }
-.dt__train .train__engine { width: 66px; }
-@media (max-width: 359px) { .train .train__engine { width: 60px; } .dt__train .train__engine { width: 40px; } }
-.at__car {
-  min-width: 58px; padding: 12px 8px; border-radius: 12px 12px 6px 6px; text-align: center;
-  background: #ffd24d; color: #4a3200; font-size: 1.9rem; box-shadow: 0 4px 0 #d9a93a;
-}
-.at__car--blank { background: #fff; color: #2b6cff; box-shadow: inset 0 0 0 3px #5ec8ff, 0 4px 0 #bcd8ea; }
+.train__engine { width: 84px; flex: none; margin: 0 -6px 0 -2px; }
+.wagon { display: block; position: relative; flex: 1 1 0; min-width: 0; font-weight: 900; }
+.wagon .pic--old .pic__old { position: absolute; top: 14%; left: 7%; width: 86%; height: 64%; margin: 0; border-radius: 12%; background: var(--paint); }
+.wagon .pic--old { height: 0; padding-top: 111%; }
+.wagon__words { position: absolute; top: 21%; left: 6%; right: 6%; height: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+.at__car { max-width: 66px; font-size: 1.9rem; }
+.dt__car { max-width: 58px; font-size: 0.82rem; }
+.mt__car { max-width: 70px; }
+.wagon--empty .wagon__words { font-size: 1.6rem; }
+.dt__train .train__engine { width: 62px; } .mt__train .train__engine { width: 92px; }
+.at__choice, .dt__choice { padding: 6px; }
+.wagon--big { flex: none; width: 100%; max-width: 104px; margin: 0 auto; font-size: 1.55rem; }
+.at__choice .wagon--big { font-size: 2.3rem; }
+@media (max-width: 359px) { .train__engine { width: 60px; } .dt__train .train__engine { width: 40px; } .dt__car { font-size: 0.68rem; } .wagon--big { font-size: 1.3rem; } }
 
 /* ---------- 🔎 Letter Hunt ---------- */
 .lh__target { font-size: 3rem; font-weight: 900; color: #e23636; text-align: center; line-height: 1; }
@@ -1812,11 +1818,8 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
 .pf__card { position: relative; width: min(250px, 74vw); height: 150px; margin: 0 auto; border-radius: 20px; background: #ffd24d; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.14), inset 0 0 0 4px #f0b429; display: flex; align-items: center; justify-content: center; }
 .pf__hole { width: 96px; height: 96px; display: block; }
 .pf__hole svg { width: 100%; height: 100%; display: block; }
-.pf__holeShape { fill: #fdf8ea; stroke: #c98f1b; stroke-width: 3; stroke-dasharray: 7 6; }
-.pf__hole--filled .pf__holeShape { fill: #ff9f43; stroke: #d97706; stroke-dasharray: none; }
 .pf__mouse { position: absolute; right: 8px; bottom: 6px; font-size: 30px; }
-.pf__piece svg { width: 58px; height: 58px; display: block; }
-.pf__piece .pf__pieceShape, .pf__piece svg { fill: #ff9f43; }
+.pf__piece svg { width: clamp(58px, 18vw, 80px); height: clamp(58px, 18vw, 80px); display: block; }
 
 /* ---------- ☁️ Who Hid? ---------- */
 .wh__row { display: flex; gap: 14px; justify-content: center; font-size: clamp(44px, 14vw, 60px); min-height: 76px; }
@@ -1847,13 +1850,6 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
 .kh__heart { animation: khHeart 1.05s ease-out forwards; }
 
 /* ---------- 📅 Day Train ---------- */
-.dt__train { display: flex; gap: 5px; justify-content: center; flex-wrap: nowrap; max-width: 100%; }
-.dt__car {
-  min-width: 36px; padding: 10px 3px; border-radius: 9px 9px 5px 5px; text-align: center;
-  color: #fff; font-size: 0.82rem; font-weight: 900; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-}
-.dt__car--blank { background: #fff; color: #2b6cff; box-shadow: inset 0 0 0 3px #5ec8ff; font-size: 1.05rem; }
-.dt__choice { color: #fff; font-weight: 900; font-size: 1.5rem; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); }
 
 /* ---------- 🌦️ Dress Me! ---------- */
 .dm__scene { position: relative; display: flex; gap: 22px; align-items: center; justify-content: center; min-height: 150px; }
@@ -2042,13 +2038,16 @@ body.hl-mode .brand { color: #ffe9b0; }
 .hl-grid3, .hl-grid4, .hl-grid5 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--pad); width: 100%; }
 .hl-choices { width: 100%; }
 
-/* ---- 🀄 Tiles: drawn as tall white mahjong-style tiles with red text ---- */
-.hl-tilebtn { min-height: 96px; padding: 6px 2px; }
+/* ---- 🀄 Tiles: real mahjong tiles (toys.js `mahjong`), so the tile is the button and there is no card round it ---- */
+.game--hl .hl-tilebtn { min-height: 96px; padding: 0; background: none; border: none; box-shadow: none; border-radius: 16px; }
+.mj { max-width: clamp(84px, 28vw, 150px); margin: 0 auto; }
+.mj .pic__old, .hl-tilebtn .pic--old .pic__old { width: 100%; padding: 12px 0; border-radius: 12px; background: #fffdf5; box-shadow: 0 4px 0 #1f9a5c; font-size: 2rem; }
 .hl-tileface {
   display: block; font-size: 1.5rem; font-weight: 900; line-height: 1.15;
   color: #b71c1c; text-align: center;
 }
-.hl-tilebtn--hit { background: linear-gradient(180deg, #fff3b0, #ffe27a); border-color: #d4a437; }
+.game--hl .hl-tilebtn--hit, .game--hl .hl-tilebtn.hl-card--done { background: rgba(255, 226, 122, 0.55); box-shadow: 0 0 0 4px #ffd24d; }
+.game--hl .hl-tilebtn.hl-card--done { opacity: 1; }
 
 /* Concentration cards: face hidden until .hl-card--open/--done. */
 .hl-card { position: relative; min-height: 96px; }
@@ -2068,6 +2067,7 @@ body.hl-mode .brand { color: #ffe9b0; }
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   font-size: 1.5rem; font-weight: 900; color: #b71c1c;
 }
+.hl-runtile--mj { min-width: 0; width: clamp(56px, 18.5vw, 110px); padding: 0; background: none; border-color: transparent; }
 .hl-runtile--blank { background: #fff3c9; border-style: dashed; color: #b23a1a; font-size: 2rem; }
 .hl-zoemoji { font-size: 1.9rem; line-height: 1.1; }
 .hl-zoname { font-size: 1.05rem; line-height: 1.2; color: #5a2a12; font-weight: 800; }
@@ -2158,16 +2158,18 @@ body.hl-mode .brand { color: #ffe9b0; }
 .hl-sudoku .sudoku__cell:nth-child(5), .hl-sudoku .sudoku__cell:nth-child(6),
 .hl-sudoku .sudoku__cell:nth-child(7), .hl-sudoku .sudoku__cell:nth-child(8) { border-bottom: 3px solid #b23a1a; }
 /* Echo pads show the instrument's Chinese name (鼓/锣/木鱼), not an emoji. */
-.hl-echodrum { font-size: 1.4rem; font-weight: 800; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
+.hl-echodrum { width: min(29vw, 180px); font-size: 1.4rem; font-weight: 800; background: radial-gradient(closest-side at 50% 44%, rgba(255, 233, 176, 0.7), rgba(255, 233, 176, 0)); }
+.hl-echoname { display: block; width: fit-content; margin: 2px auto 0; padding: 2px 14px; border-radius: 999px; background: #fff8ec; color: #7c1f1f; line-height: 1.3; }
 .hl-numbig { font-size: clamp(2.6rem, 13vw, 3.6rem); min-height: 110px; }
 .hl-compare { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 /* ---- 数一数 field (display-only spans scattered in a box) ---- */
 .hl-countfield {
-  position: relative; width: min(280px, 82vw); height: 190px; margin: 0 auto 8px;
-  border-radius: 18px; background: rgba(255, 248, 236, 0.9); border: 2px solid rgba(212, 164, 55, 0.5);
+  position: relative; width: min(300px, 82vw); height: 226px; margin: 0 auto 8px;
+  border-radius: 22px; background: radial-gradient(circle at 40% 30%, #3aa873, #1f7d52); border: 9px solid #8a4b2a; box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.35), 0 8px 18px rgba(60, 0, 0, 0.35);
 }
-.hl-countdot { position: absolute; transform: translate(-50%, -50%); font-size: 30px; line-height: 1; }
+.hl-countdot { position: absolute; width: 44px; transform: translate(-50%, -50%); font-size: 30px; line-height: 1; }
+.hl-countdot .mj { max-width: none; }
 .hl-peekbox { background: rgba(255, 248, 236, 0.92); }
 /* Her world's affordance vocabulary is "cream card + gold border = touch this",
    and the peek cover — the ONE thing she must tap FIRST — was the only control
@@ -2177,6 +2179,8 @@ body.hl-mode .brand { color: #ffe9b0; }
    cannot answer yet. Scoped to her world: `.qp__cloud` is shared with Josh's
    Quick Peek, where a 4-year-old taps a big emoji and the cue is not the same. */
 .hl-cloth { font-size: 72px; }
+.qp__cloud--pic.hl-cloth .pic { width: 148px; margin: 0; }
+.hl-peekdot { width: 50px; }
 .game--hl .qp__box { border: 2px solid rgba(212, 164, 55, 0.55); }
 
 /* ---- 民俗 ---- */
@@ -2198,7 +2202,8 @@ body.hl-mode .brand { color: #ffe9b0; }
 .hl-festbin, .hl-citychip { font-size: clamp(1.15rem, 5.5vw, 1.5rem); font-weight: 800; padding: 6px; }
 .hl-seasonrow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .hl-seasonbin { font-size: clamp(1.2rem, 6vw, 1.6rem); font-weight: 800; color: #444; }
-.hl-maskbtn { min-height: 110px; padding: 10px 14px; }
+.hl-maskbtn { min-height: 110px; padding: 6px; }
+.hl-maskbtn .pic { max-width: clamp(96px, 26vw, 150px); margin: 0 auto; }
 .hl-maskbtn svg { width: 100%; max-width: 76px; height: auto; display: block; margin: 0 auto; }
 .hl-maskbtn--hit { background: linear-gradient(180deg, #fff3b0, #ffe27a); border-color: #d4a437; }
 .hl-riddlecard {
@@ -2208,7 +2213,9 @@ body.hl-mode .brand { color: #ffe9b0; }
 }
 
 /* ---- 眼明手快 ---- */
-.hl-pond { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; border-radius: 18px; background: linear-gradient(180deg, #bfe9ff, #8fd4f5); padding: 10px; }
+.hl-pondbox { position: relative; width: 100%; max-width: 640px; margin: 0 auto; }
+.hl-pondbox > .pic--old { height: 0; padding-top: 63.5%; border-radius: 30px; background: linear-gradient(180deg, #bfe9ff, #8fd4f5); }
+.hl-pond { position: absolute; top: 9%; right: 8%; bottom: 11%; left: 8%; width: auto; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; align-items: center; }
 /* A picture she must COUNT or TELL APART has to grow with the screen. Measured on
    her iPad: the pond's cells doubled (79 -> 169px wide) while the glyph stayed a
    phone-sized 32px, so 池塘数数 asked a 70-year-old to count turtles among fish and
@@ -2218,6 +2225,7 @@ body.hl-mode .brand { color: #ffe9b0; }
    previous value, so every phone size renders byte-identically and only the
    tablet gains. */
 .hl-pondcell { font-size: clamp(2rem, 6.5vw, 3.4rem); line-height: 1.4; text-align: center; }
+.hl-pondcell .pic { width: 96%; margin: 0 auto; }
 .hl-pond--glow .hl-pondcell--target { filter: drop-shadow(0 0 8px rgba(255, 210, 77, 0.95)); }
 .hl-shapebtn { min-height: 92px; }
 .hl-shape { width: clamp(54px, 8vw, 88px); height: clamp(54px, 8vw, 88px); display: block; } /* the card grew 2.17x and the picture 0x — see .hl-diffcell */
@@ -2255,23 +2263,30 @@ body.hl-mode .brand { color: #ffe9b0; }
 
 /* ---- 静心时光 ---- */
 .hl-lotus {
-  width: 170px; height: 170px; border-radius: 50%; font-size: 96px; line-height: 1;
-  background: radial-gradient(circle at 50% 38%, #fff8ec, #ffd9c4);
-  box-shadow: 0 10px 30px rgba(80, 0, 0, 0.3);
-  display: flex; align-items: center; justify-content: center;
+  width: min(80vw, 330px); height: auto; border-radius: 40px; font-size: 96px; line-height: 1;
+  background: radial-gradient(ellipse at 50% 60%, rgba(255, 233, 176, 0.5), rgba(255, 233, 176, 0) 68%); box-shadow: none;
+  display: block; padding: 0;
   transition: transform 1.5s ease-in-out;
 }
+.hl-lotus.breathe--big { transform: scale(1.1); } /* the flower itself opens, so it needs little more */
 .hl-calmlabel { font-weight: 700; }
-.hl-strings { grid-template-columns: 1fr; gap: var(--pad); width: 100%; max-width: 420px; }
-.hl-string {
-  min-height: 76px; font-size: 1.9rem; font-weight: 900; color: #7c4a00;
-  background: linear-gradient(180deg, #ffe9b0, #e0a339); border: 2px solid #b8860b;
-  position: relative;
+.hl-strings { grid-template-columns: 1fr; gap: var(--pad); width: 95%; max-width: 420px; } /* 95%: five boards and the line under them fit her phone */
+/* The board is a picture (toys.js `guzheng`); the string over it is the page's own, so it can shake. */
+.game--hl .hl-string { min-height: 76px; padding: 0; background: none; border: none; box-shadow: none; border-radius: 18px; position: relative; display: block; }
+.game--hl .hl-string .pic--old { height: 80px; border-radius: 18px; background: linear-gradient(180deg, #e8b374, #b87a42); }
+.hl-string__line {
+  position: absolute; left: 8.5%; right: 8.5%; top: calc(50% - 2px); height: 4px; border-radius: 3px; pointer-events: none;
+  background: linear-gradient(180deg, #fffbe6, #e9c14f 55%, #8f6410); box-shadow: 0 5px 4px rgba(60, 25, 0, 0.4);
 }
-.hl-string::after {
-  content: ""; position: absolute; left: 8%; right: 8%; top: 50%; height: 3px;
-  background: rgba(124, 74, 0, 0.5); border-radius: 2px; pointer-events: none;
+.hl-string__name {
+  position: absolute; left: 12%; top: 50%; width: 44px; height: 44px; margin-top: -22px; border-radius: 50%; pointer-events: none;
+  background: #fff8ec; box-shadow: 0 2px 5px rgba(60, 25, 0, 0.4); font-size: 1.6rem; font-weight: 900; line-height: 44px; text-align: center; color: #7c1f1f;
 }
+@keyframes hlPluck {
+  0% { transform: translateY(-7px) scaleY(1.6); } 20% { transform: translateY(6px) scaleY(1.5); } 40% { transform: translateY(-4px) scaleY(1.4); }
+  60% { transform: translateY(3px) scaleY(1.2); } 80% { transform: translateY(-1.5px); } 100% { transform: none; }
+}
+.hl-string.music__hit .hl-string__line { animation: hlPluck 0.42s linear; }
 /* 描福字 asks her to TRACE this watermark — it is the task, not decoration —
    and it shipped at a measured 1.39:1 against a required 3.0 for 300px text,
    so the numbered dots were the only visible guide and the game lost its
@@ -2298,7 +2313,7 @@ body.hl-mode .brand { color: #ffe9b0; }
   cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 .hl-fudot--done { background: #ffd24d; color: #7c1f1f; }
-.hl-tearow { display: flex; justify-content: center; gap: 12px; font-size: 2.4rem; min-height: 3rem; width: 100%; }
+.hl-tearow { font-size: 2.4rem; width: 100%; max-width: 460px; margin: 0 auto; }
 .hl-teatray { width: 100%; }
 .hl-teastep { font-size: clamp(1.15rem, 5.5vw, 1.5rem); font-weight: 800; min-height: 90px; }
 .hl-teastep--done { background: linear-gradient(180deg, #e8f8e0, #d7f8de); border-color: #7be08a; opacity: 0.85; }
@@ -2332,9 +2347,14 @@ body.hl-mode .brand { color: #ffe9b0; }
   margin-right: auto;
 }
 
-/* Reduced motion: her world adds no new keyframes; the shared .pop/.bump and
-   drum-hit rules above already freeze. The slow lotus breath becomes a fade. */
+/* Between 🏠 and 👂 a game's name has 94px on her phone: five characters at this
+   size, so "麻将配对" and "两幅找不同" stay on one line (they broke before the last one). */
+@media (min-width: 360px) { body.in-game:not(.td-mode) .game--hl .game__title { font-size: 17px; padding: 5px 4px; } } /* (narrower than that, a title steps aside: see the bar) */
+
+/* Reduced motion: the shared .pop/.bump and drum-hit rules above already freeze.
+   The slow lotus breath becomes a fade, and a plucked string lies still. */
 @media (prefers-reduced-motion: reduce) {
+  .hl-string.music__hit .hl-string__line { animation: none; }
   .hl-lotus { transition: none !important; }
   .hl-lotus.breathe--big { transform: none !important; opacity: 0.85; }
 }
@@ -2408,10 +2428,10 @@ body.hl-mode .brand { color: #ffe9b0; }
 .nickel__coin { font-size: 0.56rem; margin: 1px; }
 
 /* Double It! — a butterfly with mirrored wings. */
-.double__wings { display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 10px; }
-.double__wing { display: flex; flex-wrap: wrap; width: 34%; max-width: 130px; gap: 4px; justify-content: center; padding: 8px; background: rgba(255, 255, 255, 0.55); border-radius: 16px; }
-.double__wing:first-child { justify-content: flex-end; }
-.double__dot { font-size: 1.3rem; line-height: 1; }
+.double__wings { width: min(330px, 88vw); margin: 0 auto 8px; }
+.double__wings .pic__old { width: 100%; }
+.double__old { display: flex; align-items: center; justify-content: center; }
+.double__wing { width: 34%; font-size: 1.3rem; line-height: 1.2; }
 .double__body { font-size: 2.6rem; }
 
 /* Long or Short? — stacked caterpillar rows (whole-row buttons). */
@@ -2497,7 +2517,7 @@ body.hl-mode .brand { color: #ffe9b0; }
 .mtx__cell--blank { background: #fff2c9; border-style: dashed; border-color: #f0b860; }
 .mtx__cell svg, .mtx__choice svg { width: 82%; height: 82%; display: block; }
 .mtx__choice { padding: 8px; }
-.mtx__choice svg { height: 68px; width: 100%; }
+.mtx__choice svg { height: clamp(68px, 22vw, 92px); width: 100%; } /* as big as in the grid, so big means big */
 
 /* Left or Right — two big side-by-side boxes. */
 .lr__boxes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; width: 100%; max-width: 360px; margin: 12px auto; }
@@ -2512,7 +2532,7 @@ body.hl-mode .brand { color: #ffe9b0; }
 }
 .turn__target svg, .turn__choice svg { width: 100%; height: 100%; display: block; }
 .turn__choice { padding: 10px; }
-.turn__choice svg { height: 64px; }
+.turn__choice svg { height: clamp(64px, 20vw, 88px); }
 
 /* Build the Sentence — scene, growing line, word tiles. */
 .sb__scene { text-align: center; font-size: clamp(2.4rem, 14vw, 3.4rem); margin: 4px 0 6px; }
@@ -2673,13 +2693,10 @@ body.hl-mode .brand { color: #ffe9b0; }
 .bw4__pic { text-align: center; font-size: clamp(3rem, 18vw, 4.4rem); margin: 6px 0 10px; }
 
 /* Month Train — taller cars carrying a season icon + abbreviation. */
-.mt__train { flex-wrap: nowrap; }
-.mt__car { min-width: 46px; height: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px 4px; gap: 2px; line-height: 1; }
 .mt__ico { font-size: 1.2rem; }
 .mt__abbr { font-size: 0.82rem; font-weight: 800; }
-.mt__choice { flex-direction: column; gap: 2px; }
-.mt__choice .mt__ico { font-size: 1.6rem; }
-.mt__choice .mt__abbr { font-size: 1rem; }
+.mt__choice .mt__ico { font-size: 1.7rem; }
+.mt__choice .mt__abbr { font-size: 1.15rem; }
 
 /* Set the Table — ghosted outlines + a tray; the shared held state below. */
 /* a place at a real table: the mat is a picture, and each thing has its own spot on it */
@@ -2755,8 +2772,8 @@ body.hl-mode .brand { color: #ffe9b0; }
 .af__scene { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 8px; min-height: 120px; margin: 6px 0 12px; }
 .af__item { font-size: clamp(1.6rem, 9vw, 2.4rem); }
 .af__bin { flex-direction: column; gap: 4px; }
-.af__binIcon { font-size: 2rem; }
-.af__binText { font-weight: 800; }
+.af__binIcon { font-size: 3.2rem; line-height: 1.1; }
+.af__binText { font-size: 1.35rem; line-height: 1.15; font-weight: 800; color: #16324f; }
 
 /* The Fruit Graph — three columns you tap. */
 .graph { align-items: end; }
@@ -2838,12 +2855,14 @@ body.hl-mode .brand { color: #ffe9b0; }
 .fit__toy--in { opacity: 0.4; }
 .fit__glyph { line-height: 1; }
 
-/* Which Path Leads Home? — three full-width path rows. */
+/* Which Path Leads Home? — three little maps: grass, a road, and a river across the wrong ones. */
 .wp__paths { display: grid; gap: 14px; width: 100%; max-width: 360px; margin: 6px auto; } /* grid, not flex: flex-gap is dropped on iOS 14.2 (audit) */
-.wp__path { display: flex; align-items: center; min-height: 84px; padding: 0 10px 0 4px; }
-.wp__home { font-size: 2.2rem; }
-.wp__svg { flex: 1 1 auto; min-width: 0; height: auto; max-height: 112px; }
-.wp__path--go { background: #eafbe8; border-color: #7be08a; }
+.wp__path { display: flex; align-items: center; min-height: 84px; padding: 0 6px 0 4px; overflow: hidden; background: linear-gradient(180deg, #d3f0b0, #b4e08a); border-color: #93c96a; }
+.wp__map { display: block; position: relative; flex: 1 1 0; min-width: 0; }
+.wp__svg { display: block; width: 100%; height: auto; }
+.wp__walker { position: absolute; width: 17%; transform: translate(-50%, -82%); font-size: 1.7rem; line-height: 1; }
+.wp__home { flex: none; width: 74px; font-size: 2.2rem; }
+.wp__path--go { border-color: #2c7a3f; box-shadow: 0 0 0 4px #2c7a3f, var(--card-shadow); }
 
 /* Who's Behind the Curtain? — progressive bottom-up reveal. */
 .curtain__stage { position: relative; width: min(320px, 88vw); margin: 0 auto 4px; }

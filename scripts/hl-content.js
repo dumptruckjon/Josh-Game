@@ -205,7 +205,7 @@
     ECHO_INSTRUMENTS: [
       { name: "鼓", emoji: "🥁", freq: 220, color: "#c62828" },
       { name: "锣", emoji: "🔔", freq: 330, color: "#f9a825" },
-      { name: "木鱼", emoji: "🪵", freq: 440, color: "#8d6e63" },
+      { name: "木鱼", emoji: "🐟", freq: 440, color: "#8d6e63" },
     ],
 
     // ---- 🍵 Calm: the pentatonic scale (五声音阶 — 宫商角徵羽) ----

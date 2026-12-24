@@ -253,7 +253,7 @@ test("continents have distinct colors and names and a signature animal", () => {
   assert.equal(new Set(conts.map((c) => c.animal)).size, conts.length, "each continent has its own animal");
   for (const c of conts) {
     assert.match(c.color, /^#[0-9a-f]{6}$/i, `${c.name} needs a hex color`);
-    assert.ok(typeof c.cx === "number" && typeof c.cy === "number" && c.rx > 0 && c.ry > 0, `${c.name} needs a map blob`);
+    assert.ok(content.WORLD_MAP.zones.some((z) => z.id === c.region && z.name === c.name), `${c.name} needs its own outline on the world map`);
   }
   // "Animal Homes" shows the animal ALONE, so each signature animal MUST be
   // single-continent-iconic for a preschooler — otherwise a genuinely-true home

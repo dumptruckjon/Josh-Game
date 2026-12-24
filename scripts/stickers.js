@@ -7,8 +7,9 @@
 //
 //   window.JoshStickers — JoshStickers.artFor(def): a DETERMINISTIC, valid
 //     <svg> sticker for a game (same game → same sticker, always), drawn from
-//     the existing JoshArt library (hero/pup/numberFriend/friend/…). Beating a
-//     game "plops" its signature sticker into the scrapbook.
+//     the existing JoshArt library (hero/pup/numberFriend/friend/…). It stands
+//     under the game's own picture (JoshToys.wear, when a book is opened), for
+//     the day a picture does not come. Beating a game "plops" it into the book.
 //
 // Runs in the browser (window.*) — no Node exports needed (syntax-checked only).
 
@@ -226,16 +227,15 @@
     el.type = "button";
     el.dataset.sticker = def.id;
     el.setAttribute("aria-label", def.title);
-    const seal = document.createElement("span");
-    seal.className = "sticker-slot__seal";
-    seal.setAttribute("aria-hidden", "true");
-    seal.textContent = "❓";
     const pic = document.createElement("span");
     pic.className = "sticker-slot__art " + (opts.artClass || "art-fill");
     pic.setAttribute("aria-hidden", "true");
+    // The sticker is the game's own picture (JoshToys.wear puts it on when the book
+    // is opened); the drawn one below stays for the day a picture does not come.
+    pic.dataset.pic = def.id;
     if (opts.html) { try { pic.innerHTML = art; } catch (e) { pic.textContent = "⭐"; } }
     else pic.textContent = art;
-    el.append(seal, pic);
+    el.appendChild(pic);
     el.addEventListener("click", () => {
       if (el.classList.contains("is-won")) { location.hash = "#" + def.id; }
       else {

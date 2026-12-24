@@ -57,7 +57,8 @@ test("🧸 the pictures that ship are exactly the ones the page knows, and each 
     total += f.bytes;
   }
   // (14 since every game got a picture of its own on its shelf: 260 of them, 2.5MB)
-  assert.ok(total < 14e6, "all of them together stay light (" + Math.round(total / 1e5) / 10 + "MB)");
+  // (15 with the last flat shapes, and Word Cards' menu and bedroom)
+  assert.ok(total < 15e6, "all of them together stay light (" + Math.round(total / 1e5) / 10 + "MB)");
 });
 
 test("🧸 the page's table and the tool that draws the sheets agree, frame for frame", () => {
@@ -96,6 +97,7 @@ test("🧸 every toy and place is used by a game, every one a game asks for exis
   assert.equal(new Set(Object.values(T.ROOMS)).size, shelves.length + 1, "…and nobody else's");
   assert.ok(/T\.ROOMS\[def\.hl \? "hl" : def\.cat\]/.test(read("scripts/framework.js")), "the framework puts a game in it");
   places.push(...Object.values(T.ROOMS));
+  places.push(...[...read("wordcards.html").matchAll(/JoshToys\.srcOf\("([\w-]+)"\)/g)].map((m) => m[1])); // his bedroom, behind a page of its own
   for (const id of asked) assert.ok(T.SHEETS[id], "a game asks for a toy that does not exist: " + id);
   for (const id of places) assert.ok(T.PLACES.includes(id), "a game asks for a place that does not exist: " + id);
   const css = strip(read("styles/main.css")); // the back of a memory card is worn by the stylesheet
@@ -320,4 +322,56 @@ test("🧸 the covers: every door and every box wears ITS OWN picture, because t
   const worlds = [...html.matchAll(/scripts\/town-(\w+)\.js/g)].map((m) => m[1]).filter((w) => w !== "main");
   assert.deepEqual(order("HUB"), worlds);
   assert.equal(T.SHEETS.hub.n, worlds.length);
+});
+
+test("👵🏻 Grandma's things are drawn in the order her own lists name them: a tile for every suit and number, a mask, a string, a step of the tea", () => {
+  const HL = require("../scripts/hl-content.js"), n = (id) => T.SHEETS[id].n, tool = read("tools/toy-art.py");
+  assert.deepEqual([HL.TILE_SUITS, HL.TILE_NUMBERS.join("")], [["万", "筒", "条"], "一二三四五六七八九"], "the sheet is these three suits, one to nine each, in this order");
+  assert.ok(tool.includes('zi("一二三四五六七八九"[n - 1]'), "and the tool counts the same way");
+  assert.equal(n("mahjong"), 27 + 2, "every tile, 中, and one face down");
+  assert.deepEqual(HL.ECHO_INSTRUMENTS.map((x) => x.name), ["鼓", "锣", "木鱼"]);
+  assert.equal(n("hlbeat"), HL.ECHO_INSTRUMENTS.length * 2, "each of the three, quiet and struck");
+  assert.equal(n("masks"), HL.MASK_COLORS.length);
+  assert.deepEqual(HL.LANTERN_POOL, ["🏮", "🎈", "🎐"], "a lantern (dark, lit), a balloon, a wind chime, and the red envelope");
+  assert.equal(n("lanterns"), HL.LANTERN_POOL.length + 2);
+  assert.deepEqual(HL.KOI_POOL.map((k) => k.name), ["金鱼", "鸭子", "乌龟", "荷花"]);
+  assert.equal(n("pondlife"), HL.KOI_POOL.length);
+  assert.equal(n("guzheng"), HL.PENTATONIC.length, "a board for every string");
+  assert.equal(n("teaset"), HL.TEA_STEPS.length + 1, "nothing done yet, then one picture a step");
+});
+
+test("🗺️ every continent of the animal games is a real one: its outline is on the world map, whole, and its own animal's spot is on it", () => {
+  const C = require("../scripts/content.js"), M = require("../scripts/map-shapes.js").WORLD_MAP;
+  const zones = Object.fromEntries(C.WORLD_MAP.zones.map((z) => [z.id, z.name]));
+  assert.equal(C.CONTINENTS.length, 7);
+  for (const k of C.CONTINENTS) {
+    assert.equal(zones[k.region], k.name, k.name + " is drawn as " + zones[k.region]);
+    const d = (new RegExp('<path data-region="' + k.region + '"[^>]*>').exec(M.svg) || [""])[0];
+    assert.ok(/ d="M[^"]{300,}"/.test(d), k.name + " has an outline");
+  }
+  // French Guiana is France and it is in South America; the tip of Siberia is over the date line
+  const xs = (id) => new RegExp('<path data-region="' + id + '"[^>]* d="([^"]+)"').exec(M.svg)[1].match(/-?[\d.]+(?=,)/g).map(Number);
+  assert.ok(Math.min(...xs("eu")) > 140, "nothing of Europe is drawn over America (" + Math.min(...xs("eu")) + ")");
+  assert.ok(Math.min(...xs("as")) < 60, "the tip of Siberia is Asia's, on the map's other edge");
+});
+
+test("🚂 a wagon for every color a train can ask for, words on it he can read; a solid for every twin; and enough spots on the butterfly", () => {
+  const L = require("../scripts/logic.js");
+  const asked = [...C.DAYS.map((d) => d.color), ...C.MONTHS.map((m) => m.tint), "#ffd24d"];
+  for (const c of asked) assert.ok(T.WAGONS.includes(c), "no wagon is " + c);
+  assert.deepEqual(T.WAGONS.filter((c) => !asked.includes(c)), [], "and none that nothing asks for");
+  assert.equal(T.SHEETS.wagon.n, T.WAGONS.length + 1, "one more: the empty white one");
+  const lum = (h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((a, c, k) => a + c * [0.2126, 0.7152, 0.0722][k], 0);
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  // (toys.test.js holds BOARDS to what the sheet really paints)
+  assert.equal(T.BOARDS.length, T.SHEETS.wagon.n, "a board for every wagon");
+  for (const c of T.BOARDS) assert.ok(ratio(T.WAGON_INK, c) >= 4.5, `the words on ${c}: ${ratio(T.WAGON_INK, c).toFixed(2)}:1`);
+  // the sheet's own list, in the same order
+  const tool = read("tools/toy-art.py");
+  assert.equal(/WAGONS = \[([^\]]*)\]/.exec(tool)[1].split(",").length, T.SHEETS.wagon.n, "the tool draws as many");
+  assert.deepEqual(C.SOLID_SETS.map((s) => s.name), ["Ball", "Box", "Cone", "Can"], "the order tools/toy-art.py draws them in");
+  assert.equal(T.SHEETS.solids.n, C.SOLID_SETS.length);
+  let most = 0, least = 9;
+  for (let k = 0; k < 400; k++) { const r = L.makeDouble(undefined, 5); most = Math.max(most, r.n); least = Math.min(least, r.n); }
+  assert.deepEqual([least, most], [1, T.SHEETS.butterfly.n], "every double has its butterfly");
 });

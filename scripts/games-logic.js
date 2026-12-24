@@ -120,18 +120,15 @@
       const choices = api.el("div", { class: "choices choices--3" });
       api.stage.append(target, choices);
 
-      function shapeSvg(shape, fill) {
-        return '<svg viewBox="0 0 100 100" style="fill:' + fill + '" aria-hidden="true">' + shape.svg + "</svg>";
-      }
       function newRound() {
         const r = api.fresh(() => L.makeShadowMatch(C.SHAPES), (x) => x.target.name);
         api.setPrompt("Which shadow matches?", ["👀", "⬛", "❓"]);
         api.speak();
-        target.innerHTML = shapeSvg(r.target, api.randItem(COLORS));
+        target.innerHTML = window.JoshArt.plastic(r.target.svg, api.randItem(COLORS));
         choices.innerHTML = "";
         r.choices.forEach((ch) => {
           const b = api.el("button", {
-            class: "choice choice--shape tap", type: "button", html: shapeSvg(ch.emoji, "#232838"),
+            class: "choice choice--shape tap", type: "button", html: window.JoshArt.plastic(ch.emoji.svg, "#232838", { shadow: true }),
             dataset: ch.correct ? { correct: "1" } : {}, aria: { label: ch.emoji.name + " shadow" },
           });
           b.addEventListener("click", () => {
@@ -597,16 +594,17 @@
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(card, chips);
 
-      function shapeSvg(shape, cls) {
-        return '<svg viewBox="0 0 100 100" class="' + cls + '">' + shape.svg + "</svg>";
-      }
+      const PIECE = "#ff9f43";
+      const piece = (shape) => window.JoshArt.plastic(shape.svg, PIECE);
+      // the hole is the very outline of the piece that goes in it
+      const gap = (shape) => window.JoshArt.plastic(shape.svg, "#a8740f", { shadow: true });
 
       function newRound() {
         r = L.makePieceFit(C.SHAPES, undefined, lastName);
         lastName = r.shape.name;
         api.setPrompt("Which piece fits the hole?", ["🧩", "👀", "👉"], "The mouse nibbled a hole! Which piece fits?");
         api.speak();
-        hole.innerHTML = shapeSvg(r.shape, "pf__holeShape");
+        hole.innerHTML = gap(r.shape);
         hole.classList.remove("pf__hole--filled");
         chips.innerHTML = "";
         r.choices.forEach((ch) => {
@@ -614,10 +612,10 @@
             class: "choice pf__piece tap", type: "button",
             dataset: ch.correct ? { correct: "1" } : {}, aria: { label: ch.name },
           });
-          b.innerHTML = shapeSvg(ch, "pf__pieceShape");
+          b.innerHTML = piece(ch);
           b.addEventListener("click", () => {
             if (!ch.correct) { api.tryAgain(b); return; }
-            hole.classList.add("pf__hole--filled"); // the piece plugs the hole
+            hole.classList.add("pf__hole--filled"); hole.innerHTML = piece(r.shape); // the piece plugs the hole
             mouse.classList.remove("pop"); void mouse.offsetWidth; mouse.classList.add("pop");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "Every piece fit! Squeak squeak — thank you!" });
@@ -885,8 +883,8 @@
       const choices = api.el("div", { class: "choices choices--3" });
       api.stage.append(grid, choices);
       function dot(cell) {
-        const r = cell.size === "big" ? 34 : 17;
-        return '<svg viewBox="0 0 80 80" width="100%" height="100%" aria-hidden="true"><circle cx="40" cy="40" r="' + r + '" fill="' + cell.color.hex + '"/></svg>';
+        const r = cell.size === "big" ? 44 : 21;
+        return window.JoshArt.plastic('<circle cx="50" cy="50" r="' + r + '"/>', cell.color.hex);
       }
       function newRound() {
         const r = L.makeMatrix2();
@@ -984,7 +982,7 @@
         choices.innerHTML = "";
         r.choices.forEach((ch) => {
           const b = api.el("button", {
-            class: "choice tap", type: "button", text: String(ch.n),
+            class: "choice choice--num tap", type: "button", text: String(ch.n),
             dataset: ch.correct ? { correct: "1" } : {}, aria: { label: ch.n + " blocks" },
           });
           b.addEventListener("click", () => {
@@ -1016,7 +1014,7 @@
       const choices = api.el("div", { class: "choices choices--3" });
       api.stage.append(target, choices);
       function shapeSVG(shape, rot) {
-        return '<svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true"><g transform="rotate(' + (rot || 0) + ' 50 50)" fill="#5a3fd6">' + shape.svg + "</g></svg>";
+        return window.JoshArt.plastic(shape.svg, "#7a5cf0", { rot });
       }
       function newRound() {
         const r = L.makeTurnMatch(C.SHAPES_ASYM, undefined, asked); asked.push(r.idx);
@@ -1218,25 +1216,29 @@
           const h = (pts[i + 1][0] - pts[i][0]) / 2; // flat at every bend, so the curve never passes one
           d += " C" + (pts[i][0] + h) + " " + pts[i][1] + " " + (pts[i + 1][0] - h) + " " + pts[i + 1][1] + " " + pts[i + 1].join(" ");
         }
-        const road = (w, c, more) => '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round"' + (more || "") + "/>";
+        const road = (w, c, more) => '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"' + (more || "") + "/>";
         let svg = '<svg viewBox="0 0 ' + PW + " " + PH + '" class="wp__svg" aria-hidden="true">' +
-          road(17, "#8a5f2e") + road(12, "#d9a866", ' class="wp__road"') + road(2.5, "#fff6e0", ' stroke-dasharray="7 9"');
+          road(18, "#5d8f3a", ' transform="translate(0 4)" opacity="0.45"') + road(17, "#9c6b34", ' transform="translate(0 2.5)"') + road(17, "#c08a4a") + road(13, "#e6b877", ' class="wp__road"') + road(2.5, "#fff6e0", ' stroke-dasharray="7 9"');
         if (broken) {
           const m = pts[Math.floor(pts.length / 2)][0], bank = (x) => " C" + (x + 12) + " 30 " + (x - 12) + " 58 " + x + " " + PH;
-          svg += '<path class="wp__river" d="M' + (m - 19) + " 0" + bank(m - 19) + " L" + (m + 19) + " " + PH + " C" + (m + 7) + " 58 " + (m + 31) + " 30 " + (m + 19) + ' 0 Z" fill="#4fb8ef" stroke="#1f7fb5" stroke-width="3"/>';
+          const water = "M" + (m - 19) + " 0" + bank(m - 19) + " L" + (m + 19) + " " + PH + " C" + (m + 7) + " 58 " + (m + 31) + " 30 " + (m + 19) + " 0 Z";
+          svg += '<path d="' + water + '" fill="#e9d29a" stroke="#e9d29a" stroke-width="9"/><path class="wp__river" d="' + water + '" fill="#4fb8ef" stroke="#2f93cf" stroke-width="3"/>';
           for (const y of [18, 44, 70]) svg += '<path d="M' + (m - 11) + " " + y + ' q5.5 -7 11 0 t11 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>';
         }
-        return svg + '<text class="wp__walker" x="' + pts[0][0] + '" y="' + (pts[0][1] + 9) + '" font-size="28" text-anchor="middle">🕷️</text></svg>';
+        return { svg: svg + "</svg>", at: pts[0] };
       }
+      // the spider stands on the road at a spot of the picture
+      function stand(who, x, y) { who.style.left = (x / PW) * 100 + "%"; who.style.top = (y / PH) * 100 + "%"; }
       // the right road: the spider walks it home before the next one comes
-      function walkHome(card) {
-        const road = card.querySelector(".wp__road"), who = card.querySelector(".wp__walker");
+      function walkHome(card, who, pic) {
+        const road = card.querySelector(".wp__road");
         const len = road.getTotalLength(), t0 = Date.now(), MS = 900;
         const still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         (function step() {
           const u = still ? 1 : Math.min(1, (Date.now() - t0) / MS), q = road.getPointAtLength(len * u);
-          who.setAttribute("x", q.x); who.setAttribute("y", q.y + 9 - Math.abs(Math.sin(u * Math.PI * 5)) * 6 * (1 - u));
-          if (u < 1 && card.isConnected) requestAnimationFrame(step);
+          stand(who, q.x, q.y - Math.abs(Math.sin(u * Math.PI * 5)) * 6 * (1 - u));
+          if (u >= 1) pic.show(1); // home!
+          else if (card.isConnected) requestAnimationFrame(step);
         })();
       }
       function newRound() {
@@ -1245,15 +1247,19 @@
         api.speak();
         paths.innerHTML = "";
         r.trio.forEach((pts, i) => {
+          const way = pathSVG(pts, i !== r.answerIdx), pic = window.JoshToys.toy("spider", () => "🕷️");
+          const who = api.el("span", { class: "wp__walker" }, [pic.el]);
+          stand(who, way.at[0], way.at[1]);
+          const map = api.el("span", { class: "wp__map", html: way.svg });
+          map.appendChild(who);
           const b = api.el("button", {
             class: "choice wp__path tap", type: "button",
-            html: pathSVG(pts, i !== r.answerIdx) + '<span class="wp__home">🏠</span>',
             dataset: i === r.answerIdx ? { correct: "1" } : {}, aria: { label: "path" },
-          });
+          }, [map, api.el("span", { class: "wp__home" }, [window.JoshToys.toy("house", () => "🏠").el])]);
           b.addEventListener("click", () => {
             if (i !== r.answerIdx) { api.tryAgain(b); api.say("Oh no, a river break!"); return; }
             b.classList.add("wp__path--go");
-            walkHome(b);
+            walkHome(b, who, pic);
             api.say("That path leads all the way home!");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "You found the way home!", after: 1000 }); else { api.roundWin(); api.nextRound(newRound, 1100); }

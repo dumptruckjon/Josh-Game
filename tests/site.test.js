@@ -2330,7 +2330,6 @@ test("guardrail: no NEW flex+gap rule may space tappable children (iOS 14.2 has 
     ".gw__model, .gw__ask",
     ".hl-lineup",
     ".hl-run",
-    ".hl-tearow",
     ".hop__path",
     ".house__build",
     ".line__row",
@@ -7542,7 +7541,7 @@ test("Word Cards: 新字 is its own button, under the Chinese games", () => {
   // games. It is `.mode` like 写字 and 配对 — it opens its own screen — never
   // `.all`, which two derived test walks read as "opens a card deck".
   const src = read("wordcards.html");
-  const at = src.indexOf('<h2 class="sect">Chinese</h2>');
+  const at = src.search(/<h2 class="sect"[^>]*>Chinese<\/h2>/);
   assert.ok(at > 0, "the menu has no Chinese section");
   const section = src.slice(at, src.indexOf('<h2 class="sect"', at + 1));
   const buttons = [...section.matchAll(/<button class="([^"]*)" id="([^"]+)"/g)].map((m) => ({ cls: m[1], id: m[2] }));

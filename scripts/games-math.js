@@ -1146,14 +1146,16 @@
       const L = window.JoshLogic;
       const ROUNDS = 4; let round = 0, r = null;
       function dots(n) { return Array.from({ length: n }, () => '<span class="double__dot">🔴</span>').join(""); }
-      const wings = api.el("div", { class: "double__wings", aria: { hidden: "true" } });
+      // a butterfly with the same spots on both wings (toys.js "butterfly", 1 to 5)
+      const fly = window.JoshToys.toy("butterfly", (f) => '<div class="double__old"><div class="double__wing">' + dots(f + 1) + '</div><div class="double__body">🦋</div><div class="double__wing">' + dots(f + 1) + "</div></div>");
+      const wings = api.el("div", { class: "double__wings", aria: { hidden: "true" } }, [fly.el]);
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(wings, chips);
       function newRound() {
         r = L.makeDouble(undefined, api.shouldRamp(2) ? 5 : 3);
-        api.setPrompt(r.n + " and " + r.n + " — how many in all?", ["🦋", "➕", "🤔"], r.n + " dots and " + r.n + " dots. How many in all?");
+        api.setPrompt(r.n + " and " + r.n + " — how many in all?", ["🦋", "➕", "🤔"], r.n + " spots and " + r.n + " spots. How many in all?");
         api.speak();
-        wings.innerHTML = '<div class="double__wing">' + dots(r.n) + '</div><div class="double__body">🦋</div><div class="double__wing">' + dots(r.n) + "</div>";
+        fly.show(r.n - 1);
         chips.innerHTML = "";
         r.choices.forEach((ch) => {
           const b = api.el("button", {
@@ -1323,7 +1325,7 @@
         r = L.makeSideCount(C.SIDE_SHAPES, undefined, asked); asked.push(r.idx);
         api.setPrompt("How many sides?", ["🔺", "🔢", "👉"]);
         api.speak();
-        shapeEl.innerHTML = '<svg viewBox="0 0 100 100" fill="#5aa9e6" stroke="#2b6cff" stroke-width="3" role="img" aria-hidden="true">' + r.shape.svg + "</svg>";
+        shapeEl.innerHTML = window.JoshArt.plastic(r.shape.svg, "#4f9df0");
         chips.innerHTML = "";
         r.choices.forEach((ch) => {
           const b = api.el("button", {

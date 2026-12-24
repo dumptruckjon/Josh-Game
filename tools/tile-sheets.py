@@ -50,7 +50,7 @@ fair-share plates.0@26,72,52 plates.0@76,72,52 gncookie.0s@17,66,22 gncookie.0s@
 quick-peek apple.0@22,76,34 apple.0@50,80,34 apple.0@78,76,34 puff.1s@50,34,92
 line-hop lily.0s@17,78,34 lily.0s@50,78,34 lily.0s@83,78,34 '5'w@17,77,16 '6'w@50,77,16 '7'w@83,77,16 actors.4s@34,34,54
 nickel-trade coins.1s@28,30,52 '5'n@28,30,20 ~turn.o@74,28,36 coins.0s@14,78,26 coins.0s@33,84,26 coins.0s@52,78,26 coins.0s@71,84,26 coins.0s@89,78,24
-double-up flutter.3s@50,50,98 '3'w@21,42,24 '3'w@79,42,24
+double-up butterfly.2@50,51,98
 long-short crawl.0s@14,24,24 crawl.1s@31,28,18 crawl.3s@45,29,16 crawl.0s@14,72,24 crawl.1s@31,76,18 crawl.2s@46,76,18 crawl.1s@61,76,18 crawl.2s@76,76,18 crawl.3s@89,77,15
 count-down liftoff.2s@62,50,98 '3'r@18,22,28 '2'o@18,52,26 '1'g@18,80,26
 seesaw seesaw.0@50,78,98 eaters.6s@22,54,46 actors.0s@82,34,32
@@ -81,7 +81,7 @@ name-spell bud-josh.2s@50,34,70 #r@14,84,23,26 #y@38,84,23,26 #g@62,84,23,26 #b@
 read-zap #w@50,22,72,34 'pig'n@50,23,40 eaters.12@50,68,62 ~star.y@86,54,24
 read-do bud-viraj.1s@50,36,66 stops.15@50,80,62
 listen-answer bits.ear@36,52,90 '?'o@80,34,48
-alpha-train trains.0@25,52,48 #y@61,60,23,30 #w@85,60,23,30 'A'n@61,60,16 '?'o@85,60,14 o.n@56,79,9 o.n@67,79,9 o.n@80,79,9 o.n@91,79,9
+alpha-train loco.0s@30,50,58 wagon.2@77,53,44 'A'n@77,48,25
 end-sound dotpics.9@50,30,56 'ca'c@28,80,40 't'r@70,78,40
 vowel-pick silly-hat.0s@50,28,60 'h'n@17,78,32 #l@50,78,30,34 '?'o@50,78,24 't'n@83,78,32
 word-family families.0@50,50,98 'at'r@49,73,30
@@ -125,7 +125,7 @@ copy-grid lamp.1s@20,20,32 lamp.0s@50,20,32 lamp.1s@80,20,32 lamp.0s@20,50,32 la
 mirror-half flutter.1sL@50,50,96 flutter.1sgR@50,50,96
 peek-copy bits.eyes@50,24,58 lamp.3s@18,72,32 lamp.0s@50,72,32 lamp.3s@82,72,32
 fits-inside finds.0@46,32,58 parcel.1@52,70,84
-which-path ~rope.o@48,54,80 bugs.2@16,76,30 fixit.4s@76,30,46
+which-path ~rope.o@50,56,78 spider.0@20,74,38 house.0@77,28,44
 curtain-peek curtain.2@50,50,98
 whats-missing fixit.5@46,66,72 '?'r@46,20,38
 drive-home roads.1@50,50,99 homecar.0s@34,82,36
@@ -172,7 +172,7 @@ blue-planet stops.4@36,38,72 eaters.6s@72,74,52
 plant-animal blooms.4@26,50,86 eaters.9@74,52,80
 night-friends #N@50,50,98,98 skybits.2s@78,24,30 bits.owls@44,56,78
 fast-slow kart.0@50,28,82 finds.3@50,76,56
-solid-match isocube.0s@26,60,48 ~right.g@50,26,24 parcel.0@76,58,50
+solid-match solids.1s@33,36,62 solids.0s@71,68,54
 landform-maker landform.1o@50,50,96
 plane-shape shp-tray.20s@26,42,50 ~right.g@52,78,24 pizza.1s@76,46,48
 continent-home talls.0@28,48,92 home.9@72,64,56
@@ -231,14 +231,14 @@ team-bridge bridge.6s@50,72,99 bud-josh.0s@22,38,46 bud-viraj.0s@78,38,46
 friend-race kart.0@42,30,76 kart.1@56,74,76 bits.flag@84,24,42
 feelings silly-face.4@28,32,50 silly-face.3@73,32,50 worries.0s@50,76,56
 kind-helpers bud-river.0@26,62,72 bud-raegar.0f@74,62,72 dotpics.4s@50,22,38
-day-train trains.0@25,48,48 #r@59,58,20,28 #y@81,58,20,28 'M'w@59,58,13 'T'n@81,58,11 o.n@54,76,8 o.n@64,76,8 o.n@76,76,8 o.n@86,76,8
+day-train loco.0s@30,50,58 wagon.0@77,53,44 'Sun'w@77,48,30
 team-story flower.0s@20,40,34 flower.4s@50,36,42 flower.6s@80,32,50 '1'r@20,82,20 '2'o@50,82,20 '3'g@80,82,20
 garden blooms.1@24,58,72 blooms.4@76,58,72 blooms.2@50,52,84
 team-house cottage.4@50,50,99
 world-hello home.9@70,58,62 bud-viraj.0@28,52,86
 team-pizza pizza.0sF@50,50,112 pizza.1sF@50,50,112 pizza.2sF@50,50,112 pizza.3sF@50,50,112 pizza.4sF@50,50,112 pizza.5sF@50,50,112 pizza.6sF@50,50,112
 grandma-helper family.2s@44,46,86 bits.lantern@84,66,52
-month-train trains.0@25,46,48 #c@61,60,21,30 #K@84,60,21,30 stops.3s@61,58,18 blooms.2s@84,58,21 o.n@56,79,8 o.n@66,79,8 o.n@79,79,8 o.n@89,79,8
+month-train loco.0s@30,50,58 wagon.4@77,53,44 stops.3s@77,48,27
 set-table setting.0s@50,52,58 setting.2s@13,52,62 setting.3s@87,52,62
 dress-order bits.sock@29,38,56 ~right.o@56,34,24 bits.shoe@70,72,58
 team-puzzle bits.piece*r@32,36,58 bits.piece*b@70,66,58
@@ -452,7 +452,46 @@ s-building mixer.0@50,52,98
 s-trains loco.1@50,50,98
 """)
 
-SIZES = {"lands": 360, "seek": 260}               # a bigger door wants a bigger picture
+# Word Cards' menu (wordcards.html): what each button opens, as a picture, since the
+# boy who presses it reads the pictures first. Its order is TILES.cards in toys.js.
+shelf("cards", """
+w-first pup-gold.0s@50,30,60 #r@18,81,29,32 #y@50,81,29,32 #b@82,81,29,32 'd'w@18,81,20 'o'n@50,81,16 'g'w@82,81,19
+w-families families.1@50,50,98 'an'b@49,73,30
+w-teams hbits.boat@50,34,72 'sh'p@50,82,46
+w-sight #w@50,68,96,46 'the'n@50,67,66 bits.eyes@50,24,54
+w-hear bits.ear@27,50,72 #w@75,21,48,27 #y@75,52,48,27 #w@75,83,48,27 'hat'n@75,21,26 'cat'n@75,52,24 'car'n@75,83,24
+w-pile #y@36,52,52,72,-8 'was'n@36,52,34,-8 ~turn.o@79,30,40
+w-stories hbits.storybook@50,50,98
+w-sent #y@30,20,56,29 #r@66,51,58,29 #b@40,82,60,29 'Mom'n@30,20,38 'has'w@66,51,34 'jam'w@40,82,36
+w-hanzi #r@33,48,54,72,-8 #y@68,54,54,72,8 '中'w@33,48,36,-8 '文'n@68,54,38,8
+w-today hbits.sunny@50,50,98
+w-todaywrite hbits.sunny@30,30,56 #w@58,62,62,64 '天'r@58,62,44 crayon.1s@84,42,40
+w-hzstories hbits.storybook@50,64,94 '书'r@50,20,34
+w-hzsent #r@20,50,34,46 #w@50,50,24,46 #y@80,50,34,46 '我'w@20,50,24 '爱'r@50,50,21 '你'n@80,50,24
+w-hzhear bits.ear@27,50,72 #r@75,21,42,28 #y@75,52,42,28 #r@75,83,42,28 '山'w@75,21,19 '水'n@75,52,19 '火'w@75,83,19
+w-write #w@42,54,78,86 '大'n@42,54,56 bits.brushs@78,36,64
+w-match #r@30,38,50,58,-6 '鱼'w@30,38,38,-6 bits.koi@68,70,60
+w-new ~star.y@50,50,99 '新'r@50,54,40
+w-hzpile #r@36,52,52,72,-8 '练'w@36,52,36,-8 ~turn.o@79,30,40
+w-all #y@25,58,36,50,-12 #c@75,58,36,50,12 #w@50,46,42,58 apple.0s@25,58,25,-12 kart.0s@76,58,29,12 pup-gold.0s@50,46,38
+j-units '1'r@24,36,46 '2'b@60,30,46 '3'g@46,74,46
+j-teams 'sh'p@36,32,62 'ck'o@62,72,62
+c-animals bits.elephant@38,44,72 pup-gold.0s@76,68,50
+c-food apple.0@30,38,54 pizza.1s@68,64,62
+c-colors crayon.0s@30,46,62 crayon.1s@50,50,62 crayon.2s@70,54,62
+c-numbers numpals.2@50,50,96
+c-body bits.hand@36,46,74 bits.eyes@74,76,46
+c-home house.0@50,50,96
+c-nature appletree.0@50,50,98
+c-vehicles car-red.4s@46,30,86 hbits.boat@62,74,54
+c-verbs bud-raegar.1@50,50,98
+c-describe bits.elephant@38,44,84 bugs.2@84,82,26
+c-people bud-river.0s@30,50,78 bud-viraj.0s@70,50,78
+c-clothes silly-hat.1s@50,22,46 bits.sock@28,66,52 bits.shoe@70,72,56
+c-play hbits.teddy@38,48,82 hbits.ball@78,76,44
+c-magic robot.0@32,54,72 hbits.ghost@74,42,56
+""")
+SIZES = {"lands": 360, "seek": 260, "cards": 240}               # a bigger door wants a bigger picture
 shelf("lands", """
 gl-town talls.1@17,48,66 talls.2@52,44,86 homecar.0@76,78,46
 gl-shore hbits.palm@40,46,86 hbits.boat@72,78,54

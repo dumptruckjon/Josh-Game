@@ -1,6 +1,6 @@
 # 🧸 Real pictures in Josh's games
 
-**Status: BUILT (2026-12), fourteen parts.** The owner, after Puzzle World's art: "Now that
+**Status: BUILT (2026-12), eighteen parts.** The owner, after Puzzle World's art: "Now that
 we have the new art engine what else can/should we improve?", then "Yes. Do those
 and then keep going." Each part shipped on its own.
 
@@ -20,6 +20,10 @@ and then keep going." Each part shipped on its own.
 | 12 | Train Yard: every place a train goes, every animal that waits, every level on one screen of his phone | built |
 | 13 | a picture of its own for every game on every shelf (260), and for the round buttons everywhere | built |
 | 14 | Gobble Hole's 6 lands and 72 places, Seek & Find's 18, and a scene behind the last plain menus | built |
+| 15 | the last flat shapes: the puzzle shapes, three trains' wagons, the solids, Double It!'s butterfly, the road home | built |
+| 16 | Word Cards: a picture for every deck and game, his bedroom behind it, and one tap to each part of its menu | built |
+| 17 | both Sticker Books: each prize is its game's own picture | built |
+| 18 | Grandma's games: real mahjong tiles, her drum, gong, wood fish, lanterns, masks, lotus, pond, guzheng and tea; the continents as real map pieces | built |
 
 **Left alone on purpose:** the letter, counting and sorting games (a plain picture
 is clearer when the picture IS the question), Seek & Find, Gobble Hole and the
@@ -286,6 +290,60 @@ Part 14, the doors of the other worlds:
 - **The last plain menus**: Seek & Find and its album in the woods, the Color Book in the
   reading room, Puzzles in the puzzle room, New Worlds in the glade, the Sticker Book in the
   playroom. Words that lie on a scene have paper behind them.
+
+Part 15, the last flat shapes:
+
+- **A shape he could pick up** (`JoshArt.plastic`): the seven games about shapes (Match the
+  Shadow, Which Piece Fits?, The Big One, Find the Shape, Count the Sides, Which One Turned?,
+  Finish the Grid) draw through one owner that gives a flat shape a side, soft corners and
+  the shared light. The side always hangs DOWN, however the shape is turned. A shadow and a
+  hole are the same drawing with the light off, so they are the toy's own outline exactly
+  (a test compares them dot by dot).
+- **The wagons** (`wagon`, `JoshToys.wagon`): Alphabet, Day and Month Train's cars carry the
+  page's own words on their sides, in whichever ink reads best on that color. The answers are
+  wagons too, and the one he picks is the one that arrives.
+- **Double It!** is a butterfly with the same spots on both wings, one to five (a test counts
+  them on the picture); **Shape's Real Twin** shows a real ball, box, cone and can; **Which
+  Path Leads Home?** is three little maps, and the spider waves when she is home.
+
+Part 16, Word Cards:
+
+- **The page he practises on most was the last plain one.** Every deck and game on its menu
+  has a picture now (`tl-cards`), a letter team shows the word it is like, and his bedroom at
+  reading time (`bedroom`: fairy lights, books, his bear) is behind every screen. It is a dark
+  room on purpose: the page's words are white, and nothing pale is behind one.
+- **One tap to each part**: Chinese, Units, Teams and Pictures sit at the top. The menu is as
+  long as it was; he no longer has to scroll through it.
+- **A short last row fills up** (`fillLast`) instead of leaving a hole, with the 🔁 pile
+  showing and without it.
+- Tiles are pale with their color as an edge, so dark words and bright pictures both read.
+
+Part 17, the Sticker Books:
+
+- **The prize is the game's own picture**, the one on its door, so a page of the book is a
+  page of games he knows. One he has not won is a faint ghost of it (by opacity, never a
+  filter: 220 of them on a page). The question mark over each ghost is gone; it sat on top
+  of the picture and hid what there was to win.
+- The pictures are fetched when a book is opened, not before. The drawn stickers stay
+  underneath for a picture that does not come.
+- Grandma's book stands in her teahouse, and the names of her nine menus are on one line
+  (they shared the bar with an empty place for a 👂 her menus do not have).
+
+Part 18, Grandma's games and the continents:
+
+- **Real tiles** (`mahjong`): all 27, drawn the way a set is (dots, canes, the bird for one
+  bamboo, 萬), plus 中 and one face down. The tile is the button. A test counts the dots and
+  canes on the sheet itself, and her cards turn over to show their tile.
+- **What she strikes, lights and opens**: the drum, gong and wood fish (`hlbeat`), lanterns
+  that are dark until she taps them (`lanterns`), six opera faces told apart by their marks as
+  well as their color (`masks`), a lotus that opens as she breathes in (`lotus`), a pond with
+  things living in it (`koipond`, `pondlife`), five boards of a guzheng (`guzheng`; the page
+  draws the string, so it can shake) and a tea table that goes one step further each time
+  (`teaset`).
+- **The continents are map pieces** cut from the real world map: Animal Homes and Where Do
+  They Live? drew ovals until now. The map itself had two small mistakes, found on the way
+  (French Guiana and the tip of Siberia were colored as Europe); `tools/map-gen.js` has them
+  right.
 
 To add a game: write its line in `tools/tile-sheets.py`, put its id in the same place in
 `TILES` (toys.js), and run `python3 tools/tile-art.py bits --out /tmp/bits` (and

@@ -96,14 +96,15 @@
     start(api) {
       const ROUNDS = 5;
       let round = 0;
-      const solid = api.el("div", { class: "solid__shape art-fill", aria: { hidden: "true" } });
+      const pic = window.JoshToys.toy("solids", (f) => '<svg viewBox="0 0 100 100">' + C.SOLID_SETS[f].svg + "</svg>");
+      const solid = api.el("div", { class: "solid__shape", aria: { hidden: "true" } }, [pic.el]);
       const label = api.el("div", { class: "solid__label" });
       const choices = api.el("div", { class: "choices choices--3" });
       api.stage.append(solid, label, choices);
 
       function newRound() {
         const r = api.fresh(() => L.makeSolidMatch(C.SOLID_SETS), (x) => x.name);
-        solid.innerHTML = '<svg viewBox="0 0 100 100">' + r.svg + "</svg>";
+        pic.show(C.SOLID_SETS.findIndex((x) => x.name === r.name)); // the sheet has them in this order
         label.textContent = r.name;
         // ONE spoken question that carries the name. It used to be the generic
         // prompt plus a bare "Ball" in the same breath, and since a line said in
@@ -217,7 +218,7 @@
 
       function newRound() {
         const r = api.fresh(() => L.makeSolidMatch(C.PLANE_SHAPES), (x) => x.name);
-        shapeEl.innerHTML = '<svg viewBox="0 0 100 100" style="fill:#5ec8ff;stroke:#2b6cff;stroke-width:2">' + r.svg + "</svg>";
+        shapeEl.innerHTML = window.JoshArt.plastic(r.svg, "#4fb3f2");
         label.textContent = r.name;
         // One spoken question carrying the name (see Shape's Real Twin above).
         api.setPrompt("Which real thing is shaped like " + L.article(r.name) + " " + r.name.toLowerCase() + "?", ["👀", "🔷", "👆"]);
@@ -239,10 +240,51 @@
     },
   });
 
+  // ---- The continents as map pieces: their real outlines (scripts/map-shapes.js,
+  // the map Fly Around the World draws), each a thick wooden piece in its
+  // Montessori color. `piece` is one on its own, on the sea; `worldBoard` is all
+  // seven where they belong, every animal at home and the asked one's bigger.
+  const LAND = {};
+  function land(id) {
+    if (LAND[id]) return LAND[id];
+    const svg = ((window.JoshMaps || {}).WORLD_MAP || { svg: "" }).svg;
+    const m = new RegExp('<path data-region="' + id + '"[^>]*>').exec(svg);
+    const parts = m ? / d="([^"]+)"/.exec(m[0])[1].split("M").filter(Boolean) : [];
+    const spans = parts.map((p) => {
+      const n = p.match(/-?[\d.]+/g).map(Number), xs = n.filter((v, i) => i % 2 === 0), ys = n.filter((v, i) => i % 2);
+      return { d: "M" + p, n: n.length, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+    });
+    const big = spans.slice().sort((a, b) => b.n - a.n)[0];
+    // the tip of Siberia is over the date line, on the map's other edge: true on the board, not part of the piece
+    const near = spans.filter((s) => Math.abs(s.x0 - big.x0) < 130);
+    const x = Math.min(...near.map((s) => s.x0)), y = Math.min(...near.map((s) => s.y0));
+    LAND[id] = { d: near.map((s) => s.d).join(""), all: spans.map((s) => s.d).join(""), x, y, w: Math.max(...near.map((s) => s.x1)) - x, h: Math.max(...near.map((s) => s.y1)) - y };
+    return LAND[id];
+  }
+  function wood(d, color, thick, rim) {
+    const side = window.JoshArt.shade(color, -0.34), on = (c, w) => ' fill="' + c + '" stroke="' + c + '" stroke-width="' + w + '" stroke-linejoin="round"';
+    return '<path d="' + d + '" transform="translate(0 ' + (thick * 1.7).toFixed(2) + ')" fill="#12507a" fill-opacity="0.28" stroke="#12507a" stroke-opacity="0.28" stroke-width="' + (thick * 1.2).toFixed(2) + '" stroke-linejoin="round"/>' +
+      (rim ? '<path d="' + d + '"' + on("#ffffff", (thick * 2.6).toFixed(2)) + "/>" : "") +
+      [1, 0.66, 0.33].map((k) => '<path d="' + d + '" transform="translate(0 ' + (thick * k).toFixed(2) + ')"' + on(side, "0.9") + "/>").join("") +
+      '<path d="' + d + '"' + on(color, "0.9") + "/>" + '<path d="' + d + '" fill="url(#jart-lit) none"/>';
+  }
+  function piece(k) {
+    const l = land(k.region), size = Math.max(l.w, l.h * 1.05), pad = size * 0.09, t = size * 0.045;
+    return '<svg viewBox="' + [l.x + l.w / 2 - size / 2 - pad, l.y + l.h / 2 - size / 2 - pad + t, size + 2 * pad, size + 2 * pad].map((v) => v.toFixed(1)).join(" ") + '" aria-hidden="true">' + wood(l.d, k.color, t) + "</svg>";
+  }
+  function worldBoard(conts, home) {
+    const spots = ((window.JoshMaps || {}).WORLD_MAP || { spots: {} }).spots;
+    const at = (k) => { const p = spots[k.region] || [50, 50]; return [p[0] * 3.4, p[1] * 4]; };
+    const face = (k, size) => { const [x, y] = at(k); return '<text x="' + x.toFixed(1) + '" y="' + (y + size * 0.36).toFixed(1) + '" font-size="' + size + '" text-anchor="middle">' + k.animal + "</text>"; };
+    const order = conts.filter((k) => k !== home).concat(home ? [home] : []);
+    return '<svg viewBox="32 104 300 192" aria-hidden="true">' + order.map((k) => wood(land(k.region).all, k.color, 2.4, k === home)).join("") +
+      order.map((k) => face(k, k === home ? 28 : 16)).join("") + "</svg>";
+  }
+
   // ---- Animal Homes (single-continent identification — no on-map giveaway) ----
   // Harder than "Where Do They Live?": the animal is shown ALONE, and each chip
-  // is a mini world-map with just ONE continent lit — so the child must actually
-  // know where the animal lives, then find that continent's position.
+  // is ONE continent, the piece itself, so the child must know where the animal
+  // lives and know that place by its shape.
   F.register({
     id: "continent-home",
     icon: "🗺️",
@@ -256,36 +298,19 @@
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(animalEl, chips);
 
-      function miniMap(litIndex) {
-        // The target continent is drawn BIG, bold and in its own colour; the
-        // others recede to faint ghosts over a clear ocean — so the three choice
-        // chips look obviously different (was: identical grey maps, one tiny dot).
-        let blobs = '<rect x="0" y="0" width="200" height="112" rx="10" fill="#bfe4ff"/>';
-        CONTS.forEach((k, i) => {
-          if (i === litIndex) return; // faint ghosts first, lit one on top
-          blobs += '<ellipse cx="' + k.cx + '" cy="' + k.cy + '" rx="' + k.rx + '" ry="' + k.ry + '" fill="#d3ddea"/>';
-        });
-        const k = CONTS[litIndex];
-        if (k) {
-          const rx = (k.rx * 1.2).toFixed(1), ry = (k.ry * 1.2).toFixed(1);
-          blobs += '<ellipse cx="' + k.cx + '" cy="' + k.cy + '" rx="' + rx + '" ry="' + ry + '" fill="' + k.color + '" stroke="#1b2b44" stroke-width="4"/>';
-        }
-        return '<svg viewBox="0 0 200 112">' + blobs + "</svg>";
-      }
       function newRound() {
-        const r = L.makeContinentMatch(CONTS);
+        const r = api.fresh(() => L.makeContinentMatch(CONTS), (x) => x.animal);
         animalEl.textContent = r.animal;
         api.setPrompt("Where does it live? Find its home!", ["👀", "🗺️", "👆"]);
         api.speak();
         chips.innerHTML = "";
         r.choices.forEach((ch) => {
-          const idx = CONTS.findIndex((c) => c.name === ch.name);
           const b = api.el("button", {
-            class: "choice geo__homeChip tap", type: "button",
-            dataset: ch.correct ? { correct: "1" } : {}, aria: { label: ch.name }, html: miniMap(idx),
+            class: "choice geo__chip tap", type: "button",
+            dataset: ch.correct ? { correct: "1" } : {}, aria: { label: ch.name }, html: piece(CONTS.find((c) => c.name === ch.name)),
           });
           b.addEventListener("click", () => {
-            if (ch.correct) { api.say(ch.name); round += 1; if (round >= ROUNDS) api.win({ say: "You know where they live!" }); else { api.roundWin(); api.nextRound(newRound); } }
+            if (ch.correct) { b.appendChild(api.el("span", { class: "geo__here pop", aria: { hidden: "true" } }, [r.animal])); api.say(ch.name); round += 1; if (round >= ROUNDS) api.win({ say: "You know where they live!" }); else { api.roundWin(); api.nextRound(newRound); } }
             else api.tryAgain(b);
           });
           chips.appendChild(b);
@@ -313,27 +338,17 @@
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(animalEl, mapWrap, chips);
 
-      function drawMap(targetIndex) {
-        let blobs = "";
-        CONTS.forEach((k, i) => {
-          const hl = i === targetIndex;
-          blobs += '<ellipse cx="' + k.cx + '" cy="' + k.cy + '" rx="' + k.rx + '" ry="' + k.ry + '" fill="' + k.color + '"' +
-            (hl ? ' stroke="#1b2b44" stroke-width="3"' : ' opacity="0.9"') + "/>";
-          blobs += '<text x="' + k.cx + '" y="' + (k.cy + 3) + '" font-size="' + (hl ? 15 : 9) + '" text-anchor="middle">' + k.animal + "</text>";
-        });
-        mapWrap.innerHTML = '<svg viewBox="0 0 200 112"><rect x="0" y="0" width="200" height="112" rx="8" fill="#bfe9ff"/>' + blobs + "</svg>";
-      }
       function newRound() {
         const r = api.fresh(() => L.makeContinentMatch(CONTS), (x) => x.animal);
-        drawMap(r.targetIndex);
+        mapWrap.innerHTML = worldBoard(CONTS, CONTS[r.targetIndex]);
         animalEl.textContent = r.animal;
         api.setPrompt("Where does it live? Tap its home!", ["👀", "🌍", "👆"]);
         api.speak();
         chips.innerHTML = "";
         r.choices.forEach((ch) => {
           const b = api.el("button", {
-            class: "choice geo__chip tap", type: "button", style: { background: ch.color },
-            dataset: ch.correct ? { correct: "1" } : {}, aria: { label: ch.name },
+            class: "choice geo__chip tap", type: "button",
+            dataset: ch.correct ? { correct: "1" } : {}, aria: { label: ch.name }, html: piece(CONTS.find((c) => c.name === ch.name)),
           });
           b.addEventListener("click", () => {
             if (ch.correct) { api.say(ch.name); round += 1; if (round >= ROUNDS) api.win({ say: "You know your continents!" }); else { api.roundWin(); api.nextRound(newRound); } }

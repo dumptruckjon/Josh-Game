@@ -655,6 +655,7 @@
     skill: "alphabet order [W]",
     start(api) {
       const ROUNDS = 4;
+      const GOLD = "#ffd24d";
       let round = 0, lastStart = -1, r = null;
       const train = api.el("div", { class: "at__train train", aria: { hidden: "true" } });
       const engine = window.JoshToys.toy("loco", () => "🚂"); // it puffs when the train is whole
@@ -670,22 +671,17 @@
         api.speak();
         train.innerHTML = ""; engine.show(0);
         train.appendChild(engine.el);
-        r.letters.forEach((ch, i) => {
-          train.appendChild(api.el("span", {
-            class: "at__car" + (i === r.blankIdx ? " at__car--blank" : ""),
-            text: i === r.blankIdx ? "?" : ch,
-          }));
-        });
+        const cars = r.letters.map((ch, i) => window.JoshToys.wagon("at__car").load(i === r.blankIdx ? "" : GOLD, i === r.blankIdx ? "?" : ch));
+        train.append(...cars);
         chips.innerHTML = "";
         r.choices.forEach((ch) => {
           const b = api.el("button", {
-            class: "choice choice--letter tap", type: "button",
+            class: "choice at__choice tap", type: "button",
             dataset: ch.correct ? { correct: "1" } : {}, aria: { label: ch.ch },
-          }, [ch.ch]);
+          }, [window.JoshToys.wagon("wagon--big").load(GOLD, ch.ch)]);
           b.addEventListener("click", () => {
             if (!ch.correct) { api.tryAgain(b); return; }
-            const blank = train.querySelector(".at__car--blank");
-            if (blank) { blank.textContent = r.answer; blank.classList.remove("at__car--blank"); blank.classList.add("pop"); }
+            cars[r.blankIdx].load(GOLD, r.answer).classList.add("pop");
             engine.show(1);
             api.say(r.letters.join(", ") + "!"); // the completed train chants its letters
             round += 1;

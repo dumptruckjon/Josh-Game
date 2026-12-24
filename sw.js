@@ -91,10 +91,11 @@ const PICTURES = ["puppy", "truck", "rocket", "dino", "sea", "train", "balloons"
   .flatMap((id) => ["./assets/puzzles/" + id + "-s.jpg", "./assets/puzzles/" + id + ".jpg"])
   .concat(["small", "text", "big"].map((id) => "./assets/poopa/" + id + ".webp"))
   .concat(["truck", "rocks", "pup-gold", "pup-spot", "pup-grey", "egg", "car-red", "car-blue", "cake", "finds", "sand", "balloon", "pump",
-    "silly-face", "silly-hat", "silly-specs", "eaters", "flower", "tramp", "towers",
+    "silly-face", "silly-hat", "silly-specs", "eaters", "flower", "tramp", "towers", "wagon", "solids", "butterfly", "spider",
+    "mahjong", "hlbeat", "lanterns", "masks", "lotus", "koipond", "pondlife", "guzheng", "teaset",
     "digger", "hole", "roadwork", "roadbit", "blocks", "crane", "mixer", "mixstuff", "path", "foods", "vessel", "dish", "houses", "mailvan", "parcel",
     "bed", "gtools", "carrot", "appletree", "apple", "gbasket", "flutter", "track", "trains", "stops",
-    "tl-numbers", "tl-letters", "tl-thinking", "tl-find", "tl-science", "tl-play", "tl-friends", "tl-world", "tl-huali", "tl-huali-home", "tl-bar", "tl-seek", "tl-hole-town", "tl-hole-shore", "tl-hole-wild", "tl-hole-crazy", "tl-hole-hero", "tl-hole-lantern", "tl-lands",
+    "tl-numbers", "tl-letters", "tl-thinking", "tl-find", "tl-science", "tl-play", "tl-friends", "tl-world", "tl-huali", "tl-huali-home", "tl-bar", "tl-cards", "tl-seek", "tl-hole-town", "tl-hole-shore", "tl-hole-wild", "tl-hole-crazy", "tl-hole-hero", "tl-hole-lantern", "tl-lands",
     "band", "run", "shp-house", "shp-car", "shp-rocket", "shp-robot", "shp-tray", "heroes", "pack", "numpals", "liftoff", "fixit",
     "simon", "cardback", "door", "bubble", "worrybox", "worries", "cottage", "pizza", "plates", "bridge", "scale",
     "loco", "tank", "curtain", "glass", "piggy", "coins", "puff", "paints", "mixbowl", "chest", "blooms",
@@ -106,7 +107,7 @@ const PICTURES = ["puppy", "truck", "rocket", "dino", "sea", "train", "balloons"
     "bud-raegar", "bud-river", "bud-viraj", "bud-asher", "bud-josh", "bud-red", "bud-pink", "bud-blue", "bud-gold", "bud-spots", "bud-rose",
     "bud-num3", "bud-num5", "bud-num7", "bud-star", "family"].map((id) => "./assets/toys/" + id + ".webp"))
   .concat(["site", "garden", "glade", "wash", "party", "city", "kitchen", "street", "yard", "plot", "show", "playroom", "night",
-    "count", "read", "puzzle", "woods", "lab", "fair", "sea", "lounge", "teahouse", "gametable"].map((id) => "./assets/toys/" + id + ".jpg"));
+    "count", "read", "puzzle", "woods", "lab", "fair", "sea", "lounge", "teahouse", "gametable", "bedroom"].map((id) => "./assets/toys/" + id + ".jpg"));
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();

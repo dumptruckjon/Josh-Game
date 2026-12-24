@@ -12,7 +12,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.dont_write_bytecode = True
 
 BITS = ("teddy tractor ball tub firetruck signal slide volcano cart anchor palm crystals cactus minecart toadstool temple bigtop joystick "
-        "beanstalk flask jacko candy ghost manor hospital police ring copter tow boat peach sampan snowflake icecastle hotel hedge gong").split()
+        "beanstalk flask jacko candy ghost manor hospital police ring copter tow boat peach sampan snowflake icecastle hotel hedge gong "
+        "storybook sunny").split()   # (these two are for Word Cards' menu)
 
 
 def models():
@@ -652,9 +653,42 @@ def models():
             cyl((0, 0, 0), .07, 1.2, "#7a4a28", b=.02)
             sph((0, 0, .72), .25, WHT)
 
+    def storybook():
+        """A picture book held open: a house and a tree one side, a boat on the sea the other."""
+        with at(0, 0, 1.3, rx=-14):
+            for t in (-1, 1):
+                with at(0, 0, 0, rz=t * -16):
+                    box((t * 1.06, .1, 0), (2.12, .12, 2.5), "#e8503f", .06)
+                    box((t * 1.0, -.03, .02), (1.96, .2, 2.28), "#fffaf0", .05)
+                    box((t * 1.02, -.15, .02), (1.72, .03, 2.02), ["#cdeeff", "#ffe9c2"][t > 0], .01)
+                    if t < 0:
+                        box((-1.02, -.17, -.72), (1.7, .03, .56), "#7bd070", .01)
+                        box((-1.3, -.24, -.22), (.62, .14, .56), "#ffd23e", .03)
+                        poly((-1.3, -.24, .05), [(-.46, 0), (.46, 0), (0, .46)], .16, "#e8503f", b=.03)
+                        box((-1.3, -.33, -.34), (.18, .04, .32), "#2b93d6", .02)
+                        box((-.52, -.22, -.34), (.12, .08, .4), "#8a5a38", .02); sph((-.52, -.22, .08), (.32, .1, .36), "#3fae5a")
+                        sph((-1.6, -.2, .74), (.2, .06, .2), "#ffc12e")
+                    else:
+                        box((1.02, -.17, -.66), (1.7, .03, .66), "#4fb3f2", .01)
+                        poly((1.0, -.24, -.42), [(-.6, .26), (.6, .26), (.4, -.12), (-.4, -.12)], .12, "#e8503f", b=.03)
+                        tube([(1.0, -.24, -.16), (1.0, -.24, .82)], .035, "#8a5a38")
+                        poly((1.05, -.24, -.06), [(0, 0), (.6, 0), (0, .8)], .06, "#ffffff", b=.02)
+                        sph((1.62, -.2, .74), (.16, .05, .16), "#ffc12e")
+            cyl((0, .1, 0), .1, 2.5, "#c23a2c", b=.03)
+
+    def sunny():
+        Y = lit("#ffd23e", .35)
+        for k in range(12):
+            a = 2 * math.pi * k / 12
+            with at(1.62 * math.sin(a), .06, 1.6 + 1.62 * math.cos(a), ry=math.degrees(a)):
+                poly((0, 0, 0), [(-.24, -.26), (.24, -.26), (0, .36)], .22, "#ffa52e", b=.05)
+        sph((0, 0, 1.6), (1.26, .8, 1.26), Y)
+        face(0, -.84, 1.78, .15, .34, .4)
+        cheeks(.7, -.72, 1.4, .15, "#ff9a5a", 0)
+
     make = {k: v for k, v in locals().items() if k in BITS}
     assert set(make) == set(BITS), set(BITS) ^ set(make)
-    FLOATS = "snowflake candy anchor".split()
+    FLOATS = "snowflake candy anchor sunny".split()
 
     @toy(360, 360, len(BITS), 10)
     def t_hbits(i):

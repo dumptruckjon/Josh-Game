@@ -31,6 +31,10 @@
     flower: { w: 480, h: 640, n: 7, cols: 4 },
     tramp: { w: 560, h: 260, n: 3, cols: 3 },
     towers: { w: 300, h: 420, n: 5, cols: 5 },
+    wagon: { w: 180, h: 200, n: 10, cols: 5 },
+    solids: { w: 300, h: 300, n: 4, cols: 4 },
+    butterfly: { w: 520, h: 370, n: 5, cols: 3 },
+    spider: { w: 190, h: 170, n: 2, cols: 2 },
   };
   // New Worlds (tools/town-art.py): the machines, the kitchen, the street, the garden, the trains.
   Object.assign(SHEETS, {
@@ -117,6 +121,16 @@
     croc: { w: 460, h: 340, n: 3, cols: 3 },
     drum: { w: 240, h: 240, n: 6, cols: 6 },
     pond: { w: 740, h: 440, n: 1, cols: 1 },
+    // Grandma's games: her tiles, the three she strikes, the lanterns, opera masks, lotus, pond, guzheng and tea table
+    mahjong: { w: 192, h: 252, n: 29, cols: 10 },
+    hlbeat: { w: 300, h: 290, n: 6, cols: 6 },
+    lanterns: { w: 200, h: 230, n: 5, cols: 5 },
+    masks: { w: 240, h: 290, n: 6, cols: 6 },
+    lotus: { w: 400, h: 320, n: 5, cols: 5 },
+    koipond: { w: 740, h: 470, n: 1, cols: 1 },
+    pondlife: { w: 170, h: 150, n: 4, cols: 4 },
+    guzheng: { w: 740, h: 170, n: 5, cols: 1 },
+    teaset: { w: 600, h: 380, n: 5, cols: 3 },
     actors: { w: 230, h: 220, n: 7, cols: 7 },
     lily: { w: 200, h: 150, n: 2, cols: 2 },
     seesaw: { w: 680, h: 250, n: 3, cols: 1 },
@@ -195,17 +209,27 @@
     "hole-hero": ("g-webcity g-web g-lab g-treats g-pumpkins g-haunted g-hospital g-police g-lifeguard g-rescue g-towyard g-boats").split(" "),
     "hole-lantern": ("g-newyear g-dumplings g-courtyard g-pandas g-teahills g-watertown g-moongarden g-monkeys g-desk g-icecity g-kungfu g-greatwall").split(" "),
     seek: ("s-park s-beach s-farm s-town s-zoo s-space s-sea s-snow s-party s-dino s-market s-toys s-camp s-castle s-bugs s-airport s-building s-trains").split(" "),
+    cards: ("w-first w-families w-teams w-sight w-hear w-pile w-stories w-sent w-hanzi w-today w-todaywrite w-hzstories w-hzsent w-hzhear w-write w-match w-new "
+      + "w-hzpile w-all j-units j-teams c-animals c-food c-colors c-numbers c-body c-home c-nature c-vehicles c-verbs c-describe c-people c-clothes c-play "
+      + "c-magic").split(" "),
     lands: ("gl-town gl-shore gl-wild gl-crazy gl-hero gl-lantern").split(" "),
   };
-  const BIG = { lands: 360, seek: 260 }; // a bigger door wants a bigger picture
+  const BIG = { lands: 360, seek: 260, cards: 240 }; // a bigger door wants a bigger picture
   for (const k in TILES) SHEETS["tl-" + k] = { w: BIG[k] || 200, h: BIG[k] || 200, n: TILES[k].length, cols: 6 };
   const PLACES = ["site", "garden", "glade", "wash", "party", "city", "kitchen", "street", "yard", "plot", "show", "playroom", "night",
-    "count", "read", "puzzle", "woods", "lab", "fair", "sea", "lounge", "teahouse", "gametable"];
+    "count", "read", "puzzle", "woods", "lab", "fair", "sea", "lounge", "teahouse", "gametable", "bedroom"];
   // A game with no scene of its own stands in its shelf's room (framework.js).
   const ROOMS = { numbers: "count", letters: "read", thinking: "puzzle", find: "woods", science: "lab", play: "fair", world: "sea", friends: "lounge", hl: "teahouse" };
   const srcOf = (id) => DIR + id + (SHEETS[id] ? ".webp" : ".jpg");
 
-  const api = { SHEETS, PLACES, ROOMS, TILES, srcOf };
+  // The colors a train can ask for, in the order of the sheet (tools/toy-art.py t_wagon),
+  // and what each board looks like once it is lit: every one comes out so much lighter
+  // that dark words read on all of them (white ones on the red board were 3.1:1).
+  const WAGONS = ["#e23636", "#ff9f43", "#ffd24d", "#7be08a", "#5ec8ff", "#7a5cd6", "#ec4e9c", "#ff7043", "#a1887f"];
+  const BOARDS = ["#ff5958", "#ffba62", "#ffed5f", "#87ee94", "#6cdaff", "#9477f3", "#ff6ab6", "#ff8b62", "#bca299", "#ffffff"]; // the last is the empty one
+  const WAGON_INK = "#1e1636";
+
+  const api = { SHEETS, PLACES, ROOMS, TILES, srcOf, WAGONS, BOARDS, WAGON_INK };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
   const doc = global.document;
 
@@ -296,6 +320,23 @@
   }
 
   const span = (cls, ...kids) => { const e = doc.createElement("span"); e.className = cls; for (const k of kids) if (k) e.append(k); return e; };
+
+  // A WAGON of the trains that carry letters, days and months: the picture, and
+  // the page's own words on its side. No color yet: the empty white one.
+  function wagon(cls) {
+    const el = span("wagon " + cls), pic = toy("wagon", () => ""), words = span("wagon__words");
+    el.append(pic.el, words);
+    el.load = (color, html) => {
+      el.classList.toggle("wagon--empty", !color);
+      const k = color ? Math.max(0, WAGONS.indexOf(color)) : WAGONS.length;
+      el.style.setProperty("--paint", BOARDS[k]);
+      words.style.color = color ? WAGON_INK : "#2b5fd6";
+      words.innerHTML = html;
+      pic.show(k);
+      return el;
+    };
+    return el;
+  }
 
   // A CRATE to sort into: the crate, whatever is dropped in it, then the crate's
   // own front again, so the thing really goes inside. `sign` is what the white
@@ -436,12 +477,12 @@
   // The round buttons every world shares (home, hear it again, sound on and off, the
   // way out, the word cards): the same picture for the same thing, wherever he is.
   const BAR = { "🏠": "bar-home", "👂": "bar-again", "🔊": "bar-on", "🔇": "bar-off", "🚪": "bar-out", "🃏": "bar-cards" };
-  function marks(root) {
-    [...root.querySelectorAll(".btn-round")].forEach((b) => {
+  function marks(root, sel) {
+    [...root.querySelectorAll(sel || ".btn-round")].forEach((b) => {
       const what = BAR[b.textContent.trim().replace(/\uFE0F/g, "")];
       if (what && !b.querySelector(".cover")) dress(b, "tl-bar", TILES.bar.indexOf(what));
     });
   }
 
-  global.JoshToys = Object.assign(api, { toy, crate, letterBalloon, units, isoStack, place, load, cover, dress, wear, marks, PATIENCE_MS });
+  global.JoshToys = Object.assign(api, { toy, crate, wagon, letterBalloon, units, isoStack, place, load, cover, dress, wear, marks, PATIENCE_MS });
 })(typeof window !== "undefined" ? window : globalThis);

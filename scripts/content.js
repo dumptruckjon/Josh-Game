@@ -445,9 +445,9 @@
     },
 
     // ---- Continents (Montessori colors + a signature animal that lives there) ----
-    // A friendly, stylized world map (not exact coastlines). The animal sits on
-    // its home continent so the picture is self-checking. Colors follow the
-    // Montessori continent-map convention. Blobs use a 0 0 200 110 viewBox.
+    // `region` is its real outline in scripts/map-shapes.js (WORLD_MAP). The animal
+    // sits on its home continent so the picture is self-checking. Colors follow the
+    // Montessori continent-map convention.
     // Each continent's signature animal must be ICONIC to ONE continent for a
     // preschooler, so "Animal Homes" (which shows the animal alone) never marks a
     // genuinely-true home wrong. Bison→N.America and hedgehog→Europe replace the
@@ -455,13 +455,13 @@
     // (eagles + deer live across several of these continents). Panda/kangaroo/
     // llama/lion/penguin are each single-continent-iconic for a child.
     CONTINENTS: [
-      { name: "North America", color: "#ff8c42", animal: "🦬", cx: 40, cy: 34, rx: 26, ry: 21 },
-      { name: "South America", color: "#ff6fa5", animal: "🦙", cx: 60, cy: 83, rx: 15, ry: 22 },
-      { name: "Europe", color: "#e0524f", animal: "🦔", cx: 104, cy: 30, rx: 13, ry: 11 },
-      { name: "Africa", color: "#4caf50", animal: "🦁", cx: 109, cy: 66, rx: 19, ry: 24 },
-      { name: "Asia", color: "#f4c430", animal: "🐼", cx: 151, cy: 36, rx: 31, ry: 21 },
-      { name: "Australia", color: "#a0693c", animal: "🦘", cx: 168, cy: 85, rx: 16, ry: 12 },
-      { name: "Antarctica", color: "#cdd8e3", animal: "🐧", cx: 100, cy: 105, rx: 64, ry: 8 },
+      { name: "North America", color: "#ff8c42", animal: "🦬", region: "na" },
+      { name: "South America", color: "#ff6fa5", animal: "🦙", region: "sa" },
+      { name: "Europe", color: "#e0524f", animal: "🦔", region: "eu" },
+      { name: "Africa", color: "#4caf50", animal: "🦁", region: "af" },
+      { name: "Asia", color: "#f4c430", animal: "🐼", region: "as" },
+      { name: "Australia", color: "#a0693c", animal: "🦘", region: "au" },
+      { name: "Antarctica", color: "#cdd8e3", animal: "🐧", region: "an" },
     ],
 
     // ---- Blue Planet: Land or Water? (geography sort) ----

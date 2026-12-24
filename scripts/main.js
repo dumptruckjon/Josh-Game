@@ -1160,7 +1160,7 @@
       if (ss) {
         ss.hidden = false;
         document.body.classList.remove("in-game");
-        if (window.JoshToys) window.JoshToys.place("playroom", ss); // the book lies open on the playroom floor
+        if (window.JoshToys) { window.JoshToys.place("playroom", ss); window.JoshToys.wear(ss); } // the book lies open on the playroom floor
         if (typeof refreshStickers === "function") refreshStickers();
         window.scrollTo(0, 0);
         return;

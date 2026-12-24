@@ -57,22 +57,52 @@
   /* ---------- menu ---------- */
   #menu{overflow-y:auto;overscroll-behavior:contain;}
   .title{color:#fff;font-size:30px;font-weight:800;margin:6px 0 2px;letter-spacing:.01em;}
-  .sub{color:rgba(255,255,255,.5);font-size:16px;font-weight:600;margin-bottom:18px;}
+  .sub{color:rgba(255,255,255,.85);font-size:16px;font-weight:600;}
+  /* His bedroom at reading time, under everything (part 16 of PLAN_TOYS.md). */
+  .room{position:fixed;top:0;right:0;bottom:0;left:0;overflow:hidden;pointer-events:none;}
+  .room img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 100%;animation:roomIn .35s ease-out;}
+  @keyframes roomIn{from{opacity:0;}to{opacity:1;}}
+  .wrap{position:relative;}
+  /* A picture worn by a mark (scripts/toys.js `cover`): the mark shows until its sheet is here. */
+  .cover{display:block;position:relative;width:100%;height:100%;}
+  .cover__old{display:flex;align-items:center;justify-content:center;width:100%;height:100%;}
+  .cover__new{display:none;width:100%;height:100%;background-repeat:no-repeat;pointer-events:none;}
+  .home > .cover,.icon > .cover{width:54px;height:54px;margin:0 auto;}
+  /* The menu's tiles, two across: a picture he knows it by, its name, its count.
+     Six tracks, because fillLast() stretches a short last row to the full width. */
+  .tiles{grid-auto-rows:1fr;}   /* every row as tall as the tallest, whatever font wraps a name */
+  .tiles,#teamGrid,#bossyGrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;padding-bottom:20px;}
   .all, .mode{
     /* 76px, not the 70px this shipped at: RULE 5 wants >= 75px for little
        hands, and nothing audited the MENU's taps — only the deck's. */
     width:100%;min-height:76px;border:0;border-radius:26px;background:#fff;color:var(--ink);
-    padding:22px;font-family:inherit;font-size:23px;font-weight:800;cursor:pointer;
-    display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;
-    box-shadow:0 10px 0 rgba(0,0,0,.22);margin-bottom:20px;
+    padding:10px 10px 12px;font-family:inherit;font-size:18px;line-height:1.2;font-weight:800;cursor:pointer;
+    display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:center;text-align:center;gap:4px;
+    --edge:#b7a6e6;box-shadow:0 8px 0 var(--edge);
   }
+  .mp{display:block;width:96px;height:96px;font-size:58px;line-height:1;}
+  /* alone on its row: the picture beside its name */
+  .all.wide,.mode.wide,#allBtn{grid-template-columns:96px minmax(0,1fr);justify-items:start;text-align:left;column-gap:14px;font-size:21px;}
+  .wide .mp,#allBtn .mp{grid-row:1 / span 2;}
+  .wide > span:not(.mp),#allBtn > span:not(.mp){align-self:end;}
+  .wide small,#allBtn small{align-self:start;}
+  #allBtn{margin-bottom:0;}
+  /* One tap to the other parts of a long menu. Four across from 390px; below that
+     four would be under the 76px floor, so two and two. */
+  .jumps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;}
+  .jump{min-width:0;min-height:88px;border:0;border-radius:22px;background:#fff;color:var(--ink);padding:6px 2px 8px;cursor:pointer;
+    font-family:inherit;font-size:14px;font-weight:800;line-height:1.1;display:grid;justify-items:center;align-content:center;gap:2px;box-shadow:0 6px 0 #ffc93c;}
+  .jp{display:block;width:54px;height:54px;font-size:36px;line-height:1;}
+  .jump:active{transform:translateY(4px);box-shadow:0 2px 0 #ffc93c;}
+  .jump:focus-visible{outline:4px solid #fff;outline-offset:3px;}
+  @media (max-width:389px){ .jumps{grid-template-columns:repeat(2,minmax(0,1fr));} }
   /* No dimming on a light fill. Dark ink on this card's eight hues is only
      5.01:1 at its WORST, so there is no headroom to spend: measured, even
      opacity .90 breaches AA (4.39) and only full ink clears it on all eight.
      These counts were .5 and .55 — 3.35:1 on white and 2.46:1 on purple.
      Hierarchy comes from SIZE and WEIGHT instead, which it already did. */
-  .all small,.mode small{font-size:16px;font-weight:700;}
-  .all:active,.mode:active{transform:translateY(4px);box-shadow:0 6px 0 rgba(0,0,0,.22);}
+  .all small,.mode small{font-size:14px;font-weight:700;}
+  .all:active,.mode:active{transform:translateY(4px);box-shadow:0 4px 0 var(--edge);}
   /* 16px, not the 12px this shipped at: RULE 5's spacing law is >= 16px
      between tap targets, and the menu's chips are the most-tapped targets on
      the page. Its taps were audited for SIZE and never for SPACING — the same
@@ -80,10 +110,11 @@
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding-bottom:20px;}
   .chip{
     border:0;border-radius:22px;padding:16px 14px;cursor:pointer;font-family:inherit;
-    color:var(--ink);text-align:left;box-shadow:0 8px 0 rgba(0,0,0,.22);
-    display:grid;grid-template-columns:minmax(0,100%);gap:4px;
+    position:relative;color:var(--ink);text-align:center;--edge:#b7a6e6;box-shadow:0 8px 0 var(--edge);
+    display:grid;grid-template-columns:minmax(0,100%);align-content:center;gap:4px;
   }
   .chip .ic{font-size:30px;line-height:1;}
+  .chip .ic[data-pic]{width:96px;height:96px;margin:0 auto;font-size:56px;}
   .chip .nm{font-size:18px;font-weight:800;line-height:1.15;}
   .chip .ct{font-size:14px;font-weight:700;}
   /* A letter-team chip's "icon" is the TEAM itself — the thing he is learning
@@ -91,8 +122,14 @@
      and a little larger, because two or three letters carry less ink than a
      glyph does. It stays aria-hidden like every other chip icon; the team is
      spoken by the chip's own label instead. */
-  .chip.team .ic{font-size:34px;font-weight:900;letter-spacing:.03em;}
-  .chip:active{transform:translateY(4px);box-shadow:0 4px 0 rgba(0,0,0,.22);}
+  .chip.team{padding:12px 8px 12px;}
+  .chip.team .ic{font-size:36px;font-weight:900;letter-spacing:.03em;}
+  .chip.team .nm{font-size:16px;}
+  /* the word that shows him the team, as its picture: "sh" like a ship */
+  .chip .ex{display:block;font-size:30px;line-height:1.1;}
+  #unitGrid{grid-template-columns:repeat(4,minmax(0,1fr));}
+  @media (max-width:389px){ #unitGrid{grid-template-columns:repeat(2,minmax(0,1fr));} }
+  .chip:active{transform:translateY(4px);box-shadow:0 4px 0 var(--edge);}
   .chip:focus-visible,.all:focus-visible,.mode:focus-visible{outline:4px solid #fff;outline-offset:3px;}
   /* The wider gap takes 2px off each chip, and at 320px "Describing" (the
      longest word on any chip) then ran 2.3px past the chip's text box. It was
@@ -103,8 +140,8 @@
 
   .mhead{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;}
   .home{
-    width:76px;height:76px;border:0;border-radius:99px;background:rgba(255,255,255,.13);
-    color:#fff;font-size:32px;line-height:1;text-decoration:none;
+    width:76px;height:76px;border:0;border-radius:99px;background:#fff;
+    color:var(--ink);font-size:32px;line-height:1;text-decoration:none;box-shadow:0 5px 0 rgba(0,0,0,.25);
     display:grid;place-items:center;
   }
   .home:active{transform:scale(.92);}
@@ -113,13 +150,13 @@
   /* ---------- deck ---------- */
   .bar{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:16px;}
   .back{
-    min-width:0;min-height:76px;border:0;border-radius:99px;background:rgba(255,255,255,.13);
-    color:#fff;font-family:inherit;font-size:16px;font-weight:800;padding:11px 18px;
+    min-width:0;min-height:76px;border:0;border-radius:99px;background:#fff;box-shadow:0 5px 0 rgba(0,0,0,.25);
+    color:var(--ink);font-family:inherit;font-size:16px;font-weight:800;padding:11px 18px;
     cursor:pointer;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   }
   .back:active{transform:scale(.97);}
   .icon{width:76px;height:76px;border:0;border-radius:99px;
-    background:rgba(255,255,255,.13);color:#fff;font-size:19px;cursor:pointer;line-height:1;
+    background:#fff;color:var(--ink);font-size:26px;cursor:pointer;line-height:1;box-shadow:0 5px 0 rgba(0,0,0,.25);
     font-family:inherit;}
   .icon:active{transform:scale(.92);}
   /* the sound toggle is a STATE, so it reads as on at a glance, not just in
@@ -128,10 +165,10 @@
   .back:focus-visible,.icon:focus-visible,.nav button:focus-visible{outline:3px solid #fff;outline-offset:3px;}
 
   .meter{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;}
-  .track{flex:1;height:10px;border-radius:99px;background:rgba(255,255,255,.13);overflow:hidden;}
+  .track{flex:1;height:10px;border-radius:99px;background:rgba(255,255,255,.28);overflow:hidden;}
   .fill{height:100%;width:1%;border-radius:99px;background:var(--card);
         transition:width .35s cubic-bezier(.2,.8,.25,1),background .35s ease;}
-  .count{color:rgba(255,255,255,.55);font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;}
+  .count{color:rgba(255,255,255,.9);font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;}
 
   .scene{flex:1;min-height:230px;perspective:1400px;}
   .card{position:relative;width:100%;height:100%;transform-style:preserve-3d;
@@ -142,7 +179,8 @@
   .face{position:absolute;top:0;right:0;bottom:0;left:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
         border-radius:34px;background:var(--card);overflow:hidden;
         display:flex;flex-direction:column;align-items:center;justify-content:center;
-        box-shadow:0 16px 0 rgba(0,0,0,.22);transition:background .35s ease;}
+        background-image:linear-gradient(165deg,rgba(255,255,255,.42),rgba(255,255,255,0) 46%);
+        box-shadow:inset 0 4px 0 rgba(255,255,255,.5),0 16px 0 rgba(0,0,0,.28);transition:background-color .35s ease;}
   .back-face{transform:rotateY(180deg);}
   .word{font-size:64px;font-weight:800;color:var(--ink);letter-spacing:.02em;line-height:1;white-space:nowrap;}
   /* 1.95..2.49:1 at .42 — the one instruction on the front of a card, and the
@@ -201,7 +239,7 @@
      a lang="zh-CN", which is also what gives VoiceOver a Chinese voice on it. */
   :root{ --hz-face:"PingFang SC","Hiragino Sans GB","Heiti SC","Source Han Sans SC","Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif; }
   .word.hz,.hz__zh,.mchar,.all.hz b,.mode.hz b,.swz,.book .nm:lang(zh-CN){font-family:var(--hz-face);}
-  .all.hz,.mode.hz{background:#FF5A5A;}
+  .all.hz,.mode.hz{--edge:#FF5A5A;}   /* the Chinese ones stand on a red edge */
   /* The back of a hanzi card is THREE runs, not one picture, so the cue shrinks
      to leave them room — and every run is FULL ink. The .7 the sound strip uses
      is only safe because that strip is LARGE text (bar 3.0); these are not, so
@@ -215,8 +253,9 @@
   .hz__key{font-size:clamp(1.15rem,5.6vmin,2.6rem);font-weight:800;}
   .hz__zh {font-size:clamp(1.4rem,7vmin,3.4rem);font-weight:800;line-height:1.35;}
   .hz__en {font-size:clamp(.95rem,4.2vmin,2rem);font-weight:700;line-height:1.3;}
-  .sect{color:rgba(255,255,255,.62);font-size:14px;font-weight:800;
-        letter-spacing:.12em;text-transform:uppercase;margin:2px 0 12px;}
+  .sect{scroll-margin-top:calc(env(safe-area-inset-top, 0px) + 12px);color:rgba(255,255,255,.9);font-size:14px;font-weight:800;
+        letter-spacing:.12em;text-transform:uppercase;margin:2px 0;
+        justify-self:start;padding:7px 14px;border-radius:99px;background:#241447;}   /* a plate: whatever is behind it, its words read */
   .pop{animation:pop .32s cubic-bezier(.2,.9,.3,1);}
   @keyframes pop{from{transform:scale(.9) translateY(10px);opacity:.3}to{transform:none;opacity:1}}
 
@@ -225,10 +264,10 @@
      row of its own. A hidden button makes no track at all, so every other
      deck and 写字's nav lay out exactly as before. */
   .nav{display:grid;grid-auto-flow:column;justify-content:center;gap:22px;}
-  .nav button{width:76px;height:76px;border-radius:99px;border:3px solid rgba(255,255,255,.28);
-    background:transparent;color:#fff;font-size:33px;line-height:1;padding-bottom:5px;cursor:pointer;
+  .nav button{width:76px;height:76px;border-radius:99px;border:0;box-shadow:0 6px 0 rgba(0,0,0,.25);
+    background:#fff;color:var(--ink);font-size:40px;font-weight:800;line-height:1;padding-bottom:5px;cursor:pointer;
     transition:transform .12s ease,background .2s ease;}
-  .nav button:active{transform:scale(.9);background:rgba(255,255,255,.12);}
+  .nav button:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.25);}
   .nav button:disabled{opacity:.25;}
   /* The 中文 cards' English speaker (owner, 2026-09: "he can't even read
      English yet by himself"). It is 新字's own 🇺🇸 card, so it means the same
@@ -272,8 +311,8 @@
      zones, not small buttons). 76px because it is now a TAP TARGET and the row
      measured 68 as a div. */
   .wlabel{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;
-          background:rgba(255,255,255,.10);border-radius:22px;padding:12px 16px;
-          min-height:76px;width:100%;border:0;font:inherit;color:inherit;
+          background:#fff;border-radius:22px;padding:12px 16px;box-shadow:0 6px 0 rgba(0,0,0,.25);
+          min-height:76px;width:100%;border:0;font:inherit;color:var(--ink);
           text-align:left;cursor:pointer;}
   .wlabel:active{transform:scale(.98);}
   .wlabel .wpic{font-size:38px;line-height:1;}
@@ -286,8 +325,8 @@
   /* Full-strength ink, no dimming. This page's own contrast pass found every
      dimmed run on it below AA, and a pinyin a grown-up reads aloud is no
      different: hierarchy is size and weight. */
-  .wpy{color:#fff;font-size:21px;font-weight:800;line-height:1.15;}
-  .wmean{color:#fff;font-size:15px;font-weight:700;}
+  .wpy{color:var(--ink);font-size:21px;font-weight:800;line-height:1.15;}
+  .wmean{color:var(--ink);font-size:15px;font-weight:700;}
   .wpadwrap{display:grid;place-items:center;min-height:0;}
   /* aspect-ratio keeps it square where the browser has it; the min-height is
      the iOS 14.2 fallback (Safari 14 has no aspect-ratio at all), and because
@@ -476,8 +515,9 @@
      17 Pro and a 390x844 phone with room to spare, and is still 134px wide at
      320. The grid gap is the only spacing, so the margin goes. */
   .uacts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;}
-  .uacts .mode{margin-bottom:0;padding:10px 12px;grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;gap:2px;}
-  .uacts .mode span{font-size:22px;line-height:1.2;}
+  .uacts .mode{padding:10px 8px;grid-template-columns:56px minmax(0,1fr);justify-items:center;text-align:center;gap:2px 6px;}
+  .uacts .mp{grid-row:1 / span 2;width:56px;height:56px;font-size:34px;}
+  .uacts .mode > span:not(.mp){font-size:22px;line-height:1.2;}
   .uacts .mode i{display:block;font-style:normal;font-size:16px;font-weight:800;}
   .uacts .mode small{font-size:14px;}
   .uacts #uwrite{grid-column:1 / -1;}
@@ -664,13 +704,16 @@
   @media (max-height:600px){ #learn .lnote{display:none;} }
   @keyframes mnudge{25%{transform:translateX(-7px);}75%{transform:translateX(7px);}}
   @keyframes mhint{50%{box-shadow:0 0 0 5px #FF6B57,0 8px 0 rgba(0,0,0,.22);}}
-  @media (prefers-reduced-motion:reduce){ .card,.fill,.face{transition:none;} .pop{animation:none;}
+  @media (prefers-reduced-motion:reduce){ .card,.fill,.face{transition:none;} .pop,.room img{animation:none;}
     .wmed,.winkin,.wpad.nudge,.wpad.done{animation:none;}
     .mtile{transition:none;} .mtile.miss,.mtile.hintme{animation:none;}
     .lbrush{transition:none !important;} }
 </style>
 </head>
 <body>
+<!-- His bedroom at reading time, behind every screen (assets/toys/bedroom.jpg). It is
+     dark because white words lie on it, and the page's own dark ground shows until it is here. -->
+<div class="room" id="room" aria-hidden="true"></div>
 
 <div class="wrap hidden" id="deck">
   <div class="bar">
@@ -845,11 +888,11 @@
   <p class="uprog" id="uprog"></p>
   <div class="uchars" id="uchars" lang="zh-CN"></div>
   <div class="uacts" id="uacts">
-    <button class="mode hz" id="ucards"><span><b lang="zh-CN">&#20013;&#25991;</b> <i>Cards</i></span> <small></small></button>
-    <button class="mode hz" id="umatch"><span><b lang="zh-CN">&#37197;&#23545;</b> <i>Match</i></span> <small></small></button>
-    <button class="mode hz" id="uhear"><span><b aria-hidden="true">&#128066;</b> <b lang="zh-CN">&#21548;&#19968;&#21548;</b> <i>Hear it</i></span> <small></small></button>
-    <button class="mode hz" id="ubook"><span><b aria-hidden="true">&#128218;</b> <b lang="zh-CN">&#35835;&#19968;&#35835;</b> <i>Read</i></span> <small></small></button>
-    <button class="mode hz" id="uwrite"><span><b aria-hidden="true">&#9997;&#65039;</b> <b lang="zh-CN">&#20250;&#20889;</b> <i>Write</i></span> <small></small></button>
+    <button class="mode hz" id="ucards"><span class="mp" data-pic="w-hanzi" aria-hidden="true">&#127183;</span> <span><b lang="zh-CN">&#20013;&#25991;</b> <i>Cards</i></span> <small></small></button>
+    <button class="mode hz" id="umatch"><span class="mp" data-pic="w-match" aria-hidden="true">&#129513;</span> <span><b lang="zh-CN">&#37197;&#23545;</b> <i>Match</i></span> <small></small></button>
+    <button class="mode hz" id="uhear"><span class="mp" data-pic="w-hzhear" aria-hidden="true">&#128066;</span> <span><b lang="zh-CN">&#21548;&#19968;&#21548;</b> <i>Hear it</i></span> <small></small></button>
+    <button class="mode hz" id="ubook"><span class="mp" data-pic="w-hzstories" aria-hidden="true">&#128218;</span> <span><b lang="zh-CN">&#35835;&#19968;&#35835;</b> <i>Read</i></span> <small></small></button>
+    <button class="mode hz" id="uwrite"><span class="mp" data-pic="w-write" aria-hidden="true">&#9997;&#65039;</span> <span><b lang="zh-CN">&#20250;&#20889;</b> <i>Write</i></span> <small></small></button>
   </div>
 </div>
 
@@ -861,70 +904,78 @@
       <div class="sub">Read the word, then tap to see it.</div>
     </div>
   </div>
+  <!-- The menu is long, so its other parts are one tap away. -->
+  <div class="jumps">
+    <button class="jump" data-to="zhSect"><span class="jp" data-pic="w-hanzi" aria-hidden="true">&#127464;&#127475;</span> Chinese</button>
+    <button class="jump" data-to="unitSect"><span class="jp" data-pic="j-units" aria-hidden="true">&#128290;</span> Units</button>
+    <button class="jump" data-to="teamSect"><span class="jp" data-pic="j-teams" aria-hidden="true">&#128292;</span> Teams</button>
+    <button class="jump" data-to="picSect"><span class="jp" data-pic="c-animals" aria-hidden="true">&#128054;</span> Pictures</button>
+  </div>
   <!-- Every count on this page is COUNTED from the data. A literal is a claim
        that goes stale the moment a card is added or removed. -->
   <h2 class="sect">Learning to read</h2>
   <div class="grid" id="readGrid"></div>
+  <div class="tiles" id="enTiles">
   <!-- `.mode`, like 写字 and 配对: it opens its own screen, not the card deck.
        The ear is aria-hidden so the button is NAMED by its words; its count is
        written by the script, like every other count on this page. -->
-  <button class="mode" id="hearBtn"><span><b aria-hidden="true">&#128066;</b> Hear&nbsp;it, find&nbsp;it</span> <small></small></button>
+  <button class="mode" id="hearBtn"><span class="mp" data-pic="w-hear" aria-hidden="true">&#128066;</span> <span>Hear&nbsp;it, find&nbsp;it</span> <small></small></button>
   <!-- 🔁 The words he MISSED in 👂: a word joins when his first tap on it is
        wrong and leaves when he finds it first time. Hidden while it is empty,
        so it only ever appears with something in it. `.mode`, not `.all`: it is
        not a whole-library deck, and the walks that open every `.all` would
        otherwise meet an empty deck. -->
-  <button class="mode hidden" id="pileBtn"><span><b aria-hidden="true">&#128257;</b> Still learning</span> <small></small></button>
+  <button class="mode hidden" id="pileBtn"><span class="mp" data-pic="w-pile" aria-hidden="true">&#128257;</span> <span>Still learning</span> <small></small></button>
   <!-- A book is read, not drilled, so it opens its own screen like 👂. -->
-  <button class="mode" id="storyBtn"><span><b aria-hidden="true">&#128218;</b> Stories</span> <small></small></button>
+  <button class="mode" id="storyBtn"><span class="mp" data-pic="w-stories" aria-hidden="true">&#128218;</span> <span>Stories</span> <small></small></button>
   <!-- 🧩 the 句子 game in English: hear a sentence from his Stories and put
        its words in order. -->
-  <button class="mode" id="sentEnBtn"><span><b aria-hidden="true">&#129513;</b> Build a sentence</span> <small></small></button>
-  <!-- One button, not a grid: a single chip in a two-column grid orphans its
-       row, which is the same even-fill reasoning the fort's contents row is
-       held to. The count is written by the script, like every other count on
-       this page. -->
-  <h2 class="sect">Chinese</h2>
-  <button class="all hz" id="hanziBtn"><span><b lang="zh-CN">&#20013;&#25991;</b> Chinese Characters</span> <small></small></button>
+  <button class="mode" id="sentEnBtn"><span class="mp" data-pic="w-sent" aria-hidden="true">&#129513;</span> <span>Build a sentence</span> <small></small></button>
+  </div>
+  <h2 class="sect" id="zhSect">Chinese</h2>
+  <div class="tiles" id="zhTiles">
+  <button class="all hz" id="hanziBtn"><span class="mp" data-pic="w-hanzi" aria-hidden="true">&#127464;&#127475;</span> <span><b lang="zh-CN">&#20013;&#25991;</b> Chinese Characters</span> <small></small></button>
   <!-- 🌞 Six characters for today: the ones he is still learning first, then
        the rest of the 120 by the date, the same six all day. -->
-  <button class="mode hz" id="hzTodayBtn"><span><b aria-hidden="true">&#127774;</b> <b lang="zh-CN">&#20170;&#22825;</b> Today's characters</span> <small></small></button>
+  <button class="mode hz" id="hzTodayBtn"><span class="mp" data-pic="w-today" aria-hidden="true">&#127774;</span> <span><b lang="zh-CN">&#20170;&#22825;</b> Today's characters</span> <small></small></button>
   <!-- ✍️ the same six, to WRITE: 写字's pad, easiest first. -->
-  <button class="mode hz" id="hzTodayWriteBtn"><span><b aria-hidden="true">&#9997;&#65039;</b> <b lang="zh-CN">&#20889;&#20170;&#22825;&#30340;&#23383;</b> Write today's six</span> <small></small></button>
+  <button class="mode hz" id="hzTodayWriteBtn"><span class="mp" data-pic="w-todaywrite" aria-hidden="true">&#9997;&#65039;</span> <span><b lang="zh-CN">&#20889;&#20170;&#22825;&#30340;&#23383;</b> Write today's six</span> <small></small></button>
   <!-- 👂 听一听: the page says a character and he taps it from three. The
        Chinese twin of Hear it, find it, on the same screen. -->
   <!-- 📚 读一读: little books written only with his 120 characters. -->
-  <button class="mode hz" id="hzStoryBtn"><span><b aria-hidden="true">&#128218;</b> <b lang="zh-CN">&#35835;&#19968;&#35835;</b> Little stories</span> <small></small></button>
+  <button class="mode hz" id="hzStoryBtn"><span class="mp" data-pic="w-hzstories" aria-hidden="true">&#128218;</span> <span><b lang="zh-CN">&#35835;&#19968;&#35835;</b> Little stories</span> <small></small></button>
   <!-- 🧩 句子: hear a sentence from his books and put its words in order. -->
-  <button class="mode hz" id="sentBtn"><span><b aria-hidden="true">&#129513;</b> <b lang="zh-CN">&#21477;&#23376;</b> Build a sentence</span> <small></small></button>
-  <button class="mode hz" id="hzHearBtn"><span><b aria-hidden="true">&#128066;</b> <b lang="zh-CN">&#21548;&#19968;&#21548;</b> Hear it, find it</span> <small></small></button>
+  <button class="mode hz" id="sentBtn"><span class="mp" data-pic="w-hzsent" aria-hidden="true">&#129513;</span> <span><b lang="zh-CN">&#21477;&#23376;</b> Build a sentence</span> <small></small></button>
+  <button class="mode hz" id="hzHearBtn"><span class="mp" data-pic="w-hzhear" aria-hidden="true">&#128066;</span> <span><b lang="zh-CN">&#21548;&#19968;&#21548;</b> Hear it, find it</span> <small></small></button>
   <!-- `.mode`, not `.all`: `.all` means "opens a whole-library card DECK" to two
        derived test walks, and this opens the writing pad instead. It takes the
        same style and none of the meaning. -->
-  <button class="mode hz" id="writeBtn"><span><b lang="zh-CN">&#20889;&#23383;</b> Write Characters</span> <small></small></button>
-  <button class="mode hz" id="matchBtn"><span><b lang="zh-CN">&#37197;&#23545;</b> Match Characters</span> <small></small></button>
+  <button class="mode hz" id="writeBtn"><span class="mp" data-pic="w-write" aria-hidden="true">&#9997;&#65039;</span> <span><b lang="zh-CN">&#20889;&#23383;</b> Write Characters</span> <small></small></button>
+  <button class="mode hz" id="matchBtn"><span class="mp" data-pic="w-match" aria-hidden="true">&#127183;</span> <span><b lang="zh-CN">&#37197;&#23545;</b> Match Characters</span> <small></small></button>
   <!-- The 98 characters from the L1 list that the 中文 cards do not have. The
        other three buttons ask him to RECALL a character; this one TEACHES one
        he has never seen, so it gets its own screen and its own lessons. -->
-  <button class="mode hz" id="learnBtn"><span><b lang="zh-CN">&#26032;&#23383;</b> New Characters</span> <small></small></button>
+  <button class="mode hz" id="learnBtn"><span class="mp" data-pic="w-new" aria-hidden="true">&#11088;</span> <span><b lang="zh-CN">&#26032;&#23383;</b> New Characters</span> <small></small></button>
   <!-- 🔁 The characters he missed: a wrong guess in 配对, or a stroke 写字 had
        to write for him. One right first time takes it off again. Hidden while
        empty, like the English pile. -->
-  <button class="mode hz hidden" id="hzPileBtn"><span><b aria-hidden="true">&#128257;</b> <b lang="zh-CN">&#36824;&#35201;&#32451;</b> Still learning</span> <small></small></button>
+  <button class="mode hz hidden" id="hzPileBtn"><span class="mp" data-pic="w-hzpile" aria-hidden="true">&#128257;</span> <span><b lang="zh-CN">&#36824;&#35201;&#32451;</b> Still learning</span> <small></small></button>
   <!-- 📘 His class's units: the L1 认写字表, one chip a unit, in the order his
        class teaches them. A unit opens its own page, where he practises just
        that unit. -->
-  <h2 class="sect">Units</h2>
+  </div>
+  <h2 class="sect" id="unitSect">Units</h2>
   <div class="grid" id="unitGrid"></div>
-  <h2 class="sect">Letter teams</h2>
+  <h2 class="sect" id="teamSect">Letter teams</h2>
   <div class="grid" id="teamGrid"></div>
   <h2 class="sect">Bossy R</h2>
   <div class="grid" id="bossyGrid"></div>
-  <h2 class="sect">Words and pictures</h2>
-  <button class="all" id="allBtn">Every word <small></small></button>
+  <h2 class="sect" id="picSect">Words and pictures</h2>
+  <button class="all" id="allBtn"><span class="mp" data-pic="w-all" aria-hidden="true">&#127183;</span> <span>Every word</span> <small></small></button>
   <div class="grid" id="grid"></div>
 </div>
 
+<script src="scripts/toys.js?v=__BUILD__"></script>
 <script src="scripts/hanzi-strokes.js?v=__BUILD__"></script>
 <script src="scripts/hz-units.js?v=__BUILD__"></script>
 <script>
@@ -1953,10 +2004,26 @@ function loadAt(n){
 function saveAt(){ try { localStorage.setItem(atKey(), String(i)); } catch (e) {} }
 
 /* ---------- menu ---------- */
-function chip(host, icon, label, count, color, onGo, say){
+/* A tile is a pale version of its color with the color itself as its edge: the
+   pictures on it are bright, and dark words need a light ground. */
+function pale(hex){
+  return "#" + [1, 3, 5].map(k => Math.round(255 - (255 - parseInt(hex.slice(k, k + 2), 16)) * .24).toString(16).padStart(2, "0")).join("");
+}
+/* A short last row fills the width instead of leaving a hole. Counted over what
+   is showing: 🔁 hides while his pile is empty. */
+function fillLast(host, cols){
+  const on = [...host.children].filter(b => !b.classList.contains("hidden")), left = on.length % cols;
+  on.forEach((b, k) => {
+    const n = left && k >= on.length - left ? left : cols;
+    b.style.gridColumn = "span " + 6 / n;
+    b.classList.toggle("wide", n === 1);
+  });
+}
+function chip(host, icon, label, count, color, onGo, say, pic, ex){
   const b = document.createElement("button");
-  b.className = "chip"; b.style.background = color;
-  b.innerHTML = '<span class="ic" aria-hidden="true">'+icon+'</span><span class="nm">'+label+
+  b.className = "chip"; b.style.background = pale(color); b.style.setProperty("--edge", color);
+  b.innerHTML = '<span class="ic" aria-hidden="true"' + (pic ? ' data-pic="' + pic + '"' : "") + ">"+icon+"</span>"+
+                (ex ? '<span class="ex" aria-hidden="true">'+ex+"</span>" : "")+'<span class="nm">'+label+
                 '</span><span class="ct">'+count+' cards</span>';
   // Three visual lines concatenate into ONE run, so without this the chip
   // announces its icon, its name and its count as one word — the same class as
@@ -1979,7 +2046,7 @@ const READING = [
 ];
 for (const r of READING){
   const list = r[3]();
-  chip($("readGrid"), r[0], r[1], list.length, r[2], () => start(list, r[1], r[4], r[5]));
+  chip($("readGrid"), r[0], r[1], list.length, r[2], () => start(list, r[1], r[4], r[5]), "", {first:"w-first", family:"w-families", team:"w-teams", sight:"w-sight"}[r[4]]);
 }
 /* Josh's profile puts phonograms on the WORKING list — his challenge edge —
    and the splitter already knew every one of these while exactly three (sh, ch
@@ -1991,13 +2058,14 @@ for (const t of teamDecks()){
   const pg = t[0], list = t[1], like = "like " + list[0][0];
   chip($(BOSSY.test(pg) ? "bossyGrid" : "teamGrid"), pg, like, list.length,
        COLORS[teamIdx++ % COLORS.length],
-       () => start(list, pg + " team", "team:" + pg, "grouped"), pg + ", " + like)
+       () => start(list, pg + " team", "team:" + pg, "grouped"), pg + ", " + like, "", list[0][1])
     .classList.add("team");
 }
 for (const c of CATS){
   const list = WORDS.filter(w => w[2] === c.key);
-  chip($("grid"), c.icon, c.label, list.length, c.color, () => start(list, c.label, c.key, "shuffle"));
+  chip($("grid"), c.icon, c.label, list.length, c.color, () => start(list, c.label, c.key, "shuffle"), "", "c-" + c.key);
 }
+fillLast($("teamGrid"), 3); fillLast($("bossyGrid"), 3);
 $("allBtn").querySelector("small").textContent = WORDS.length + " cards";
 $("allBtn").addEventListener("click", () => start(WORDS.slice(), "All words", "all", "shuffle"));
 $("hanziBtn").addEventListener("click", () => start(hzRows(), "Chinese", "hanzi", "shuffle"));
@@ -2268,8 +2336,25 @@ function paintSound(){
     b.setAttribute("aria-pressed", soundOn ? "true" : "false");
     b.classList.toggle("on", soundOn);
   }
+  wearBar();
 }
+/* 🏠 and the sound wear the same pictures as everywhere else in his app. */
+function wearBar(){ if (window.JoshToys) JoshToys.marks(document, ".home, .icon.snd"); }
 paintSound();
+/* The pictures: each mark on the menu and on a unit's page puts its own on, and
+   his bedroom comes up behind. Without them the marks and the dark ground stay. */
+if (window.JoshToys){
+  JoshToys.wear(document.body);
+  JoshToys.load("bedroom", (ok) => {
+    if (!ok) return;
+    const im = new Image(); im.alt = ""; im.draggable = false; im.src = JoshToys.srcOf("bedroom");
+    $("room").appendChild(im);
+  });
+}
+for (const b of document.querySelectorAll(".jump")) b.addEventListener("click", () => {
+  const calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  $(b.dataset.to).scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+});
 
 $("shuffle").addEventListener("click", () => {
   for (let k = deck.length - 1; k > 0; k--){
@@ -2943,6 +3028,7 @@ function paintHzPile(){
   const n = hzPileRead().length, b = $("hzPileBtn");
   b.classList.toggle("hidden", n === 0);
   b.querySelector("small").textContent = n + (n === 1 ? " character" : " characters");
+  fillLast($("zhTiles"), 2);
 }
 /* 🌞 Today's characters: a small set for the day. Up to half come from his
    still-learning pile, the rest from the 120 by a shuffle seeded on the date,
@@ -3023,6 +3109,7 @@ function paintPile(){
   const n = pileRead().length, b = $("pileBtn");
   b.classList.toggle("hidden", n === 0);
   b.querySelector("small").textContent = n + (n === 1 ? " word" : " words");
+  fillLast($("enTiles"), 2);
 }
 function hCard(){ return hDeck[hi] || null; }
 function hSpeak(){ const c = hCard(); if (c) speak.apply(null, cardSpeech(c)); }
@@ -4023,7 +4110,7 @@ function paintShelf(){
   sBooks().forEach((b, n) => {
     const el = document.createElement("button");
     el.className = "chip book"; el.type = "button"; el.dataset.book = b.id;
-    el.style.background = COLORS[n % COLORS.length];
+    el.style.background = pale(COLORS[n % COLORS.length]); el.style.setProperty("--edge", COLORS[n % COLORS.length]);
     const read = done.indexOf(b.id) >= 0;
     el.innerHTML = '<span class="ic" aria-hidden="true">' + b.cover + (b.team ? ' <span class="bteam">' + b.team + '</span>' : '') + '</span><span class="nm"></span>' +
       (read ? '<span class="done" aria-hidden="true">⭐</span>' : '');

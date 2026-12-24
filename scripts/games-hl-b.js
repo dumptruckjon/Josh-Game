@@ -91,14 +91,15 @@
       const replay = api.el("button", { class: "btn-big cb__replay", type: "button", aria: { label: "再看一遍" } }, ["▶️ 再看一遍"]);
       api.stage.append(pad, replay);
       const drums = INS.map((d, i) => {
-        const b = api.el("button", {
-          class: "cb__drum hl-echodrum tap", type: "button",
-          style: { background: d.color }, aria: { label: d.name },
-        }, [d.name]);
+        const kit = window.JoshToys.toy("hlbeat", () => d.emoji); // the drum, the gong, the wood fish: quiet, then just struck
+        kit.show(i * 2);
+        const b = api.el("button", { class: "cb__drum hl-echodrum tap", type: "button", aria: { label: d.name } },
+          [kit.el, api.el("span", { class: "hl-echoname", aria: { hidden: "true" } }, [d.name])]);
+        b.hit = () => { b.classList.remove("cb__drum--hit"); void b.offsetWidth; b.classList.add("cb__drum--hit"); kit.play([i * 2 + 1, i * 2], 280); };
         b.addEventListener("click", () => {
           if (demoing) return;
           try { if (A.tone) A.tone(d.freq, { duration: 0.25 }); } catch (e) { /* ignore */ }
-          b.classList.remove("cb__drum--hit"); void b.offsetWidth; b.classList.add("cb__drum--hit");
+          b.hit();
           if (i !== r.seq[step]) {
             // 双击宽容：孩子/长辈快速连敲刚敲对的鼓，不该把整段节奏清零。
             // （序列里真正的重复音在上面已判定为正确，这里只吃掉误连击。）
@@ -127,8 +128,7 @@
         r.seq.forEach((di, k) => {
           setTimeout(() => {
             if (!pad.isConnected) return;
-            const b = drums[di];
-            b.classList.remove("cb__drum--hit"); void b.offsetWidth; b.classList.add("cb__drum--hit");
+            drums[di].hit();
             if (A.isMuted && !A.isMuted()) api.tone(INS[di].freq, { duration: 0.25 });
           }, 500 + k * 650);
         });
@@ -409,10 +409,12 @@
         grid.innerHTML = "";
         r.cells.forEach((cell) => {
           const b = api.el("button", {
-            class: "choice hl-maskbtn tap art-fill", type: "button",
+            class: "choice hl-maskbtn tap", type: "button",
             dataset: cell.correct ? { correct: "1" } : {}, aria: { label: "脸谱" },
           });
-          b.innerHTML = maskSVG(cell.emoji);
+          const mask = window.JoshToys.toy("masks", () => maskSVG(cell.emoji)); // each has marks of its own as well as a color of its own
+          mask.show(HL.MASK_COLORS.indexOf(cell.emoji));
+          b.appendChild(mask.el);
           b.addEventListener("click", () => {
             if (!cell.correct) { api.tryAgain(b); return; }
             if (b.dataset.done) return;
@@ -502,12 +504,15 @@
           const b = api.el("button", {
             class: "choice hl-spot tap", type: "button",
             dataset: cell.correct ? { correct: "1" } : {}, aria: { label: cell.correct ? "灯笼" : "不是灯笼" },
-          }, [cell.emoji]);
+          });
+          const pic = window.JoshToys.toy("lanterns", () => cell.emoji); // a lantern waiting, lit; a balloon; a wind chime
+          pic.show({ "🏮": 0, "🎈": 2, "🎐": 3 }[cell.emoji] || 0);
+          b.appendChild(pic.el);
           b.addEventListener("click", () => {
             if (!cell.correct) { api.tryAgain(b); return; }
             if (b.dataset.done) return;
             b.dataset.done = "1"; delete b.dataset.correct;
-            b.classList.add("hl-spot--lit");
+            b.classList.add("hl-spot--lit"); pic.show(1);
             api.say("亮了！");
             need -= 1;
             if (need <= 0) {
@@ -534,16 +539,19 @@
       let round = 0, r = null;
       const nameOf = {}, mwOf = {};
       HL.KOI_POOL.forEach((k) => { nameOf[k.emoji] = k.name; mwOf[k.emoji] = k.mw || "个"; });
-      const pond = api.el("div", { class: "hl-grid4 hl-pond", aria: { hidden: "true" } });
+      const water = window.JoshToys.toy("koipond", () => "");
+      const pond = api.el("div", { class: "hl-grid4 hl-pond" });
+      const field = api.el("div", { class: "hl-pondbox", aria: { hidden: "true" } }, [water.el, pond]);
       const chips = api.el("div", { class: "choices choices--3 hl-choices" });
-      api.stage.append(pond, chips);
+      api.stage.append(field, chips);
       function newRound() {
         r = L.makeFindCount(HL.KOI_POOL.map((k) => k.emoji), 12, undefined);
         api.setPrompt("池塘里有几" + mwOf[r.target] + nameOf[r.target] + "？", ["🐟", "🧮", "🤔"]);
         api.speak();
         pond.innerHTML = "";
         r.cells.forEach((emoji) => {
-          pond.appendChild(api.el("span", { class: "hl-pondcell" + (emoji === r.target ? " hl-pondcell--target" : "") }, [emoji]));
+          const one = window.JoshToys.toy("pondlife", () => emoji); one.show(HL.KOI_POOL.findIndex((k) => k.emoji === emoji));
+          pond.appendChild(api.el("span", { class: "hl-pondcell" + (emoji === r.target ? " hl-pondcell--target" : "") }, [one.el]));
         });
         chips.innerHTML = "";
         r.choices.forEach((ch) => {
@@ -617,11 +625,8 @@
       const grid = api.el("div", { class: "hl-grid3" });
       api.stage.append(clueEl, grid);
       function shapeEl(cell) {
-        const s = api.el("span", { class: "hl-shape", aria: { hidden: "true" } });
-        s.style.background = cell.color.hex;
-        if (cell.shape === "圆形") s.style.borderRadius = "50%";
-        else if (cell.shape === "三角") { s.style.clipPath = "polygon(50% 0, 0 100%, 100% 100%)"; s.style.webkitClipPath = "polygon(50% 0, 0 100%, 100% 100%)"; }
-        else s.style.borderRadius = "12%";
+        const s = api.el("span", { class: "hl-shape art-fill", aria: { hidden: "true" } });
+        s.innerHTML = window.JoshArt.plastic({ "圆形": '<circle cx="50" cy="50" r="34"/>', "三角": '<path d="M50 18 L84 80 L16 80 Z"/>', "方形": '<rect x="18" y="18" width="64" height="64" rx="4"/>' }[cell.shape], cell.color.hex);
         return s;
       }
       function newRound() {
@@ -712,8 +717,10 @@
       let n = 0;
       const lotus = api.el("button", {
         class: "breathe__star hl-lotus tap", type: "button",
-        dataset: { correct: "1" }, aria: { label: "深呼吸" }, text: "💮",
+        dataset: { correct: "1" }, aria: { label: "深呼吸" },
       });
+      const flower = window.JoshToys.toy("lotus", () => "💮"); // it opens as she breathes in, and closes as she breathes out
+      lotus.appendChild(flower.el);
       const label = api.el("div", { class: "breathe__label hl-calmlabel" }, ["点一点荷花，跟着呼吸"]);
       api.stage.append(lotus, label);
       api.setPrompt("点荷花，吸气……呼气……", ["💮", "🌬️", "😌"]);
@@ -721,12 +728,12 @@
       lotus.addEventListener("click", () => {
         if (n >= BREATHS) return;
         n += 1;
-        lotus.classList.add("breathe--big");
+        lotus.classList.add("breathe--big"); flower.play([1, 2, 3, 4], 380);
         // api.later, not a raw setTimeout: route() only HIDES a screen, so the
         // `lotus.isConnected && n <= BREATHS` guard this used to carry could
         // never be false — both halves are always true. api.later's timers die
         // on hide and on Again, which is what the guard was reaching for.
-        api.later(() => lotus.classList.remove("breathe--big"), 1600);
+        api.later(() => { lotus.classList.remove("breathe--big"); if (n < BREATHS) flower.play([3, 2, 1, 0], 380); }, 1700); // the last breath leaves it open
         label.textContent = HL.BREATHE.in + " " + HL.BREATHE.out + "（" + n + "）";
         api.say(HL.BREATHE.in);
         api.later(() => api.say(HL.BREATHE.out), 1700);
@@ -752,11 +759,12 @@
       api.stage.append(note);
       pad.addEventListener("pointerdown", function warm() { if (A && A.unlock) A.unlock(); pad.removeEventListener("pointerdown", warm); }, { once: true });
       let notes = 0, won = false;
-      HL.PENTATONIC.forEach((p) => {
+      HL.PENTATONIC.forEach((p, i) => {
+        const board = window.JoshToys.toy("guzheng", () => ""); board.show(i); // its own bit of the board, the bridge a step further along
         const bar = api.el("button", {
           class: "choice hl-string tap", type: "button",
           dataset: { toy: "1" }, aria: { label: p.name },
-        }, [p.name]);
+        }, [board.el, api.el("span", { class: "hl-string__line" }), api.el("span", { class: "hl-string__name" }, [p.name])]);
         bar.addEventListener("click", () => {
           api.tickPlay();
           bar.classList.remove("music__hit"); void bar.offsetWidth; bar.classList.add("music__hit");
@@ -860,7 +868,8 @@
       const iconOf = {};
       HL.TEA_STEPS.forEach((s, i) => { iconOf[s] = HL.TEA_EMOJI[i]; });
       let step = 0;
-      const doneRow = api.el("div", { class: "hl-tearow", aria: { hidden: "true" } });
+      const table = window.JoshToys.toy("teaset", (f) => HL.TEA_EMOJI.slice(0, f).join(" ")); // the tea table, one step further each time
+      const doneRow = api.el("div", { class: "hl-tearow", aria: { hidden: "true" } }, [table.el]);
       const tray = api.el("div", { class: "choices choices--4 hl-choices hl-teatray" });
       api.stage.append(doneRow, tray);
       api.setPrompt("泡一壶好茶——先做什么，后做什么？", ["🍵", "🤔", "☝️"]);
@@ -881,7 +890,7 @@
           if (Number(b.dataset.rank) !== step) { api.tryAgain(b); return; }
           b.dataset.done = "1"; delete b.dataset.correct;
           b.classList.add("hl-teastep--done");
-          doneRow.appendChild(api.el("span", { class: "hl-teadone pop" }, [iconOf[t.emoji]]));
+          table.show(step + 1);
           api.say(t.emoji);
           step += 1;
           if (step >= r.order.length) api.win({ say: "一杯好茶泡好了，请慢用！" });

@@ -454,6 +454,26 @@
     cent: (n) => '<span class="cent cent--' + (n === 5 ? "nickel" : "penny") + '">' + n + "¢</span>",
   };
 
-  global.JoshArt = { hero, numberFriend, pup, truck, star, rocket, balloon, home, kid, friend, family, fixable, shade, pic, CROWD };
+  // A flat shape (a circle, a star, an arrow: svg with no colour of its own) made
+  // into a piece of plastic he could pick up: a side under it, soft corners, the
+  // shared light over it and a rim along its edge. The side always hangs DOWN,
+  // so a shape that is turned (`rot`) still lies on the same table under the
+  // same lamp. `shadow`: the same piece with no light on it, so a shadow is
+  // exactly the shape of the thing that throws it.
+  function plastic(inner, color, o) {
+    o = o || {};
+    const at = '<g transform="translate(50 47) scale(0.86) translate(-50 -50)">';
+    const turned = '<g transform="rotate(' + (o.rot || 0) + ' 50 50)">' + inner + "</g>";
+    const side = o.shadow ? color : shade(color, -0.32);
+    let deep = "";
+    for (let d = 9; d > 0; d -= 3) deep += '<g transform="translate(0 ' + d + ')" fill="' + side + '" stroke="' + side + '" stroke-width="7" stroke-linejoin="round">' + turned + "</g>";
+    return '<svg viewBox="0 0 100 100" class="plastic" aria-hidden="true">' + at + deep +
+      '<g fill="' + color + '" stroke="' + color + '" stroke-width="7" stroke-linejoin="round">' + turned + "</g>" +
+      (o.shadow ? "" : '<g fill="url(#jart-lit) none">' + turned + "</g>" +
+        '<g transform="translate(50 50) scale(0.9) translate(-50 -51)" fill="none" stroke="#ffffff" stroke-opacity="0.42" stroke-width="3" stroke-linejoin="round">' + turned + "</g>") +
+      "</g></svg>";
+  }
+
+  global.JoshArt = { hero, numberFriend, pup, truck, star, rocket, balloon, home, kid, friend, family, fixable, shade, plastic, pic, CROWD };
   if (typeof module !== "undefined" && module.exports) module.exports = global.JoshArt;
 })(typeof window !== "undefined" ? window : globalThis);

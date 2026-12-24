@@ -2068,7 +2068,9 @@ test("a card that grows must not keep a phone-sized picture (derived, no lists)"
   const tiny = everyGame.filter((id) => tablet[id].minTap !== null && tablet[id].minTap < 75)
     .map((id) => `${id} ${Math.round(tablet[id].minTap)}px (${tablet[id].tapWho})`);
   assert.equal(tiny.length, 0, `taps under 75px on a tablet: ${brief(tiny)}`);
-  assert.ok(ids.length >= 90,
+  // (a card that holds a rendered picture sizes it as a share of the card, so what
+  // is left to measure here is every card that still WRITES: a number, a word, an emoji)
+  assert.ok(ids.length >= 70,
     `the scan must actually find both worlds' picture cards (got ${ids.length}) — a vacuous pass is not a pass`);
   for (const id of ids) {
     const kept = (tablet[id].f / tablet[id].w) / (phone[id].f / phone[id].w);
@@ -3331,7 +3333,7 @@ test("📱 iPhone 17 Pro: the screens that are not games fit too — launcher, G
     const n = await p.evaluate(() => document.querySelectorAll("#menu button").length);
     for (let i = 0; i < n; i++) {
       await wc();
-      const b = await p.evaluate((i) => { const b = document.querySelectorAll("#menu button")[i]; if (!b || !b.offsetParent) return null; b.click(); return { id: b.id, t: b.textContent.trim().slice(0, 24) }; }, i);
+      const b = await p.evaluate((i) => { const b = document.querySelectorAll("#menu button")[i]; if (!b || !b.offsetParent || b.classList.contains("jump") /* it only scrolls this menu: toys.test.js */) return null; b.click(); return { id: b.id, t: b.textContent.trim().slice(0, 24) }; }, i);
       if (!b) continue;
       await p.waitForTimeout(250); seen.wc++; note(await check("word cards " + b.t));
       if (b.id !== "storyBtn" && b.id !== "hzStoryBtn") continue;

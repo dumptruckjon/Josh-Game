@@ -109,6 +109,13 @@ const merged = (geoms) => ({ type: "GeometryCollection", geometries: geoms });
 const state = (code) => ne(S10, (x) => x.properties.iso_3166_2 === code);
 const cont = (name) => ne(C110, (x) => x.properties.CONTINENT === name && x.properties.ADMIN !== "Russia");
 const russia110 = named(C110, "ADMIN", "Russia")[0];
+// Only the pieces of a country whose middle lies between two longitudes: French
+// Guiana is France but it is in South America, and the tip of Siberia is over
+// the date line, at -170, which is not west of the Urals.
+const between = (g, lo, hi) => {
+  const polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates;
+  return { type: "MultiPolygon", coordinates: polys.filter((p) => { const m = p[0].reduce((a, q) => a + q[0], 0) / p[0].length; return m >= lo && m < hi; }) };
+};
 
 const MAPS = {
   WA_MAP: {
@@ -130,10 +137,10 @@ const MAPS = {
     layers: [
       ["sea", col.sea, "rect"],
       ["na", "#7ccf7a", merged(cont("North America"))],
-      ["sa", "#9edc7a", merged(cont("South America"))],
-      ["eu", "#c9a8e8", merged(cont("Europe").concat([clipLon(russia110, 60, true)]))],
+      ["sa", "#9edc7a", merged(cont("South America").concat(cont("Europe").map((g) => between(g, -90, -40))))],
+      ["eu", "#c9a8e8", merged(cont("Europe").map((g) => between(g, -40, 180)).concat([clipLon(between(russia110, 0, 180), 60, true)]))],
       ["af", "#e8c46a", merged(cont("Africa"))],
-      ["as", "#c2d86a", merged(cont("Asia").concat([clipLon(russia110, 60, false)]))],
+      ["as", "#c2d86a", merged(cont("Asia").concat([clipLon(between(russia110, 0, 180), 60, false), between(russia110, -180, 0)]))],
       ["au", "#e8b25a", merged(cont("Oceania"))],
       ["an", "#f4f9ff", merged(cont("Antarctica"))],
     ],

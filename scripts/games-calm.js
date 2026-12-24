@@ -407,7 +407,7 @@
         coopTurn(turnEl, players[turn]);
         targetEl.innerHTML = "";
         targetEl.append(
-          api.el("span", { class: "find__targetEmoji", text: r.letter }),
+          api.el("span", { class: "find__targetEmoji find__targetLetter", text: r.letter }),
           api.el("span", { class: "find__targetLabel", text: "find this sound" })
         );
         api.setPrompt("Find something that starts with " + r.letter + "!", ["👂", r.letter, "👆"]);
@@ -825,24 +825,17 @@
         api.setPrompt("Which day is missing?", ["📅", "🚂", "🤔"], "Which day is missing? It comes after " + C.DAYS[r.blankIdx - 1].name + "!");
         api.speak();
         train.innerHTML = ""; engine.show(0); train.appendChild(engine.el);
-        C.DAYS.forEach((d, i) => {
-          train.appendChild(api.el("span", {
-            class: "dt__car" + (i === r.blankIdx ? " dt__car--blank" : ""),
-            style: i === r.blankIdx ? {} : { background: d.color },
-            text: i === r.blankIdx ? "?" : d.abbr,
-          }));
-        });
+        const cars = C.DAYS.map((d, i) => window.JoshToys.wagon("dt__car").load(i === r.blankIdx ? "" : d.color, i === r.blankIdx ? "?" : d.abbr));
+        train.append(...cars);
         chips.innerHTML = "";
         r.choices.forEach((ch) => {
           const b = api.el("button", {
             class: "choice dt__choice tap", type: "button",
-            style: { background: ch.color },
             dataset: ch.correct ? { correct: "1" } : {}, aria: { label: ch.name },
-          }, [ch.abbr]);
+          }, [window.JoshToys.wagon("wagon--big").load(ch.color, ch.abbr)]);
           b.addEventListener("click", () => {
             if (!ch.correct) { api.tryAgain(b); api.say("That's " + ch.name + ". Which one is missing?"); return; }
-            const blank = train.querySelector(".dt__car--blank");
-            if (blank) { blank.textContent = ch.abbr; blank.style.background = ch.color; blank.classList.remove("dt__car--blank"); blank.classList.add("pop"); }
+            cars[r.blankIdx].load(ch.color, ch.abbr).classList.add("pop");
             engine.show(1);
             api.say(ch.name + "! " + C.DAYS.map((d) => d.name).join(", ") + "!");
             round += 1;
@@ -1158,25 +1151,18 @@
         api.setPrompt("Which month is missing?", ["📅", "🚂", "🤔"]);
         api.speak();
         train.innerHTML = ""; engine.show(0); train.appendChild(engine.el);
-        r.items.forEach((m, i) => {
-          const blank = i === r.blankIdx;
-          train.appendChild(api.el("span", {
-            class: "dt__car mt__car" + (blank ? " dt__car--blank" : ""),
-            style: blank ? {} : { background: m.tint },
-            html: blank ? "?" : car(m),
-          }));
-        });
+        const cars = r.items.map((m, i) => window.JoshToys.wagon("dt__car mt__car").load(i === r.blankIdx ? "" : m.tint, i === r.blankIdx ? "?" : car(m)));
+        train.append(...cars);
         chips.innerHTML = "";
         r.choices.forEach((ch) => {
           const m = ch.value;
           const b = api.el("button", {
-            class: "choice dt__choice mt__choice tap", type: "button", style: { background: m.tint },
-            dataset: ch.correct ? { correct: "1" } : {}, aria: { label: m.name }, html: car(m),
-          });
+            class: "choice dt__choice mt__choice tap", type: "button",
+            dataset: ch.correct ? { correct: "1" } : {}, aria: { label: m.name },
+          }, [window.JoshToys.wagon("wagon--big").load(m.tint, car(m))]);
           b.addEventListener("click", () => {
             if (!ch.correct) { api.tryAgain(b); api.say("That's " + m.name + "."); return; }
-            const blank = train.querySelector(".dt__car--blank");
-            if (blank) { blank.innerHTML = car(m); blank.style.background = m.tint; blank.classList.remove("dt__car--blank"); blank.classList.add("pop"); }
+            cars[r.blankIdx].load(m.tint, car(m)).classList.add("pop");
             engine.show(1);
             api.say(m.name + "!");
             round += 1;

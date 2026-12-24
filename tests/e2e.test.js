@@ -504,7 +504,9 @@ test("华丽's 🏮 book gives every one of HER 40 games its own prize too", asy
   //
   // Measured through the SHIPPED hash, her 25-motif pool over 40 games gave **22
   // unique prizes, 28 of 40 games sharing one**, largest group 🐲 x4 — exactly
-  // the defect Josh's book was fixed for and hers was not. Read off the RENDERED
+  // the defect Josh's book was fixed for and hers was not. (The slot wears the game's
+  // own picture now; this is the drawn one under it, for the day a picture does not
+  // come. toys.test.js holds the pictures.) Read off the RENDERED
   // slots rather than the data, because the prize is what she actually sees — and
   // because a probe that RETYPES the hash measures its own typo: the first pass
   // here used h*31 against a shipped FNV and confidently reported 19/33.
@@ -3388,6 +3390,8 @@ test("CONTRAST: every ACTIVE text run in Josh's and 华丽's worlds clears AA", 
           const scene = n.classList.contains("screen") && n.querySelector(":scope > .place");
           const night = scene && scene.getClientRects().length ? (getComputedStyle(scene).backgroundImage.match(/rgba?\([^)]*\)/g) || []).map(px) : [];
           if (night.length) { layers.push({ grad: night }); n = null; break; }
+          // A train's wagon is a PICTURE, in the color the page asked for: that is what its words lie on.
+          if (n.classList.contains("wagon")) { const h = cs.getPropertyValue("--paint").trim(); layers.push({ c: [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16)), a: 1 }); n = null; break; }
           if (/gradient/.test(cs.backgroundImage)) {
             const st = (cs.backgroundImage.match(/rgba?\([^)]*\)/g) || []).map(px).filter((c) => c.length >= 3);
             if (st.length) layers.push({ grad: st });
@@ -9137,12 +9141,15 @@ test("Which Path Leads Home?: the right road is whole and inside its picture, ev
   await page.evaluate(() => { const s = document.getElementById("screen-which-path"); if (s.dataset.won) s.querySelector(".game__again").click(); window.JoshFramework.pace = 1; });
   try {
     const walk = await page.evaluate(async () => {
-      const c = document.querySelector("#screen-which-path [data-correct]"), w = c.querySelector(".wp__walker"), a = Number(w.getAttribute("x"));
+      const c = document.querySelector("#screen-which-path [data-correct]"), w = c.querySelector(".wp__walker"), at = () => parseFloat(w.style.left), a = at();
+      const spiders = [...document.querySelectorAll("#screen-which-path .wp__path")].map((p) => { const r = p.querySelector(".wp__walker").getBoundingClientRect(), q = p.getBoundingClientRect(); return r.left >= q.left - 2 && r.right <= q.right && r.width > 24; });
       c.click();
-      for (let i = 0; i < 80 && Number(w.getAttribute("x")) < 205; i++) await new Promise((ok) => setTimeout(ok, 25));
-      return [a, Number(w.getAttribute("x"))]; // the walk stops the moment its card leaves the page, so an x at home was reached on screen
+      for (let i = 0; i < 80 && at() < 88; i++) await new Promise((ok) => setTimeout(ok, 25));
+      await new Promise((ok) => setTimeout(ok, 40));
+      return [a, at(), w.querySelector(".pic").dataset.frame, spiders.join()]; // the walk stops the moment its card leaves the page, so home was reached on screen
     });
-    assert.ok(walk[0] < 40 && walk[1] >= 205, `the spider walks the whole road before the next one comes (${walk})`);
+    assert.ok(walk[0] < 17 && walk[1] >= 88, `the spider walks the whole road before the next one comes (${walk})`);
+    assert.deepEqual(walk.slice(2), ["1", "true,true,true"], "she waves when she is home, and one stands at the start of every road");
   } finally { await page.evaluate(() => { window.JoshFramework.pace = 0.03; }); }
 });
 

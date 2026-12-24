@@ -250,3 +250,25 @@ test("truck() tips its bed and carries a countable load (Dump Truck is the names
   assert.equal(rockCount(bare), 0, "…empty and level");
   assert.ok(ART.truck("#2b6cff").indexOf("#2b6cff") >= 0, "the body colour is still a parameter");
 });
+
+test("🧩 a flat shape made into a toy: the same shape through and through, its side always hanging down, and its shadow exactly its own outline", () => {
+  const C = require("../scripts/content.js");
+  const shapes = [...C.SHAPES, ...C.SHAPES_ASYM, ...C.SIDE_SHAPES, ...C.PLANE_SHAPES].map((x) => x.svg);
+  assert.ok(shapes.length >= 15 && shapes.every((x) => /^<\w/.test(x)), "fixture: " + shapes.length + " shapes");
+  for (const inner of shapes) for (const rot of [0, 90, 225]) {
+    const toy = ART.plastic(inner, "#a06bff", { rot }), dark = ART.plastic(inner, "#232838", { rot, shadow: true });
+    for (const s of [toy, dark]) {
+      assert.ok(s.startsWith("<svg") && s.endsWith("</svg>") && s.includes('viewBox="0 0 100 100"'));
+      assert.equal((s.match(/<g\b/g) || []).length, (s.match(/<\/g>/g) || []).length, "every group is closed");
+      assert.ok(!/<defs|<filter|\bid=/.test(s), "nothing a second copy on the page could collide with");
+      const turned = s.split('<g transform="rotate(' + rot + ' 50 50)">' + inner + "</g>").length - 1;
+      assert.equal(turned, s === toy ? 6 : 4, "every layer is the whole shape, turned the same way");
+      // the side: the shape again, a little further DOWN each time, whichever way it is turned
+      assert.deepEqual([...s.matchAll(/translate\(0 (\d+)\)/g)].map((m) => Number(m[1])), [9, 6, 3]);
+    }
+    assert.deepEqual([...toy.matchAll(/url\(#([^)]+)\) none/g)].map((m) => m[1]).filter((k) => !SHARED_IDS.has(k)), [], "lit by the one shared light");
+    assert.equal(new Set([...dark.matchAll(/(?:fill|stroke)="(#\w+)"/g)].map((m) => m[1])).size, 1, "a shadow is one color, with no light on it");
+    assert.ok(!/url\(/.test(dark));
+    assert.equal(dark.split('stroke-width="7"').length, toy.split('stroke-width="7"').length, "and as big as the thing that throws it");
+  }
+});

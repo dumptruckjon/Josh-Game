@@ -368,7 +368,7 @@
         const b = api.el("button", {
           class: "find__cell conj__cell tap", type: "button",
           dataset: correct ? { correct: "1" } : {}, aria: { label: cell.color + " " + cell.shape },
-          html: '<svg viewBox="0 0 100 100" style="fill:' + color.hex + '">' + shape.svg + "</svg>",
+          html: window.JoshArt.plastic(shape.svg, color.hex),
         });
         b.addEventListener("click", () => {
           if (correct) { round += 1; if (round >= ROUNDS) api.win({ say: "You found it!" }); else { api.roundWin(); api.nextRound(newRound); } }
@@ -385,7 +385,7 @@
         clue.append(
           api.el("span", { class: "conj__swatch", style: { background: color.hex }, aria: { hidden: "true" } }),
           api.el("span", { class: "conj__plus" }, ["+"]),
-          api.el("span", { class: "conj__shapeIcon art-fill", aria: { hidden: "true" }, html: '<svg viewBox="0 0 100 100" style="fill:#33445a">' + shape.svg + "</svg>" })
+          api.el("span", { class: "conj__shapeIcon art-fill", aria: { hidden: "true" }, html: window.JoshArt.plastic(shape.svg, "#8d99ad") })
         );
         api.setPrompt("Find the one that matches BOTH!", ["👀", "🎯", "👆"]);
         api.speak();

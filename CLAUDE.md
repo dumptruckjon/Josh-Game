@@ -11113,7 +11113,7 @@ tooling.
 │   ├── art.js                  # window.JoshArt — original homage SVG (hero/pup/numberFriend/friend/truck/rocket/fixable-scenes/…), lit from the upper LEFT (the fort's own LIGHT) via `lit()` + index.html's shared gradients; NO <defs>, NO <filter>, every ref carries a ` none` fallback
 │   ├── toys.js                 # 🧸 window.JoshToys (dual export) — the ONE owner of the rendered pictures in Josh's games: `toy(id, standIn)` (an element with show(frame) / play(frames, ms)), `place(id, stage)` (the scene behind a game, portrait only), `ROOMS` (which room each shelf's games stand in when they have no scene of their own), the SHEETS table a test holds to the files and the tool, and the old drawing that stands in after 700ms or a lost picture
 │   ├── trace.js                # ✏️ window.JoshTrace (the shapes and the finger's rule are a dual export) — the ONE owner of following a line with one finger: Letter Maker, Little Letter Maker, Number Maker, Dot to Dot, ABC Dots and Follow the Path all draw through `board()`. He taps the next dot (the crayon draws there itself) or drags (the line grows under his finger, with a lot of room to wander). A shape is content.js data: STROKES (how every letter and number is written), DOT_PICTURES, ROADS
-│   ├── stickers.js             # window.JoshProgress (THE owner of josh-won-* flags) + window.JoshStickers.artFor (deterministic sticker per game)
+│   ├── stickers.js             # window.JoshProgress (THE owner of josh-won-* flags) + window.JoshStickers (the books' slots and meter: a prize is the game's own picture from scripts/toys.js, with a drawn sticker under it from artFor)
 │   ├── buddy.js                # window.JoshBuddy (THE owner of josh-buddy) — pick-a-companion roster + home companion + themed win art
 │   ├── framework.js            # Game registry + screen chrome + shared game API + the TEST CONTRACT;
 │                               #   `setPrompt(caption, icons, spoken)` — `spoken` is what the voice and 👂 say, so a game says ONE line.
@@ -11257,7 +11257,7 @@ tooling.
 │   ├── buddy-art.py            # 🧸 his fifteen buddies (five friends, three web heroes, three pups, three number friends, a star): a sheet each, saying hello and cheering, and for the friends a portrait; his FAMILY (Mom, Dad, Grandma: a portrait each, `JoshArt.family`); and the CROWDS, small, one sheet each: the heroes to tell apart by color, all six rescue pups, the number friends 1 to 10; the same workshop again
 │   ├── tile-art.py             # 🧸 the pictures on the shelves: `bits` renders fifty-five small models (an ear, a magnet, a mahjong tile…), `shelves` puts every tile together through tile-sheets.py
 │   ├── tile-sheets.py          # 🧸 one line a game: which frames of which sheets make its tile, and where; also the round buttons' six pictures. The order is `TILES` in scripts/toys.js, held to it by a test. Gobble Hole's and Seek & Find's doors are here too
-│   ├── hole-art.py             # 🧸 the 37 small models only Gobble Hole's doors needed (a fire truck, the big top, a volcano…); tile-sheets.py calls them `hbits`
+│   ├── hole-art.py             # 🧸 the small models only Gobble Hole's doors needed (a fire truck, the big top, a volcano…) and Word Cards' storybook and sun; tile-sheets.py calls them `hbits`
 │   ├── tile-maps.js            # 🧸 the World maps as plain pictures for tile-sheets.py: `node tools/tile-maps.js DIR`
 │   ├── poopa-art.py            # 💩 cuts Josh's drawings out of photographs of his pages (hand-typed polygons) and draws the junk in the same pencil and crayon, into assets/poopa and scripts/poopa-art.js. The photographs are NOT in the repo and never go in it: `python3 -I tools/poopa-art.py <folder of page photos> --out assets/poopa`
 │   ├── map-gen.js              # 🗺️ builds scripts/map-shapes.js: `node tools/map-gen.js <dir>` where <dir> holds Natural Earth geojson (110m/50m countries, 10m states) and d3-geo; every place is a real [lon, lat] in content.js, a pin sits on its spot or is moved with a line to it
@@ -17454,3 +17454,23 @@ you mean. (3) **A random word is a random width**: "thermometer" reached a bookc
 "shoe" does not, so the word had no paper behind it and only one run in a dozen could see
 it. Writing on a scene gets its paper whatever today's round says. (4) A model with a face
 has to be looked at: the first peach was two cheeks and a crease.
+
+**GRANDMA'S OWN THINGS, AND THE STICKER BOOKS (2026-12; PLAN_TOYS.md, parts 17 and 18).** (1) **A
+photo of all 260 games side by side found in a minute what no test asks**: eleven of her
+games still showed words or flat shapes for things she has held all her life. (2) **Count
+what is drawn on the sheet, not only which frame is up**: the six-dots tile had two dots
+running together, and only counting them off the picture saw it. (3) **Real data has its
+own mistakes in how it is cut up**: France's outline includes a piece of South America, and
+Russia's crosses the date line, so "Europe" was drawn in two places it is not. Look at
+where each piece lies. (4) A question mark over a prize hides the prize.
+
+**THE LAST FLAT SHAPES, AND WORD CARDS (2026-12; PLAN_TOYS.md, parts 15 and 16).** (1) **When
+a puzzle's answer is an outline, draw both halves with ONE function**: the shadow is the toy
+with its light off, so it cannot be a little different, and a test compares the two dot by
+dot. (2) **White words on a yellow wagon** had shipped with a shadow behind them to help; the
+ink is chosen by the wagon's color now. (3) **The most-used page was the last to get the
+look**, because it is a page of its own and every pass walked the app's screens. When a
+change is made everywhere, list the PAGES too. (4) **A thing that lights a room up must stay
+off the words**: fairy lights ran behind the title, and only the painted-words test saw it.
+(5) A picture sheet may arrive after the page it is on: a test that counts pictures waits
+for the count, it does not look once.

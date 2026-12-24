@@ -95,7 +95,7 @@
     s.__start = function () {};
     s.__started = true;
     s.__onShow = function () {
-      if (window.JoshToys && !s.classList.contains("stickers")) window.JoshToys.place(window.JoshToys.ROOMS.hl, s); // her menus stand in her teahouse too (not her book: its stickers are see-through until she wins them)
+      if (window.JoshToys) window.JoshToys.place(window.JoshToys.ROOMS.hl, s); // every menu of hers stands in her teahouse
       if (window.JoshToys) window.JoshToys.wear(s);
       if (onShow) onShow();
     };
@@ -110,7 +110,7 @@
   // labels live in HualiContent so her strings stay in one file.
   function bar(titleText, backHash, exit) {
     const b = document.createElement("div");
-    b.className = "game__bar";
+    b.className = "game__bar game__bar--three"; // her menus have no 👂, so the title gets its room and stays on one line
     const back = document.createElement("button");
     back.className = "btn-round game__home";
     back.type = "button";

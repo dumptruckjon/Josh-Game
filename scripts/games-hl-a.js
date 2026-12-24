@@ -23,9 +23,17 @@
     for (const suit of HL.TILE_SUITS) for (const n of HL.TILE_NUMBERS) out.push(n + suit);
     return out;
   }
+  // The real tile (toys.js `mahjong`: all 27 in allTiles' order, then 中, then one
+  // face down). The words are what stands there on the day the picture does not come.
+  const TILES = allTiles(), ZHONG = TILES.length, FACE_DOWN = ZHONG + 1;
+  function tilePic(frame) {
+    const t = window.JoshToys.toy("mahjong", (f) => (TILES[f] ? '<span class="hl-tileface">' + TILES[f].split("").join("<br>") + "</span>" : "🀄"));
+    t.show(frame); t.el.classList.add("mj");
+    return t;
+  }
   function tileButton(api, text, props) {
     const b = api.el("button", Object.assign({ class: "choice hl-tilebtn tap", type: "button", aria: { label: text } }, props || {}));
-    b.innerHTML = '<span class="hl-tileface">' + text.split("").join("<br>") + "</span>";
+    b.appendChild(tilePic(TILES.indexOf(text)).el);
     return b;
   }
 
@@ -96,10 +104,12 @@
       }
       deck.forEach((tile) => {
         const b = api.el("button", { class: "choice hl-tilebtn hl-card tap", type: "button", dataset: { tile: tile }, aria: { label: "牌" } });
-        b.innerHTML = '<span class="hl-cardback">🀄</span><span class="hl-tileface">' + tile.split("").join("<br>") + "</span>";
+        const face = tilePic(FACE_DOWN);
+        b.appendChild(face.el);
+        b.turn = (up) => { b.classList.toggle("hl-card--open", up); face.show(up ? TILES.indexOf(tile) : FACE_DOWN); };
         b.addEventListener("click", () => {
           if (lock || b.classList.contains("hl-card--open") || b.classList.contains("hl-card--done")) return;
-          b.classList.add("hl-card--open");
+          b.turn(true);
           if (!open) { open = b; syncFlags(); return; }
           const a = open; open = null;
           if (a.dataset.tile === b.dataset.tile) {
@@ -111,7 +121,7 @@
             else api.roundWin();
           } else {
             lock = true;
-            setTimeout(() => { a.classList.remove("hl-card--open"); b.classList.remove("hl-card--open"); lock = false; syncFlags(); }, 750);
+            setTimeout(() => { a.turn(false); b.turn(false); lock = false; syncFlags(); }, 750);
           }
         });
         grid.appendChild(b);
@@ -140,8 +150,8 @@
         api.speak();
         row.innerHTML = "";
         r.items.forEach((tile, i) => {
-          const cell = api.el("span", { class: "hl-runtile" + (i === r.blankIdx ? " hl-runtile--blank" : "") });
-          cell.innerHTML = i === r.blankIdx ? "？" : '<span class="hl-tileface">' + tile.split("").join("<br>") + "</span>";
+          const cell = api.el("span", { class: "hl-runtile hl-runtile--mj" + (i === r.blankIdx ? " hl-runtile--blank" : "") });
+          if (i === r.blankIdx) cell.textContent = "？"; else cell.appendChild(tilePic(TILES.indexOf(tile)).el);
           row.appendChild(cell);
         });
         chips.innerHTML = "";
@@ -150,7 +160,7 @@
           b.addEventListener("click", () => {
             if (!ch.correct) { api.tryAgain(b); return; }
             const blank = row.querySelector(".hl-runtile--blank");
-            if (blank) { blank.innerHTML = '<span class="hl-tileface">' + r.answer.split("").join("<br>") + "</span>"; blank.classList.remove("hl-runtile--blank"); blank.classList.add("pop"); }
+            if (blank) { blank.textContent = ""; blank.appendChild(tilePic(TILES.indexOf(r.answer)).el); blank.classList.remove("hl-runtile--blank"); blank.classList.add("pop"); }
             api.say("对！是" + r.answer + "！");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "顺子全接上了！" });
@@ -211,7 +221,7 @@
         api.speak();
         field.innerHTML = "";
         r.dots.forEach(([x, y]) => {
-          field.appendChild(api.el("span", { class: "hl-countdot", text: "🀄", style: { left: x + "%", top: y + "%" } }));
+          field.appendChild(api.el("span", { class: "hl-countdot", style: { left: x + "%", top: y + "%" } }, [tilePic(ZHONG).el]));
         });
         chips.innerHTML = "";
         r.choices.forEach((ch) => {
@@ -242,7 +252,8 @@
       let round = 0, lastN = 0, shown = false;
       const box = api.el("div", { class: "qp__box hl-peekbox" });
       const dots = api.el("div", { class: "qp__dots", aria: { hidden: "true" } });
-      const cloth = api.el("button", { class: "qp__cloud hl-cloth tap", type: "button", text: "🧧", aria: { label: "看一看" } });
+      const envelope = window.JoshToys.toy("lanterns", () => "🧧"); envelope.show(4);
+      const cloth = api.el("button", { class: "qp__cloud qp__cloud--pic hl-cloth tap", type: "button", aria: { label: "看一看" } }, [envelope.el]);
       box.append(dots, cloth);
       const chips = api.el("div", { class: "choices choices--3 hl-choices" });
       api.stage.append(box, chips);
@@ -260,7 +271,8 @@
         api.speak();
         dots.innerHTML = "";
         r.dots.forEach(([x, y]) => {
-          dots.appendChild(api.el("span", { class: "qp__dot", text: "🏮", style: { left: x + "%", top: y + "%" } }));
+          const lit = window.JoshToys.toy("lanterns", () => "🏮"); lit.show(1);
+          dots.appendChild(api.el("span", { class: "qp__dot hl-peekdot", style: { left: x + "%", top: y + "%" } }, [lit.el]));
         });
         chips.innerHTML = "";
         r.choices.forEach((ch) => {
