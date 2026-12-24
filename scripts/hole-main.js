@@ -404,6 +404,8 @@
     meterNext = play.querySelector(".hole-meter__next");
     win = play.querySelector(".hole-win");
     face(play.querySelector(".hole-meter__me"));
+    // the next thing he will fit, the pointing hand, and the wall of all he ate: the same pictures as on the ground
+    if (global.JoshToys && global.JoshToys.things) { global.JoshToys.things(hand); global.JoshToys.things(play, true); }
     render = HR.create(canvas);
     play.querySelector(".hole-back").addEventListener("click", () => {
       const ld = (run && DATA.landOf(run.def.id)) || landNow || LANDS[0];

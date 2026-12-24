@@ -2864,6 +2864,10 @@
     let backdrop = null, backdropKey = "";
     let decals = [];
     const inks = new Map(), sprites = new Map();
+    // Every thing is one of the app's own pictures (JoshToys.cut): emoji -> its picture on a
+    // small canvas, null (there is none, or it never came: the emoji is drawn), or "wait".
+    const toys = new Map();
+    let waitUntil = 0, arrivals = 0, seenArrivals = 0;                          // how long a place draws nothing for a picture still on its way
     const fx = [];
     let clock = 0;
     let shakeT = 0;
@@ -2987,6 +2991,11 @@
       air = null; fireworks = []; airBurst = null;
       arrow = null; noBiteSince = -1;
       if (sprites.size > 120) sprites.clear();
+      // only this place's pictures are kept, and all of them are asked for now
+      const own = new Set([...st.objects.map((o) => o.e), "👑", "🔒", "👇"]);
+      for (const [e, v] of [...toys]) if (v !== "wait" && (!v || !own.has(e))) { toys.delete(e); inks.delete(e); }
+      own.forEach(ask);
+      waitUntil = Date.now() + ((global.JoshToys && global.JoshToys.PATIENCE_MS) || 0);
       backdrop = null;
       decals = prepDecals(def, st.W, st.H);
       prepShape();
@@ -3785,25 +3794,39 @@
           }
           ctx.strokeStyle = "#2a1a10"; ctx.lineWidth = 0.4; ctx.strokeRect(-R, -R, R * 2, R * 2);
         } else if (E.look === "moongate") {
-          // a MOON GATE (月洞门): a round doorway through a garden wall, seen
-          // from above — grey tiles round a white plaster ring, and the
-          // moonlit night through the round hole
-          ctx.fillStyle = "rgba(0,0,0,0.22)"; ctx.beginPath(); ctx.arc(0.8, 1.2, R, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#6f7480"; ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#f4efe3"; ctx.beginPath(); ctx.arc(0, 0, R * 0.84, 0, Math.PI * 2); ctx.fill();
-          // the little tiled roof over the doorway, so it reads as a GATE in
-          // a wall (a plain ring with a dark middle read as an eye)
-          ctx.fillStyle = "#3f4450";
-          ctx.beginPath(); ctx.moveTo(-R * 1.18, -R * 0.62); ctx.quadraticCurveTo(0, -R * 1.5, R * 1.18, -R * 0.62); ctx.lineTo(R * 0.9, -R * 0.52); ctx.quadraticCurveTo(0, -R * 1.18, -R * 0.9, -R * 0.52); ctx.closePath(); ctx.fill();
-          ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.lineWidth = 0.35;
-          ctx.beginPath();
-          for (let k = -4; k <= 4; k++) { const t = k / 5, x = t * R * 1.05, y = -R * (0.62 + 0.62 * (1 - t * t)); ctx.moveTo(x, y); ctx.lineTo(x * 0.85, y + R * 0.18); }
-          ctx.stroke();
-          ctx.fillStyle = "#1c2346"; ctx.beginPath(); ctx.arc(0, 0, R * 0.6, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = "#ffe9a6"; ctx.beginPath(); ctx.arc(R * 0.18, -R * 0.14, R * 0.17, 0, Math.PI * 2); ctx.fill();
+          // a MOON GATE (月洞门): a piece of white garden wall STANDING UP, a
+          // tiled roof along its top and a round doorway through it, with the
+          // next garden showing: a path, a lawn, a red lantern. (Drawn lying
+          // on the ground it was a white ring round a dark middle with a moon
+          // in it, and two of them in the dark were a pair of eyes.)
+          ctx.scale(1, 1 / SQ);
+          const W = R * 1.2, top = -R * 1.42, foot = R * 0.62, cy = -R * 0.34, O = R * 0.74;
+          ctx.fillStyle = "rgba(0,0,0,0.22)"; ctx.beginPath(); ctx.ellipse(R * 0.12, foot, W * 1.12, R * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#cfc7b6"; ctx.fillRect(-W, top, W * 2, foot - top);
+          ctx.fillStyle = "#f7f2e7"; ctx.fillRect(-W, top, W * 1.94, foot - top - R * 0.06);
+          ctx.fillStyle = "#8f95a3"; ctx.fillRect(-W, foot - R * 0.2, W * 2, R * 0.2);
+          // the doorway and the garden through it
+          ctx.fillStyle = "#8f95a3"; ctx.beginPath(); ctx.arc(0, cy, O + R * 0.11, 0, Math.PI * 2); ctx.fill();
+          ctx.save();
+          ctx.beginPath(); ctx.arc(0, cy, O, 0, Math.PI * 2); ctx.clip();
+          ctx.fillStyle = "#ffd98a"; ctx.fillRect(-O, cy - O, O * 2, O * 2);
+          ctx.fillStyle = "#4f9a4d"; ctx.beginPath(); ctx.arc(-O * 0.62, cy - O * 0.06, O * 0.5, 0, Math.PI * 2); ctx.arc(O * 0.66, cy - O * 0.1, O * 0.46, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#79c261"; ctx.fillRect(-O, cy + O * 0.1, O * 2, O);
+          ctx.fillStyle = "#f3e3bd"; ctx.beginPath(); ctx.moveTo(-O * 0.12, cy + O * 0.1); ctx.lineTo(O * 0.12, cy + O * 0.1); ctx.lineTo(O * 0.56, cy + O); ctx.lineTo(-O * 0.56, cy + O); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = "#a8742a"; ctx.lineWidth = R * 0.05; ctx.beginPath(); ctx.moveTo(0, cy - O); ctx.lineTo(0, cy - O * 0.72); ctx.stroke();
+          ctx.fillStyle = "#e23b2e"; ctx.beginPath(); ctx.ellipse(0, cy - O * 0.5, O * 0.25, O * 0.21, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#ffcf4d"; ctx.fillRect(-O * 0.1, cy - O * 0.75, O * 0.2, O * 0.07); ctx.fillRect(-O * 0.1, cy - O * 0.32, O * 0.2, O * 0.07);
+          ctx.restore();
+          // the roof: a dark ridge over a row of round tile ends
+          ctx.fillStyle = "#4a505e"; ctx.beginPath(); ctx.moveTo(-W * 1.14, top + R * 0.1); ctx.lineTo(-W * 1.02, top - R * 0.24); ctx.lineTo(W * 1.02, top - R * 0.24); ctx.lineTo(W * 1.14, top + R * 0.1); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "#6b7282"; ctx.fillRect(-W * 1.04, top - R * 0.32, W * 2.08, R * 0.12);
+          ctx.fillStyle = "#7d8596"; ctx.beginPath();
+          for (let k = 0; k < 9; k++) { const x = -W * 1.04 + (k + 0.5) * W * 2.08 / 9; ctx.moveTo(x + R * 0.1, top + R * 0.1); ctx.arc(x, top + R * 0.1, R * 0.1, 0, Math.PI * 2); }
+          ctx.fill();
+          // a slow sparkle over the way in: it goes somewhere
           const tw = rm ? 1 : 0.5 + 0.5 * Math.sin(now * 2.4 + E.pi);
-          ctx.fillStyle = "rgba(255,255,255," + (0.5 + 0.5 * tw).toFixed(2) + ")";
-          for (const [a, b] of [[-0.3, 0.25], [0.05, 0.36], [-0.12, -0.32]]) { ctx.beginPath(); ctx.arc(R * a, R * b, R * 0.05, 0, Math.PI * 2); ctx.fill(); }
+          ctx.fillStyle = "rgba(255,255,255," + (0.35 + 0.6 * tw).toFixed(2) + ")";
+          for (const [a, b] of [[-0.42, 0.3], [0.36, 0.12], [0.1, 0.5]]) { ctx.beginPath(); ctx.arc(O * a, cy + O * b, R * 0.055, 0, Math.PI * 2); ctx.fill(); }
         } else if (E.look === "waterfall") {
           // the WATER-CURTAIN CAVE (水帘洞): a dark cave mouth in a rock face,
           // a curtain of water falling over it (its streaks run down, still
@@ -4040,16 +4063,35 @@
     // bed-glyph lesson), so the ink is found by scanning pixels — once per
     // emoji, at INK_REF, then scaled. A font with no glyph yields no ink, and
     // the thing draws as a coloured ball rather than vanishing.
+    function ask(e) {
+      if (toys.has(e)) return;
+      const T = global.JoshToys;
+      if (!T || !T.cut) { toys.set(e, null); return; }
+      toys.set(e, "wait");
+      T.cut(e, (cv) => {
+        toys.set(e, cv); arrivals++;
+        inks.delete(e);
+        for (const k of [...sprites.keys()]) if (k.startsWith(e + "|")) sprites.delete(k);
+      });
+    }
+    const waiting = () => [...toys.values()].filter((v) => v === "wait").length;
     function inkOf(e) {
       let k = inks.get(e);
       if (k) return k;
-      const f = INK_REF, box = Math.ceil(f * 1.8);
-      const cv = document.createElement("canvas");
-      cv.width = box; cv.height = box;
+      ask(e);
+      const pic = toys.get(e), own = pic && pic !== "wait";
+      const f = own ? pic.width : INK_REF, box = own ? pic.width : Math.ceil(f * 1.8);
+      let cv = pic;
+      if (!own) {
+        cv = document.createElement("canvas");
+        cv.width = box; cv.height = box;
+      }
       const c = cv.getContext("2d");
-      c.font = f + "px " + EMOJI_FONT;
-      c.textAlign = "center"; c.textBaseline = "middle";
-      c.fillText(e, box / 2, box / 2);
+      if (!own) {
+        c.font = f + "px " + EMOJI_FONT;
+        c.textAlign = "center"; c.textBaseline = "middle";
+        c.fillText(e, box / 2, box / 2);
+      }
       let x0 = box, y0 = box, x1 = -1, y1 = -1, n = 0, rs = 0, gs = 0, bs = 0;
       try {
         const d = c.getImageData(0, 0, box, box).data;
@@ -4075,6 +4117,7 @@
           color: "rgb(" + Math.round(rs / n) + "," + Math.round(gs / n) + "," + Math.round(bs / n) + ")",
         };
         k.big = Math.max(k.x1 - k.x0, k.y1 - k.y0);
+        if (own) k.pic = pic;
       }
       inks.set(e, k);
       return k;
@@ -4102,18 +4145,28 @@
         const w = Math.ceil((ink.x1 - ink.x0) * f) + PAD * 2, h = Math.ceil((ink.y1 - ink.y0) * f) + PAD * 2;
         cv.width = w; cv.height = h;
         const o = cv.getContext("2d");
-        o.font = f.toFixed(2) + "px " + EMOJI_FONT;
-        o.textAlign = "center"; o.textBaseline = "middle";
-        o.fillText(e, PAD - ink.x0 * f, PAD - ink.y0 * f);
+        if (ink.pic) {
+          const q = ink.pic.width, at = (v) => (v + 0.5) * q;
+          o.imageSmoothingQuality = "high";
+          o.drawImage(ink.pic, at(ink.x0), at(ink.y0), (ink.x1 - ink.x0) * q, (ink.y1 - ink.y0) * q, PAD, PAD, (ink.x1 - ink.x0) * f, (ink.y1 - ink.y0) * f);
+        } else {
+          o.font = f.toFixed(2) + "px " + EMOJI_FONT;
+          o.textAlign = "center"; o.textBaseline = "middle";
+          o.fillText(e, PAD - ink.x0 * f, PAD - ink.y0 * f);
+        }
         sp = { cv, w, h, b, pad: PAD, ink: true };
       }
       sprites.set(key, sp);
       return sp;
     }
+    // Its picture is still on its way, and the place has only just opened: a moment of
+    // nothing, never one drawing turning into another (the same patience as every toy's).
+    function late(e) { ask(e); return toys.get(e) === "wait" && Date.now() < waitUntil; }
     // CSS-px size of an object's sprite: its larger ink side is VIS * r
     function drawSize(o) { return VIS * o.r * view.s; }
     // An emoji centred on (x, y), its larger ink side `size` css px.
     function glyph(e, x, y, size) {
+      if (late(e)) return;
       const sp = sprite(e, size * dpr), f = size / sp.b;
       ctx.drawImage(sp.cv, x - (sp.w * f) / 2, y - (sp.h * f) / 2, sp.w * f, sp.h * f);
     }
@@ -4121,6 +4174,7 @@
     function drawObject(o, x, y, rot, scale, alpha, flip) {
       // The sprite is always requested at the thing's FULL size and scaled at
       // draw time, so a shrinking fall never mints a canvas per size.
+      if (late(o.e)) return;
       const size = drawSize(o) * scale;
       const sp = sprite(o.e, drawSize(o) * dpr);
       const f = size / sp.b, w = sp.w * f, h = sp.h * f, pad = sp.pad * f;
@@ -5427,6 +5481,7 @@
     // does). A pending effect keeps it busy until it has been drawn out.
     function busy(now) {
       if (!st || !cam || !cssW) return true;
+      if (waiting() || seenArrivals !== arrivals) { seenArrivals = arrivals; return true; }
       if (intro || fx.length || flyIn.size || shakeT > now || happyUntil > now || wideUntil > now || starUntil > now) return true;
       if (tasteUntil > now || boingUntil > now || fireworks.length || airBurst) return true;
       if (def && def.dark && st.won && st.winT < 1.5) return true;
@@ -5448,7 +5503,7 @@
       let inkless = 0;
       for (const k of inks.values()) if (!k.ok) inkless++;
       return {
-        view: { ...view }, css: [cssW, cssH], dpr, sprites: sprites.size, inks: inks.size, fx: fx.length,
+        view: { ...view }, css: [cssW, cssH], dpr, sprites: sprites.size, inks: inks.size, waiting: waiting(), pictures: [...toys.values()].filter((v) => v && v !== "wait").length, fx: fx.length,
         shaking: shakeT > clock, drawn: { ...lastDraw }, frames, inkless, detail: view.s * dpr,
         camera: camera(), arrow: arrow ? { ...arrow, hit: arrow.r + 16 } : null,
         goal: lastGoal ? { ...lastGoal } : null, gold: lastGold, face: lastFace ? { ...lastFace } : null,

@@ -175,6 +175,9 @@
         '<button class="btn-big town-again" type="button" aria-label="Play it again">🔁</button>' +
         '<button class="btn-big town-next" type="button" aria-label="Next">▶</button>' +
       "</div>");
+    // the level writes emojis; the page shows their pictures (the signs and the party small)
+    const T = global.JoshToys;
+    if (T && T.things) { T.things(play.querySelector(".town-prompt"), true); T.things(play.querySelector(".town-party"), true); T.things(play.querySelector(".town-stage")); }
     play.querySelector(".town-back").addEventListener("click", () => { const w = cur ? cur.w : lastWorld; location.hash = "#town-" + (w ? w.id : "home"); });
     play.querySelector(".town-again").addEventListener("click", () => { if (cur) start(cur.w, cur.l); });
     play.querySelector(".town-next").addEventListener("click", () => {

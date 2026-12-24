@@ -2028,7 +2028,7 @@
       return '<span class="bn-tc__dots">' + dots + "</span>";
     };
     if (v <= 10) return '<span class="bn-tc__n" aria-hidden="true">' + v + '</span><span class="bn-tc__frames" aria-hidden="true">' + frame(v) + "</span>";
-    return '<span class="bn-tc__n" aria-hidden="true">' + v + '</span><span class="bn-tc__frames bn-tc__frames--teen" aria-hidden="true">' + frame(10) + frame(v - 10) + "</span>";
+    return '<span class="bn-tc__n bn-tc__n--teen" aria-hidden="true">' + v + '</span><span class="bn-tc__frames bn-tc__frames--teen" aria-hidden="true">' + frame(10) + frame(v - 10) + "</span>";
   }
   function paintTop() {
     if (!game || game.board.game !== "top" || !game.tv) return;
@@ -2633,7 +2633,7 @@
       el.dataset.side = side;
       if (live) { el.type = "button"; el.setAttribute("aria-label", "Put it on the " + side + " end, the " + n); }
       else { el.setAttribute("role", "img"); el.setAttribute("aria-label", "The " + side + " end: " + n); }
-      el.innerHTML = dotFace(n) + '<span class="bn-dom__arrow" aria-hidden="true">' + (side === "left" ? "◀️" : "▶️") + "</span>";
+      el.innerHTML = dotFace(n) + '<span class="bn-dom__arrow" aria-hidden="true">' + (side === "left" ? "⬅️" : "➡️") + "</span>";
       old.replaceWith(el);
     }
     // the line, small, end to end (the fished tile shows here a moment)

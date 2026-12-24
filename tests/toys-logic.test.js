@@ -59,7 +59,9 @@ test("🧸 the pictures that ship are exactly the ones the page knows, and each 
   // (14 since every game got a picture of its own on its shelf: 260 of them, 2.5MB)
   // (15 with the last flat shapes, and Word Cards' menu and bedroom)
   // (19 with the 460 things he taps on, in ten sheets and a small one)
-  assert.ok(total < 20e6, "all of them together stay light (" + Math.round(total / 1e5) / 10 + "MB)");
+  // (23 with everything on Word Cards' cards and everything Gobble can eat: seven
+  //  more sheets. They come down once, behind the page, and are then his to keep.)
+  assert.ok(total < 23e6, "all of them together stay light (" + Math.round(total / 1e5) / 10 + "MB)");
 });
 
 test("🧸 the page's table and the tool that draws the sheets agree, frame for frame", () => {
@@ -199,21 +201,25 @@ test("🧸 what a frame shows is what the game says: the truck's loads have thei
   assert.equal(T.SHEETS["car-red"].n, 1 + C.CAR_WASH_STATIONS.length, "muddy, then a picture for every station");
 });
 
-const each = (s) => s.match(/.(?:\u200D.)*/gu);                  // a polar bear is three characters, and one picture
+const each = (s) => s.match(/[0-9]\u20E3|.(?:\u200D.)*/gu);      // a polar bear is three characters, a number block two: one picture
 test("🍎 the things he taps on: every emoji a game deals has its picture, every picture is one a game deals, and they stand in the tool's own order", () => {
   const py = read("tools/thing-art.py"), drawn = Object.fromEntries([...py.matchAll(/^    "(th-[\w-]+)": "(.+)",$/gm)].map((m) => [m[1], m[2]]));
-  assert.ok(Object.keys(drawn).length === 10, "fixture: the tool's ten sheets were read");
+  assert.ok(Object.keys(drawn).length === 17, "fixture: the tool's seventeen sheets were read");
   assert.deepEqual(T.THINGS, drawn, "the page and the tool name the same pictures, in the same order");
   assert.ok(/@A\.toy\(280, 280, n, cols\)/.test(py) && /def sheet\(name, make, cols=8\)/.test(py) && !/sheet\("th-[\w-]+", \w+, /.test(py), "every sheet is 280 square, eight to a row");
   const all = Object.values(T.THINGS).flatMap(each), set = new Set(all);
   assert.equal(set.size, all.length, "no thing is drawn twice");
   for (const id in T.THINGS) assert.deepEqual(T.SHEETS[id], { w: 280, h: 280, n: each(T.THINGS[id]).length, cols: 8 }, id);
-  // …and all of them again on the small sheet, for the signs over a question
+  // …and the ten a game writes from again on the small sheet, for the signs over a question,
+  // with the covers of his little books after them
+  const ten = Object.keys(T.THINGS).slice(0, 10).flatMap((id) => each(T.THINGS[id])), covers = each(T.COVERS);
+  assert.equal(/^COVERS = "(.+?)"/m.exec(py)[1], T.COVERS, "the page and the tool name the same covers");
+  assert.ok(/for j, k in enumerate\(SHEETS\)/.test(py) && /if j < 10 or e in COVERS/.test(py) && covers.every((e) => set.has(e) && !ten.includes(e)), "the small sheet is the ten, then the covers");
   const px = /^    n, q = (\d+), \[\]/m.exec(py), wide = /Image\.new\("RGBA", \((\d+) \* n/.exec(py);
-  assert.deepEqual(T.SHEETS["th-small"], { w: Number(px[1]), h: Number(px[1]), n: all.length, cols: Number(wide[1]) }, "the small sheet is the tool's own");
+  assert.deepEqual(T.SHEETS["th-small"], { w: Number(px[1]), h: Number(px[1]), n: ten.length + covers.length, cols: Number(wide[1]) }, "the small sheet is the tool's own");
   assert.ok(T.SHEETS["th-small"].w >= 28.8 * 1.26 * 2, "sharp at the size a sign is on his phone");
   // what the games deal: every string of content.js and board-data.js that is emoji and nothing else
-  const EACH = /\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*|[\u{1F1E6}-\u{1F1FF}]{2}/gu;
+  const EACH = /[0-9]\uFE0F?\u20E3|\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*|[\u{1F1E6}-\u{1F1FF}]{2}/gu;
   const dealt = {}, seen = new Set();
   (function walk(v, at) {
     if (typeof v === "string") { if (v && !v.replace(EACH, "").trim()) for (const e of v.replace(/\uFE0F/g, "").match(EACH) || []) (dealt[e] = dealt[e] || new Set()).add(at); return; }
@@ -226,15 +232,53 @@ test("🍎 the things he taps on: every emoji a game deals has its picture, ever
   const missing = Object.entries(dealt).filter(([e, at]) => !set.has(e) && ![...at].every((a) => own.test(a))).map(([e, at]) => e + " " + [...at]);
   assert.deepEqual(missing, [], "a row would show a picture beside a plain emoji");
   const src = fs.readdirSync(path.join(ROOT, "scripts")).filter((f) => /^(?:games-|board-).*\.js$/.test(f)).map((f) => strip(read("scripts/" + f))).join("\n");
-  assert.deepEqual(all.filter((e) => !dealt[e] && !src.replace(/\uFE0F/g, "").includes(e)), [], "a picture no game can show");
+  // (a game writes a few of the number blocks; the word cards count to nine with them)
+  assert.deepEqual(ten.filter((e) => !dealt[e] && !/^[0-9]/.test(e) && !src.replace(/\uFE0F/g, "").includes(e)), [], "a picture no game can show");
   // …and Game Night writes some of its own (an arrow in the sand, a fishing rod): all of them pictures,
-  // but for a button's own ▶, the little ◀️ ▶️ on a domino, a pot (gnmaze), and the 🙂 of somebody with no face
+  // but for the 🙂 of somebody with no face (a button's own bare ▶ is lettering, never swapped)
   const night = ["scripts/board-main.js", "scripts/board-render.js"].flatMap((f) => strip(read(f)).replace(/\uFE0F/g, "").match(EACH) || []);
   const same = Object.keys(JSON.parse(/const SAME = (\{[^}]+\})/.exec(read("scripts/toys.js"))[1]));
   assert.ok(night.length > 60, "fixture: Game Night's own were read");
-  assert.deepEqual([...new Set(night)].filter((e) => !set.has(e) && !same.includes(e)).sort(), ["▶", "◀", "🙂", "🪴"].sort(), "a board would show a plain emoji");
+  assert.deepEqual([...new Set(night)].filter((e) => !set.has(e) && !same.includes(e)).sort(), ["🙂"], "a board would show a plain emoji");
   const fw = strip(read("scripts/framework.js"));
   assert.ok(/JoshToys\.things\(stage\)/.test(fw) && /JoshToys\.things\(iconsEl, true\)/.test(fw) && /JoshToys\.things\(play\)/.test(strip(read("scripts/board-main.js"))), "turned on for every game, for the signs, and for Game Night");
+});
+
+test("🃏🕳️ every picture on his word cards and everything Gobble can eat is one of these too, and nothing was drawn that neither can show", () => {
+  const EACH = /[0-9]\uFE0F?\u20E3|\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*|[\u{1F1E6}-\u{1F1FF}]{2}/gu;
+  const all = Object.values(T.THINGS).flatMap(each), same = JSON.parse(/const SAME = (\{[^}]+\})/.exec(read("scripts/toys.js"))[1]);
+  for (const k in same) assert.ok(all.includes(same[k]) && !all.includes(k), k + " is another way to write a thing that is drawn");
+  const have = new Set([...all, ...Object.keys(same)]);
+  // Word Cards: every string of the page that is emoji and nothing else (a card, a tile, a book's cover, a page of it)
+  const page = strip(read("wordcards.html").replace(/<!--[\s\S]*?-->/g, "")), cards = new Set();
+  for (const m of page.matchAll(/"([^"\n]+)"/g)) if (!m[1].replace(EACH, "").trim()) for (const e of m[1].replace(/\uFE0F/g, "").match(EACH) || []) cards.add(e);
+  assert.ok(cards.size > 500, "fixture: the cards' pictures were found (" + cards.size + ")");
+  assert.deepEqual([...cards].filter((e) => !have.has(e)), [], "a card would show a plain emoji among the pictures");
+  assert.ok(/JoshToys\.things\(w, w\.id === "shelf" \|\| w\.id === "menu"\)/.test(page), "turned on, a screen at a time");
+  // a shelf shows a hundred covers at once: every one of them is on the small sheet
+  const small = [...Object.keys(T.THINGS).slice(0, 10).flatMap((id) => each(T.THINGS[id])), ...each(T.COVERS)];
+  const covers = [...page.matchAll(/cover:\s*"([^"]+)"/g)].map((m) => m[1].replace(/\uFE0F/g, ""));
+  assert.ok(covers.length > 95, "fixture: the books' covers were found (" + covers.length + ")");
+  assert.deepEqual([...new Set(covers)].filter((e) => !small.includes(same[e] || e)), [], "a cover that would bring a big sheet to the shelf");
+  // Gobble Hole: everything on the ground of every place, its finale, and what the renderer draws itself
+  const H = require("../scripts/hole-data.js"), eaten = new Set();
+  for (const s of H.SCENES) { for (const t of s.tiers) for (const i of t.items) eaten.add(i[0]); eaten.add(s.finale.e); }
+  for (const m of strip(read("scripts/hole-render.js")).matchAll(/glyph\("([^"]+)"/g)) eaten.add(m[1]);
+  assert.ok(eaten.size > 300, "fixture: what Gobble eats was found (" + eaten.size + ")");
+  assert.deepEqual([...eaten].map((e) => e.replace(/\uFE0F/g, "")).filter((e) => !have.has(e)), [], "a place would show a plain emoji among the pictures");
+  const hr = strip(read("scripts/hole-render.js"));
+  assert.ok(/T\.cut\(e, /.test(hr) && /own\.forEach\(ask\)/.test(hr) && /JoshToys\.things\(play, true\)/.test(strip(read("scripts/hole-main.js"))), "turned on for the ground, the meter and the wall of all he ate");
+  // New Worlds and the menus write emojis too: every one a picture, and on the small sheet
+  // (a level's signs and a menu's headings must not bring a big one)
+  const towns = fs.readdirSync(path.join(ROOT, "scripts")).filter((f) => /^town-.*\.js$/.test(f)).map((f) => strip(read("scripts/" + f)));
+  assert.ok(towns.length >= 9, "fixture: the New Worlds were found");
+  const signs = towns.flatMap((s) => [...s.matchAll(/prompt\(\s*("[^"]*"(?: \+ \w+(?:\.\w+)? \+ "[^"]*")?)/g)].flatMap((m) => m[1].replace(/\uFE0F/g, "").match(EACH) || []));
+  for (const s of towns) for (const m of s.matchAll(/(?:dish|icon): "([^"]+)"/g)) signs.push(...(m[1].replace(/\uFE0F/g, "").match(EACH) || []));
+  assert.ok(new Set(signs).size > 30, "fixture: their signs were read (" + new Set(signs).size + ")");
+  const door = new Set("🚧🍳🚂📮🌱🧩🎸⚙🥁🔔👏🎶⛰↪🧭🚄".match(EACH)); // (a door's own icon stands under its picture and is never seen)
+  assert.deepEqual([...new Set(signs)].filter((e) => !door.has(e) && !small.includes(same[e] || e)), [], "a sign would be a plain emoji, or bring a big sheet");
+  const text = (page.replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)) + read("scripts/hole-data.js") + towns.join("") + read("scripts/color-data.js") + read("scripts/main.js")).replace(/\uFE0F/g, ""); // (a button's mark is written as its number)
+  assert.deepEqual(Object.keys(T.THINGS).slice(10).flatMap((id) => each(T.THINGS[id])).filter((e) => !text.includes(e)), [], "a picture nothing can show");
 });
 
 test("🐾 Hi, Animals!: a picture of each animal looking at him and one of it waving, drawn in the order the game knows them", () => {
@@ -452,4 +496,13 @@ test("🚂 a wagon for every color a train can ask for, words on it he can read;
   let most = 0, least = 9;
   for (let k = 0; k < 400; k++) { const r = L.makeDouble(undefined, 5); most = Math.max(most, r.n); least = Math.min(least, r.n); }
   assert.deepEqual([least, most], [1, T.SHEETS.butterfly.n], "every double has its butterfly");
+});
+
+test("🧺 a sheet's web address is used in ONE place, where it is loaded (whatever else names it makes Safari keep a second copy)", () => {
+  const js = strip(read("scripts/toys.js"));
+  const uses = js.split("\n").filter((l) => /srcOf\(/.test(l));
+  assert.deepEqual(uses.filter((l) => !/(?:const|function) srcOf|srcOf = |fetch\(srcOf\(id\)\)|img\.src = q\.url = srcOf\(id\)/.test(l)), [], "a picture named by its address again");
+  assert.equal(uses.length, 2, "the fetch, and the one for a browser that cannot fetch");
+  const others = fs.readdirSync(path.join(ROOT, "scripts")).filter((f) => f !== "toys.js" && /\.js$/.test(f)).filter((f) => /JoshToys\.srcOf\(|assets\/toys\//.test(strip(read("scripts/" + f))));
+  assert.deepEqual(others, [], "a game that names a toy's file itself");
 });

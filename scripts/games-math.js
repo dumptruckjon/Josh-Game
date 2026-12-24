@@ -554,7 +554,7 @@
       const targetEl = api.el("div", { class: "pv__target", aria: { hidden: "true" } });
       const built = api.el("div", { class: "pv__built" });
       const tensBtn = api.el("button", { class: "pv__pile tap", type: "button", aria: { label: "add ten" } }, [window.JoshToys.units(1, 0), api.el("span", { class: "pv__plus" }, ["+10"])]);
-      const onesBtn = api.el("button", { class: "pv__pile tap", type: "button", aria: { label: "add one" } }, [api.el("span", { class: "pv__one" }, [window.JoshToys.toy("isocube", () => "🟧").el]), api.el("span", { class: "pv__plus" }, ["+1"])]);
+      const onesBtn = api.el("button", { class: "pv__pile tap", type: "button", aria: { label: "add one" } }, [api.el("span", { class: "pv__one" }, [window.JoshToys.toy("isocube", () => "").el]), api.el("span", { class: "pv__plus" }, ["+1"])]);
       const piles = api.el("div", { class: "pv__piles" }, [tensBtn, onesBtn]);
       const nextBtn = api.el("button", { class: "btn-big", type: "button", hidden: "" }, ["Next ▶"]);
       api.stage.append(targetEl, built, piles, nextBtn);

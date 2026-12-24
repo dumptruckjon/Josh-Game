@@ -87,7 +87,7 @@
       const ROUNDS = 3;
       let round = 0, r = null, step = 0, demoing = false, lastGood = -1, lastGoodAt = 0;
       const pad = api.el("div", { class: "cb__pad hl-echopad" });
-      const replay = api.el("button", { class: "btn-big cb__replay", type: "button", aria: { label: "再看一遍" } }, ["▶️ 再看一遍"]);
+      const replay = api.el("button", { class: "btn-big cb__replay", type: "button", aria: { label: "再看一遍" } }, ["▶ 再看一遍"]);
       api.stage.append(pad, replay);
       const drums = INS.map((d, i) => {
         const kit = window.JoshToys.toy("hlbeat", () => d.emoji); // the drum, the gong, the wood fish: quiet, then just struck

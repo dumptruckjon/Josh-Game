@@ -706,7 +706,7 @@
       const heroEl = api.el("div", { class: "cb__hero art-fill", aria: { hidden: "true" } });
       if (window.JoshArt && window.JoshArt.pic) heroEl.innerHTML = window.JoshArt.pic.big("#e23636");
       const pad = api.el("div", { class: "cb__pad" });
-      const replay = api.el("button", { class: "btn-big cb__replay", type: "button", aria: { label: "Watch the beat again" } }, ["▶️ 👀"]);
+      const replay = api.el("button", { class: "btn-big cb__replay", type: "button", aria: { label: "Watch the beat again" } }, ["▶ 👀"]);
       api.stage.append(heroEl, pad, replay);
 
       const drums = DRUMS.map((d, i) => {

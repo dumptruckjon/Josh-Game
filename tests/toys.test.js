@@ -326,7 +326,12 @@ test("🍎 Count & Feed: the friend he is told about is the one on the screen; e
     const name = await page.evaluate((w) => window.JoshContent.EATERS[w].name, who);
     assert.match(await page.locator(S("count-feed") + " .game__promptText").textContent(), new RegExp("Feed " + name + " "));
     const n = await page.locator(S("count-feed") + " .feed__snack[data-correct]").count();
-    for (let k = 0; k < n; k++) { await page.locator(S("count-feed") + " .feed__snack[data-correct]").first().tap(); await shows(page, ".feed__eater", who * 3 + 1, "wide open"); }
+    // (his mouth is open for a fifth of a second: written down from before the tap, not looked for after it)
+    for (let k = 0; k < n; k++) {
+      await page.evaluate(() => { const el = document.querySelector(".feed__eater .pic"); window.__bites = []; if (window.__mo) window.__mo.disconnect(); window.__mo = new MutationObserver(() => window.__bites.push(Number(el.dataset.frame))); window.__mo.observe(el, { attributes: true, attributeFilter: ["data-frame"] }); });
+      await page.locator(S("count-feed") + " .feed__snack[data-correct]").first().tap();
+      await settles(() => page.evaluate((f) => window.__bites.includes(f), who * 3 + 1), true, "wide open");
+    }
     if (round < 3) { await page.waitForTimeout(450); assert.equal(Math.floor(await now(".feed__eater") / 3), who, "still munching before the next friend comes"); }
     await page.waitForTimeout(700);
   }
@@ -525,7 +530,7 @@ const wordsOnScene = async (p, id) => {
       if (b.width < 2 || b.top < 0 || b.left < 0 || b.right > innerWidth || b.bottom > innerHeight) continue;
       let fades = 1, solid = false;
       for (let q = e; q; q = q.parentElement) fades *= +getComputedStyle(q).opacity;
-      for (let q = e; q && q !== s; q = q.parentElement) { const k = getComputedStyle(q); if (/assets\/toys\//.test(k.backgroundImage)) break; if (alpha(k.backgroundColor) > 0.95 || k.backgroundImage !== "none") { solid = true; break; } }
+      for (let q = e; q && q !== s; q = q.parentElement) { const k = getComputedStyle(q); if (/assets\/toys\/|blob:/.test(k.backgroundImage)) break; if (alpha(k.backgroundColor) > 0.95 || k.backgroundImage !== "none") { solid = true; break; } }
       const onPic = e.closest(".game__stage") && pics.some((q) => q.left <= b.left + b.width / 2 && q.right >= b.left + b.width / 2 && q.top <= b.top + b.height / 2 && q.bottom >= b.top + b.height / 2);
       if (fades > 0.9 && !solid && !onPic) out.push({ w: t.data.trim().slice(0, 24), cls: e.getAttribute("class"), x: b.x, y: b.y, r: b.right, b: b.bottom, ink: c.color.match(/[\d.]+/g).slice(0, 3).map(Number), px: parseFloat(c.fontSize), fat: +c.fontWeight >= 700 });
     }
@@ -832,7 +837,7 @@ test("🧸 the covers: every door, every tile on his home and every Game Night b
       if (c.closest(".btn-round")) continue; // the bar's own marks have a test of their own
       const n = c.querySelector(".cover__new"), o = c.querySelector(".cover__old"), r = c.getBoundingClientRect(), b = c.closest("button").getBoundingClientRect(), st = getComputedStyle(n);
       const on = st.display !== "none";
-      out.push({ on, old: getComputedStyle(o).display !== "none", w: r.width, h: r.height, inside: r.left >= b.left - 1 && r.right <= b.right + 1 && r.top >= b.top - 1 && r.bottom <= b.bottom + 1, at: st.backgroundPosition, file: (/[\w-]+\.webp/.exec(st.backgroundImage) || [""])[0], k: Number(c.dataset.cover) });
+      out.push({ on, old: getComputedStyle(o).display !== "none", w: r.width, h: r.height, inside: r.left >= b.left - 1 && r.right <= b.right + 1 && r.top >= b.top - 1 && r.bottom <= b.bottom + 1, at: st.backgroundPosition, file: window.JoshToys.sheetOf(st.backgroundImage).replace(/.$/, "$&.webp"), k: Number(c.dataset.cover) });
     }
     return out;
   }, root);
@@ -878,7 +883,7 @@ test("🧸 every game on every shelf wears its OWN picture, big, inside its tile
   const shelf = (root, key) => p.evaluate(([sel, by]) => [...document.querySelectorAll(sel + " .tile")].filter((t) => t.getClientRects().length).map((t) => {
     const n = t.querySelector(".cover__new"), o = t.querySelector(".cover__old"), l = t.querySelector(".tile__label"), T = window.JoshToys;
     if (!n) return { id: t.dataset[by] || t.getAttribute("aria-label"), none: true };
-    const st = getComputedStyle(n), r = n.getBoundingClientRect(), b = t.getBoundingClientRect(), sheet = (/(tl-[\w-]+)\.webp/.exec(st.backgroundImage) || [])[1], s = T.SHEETS[sheet];
+    const st = getComputedStyle(n), r = n.getBoundingClientRect(), b = t.getBoundingClientRect(), sheet = window.JoshToys.sheetOf(st.backgroundImage), s = T.SHEETS[sheet];
     const [x, y] = st.backgroundPosition.split(" ").map(parseFloat), rows = Math.ceil(s.n / s.cols);
     const k = Math.round(y / 100 * (rows - 1)) * s.cols + Math.round(x / 100 * (s.cols - 1));
     const rg = document.createRange(); rg.selectNodeContents(l); const q = rg.getBoundingClientRect();
@@ -958,7 +963,7 @@ test("🧸 every door of Gobble Hole and of Seek & Find wears its OWN picture, b
   const doors = (sel, pic, name) => p.evaluate(([sel, pic, name]) => [...document.querySelectorAll(sel)].filter((b) => b.getClientRects().length).map((b) => {
     const m = b.querySelector(pic), n = m.querySelector(".cover__new"), T = window.JoshToys;
     if (!n) return { id: m.dataset.pic, none: true };
-    const st = getComputedStyle(n), r = n.getBoundingClientRect(), q = b.getBoundingClientRect(), sheet = (/(tl-[\w-]+)\.webp/.exec(st.backgroundImage) || [])[1], s = T.SHEETS[sheet];
+    const st = getComputedStyle(n), r = n.getBoundingClientRect(), q = b.getBoundingClientRect(), sheet = window.JoshToys.sheetOf(st.backgroundImage), s = T.SHEETS[sheet];
     const [x, y] = st.backgroundPosition.split(" ").map(parseFloat), rows = Math.ceil(s.n / s.cols);
     const k = Math.round(y / 100 * (rows - 1)) * s.cols + Math.round(x / 100 * (s.cols - 1));
     const rg = document.createRange(); rg.selectNodeContents(b.querySelector(name)); const l = rg.getBoundingClientRect();
@@ -990,7 +995,7 @@ test("🧸 every door of Gobble Hole and of Seek & Find wears its OWN picture, b
     const LANDS = await p.evaluate(() => window.HoleData.LANDS.map((l) => ({ id: l.id, n: l.places.length })));
     assert.equal(check(await doors(".hole-land", ".hole-land__pic", ".hole-land__label"), 90, "gl-"), LANDS.length);
     await here("front"); // Gobble's own picture is asked for with this page, not at the start
-    const him = await p.evaluate(() => { const e = document.querySelector(".hole-hero .cover__new"), r = e.getBoundingClientRect(), g = document.getElementById("hole-reset").getBoundingClientRect(); return { on: getComputedStyle(e).display !== "none", file: /front\.webp/.test(getComputedStyle(e).backgroundImage), k: +e.parentNode.dataset.cover, w: r.width, top: r.top, b: r.bottom, below: Math.max(...[...document.querySelectorAll(".hole-land")].map((d) => d.getBoundingClientRect().bottom)), grown: [g.top, g.bottom] }; });
+    const him = await p.evaluate(() => { const e = document.querySelector(".hole-hero .cover__new"), r = e.getBoundingClientRect(), g = document.getElementById("hole-reset").getBoundingClientRect(); return { on: getComputedStyle(e).display !== "none", file: window.JoshToys.sheetOf(getComputedStyle(e).backgroundImage) === "front", k: +e.parentNode.dataset.cover, w: r.width, top: r.top, b: r.bottom, below: Math.max(...[...document.querySelectorAll(".hole-land")].map((d) => d.getBoundingClientRect().bottom)), grown: [g.top, g.bottom] }; });
     assert.ok(him.on && him.file && him.k === 3 && him.w >= 120 && him.top >= him.below && him.grown[0] >= him.b && him.grown[1] <= PHONE.height - INSET.bottom, "Gobble sits on the rug between the doors and the grown-ups' button, all on his first screen: " + JSON.stringify(him));
     await reads("hole-home", "playroom");
     assert.deepEqual([...asked].filter((k) => /^tl-hole/.test(k)), [], "no land's sheet is asked for before its page is opened");
@@ -1033,7 +1038,7 @@ test("📖 both Sticker Books: every slot is its OWN game's picture, a faint gho
   const book = (id) => p.evaluate((id) => [...document.querySelectorAll("#screen-" + id + " .sticker-slot")].map((b) => {
     const art = b.querySelector(".sticker-slot__art"), n = b.querySelector(".cover__new"), T = window.JoshToys;
     if (!n) return { id: b.dataset.sticker, none: true };
-    const st = getComputedStyle(n), sheet = (/(tl-[\w-]+)\.webp/.exec(st.backgroundImage) || [])[1], s = T.SHEETS[sheet], r = n.getBoundingClientRect(), q = b.getBoundingClientRect();
+    const st = getComputedStyle(n), sheet = window.JoshToys.sheetOf(st.backgroundImage), s = T.SHEETS[sheet], r = n.getBoundingClientRect(), q = b.getBoundingClientRect();
     const [x, y] = st.backgroundPosition.split(" ").map(parseFloat), rows = Math.ceil(s.n / s.cols);
     const k = Math.round((y || 0) / 100 * (rows - 1)) * s.cols + Math.round(x / 100 * (s.cols - 1));
     return { id: b.dataset.sticker, shows: T.TILES[sheet.slice(3)][k], won: b.classList.contains("is-won"), op: +getComputedStyle(art).opacity, filter: getComputedStyle(art).filter + getComputedStyle(n).filter,
@@ -1101,7 +1106,7 @@ test("🧸 the round buttons mean the same thing in every world: home, hear it a
     const o = { mark: b.textContent.trim().replace(/\uFE0F/g, ""), says: b.getAttribute("aria-label"), pic: null };
     if (n && getComputedStyle(n).display !== "none") {
       const q = n.getBoundingClientRect(), st = getComputedStyle(n), s = T.SHEETS["tl-bar"];
-      o.pic = /tl-bar/.test(st.backgroundImage) ? T.TILES.bar[Math.round(parseFloat(st.backgroundPosition) / 100 * (s.cols - 1))] : "?";
+      o.pic = window.JoshToys.sheetOf(st.backgroundImage) === "tl-bar" ? T.TILES.bar[Math.round(parseFloat(st.backgroundPosition) / 100 * (s.cols - 1))] : "?";
       o.mid = Math.abs((q.left + q.right) / 2 - (r.left + r.right) / 2) < 1.5 && Math.abs((q.top + q.bottom) / 2 - (r.top + r.bottom) / 2) < 1.5;
       o.big = q.width / r.width;
     }
@@ -1184,7 +1189,7 @@ test("🧸 his buddy: hello beside the question, arms up for a right answer and 
     const n = el.querySelector(".cover__new"), o = el.querySelector(".cover__old"), st = getComputedStyle(n), r = n.getBoundingClientRect();
     const cols = Number(/^(\d+)/.exec(st.backgroundSize)[1]) / 100;
     return { on: st.display !== "none", old: getComputedStyle(o).display !== "none", k: Math.round(parseFloat(st.backgroundPosition) / 100 * (cols - 1)), cols,
-      file: (/[\w-]+\.webp/.exec(st.backgroundImage) || [""])[0], w: Math.round(r.width), h: Math.round(r.height), seen: getComputedStyle(el).visibility !== "hidden" };
+      file: window.JoshToys.sheetOf(st.backgroundImage).replace(/.$/, "$&.webp"), w: Math.round(r.width), h: Math.round(r.height), seen: getComputedStyle(el).visibility !== "hidden" };
   }, sel);
   const { c, p } = await open();
   const asked = [];
@@ -1200,7 +1205,7 @@ test("🧸 his buddy: hello beside the question, arms up for a right answer and 
     // the chooser: all fifteen as pictures, fetched when it opens
     await p.click(".buddy__pick");
     await p.waitForFunction(() => document.querySelectorAll(".buddyc .cover__new").length === 15 && [...document.querySelectorAll(".buddyc .cover__new")].every((n) => getComputedStyle(n).display !== "none"));
-    const all = await p.evaluate(() => [...document.querySelectorAll(".buddyc__opt")].map((o) => /[\w-]+\.webp/.exec(getComputedStyle(o.querySelector(".cover__new")).backgroundImage)[0]));
+    const all = await p.evaluate(() => [...document.querySelectorAll(".buddyc__opt")].map((o) => window.JoshToys.sheetOf(getComputedStyle(o.querySelector(".cover__new")).backgroundImage) + ".webp"));
     assert.equal(new Set(all).size, 15, "fifteen different buddies");
     await p.click('.buddyc__opt[data-buddy="hero-spin"]');
     assert.equal((await shows(p, ".buddy__face")).file, "bud-blue.webp", "the one he taps is the one on his screen");
@@ -1892,9 +1897,9 @@ test("🃏 Word Cards wears the pictures too: every deck and game its own, the j
       if (!n) return { id: m.dataset.pic, none: true };
       const [x, y] = st.backgroundPosition.split(" ").map(parseFloat), rows = Math.ceil(s.n / s.cols);
       const shows = T.TILES.cards[Math.round(y / 100 * (rows - 1)) * s.cols + Math.round(x / 100 * (s.cols - 1))];
-      if (!b.getClientRects().length) return { id: m.dataset.pic, shows, on: /tl-cards/.test(st.backgroundImage), away: true, of: b.id };
+      if (!b.getClientRects().length) return { id: m.dataset.pic, shows, on: window.JoshToys.sheetOf(st.backgroundImage) === "tl-cards", away: true, of: b.id };
       const r = n.getBoundingClientRect(), q = b.getBoundingClientRect(), words = [...b.children].filter((e) => !e.contains(m) && e !== m && e.getClientRects().length).map((e) => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); });
-      return { id: m.dataset.pic, shows, on: /tl-cards/.test(st.backgroundImage) && st.display !== "none", w: Math.round(r.width), jump: b.classList.contains("jump"), of: b.id || b.textContent.trim().slice(0, 20),
+      return { id: m.dataset.pic, shows, on: window.JoshToys.sheetOf(st.backgroundImage) === "tl-cards" && st.display !== "none", w: Math.round(r.width), jump: b.classList.contains("jump"), of: b.id || b.textContent.trim().slice(0, 20),
         inside: r.left >= q.left && r.right <= q.right && r.top >= q.top && r.bottom <= q.bottom, clear: words.every((k) => k.right <= r.left + 1 || k.left >= r.right - 1 || k.bottom <= r.top + 1 || k.top >= r.bottom - 1), alone: q.width > 300, name: b.getAttribute("aria-label") || b.textContent };
     }));
     assert.ok(v.length >= 38, "fixture: " + v.length + " pictures on the menu");
@@ -3062,7 +3067,7 @@ test("👂 Listen & Answer: Josh and his friends are their own portraits, in the
     await go(page, "listen-answer");
     await page.waitForFunction(() => [...document.querySelectorAll("#screen-listen-answer .listen__kid .cover__new")].filter((e) => getComputedStyle(e).display !== "none").length === 6);
     const v = await page.evaluate(() => {
-      const s = document.querySelector("#screen-listen-answer"), face = (e) => /bud-(\w+)\.webp/.exec(getComputedStyle(e.querySelector(".cover__new")).backgroundImage)[1], C = window.JoshContent;
+      const s = document.querySelector("#screen-listen-answer"), face = (e) => window.JoshToys.sheetOf(getComputedStyle(e.querySelector(".cover__new")).backgroundImage).replace("bud-", ""), C = window.JoshContent;
       const text = s.querySelector(".game__promptText").textContent, told = [...text.matchAll(/(\w+) has the (\w+)\./g)].map((m) => [m[1].toLowerCase(), m[2]]), ask = /Who has the (\w+)\?/.exec(text)[1];
       const thing = Object.fromEntries(C.LISTEN_STORIES.flatMap((x) => x.pairs.map((p) => [p.on, p.o])));
       return { told: told.map(([w, o]) => [w, thing[o]]), seen: [...s.querySelectorAll(".listen__pair")].map((e) => [face(e), e.querySelector(".listen__o").textContent]), who: told.find((t) => t[1] === ask)[0], cards: [...s.querySelectorAll(".choice")].map((b) => ({ face: face(b), says: b.getAttribute("aria-label").toLowerCase(), right: !!b.dataset.correct, w: b.querySelector(".listen__kid").getBoundingClientRect().width })) };
@@ -3154,7 +3159,7 @@ test("👵🏻 a picture for every word she is asked about: the right one on eve
 
 test("🐼 her panda says hello on her home and jumps in when SHE wins; Josh's buddy is still the one who jumps in for Josh", async () => {
   // which picture is really worn, once it has come: the file, and how far along its sheet
-  const worn = (q) => page.waitForFunction((q) => { const e = document.querySelector(q + " .cover__new"); return e && getComputedStyle(e).display !== "none"; }, q, { timeout: 5000 }).then(() => page.evaluate((q) => { const c = getComputedStyle(document.querySelector(q + " .cover__new")); return /([^/]+)\.webp/.exec(c.backgroundImage)[1] + " " + c.backgroundPosition.split(" ")[0]; }, q));
+  const worn = (q) => page.waitForFunction((q) => { const e = document.querySelector(q + " .cover__new"); return e && getComputedStyle(e).display !== "none"; }, q, { timeout: 5000 }).then(() => page.evaluate((q) => { const c = getComputedStyle(document.querySelector(q + " .cover__new")); return window.JoshToys.sheetOf(c.backgroundImage) + " " + c.backgroundPosition.split(" ")[0]; }, q));
   await page.evaluate(() => { location.hash = "#hl-home"; });
   await page.waitForSelector("#screen-hl-home:not([hidden])");
   assert.equal(await worn(".hl-hello"), "bud-panda 0%", "waving");
@@ -3196,7 +3201,7 @@ test("🗺️ the animals' homes are the real continents: each piece is its own 
   for (let round = 0; round < 3; round++) {
     const pieces = await page.evaluate(() => [...document.querySelectorAll("#screen-continent-home .geo__chip")].map((b) => {
       const C = window.JoshContent.CONTINENTS, k = C.find((x) => x.name === b.getAttribute("aria-label")), svg = b.querySelector("svg"), top = [...svg.querySelectorAll("path")].find((e) => e.getAttribute("fill") === k.color && !e.hasAttribute("transform"));
-      const spot = window.JoshMaps.WORLD_MAP.spots[k.region], p = svg.createSVGPoint(); p.x = spot[0] * 3.4; p.y = spot[1] * 4;
+      const W = window.JoshMaps.WORLD_MAP, spot = k.region === "an" && W.polar ? [50 / 3.4, 50 / 4] : W.spots[k.region], p = svg.createSVGPoint(); p.x = spot[0] * 3.4; p.y = spot[1] * 4; // (Antarctica is drawn from above the pole, which is the middle of its card)
       const bb = top.getBBox(), v = svg.viewBox.baseVal, r = b.getBoundingClientRect();
       return { k: k.name, on: top.isPointInFill(p) || top.isPointInStroke(p), fits: bb.x >= v.x && bb.y >= v.y && bb.x + bb.width <= v.x + v.width && bb.y + bb.height <= v.y + v.height, fills: Math.max(bb.width / v.width, bb.height / v.height), mid: Math.abs(spot[0] * 3.4 - v.x - v.width / 2) / v.width, w: r.width, h: r.height };
     }));
@@ -3262,7 +3267,7 @@ test("🍎 in EVERY game the emoji he taps on is a picture, no row mixes a pictu
     assert.ok(small > 700, "fixture: the signs were found (" + small + ")");
     assert.deepEqual(moved, [], "a picture lies over its emoji and takes no room of its own");
     // a flag is a flag; the rest are signs (a plus between two piles, a ▶ on a button, a star not won yet), and his grandma's moons and teapot
-    const left = Object.entries(bare).filter(([e]) => !/^[\u{1F1E6}-\u{1F1FF}]{2}$/u.test(e) && !["▶️", "▶️ 👀", "▫️", "🌒", "🌓", "🌔", "🫖"].includes(e));
+    const left = Object.entries(bare).filter(([e]) => !/^[\u{1F1E6}-\u{1F1FF}]{2}$/u.test(e) && !["▶️", "▶", "▫️", "🌒", "🌓", "🌔", "🫖"].includes(e));
     assert.deepEqual(left, [], "a plain emoji he can see beside the pictures");
   } finally { await c.close(); }
 });
@@ -3273,7 +3278,7 @@ test("🍎 a thing is the RIGHT picture and it is painted; it follows when a gam
     await p.goto(baseURL, { waitUntil: "load" });
     await go(p, "first-sound");
     const put = (t) => p.evaluate(async (text) => { const s = document.querySelector("#screen-first-sound .game__stage"); s.innerHTML = "<div id='bench' style='font-size:80px;background:#fff;width:300px;text-align:center'></div>"; document.getElementById("bench").textContent = text; await new Promise((ok) => setTimeout(ok, 0)); }, t);
-    const see = () => p.evaluate(() => [...document.querySelectorAll("#bench .thing")].map((t) => { const n = t.querySelector(".thing__new"), st = getComputedStyle(n); return { e: t.dataset.thing, on: st.display !== "none", old: getComputedStyle(t.querySelector(".thing__old")).opacity, file: (/th-\w+/.exec(st.backgroundImage) || [""])[0], at: st.backgroundPosition, w: Math.round(n.getBoundingClientRect().width) }; }));
+    const see = () => p.evaluate(() => [...document.querySelectorAll("#bench .thing")].map((t) => { const n = t.querySelector(".thing__new"), st = getComputedStyle(n); return { e: t.dataset.thing, on: st.display !== "none", old: getComputedStyle(t.querySelector(".thing__old")).opacity, file: window.JoshToys.sheetOf(st.backgroundImage), at: st.backgroundPosition, w: Math.round(n.getBoundingClientRect().width) }; }));
     const arrived = () => p.waitForFunction(() => [...document.querySelectorAll("#bench .thing__new")].every((n) => getComputedStyle(n).display !== "none"), null, { timeout: 5000 });
     // …each one is the cell of the sheet where the tool drew it
     await put("🐶"); await arrived();
@@ -3294,8 +3299,12 @@ test("🍎 a thing is the RIGHT picture and it is painted; it follows when a gam
     await put("🍎🍌 🍓"); await arrived();
     assert.deepEqual((await see()).map((t) => t.e), ["🍎", "🍌", "🍓"]);
     assert.equal(await p.evaluate(() => document.getElementById("bench").innerText.replace(/\s/g, "")), "🍎🍌🍓");
-    // …words, and a row with something we have no picture of, are left exactly as written
-    for (const t of ["Hop! 🐸", "🐸🦩", "3", "🇺🇸"]) { await put(t); assert.deepEqual([await see(), await p.evaluate(() => document.getElementById("bench").innerHTML)], [[], t]); }
+    // …a frog among words is a small picture of its own, and the words are left exactly as written
+    await put("Hop! 🐸 Hop!"); await arrived();
+    const among = await see();
+    assert.deepEqual([among.map((t) => [t.e, t.file]), await p.evaluate(() => document.getElementById("bench").textContent)], [[["🐸", "th-small"]], "Hop! 🐸 Hop!"]);
+    // …words alone, and a row with something we have no picture of, stay exactly as written
+    for (const t of ["Hop!", "🐸🥂", "3", "🇺🇸"]) { await put(t); assert.deepEqual([await see(), await p.evaluate(() => document.getElementById("bench").innerHTML)], [[], t]); }
     // …a screen reader hears the thing once
     await put("🐸");
     assert.equal(await p.evaluate(() => document.querySelector("#bench .thing__new").getAttribute("aria-hidden")), "true");
@@ -3332,7 +3341,6 @@ test("🎲 Game Night's cards and squares are the same pictures: no plain emoji 
           const w = document.createTreeWalker(s, 4);
           while (w.nextNode()) {
             const t = w.currentNode, up = t.parentElement;
-            if (up.classList.contains("bn-dom__arrow")) continue; // the little ◀️ ▶️ on a domino's end
             if (!t.data.trim() || t.data.replace(ONE, "").trim() || up.closest(".thing, .pic, .cover") || !up.getClientRects().length) continue;
             const pic = up.nextElementSibling; // in a drawing the picture is the next thing, over the emoji's own middle
             if (up.namespaceURI !== document.documentElement.namespaceURI && pic && pic.classList.contains("thing__svg")) {
@@ -3363,5 +3371,242 @@ test("🎲 Game Night's cards and squares are the same pictures: no plain emoji 
     assert.ok(n > 200 && inked > 60, "fixture: pictures were found (" + n + " on cards, " + inked + " in drawings)");
     assert.deepEqual(bare, {}, "a plain emoji on a board");
     assert.deepEqual(moved, [], "a picture took room of its own");
+  } finally { await c.close(); }
+});
+
+test("✂️ a picture cut out for a game that paints (Gobble Hole) is the one the tool drew for that emoji, whole, for every one of them; what has no picture gives nothing", async () => {
+  // Gobble Hole's own test compares the ground with what `cut` gives it, so it can
+  // not see `cut` giving the wrong picture. This reads the sheets themselves.
+  const { c, p } = await open({ reducedMotion: "reduce", serviceWorkers: "block" });
+  try {
+    await p.goto(baseURL, { waitUntil: "load" });
+    const r = await p.evaluate(async () => {
+      const bad = [], T = JoshToys, SIDE = 280, ACROSS = 8;
+      let n = 0;
+      const read = (src, sx, sy, w) => { const v = document.createElement("canvas"); v.width = v.height = w; const x = v.getContext("2d", { willReadFrequently: true }); x.drawImage(src, sx, sy, w, w, 0, 0, w, w); return x.getImageData(0, 0, w, w).data; };
+      for (const id in T.THINGS) {
+        const im = new Image(); im.src = "./assets/toys/" + id + ".webp"; await im.decode();
+        const names = T.THINGS[id].match(/[0-9]\u20e3|.(?:\u200d.)*/gu);
+        for (let k = 0; k < names.length; k++) {
+          const cv = await new Promise((ok) => T.cut(names[k], ok));
+          if (!cv || cv.width !== SIDE || cv.height !== SIDE) { bad.push(names[k] + ": no picture of " + SIDE); continue; }
+          const a = read(cv, 0, 0, SIDE), b = read(im, (k % ACROSS) * SIDE, Math.floor(k / ACROSS) * SIDE, SIDE);
+          let off = 0, ink = 0;
+          for (let y = 5; y < SIDE; y += 10) for (let u = 5; u < SIDE; u += 10) { const i = (y * SIDE + u) * 4; for (let h = 0; h < 4; h++) off = Math.max(off, Math.abs(a[i + h] - b[i + h])); if (b[i + 3] > 128) ink++; }
+          if (off > 3) bad.push(names[k] + ": not its own picture"); else if (ink < 40) bad.push(names[k] + ": hardly anything on it (" + ink + " of 784)");
+          n++;
+        }
+      }
+      return { n, bad, none: await new Promise((ok) => T.cut("⛎", ok)), word: await new Promise((ok) => T.cut("A", ok)) };
+    });
+    assert.ok(r.n >= 800, "fixture: every picture (" + r.n + ")");
+    assert.deepEqual(r.bad, []);
+    assert.deepEqual([r.none, r.word], [null, null], "nothing for what was never drawn");
+  } finally { await c.close(); }
+});
+
+test("🃏 Word Cards: every card's picture is one of these pictures, in the emoji's own place; the menu and the shelves bring only the small sheet; and the answer is still on the back alone", async () => {
+  const { c, p } = await open({ reducedMotion: "reduce", serviceWorkers: "block" });
+  const got = new Set();
+  p.on("request", (q) => { const m = /toys\/(th-[\w-]+)\.webp/.exec(q.url()); if (m) got.add(m[1]); });
+  const errs = []; p.on("pageerror", (e) => errs.push(e.message));
+  try {
+    await p.goto(baseURL + "wordcards.html", { waitUntil: "load" });
+    const arrived = (q) => p.waitForFunction((s) => { const a = [...document.querySelectorAll(s + " .thing")].filter((e) => e.getClientRects().length); return a.length && a.every((e) => getComputedStyle(e.querySelector(".thing__new")).display !== "none"); }, q, { timeout: 8000 });
+    const plain = (q) => p.evaluate((s) => {
+      const E = /[0-9]\uFE0F?\u20E3|\p{Extended_Pictographic}/u, w = document.createTreeWalker(document.querySelector(s), 4), bad = [];
+      while (w.nextNode()) { const n = w.currentNode, up = n.parentElement; if (E.test(n.data) && !/^[‹›▶◀]$/.test(n.data.trim()) && up.getClientRects().length && !up.closest(".thing, .cover")) bad.push(n.data.trim()); }
+      return bad;
+    }, q);
+    await arrived("#menu");
+    assert.deepEqual([...got], ["th-small"], "the menu brings the small sheet and nothing else");
+    assert.deepEqual(await plain("#menu"), [], "a plain emoji on the menu");
+    for (const [btn, screen, back] of [["#storyBtn", "#shelf", "#shback"], ["#hzStoryBtn", "#shelf", "#shback"]]) {
+      await p.evaluate((q) => document.querySelector(q).click(), btn);
+      await arrived(screen);
+      assert.deepEqual(await plain(screen), [], "a plain emoji on the shelf");
+      await p.evaluate((q) => document.querySelector(q).click(), back);
+    }
+    assert.deepEqual([...got], ["th-small"], "…and so do both shelves");
+    // one card: only its own sheet comes
+    await p.evaluate(() => document.querySelector("#allBtn").click());
+    await arrived("#deck");
+    assert.equal(got.size, 2, "one card brings one more sheet: " + [...got]);
+    assert.equal(await p.evaluate(() => !!document.querySelector("#pic .thing") && !!document.querySelector("#pic").closest("[aria-hidden=true]")), true, "the answer is not in the tree before the flip");
+    const wrote = await p.evaluate(() => [document.querySelector("#card").innerText.replace(/\s/g, ""), document.querySelector("#pic").textContent.trim()]);
+    assert.ok(wrote[1] && wrote[0].includes(wrote[1]), "fixture: the emoji is still what is written there: " + JSON.stringify(wrote));
+    // every card of every kind, dealt one after the other: the picture is the card's own
+    const r = await p.evaluate(async () => {
+      const bad = [], N = (e) => e.replace(/\uFE0F/g, ""), same = (a, b) => JSON.stringify(JoshToys.thingOf(a)) === JSON.stringify(JoshToys.thingOf(b));
+      const all = [...WORDS.filter((w) => w[2] !== "sight"), ...HANZI, ...XINZI], beat = () => new Promise((ok) => setTimeout(ok, 0));
+      let n = 0;
+      for (const w of all) {
+        start([w], "x", "test", "grouped"); await beat();
+        for (let k = 0; k < 80 && document.querySelector("#pic .thing__new") && getComputedStyle(document.querySelector("#pic .thing__new")).display === "none"; k++) await new Promise((ok) => setTimeout(ok, 25)); // its sheet, the first time
+        const t = document.querySelector("#pic .thing"), box = document.querySelector("#pic").getBoundingClientRect(), s = t && t.querySelector(".thing__new").getBoundingClientRect();
+        if (!t || document.querySelectorAll("#pic .thing").length !== 1 || !same(t.dataset.thing, N(w[1]))) bad.push(w[0] + " " + w[1]);
+        else if (Math.abs(s.left + s.width / 2 - box.left - box.width / 2) > 4 || s.width > box.width * 1.05) bad.push(w[0] + ": not in the middle of its sticker");
+        n += 1;
+      }
+      return { n, bad };
+    });
+    assert.ok(r.n > 680, "fixture: every card (" + r.n + ")");
+    assert.deepEqual(r.bad, [], "a card without its picture");
+    // …and every other screen he opens: the matching board, the listening game, the pad, a lesson, a page of a book, the sentences
+    await p.evaluate(() => { document.querySelector("#back").click(); });
+    for (const [btn, screen] of [["#matchBtn", "#match"], ["#hearBtn", "#hear"], ["#hzHearBtn", "#hear"], ["#writeBtn", "#write"], ["#learnBtn", "#learn"], ["#sentEnBtn", "#sent"], ["#storyBtn", "#story"]]) {
+      await p.reload({ waitUntil: "load" });
+      await p.evaluate((q) => document.querySelector(q).click(), btn);
+      if (screen === "#story") await p.evaluate(() => document.querySelector("#books .book").click());
+      await arrived(screen);
+      assert.deepEqual(await plain(screen), [], "a plain emoji on " + screen);
+    }
+    assert.deepEqual(errs, []);
+  } finally { await c.close(); }
+});
+
+test("🐢 pictures that come late move nothing: in every game and every New Worlds level the things he taps stay where they were, and meanwhile something is there to see", async () => {
+  // On a slow signal the old drawings stand in after 0.7s. They used to be a different
+  // size from the pictures, so 112 of the 126 games with a picture jumped under his
+  // finger the moment it came; three had nothing at all to tap or to count until then.
+  const { c, p } = await open({ reducedMotion: "reduce", serviceWorkers: "block" });
+  let come; const wait = new Promise((ok) => { come = ok; });
+  await c.route(/assets\/toys\//, async (r) => { await wait; r.continue().catch(() => {}); });
+  // where everything stands (a picture's insides, and the scene that arrives behind it all, aside)
+  const where = (root) => p.evaluate((q) => {
+    const s = document.querySelector(q);
+    return { pics: s.querySelectorAll(".pic").length, old: s.querySelectorAll(".pic--old").length,
+      bare: [...s.querySelectorAll(".pic--old")].filter((e) => e.getClientRects().length && !e.querySelector(".pic__old").innerHTML && getComputedStyle(e).backgroundImage === "none").map((e) => e.dataset.pic),
+      small: [...s.querySelectorAll(".pic--flat")].filter((e) => { const a = e.getBoundingClientRect(), b = e.querySelector("svg"), g = b && b.getBoundingClientRect(); return b && a.height && (Math.abs(g.height - a.height) > 2 || g.bottom > a.bottom + 2); }).map((e) => e.dataset.pic),
+      els: [...s.querySelectorAll("*")].filter((e) => !e.closest(".pic, .thing, .cover, .place, svg")).map((e) => { const r = e.getBoundingClientRect(); return [e.tagName + "." + String(e.className).slice(0, 40), Math.round(r.top), Math.round(r.height), e.matches("button, .tap") ? Math.round(r.left) : 0, e.matches("button, .tap") ? Math.round(r.width) : 0]; }) };
+  }, root);
+  const moved = (a, b) => {
+    if (a.els.length !== b.els.length) return "a different board (" + a.els.length + " / " + b.els.length + ")";
+    const k = a.els.findIndex((e, i) => [1, 2, 3, 4].some((j) => Math.abs(e[j] - b.els[i][j]) > 3)); // (down the page, or a button anywhere: words gain a paper behind them, sideways)
+    return k < 0 ? "" : a.els[k] + " > " + b.els[k].slice(1);
+  };
+  try {
+    await p.goto(baseURL, { waitUntil: "domcontentloaded" });
+    await p.waitForFunction(() => window.JoshGames && window.JoshGames.length > 250 && window.__TOWN);
+    const ids = await p.evaluate(() => window.JoshGames.map((g) => g.id));
+    const levels = (await p.evaluate(() => window.__TOWN.worlds())).flatMap((w) => w.levels.map((l) => [w.id, l]));
+    const game = (id, ms) => p.evaluate(async ([id, ms]) => { location.hash = "#" + id; await new Promise((ok) => setTimeout(ok, ms)); }, [id, ms]);
+    const level = async (w, l) => { await p.evaluate(([a, b]) => window.__TOWN.start(a, b, { seed: 3 }), [w, l]); await p.waitForFunction(([a, b]) => { const s = window.__TOWN.state(); return s && s.world === a && s.level === b; }, [w, l]); };
+    for (const id of ids) await game(id, 4); // started, every one, so they wait together
+    await p.waitForTimeout(1100);
+    const before = {}, bad = [], bare = [], small = []; let late = 0;
+    for (const id of ids) { await game(id, 20); const a = before[id] = await where("#screen-" + id + " .game__stage"); if (a.old) late += 1; if (a.bare.length) bare.push(id + ": " + [...new Set(a.bare)]); if (a.small.length) small.push(id + ": " + [...new Set(a.small)]); }
+    const lv = {};
+    for (const [w, l] of levels) { await level(w, l); await p.waitForFunction(() => { const s = document.getElementById("screen-town-play"); return !s.querySelector(".pic") || s.querySelector(".pic--old"); }); lv[w + "/" + l] = await where("#screen-town-play"); }
+    assert.ok(late > 115 && Object.values(lv).filter((a) => a.old).length > 40, "fixture: the pictures were late (" + late + ")");
+    come();
+    await p.waitForFunction(() => Object.keys(window.JoshToys.SHEETS).every((id) => !document.querySelector('.pic--old[data-pic="' + id + '"]')), null, { timeout: 20000 });
+    for (const id of ids) { await game(id, 20); const m = moved(before[id], await where("#screen-" + id + " .game__stage")); if (m) bad.push(id + ": " + m); }
+    for (const [w, l] of levels) { await level(w, l); await p.waitForTimeout(60); const m = moved(lv[w + "/" + l], await where("#screen-town-play")); if (m) bad.push(w + "/" + l + ": " + m); }
+    assert.deepEqual(bad, [], "a picture that comes late moved the game");
+    // what is still bare has nothing to say yet: a finished drawing, tea not made, a pizza not begun, a wagon's own paint
+    assert.deepEqual([...new Set(bare.flatMap((b) => b.split(": ")[1].split(",")))].sort(), ["dotpics", "pizza", "scale", "teaset", "wagon"], "a game with an empty place where its picture goes: " + bare.join("; "));
+    assert.deepEqual(small, [], "an emoji that stands in is as big as the picture");
+  } finally { come(); await c.close(); }
+});
+
+// A plain emoji he can see: any that is not under its picture. The ▶ on a button is lettering, a moon in her
+// moon game wears its own drawing, and Poopa's world is Josh's own drawings.
+const PLAIN = (q) => {
+  const E = /[0-9]\uFE0F?\u20E3|\p{Extended_Pictographic}/u, out = new Set(), w = document.createTreeWalker(document.querySelector(q), 4);
+  while (w.nextNode()) {
+    const t = w.currentNode, u = t.parentElement, d = t.data.replace(/\u25B6(?!\uFE0F)/g, "");
+    if (!E.test(d) || !u.getClientRects().length || u.closest(".thing, .cover, .pic, script, style, .poopa-screen, .hl-moonchip, .hl-mooncell")) continue;
+    const c = getComputedStyle(u); if (c.opacity === "0" || c.visibility === "hidden") continue;
+    out.add((u.getAttribute("class") || u.tagName) + " " + d.trim().slice(0, 40));
+  }
+  return [...out];
+};
+
+test("🎁 no plain emoji anywhere a child looks: every game from its first screen to its party, every menu, every New Worlds level", async () => {
+  const { c, p } = await open({ reducedMotion: "reduce", serviceWorkers: "block" });
+  try {
+    await p.goto(baseURL, { waitUntil: "load" });
+    await p.evaluate(() => { window.JoshFramework.pace = 0.05; });
+    const ids = await p.evaluate(() => window.JoshGames.map((g) => g.id)), bad = [], unfinished = [];
+    for (const id of ids) {
+      await p.evaluate((h) => { location.hash = "#" + h; }, id);
+      const r = await p.evaluate(async ([id, src]) => {
+        const look = eval(src), s = document.getElementById("screen-" + id), out = new Set(), gap = (ms) => new Promise((ok) => setTimeout(ok, ms)), see = () => look("#screen-" + id).forEach((e) => out.add(e));
+        await gap(50); see();
+        for (let k = 0, t0 = performance.now(); performance.now() - t0 < 25000 && !s.dataset.won; k++) { const t = s.querySelector("[data-correct]") || s.querySelector("[data-toy]"); if (t) t.click(); await gap(k < 30 ? 14 : 30); see(); }
+        await gap(50); see(); return { out: [...out], won: !!s.dataset.won };
+      }, [id, "(" + PLAIN + ")"]);
+      if (!r.won) unfinished.push(id);
+      r.out.forEach((e) => bad.push(id + ": " + e));
+    }
+    assert.ok(ids.length > 250); assert.deepEqual(unfinished, [], "fixture: every game was played to its party");
+    assert.deepEqual(bad, [], "a plain emoji among the pictures in a game");
+    // the menus (whatever screen is not a game, but the front door, the fort and the ones a game is played on)
+    const menus = await p.evaluate(() => [...document.querySelectorAll('.screen[id^="screen-"]')].map((s) => s.id.slice(7)).filter((h) => !window.JoshGames.some((g) => g.id === h) && !/^(td-|poopa|start$)|-play$/.test(h)));
+    assert.ok(menus.length > 25, "fixture: the menus were found (" + menus.length + ")");
+    for (const h of menus) { await p.evaluate((x) => { location.hash = "#" + x; }, h); await p.waitForTimeout(90); (await p.evaluate(PLAIN, "#screen-" + h)).forEach((e) => bad.push("#" + h + ": " + e)); }
+    for (const w of await p.evaluate(() => window.__TOWN.worlds())) for (const l of w.levels) {
+      await p.evaluate(([a, b]) => window.__TOWN.start(a, b, { seed: 3 }), [w.id, l]); await p.waitForTimeout(90);
+      (await p.evaluate(PLAIN, "#screen-town-play")).forEach((e) => bad.push(w.id + "/" + l + ": " + e));
+    }
+    assert.deepEqual(bad, [], "a plain emoji among the pictures on a menu or in New Worlds");
+  } finally { await c.close(); }
+});
+
+test("🗺️ the maps are thick: every piece of land has a darker side under it and light on it, nothing lies over a region's outline, and Antarctica is a round piece of its own", async () => {
+  await page.goto(baseURL, { waitUntil: "load" });
+  const maps = await page.evaluate(() => window.JoshGames.filter((g) => g.map).map((g) => [g.id, g.map]));
+  assert.ok(maps.length >= 8, "fixture: the map games");
+  for (const [id, map] of maps) {
+    await go(page, id);
+    const r = await page.evaluate(([id, map]) => {
+      const water = /^(sea|pacific|atlantic|indian|arctic|southern|reef)$/, svg = document.querySelector("#screen-" + id + " .map__art svg"), all = [...svg.querySelectorAll("path")];
+      const own = all.filter((e) => e.dataset.region), was = (window.JoshMaps[map].svg.match(/<path [^>]*data-region="/g) || []).length, bad = [];
+      const lum = (c) => { const m = getComputedStyle(svg).color && c.match(/\w\w/g).map((h) => parseInt(h, 16)); return m[0] * 0.3 + m[1] * 0.6 + m[2] * 0.1; };
+      for (const e of own) {
+        if (water.test(e.dataset.region)) continue;
+        const sides = all.filter((x) => !x.dataset.region && x.getAttribute("d") === e.getAttribute("d") && /^translate\(0 [1-9]/.test(x.getAttribute("transform") || ""));
+        if (sides.length < 2) bad.push(e.dataset.region + ": no side");
+        else if (sides.some((x) => all.indexOf(x) > all.indexOf(own.find((o) => !water.test(o.dataset.region))))) bad.push(e.dataset.region + ": its side lies over the land");
+        else if (sides.some((x) => lum(x.getAttribute("fill")) > lum(e.getAttribute("fill")) * 0.85)) bad.push(e.dataset.region + ": its side is not darker");
+      }
+      const lit = all.filter((e) => /jart-lit/.test(e.getAttribute("fill") || ""));
+      return { bad, own: own.length, was, land: own.filter((e) => !water.test(e.dataset.region)).length, lit: lit.length === 1 && all.indexOf(lit[0]) > all.indexOf(own[own.length - 1]) };
+    }, [id, map]);
+    assert.deepEqual(r.bad, [], id);
+    assert.equal(r.own, r.was, id + ": every region is drawn once, as the map has it");
+    assert.ok(r.land > 0 && r.lit, id + ": one light over all of its land");
+  }
+  // From the side of the world map Antarctica is a strip along the bottom edge; on its card it is seen from above
+  const an = await page.evaluate(() => { const d = window.JoshMaps.WORLD_MAP.polar.an, s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), q = document.createElementNS("http://www.w3.org/2000/svg", "path"); q.setAttribute("d", d); s.append(q); document.body.append(s); const b = q.getBBox(); s.remove(); return b.width / b.height; });
+  assert.ok(an > 0.75 && an < 1.5, "Antarctica from above is about as wide as it is tall (" + an.toFixed(2) + ")");
+});
+
+test("🧺 every sheet of pictures is held ONCE, however many games and buttons wear it (Safari kept a copy for each, and a long play filled its memory until the page died)", async () => {
+  // Found when the online phone checks froze: Safari's engine gives every element that names a
+  // picture by its web address a request and an unpacked copy (15MB) of its own, and keeps it
+  // after the game is left. 160 games took the page from 0.7GB to 3.9GB; 413 killed it.
+  const { c, p } = await open({ reducedMotion: "reduce", serviceWorkers: "block" });
+  const asked = {}; p.on("request", (q) => { const m = /assets\/toys\/([\w-]+)\.(?:webp|jpg)/.exec(q.url()); if (m && q.resourceType() === "fetch") asked[m[1]] = (asked[m[1]] || 0) + 1; });
+  try {
+    await p.goto(baseURL, { waitUntil: "load" });
+    const ids = await p.evaluate(() => window.JoshGames.map((g) => g.id).filter((id, k) => k % 4 === 0));
+    for (const id of ids) await p.evaluate(async (h) => { location.hash = "#" + h; await new Promise((ok) => setTimeout(ok, 30)); }, id);
+    await p.evaluate(() => window.__BOARD.start("hen", "river", true, 5, 0, true)); // the farm's animals are pictures inside a drawing
+    await p.waitForLoadState("networkidle"); await p.waitForTimeout(300);
+    const r = await p.evaluate(() => {
+      const bad = [], by = {}; let n = 0;
+      const see = (what, url) => { n += 1; const id = window.JoshToys.sheetOf(url); if (!/^(?:url\("?)?blob:/.test(url) || !id) bad.push(what + ": " + String(url).slice(0, 70)); else (by[id] = by[id] || new Set()).add(String(url).replace(/^url\("?|"?\)$/g, "")); };
+      document.querySelectorAll(".pic__sheet, .place__pic").forEach((i) => see(i.className, i.src));
+      document.querySelectorAll(".thing__svg image").forEach((i) => see("in a drawing", i.getAttribute("href")));
+      // (every one that is on the page, the hidden games' too: a cover or a thing whose sheet is here)
+      document.querySelectorAll(".cover__new, .thing__new").forEach((e) => { const b = getComputedStyle(e).backgroundImage; if (/assets\/toys/.test(e.getAttribute("style") || "")) bad.push("its own address: " + e.className); if (b !== "none") see(e.className, b); });
+      return { n, bad: [...new Set(bad)].slice(0, 8), many: Object.entries(by).filter(([, s]) => s.size !== 1).map(([id]) => id), sheets: Object.keys(by).length };
+    });
+    assert.ok(r.n > 600 && r.sheets > 50, "fixture: pictures were found (" + r.n + " on " + r.sheets + " sheets)");
+    assert.deepEqual(r.bad, [], "an element names a picture's web address, so Safari keeps a copy for it alone");
+    assert.deepEqual(r.many, [], "a sheet with two addresses is held twice");
+    assert.deepEqual(Object.entries(asked).filter(([, k]) => k !== 1), [], "each sheet is asked for once");
   } finally { await c.close(); }
 });

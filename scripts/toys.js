@@ -50,13 +50,25 @@
     "th-wild": "🦥🦔🦬🦌🐻‍❄🦈🕷🦝🐓🐕🐈🐄🐹🐜🦓🦛🦅🦦🦫🐫🐉🦐🪰🦭🐬🦏🦜🦣🫐🍀🥟🧇",
     "th-more": "🪙🕐🔩⚙📎🧷🔋📐🖊⌚🌡🧯🩺📚🎨🧶💎🥾🩲🌂🕳🪥🧩🍽🧻✏🧺🎭🎽🥢🧧🏮🀄🎃🎄🎋🌤⛅🌌🏕🥥🏰🏛🗽🗼🌉🎠🎪🏫🪆🔤🦷👣💭♻💡",
     "th-people": "😀😊😢😠😲🥶😴🤕🤔🤗🙈👁👂👃👄👅🦵👀🧒👦🧑👩👨🧓👶🏃🚶🧍🏊🏄🛌👸🤠💂💃🦸👩‍🚒👨‍🍳🧑‍⚕🧑‍🌾🧑‍🎨🧑‍🏫🤲🤝🙅👋🩹👆",
-    "th-signs": "🔒📄🥅🎂🐐🦀🐖🥨🌽🥪🔢🛍🕓😋⚖📏📊🔼🃏🔀🕵🔁🔲🖼🪞🛤🧐🔍🛣🔗🔊🔚🅰🧠✌🌗🗺🔷🛁💞🙋🌦🧑‍💼😌〰🏗📅🎶🎹💌🗣😆🎆😜🧮⭕🎯👯✅📜🈳📝💰💴➖➕💮☄🌾⛏🎣😮❔↖↗↘↙👏🏆❌",
+    "th-signs": "🔒📄🥅🎂🐐🦀🐖🥨🌽🥪🔢🛍🕓😋⚖📏📊🔼🃏🔀🕵🔁🔲🖼🪞🛤🧐🔍🛣🔗🔊🔚🅰🧠✌🌗🗺🔷🛁💞🙋🌦🧑‍💼😌〰🏗📅🎶🎹💌🗣😆🎆😜🧮⭕🎯👯✅📜🈳📝💰💴➖➕💮☄🌾⛏🎣😮❔↖↗↘↙👏🏆❌0⃣1⃣2⃣3⃣4⃣5⃣6⃣7⃣8⃣9⃣",
+    "th-zoo": "🐀🐏🦍🐺🦢🪱🕊🐂🐇🦨🦚🪲🦗🦟🦩🦃🦞🦑🦡🦪🥧🍖🥜🍚🧂🍑🍬🧃🥗🍈🥭🫒🧅🥔🧄🍜🍿🥞🥒🍍🥑🥯🍝🍣🌯🥓🍮",
+    "th-home": "🪣🪴🪜🛋🚰🥣🔪🧹📱🛒🗑🧭✂📌✉📫🪝🪚🪓🚿🚽📻📺💻🧵⛓🪢🔦🛢🕹🎮📷🎺🎻🎤🔭🎒👔💍🦺👗🩳🩴👜🏅🥇🥈🥉",
+    "th-folk": "🤸🚴👩‍🍳🧗👧👨‍🚒👨‍👩‍👧👩‍⚕👩‍🌾👵👴👩‍🏫🤴🧙🧝🧚🧜👮👨‍✈👨‍🎨👩‍🎤👨‍🚀👷🥷🧔🏋⛷⛸🤹🤷🧍‍♂🏇👫👻👽🤡👤👥💪👌🙏🙌👇👐💬📢🦶🫁",
+    "th-about": "😂🥵☹🤫🤣🥱😨🤪🤒😎😉😘😭🥺🤤🤭🥰😺😸😿🙀🏞⛈🚇🚋🚑🛖⛺🛹🏍🪂🚨🦽🎳🎾🎫💵⛰🌫🛬📯🌨💺💐🌃🏡🏘🌆",
+    "th-extra": "🌄🌺☔⏰📍🔓❗‼🆗🔙🌓⏳📆🍱🎓🕗📒💯🚸🎊🪶🟥⬜🟧🟨⚪⚫🚃🎡🗝🛻🚛🪛⛑🧰🏢📮🛵🏪⚾🏸🏓🏐🏈🥏🛼🏏🏒",
+    "th-out": "⛳🏟🪅🧴⛱🛥🗿🥌🎿🚡🚠🛫🧳🛺🛩🚟🛰📡🏧🏬⛲🪔🏺🧪⚱💠🔮🛡🏭🪄🛕🎐🌥🌩🏴🏚🎢🏯🗄⛽🧿🛳🏨🗞🥽🛎⛩",
+    "th-bits": "🫑💝🥐🥖🍡🍨🟣🎼🪘🎧🎙🎷🪕🫖🥘🍆🔱🩱🍹🍢🎱🔬🚆🚏🚉🍧🕰👢📰🎏👒⚗💾🔌🖨🖥🦿🦾🏥🚔🆘🧨🫓🥮🔖🗂🥋⏮▶📋🚅👾📘",
   };
-  const each = (s) => s.match(/.(?:\u200D.)*/gu);        // a polar bear is three characters, and one picture
+  const each = (s) => s.match(/[0-9]\u20E3|.(?:\u200D.)*/gu) || []; // a polar bear is three characters, a number block two: one picture
   for (const id in THINGS) SHEETS[id] = { w: 280, h: 280, n: each(THINGS[id]).length, cols: 8 };
   // …and every one of them again, small, on ONE sheet: the row of signs over a question
-  // may name any thing at all, and must not bring ten big sheets with it.
-  SHEETS["th-small"] = { w: 84, h: 84, n: Object.keys(THINGS).reduce((n, id) => n + SHEETS[id].n, 0), cols: 24 };
+  // may name any thing at all, and must not bring ten big sheets with it. Only the ten his
+  // games write from: the five after them are for the word cards, which show them big, all
+  // but the covers of his little books and what the letter teams on the menu wear: those
+  // screens show dozens at once, and small.
+  const SMALL = Object.keys(THINGS).slice(0, 10);
+  const COVERS = "🦗🐺🍚🐇🐏🍖🦶🤴👵👧⛈⛰🏞🙀🥣🔦✉⏰🌺☔💍📱🦑⏮👇🥜🫖🪣⬜🥗🥞🍨🚉🎡🏭🏡🏟🎢⚫⚪▶📋🚅👾📘🔬";
+  SHEETS["th-small"] = { w: 84, h: 84, n: SMALL.reduce((n, id) => n + SHEETS[id].n, 0) + each(COVERS).length, cols: 24 };
   // New Worlds (tools/town-art.py): the machines, the kitchen, the street, the garden, the trains.
   Object.assign(SHEETS, {
     digger: { w: 680, h: 540, n: 5, cols: 3 },
@@ -263,14 +275,19 @@
   const BOARDS = ["#ff5958", "#ffba62", "#ffed5f", "#87ee94", "#6cdaff", "#9477f3", "#ff6ab6", "#ff8b62", "#bca299", "#ffffff"]; // the last is the empty one
   const WAGON_INK = "#1e1636";
 
-  const api = { SHEETS, THINGS, PLACES, ROOMS, TILES, srcOf, dated, WAGONS, BOARDS, WAGON_INK };
+  const api = { SHEETS, THINGS, COVERS, PLACES, ROOMS, TILES, srcOf, dated, WAGONS, BOARDS, WAGON_INK };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
   const doc = global.document;
 
   // How long an empty box is fair before the old drawing stands in. The picture
   // still takes over the moment it does arrive.
   const PATIENCE_MS = 700;
-  const LOADED = {}; // id -> { ok: true|false|null, waiting: [fn] }
+  // EVERY SHEET IS HELD ONCE. Safari gives each element that names a picture by its web
+  // address a copy of its own: another request, and the whole sheet unpacked again (15MB),
+  // kept after the game is left. A hundred games took his page from 0.7GB to 3.4GB, and at
+  // 8GB Safari's engine is killed. So a sheet is fetched once, and everything on the page
+  // wears it by one address of our own (a blob:). Nothing else may name a sheet's address.
+  const LOADED = {}; // id -> { ok: true|false|null, waiting: [fn], img, url }
 
   function load(id, then) {
     let q = LOADED[id];
@@ -291,7 +308,9 @@
       else done(true);
     };
     img.onerror = () => done(false);
-    img.src = srcOf(id);
+    if (!global.fetch || !global.URL || !URL.createObjectURL) { img.src = q.url = srcOf(id); return; }
+    global.fetch(srcOf(id)).then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); })
+      .then((b) => { img.src = q.url = URL.createObjectURL(b); }).catch(() => done(false));
   }
 
   const still = () => {
@@ -299,6 +318,33 @@
   };
 
   // A toy to put on the stage. `standIn(frame)` returns the old drawing's HTML.
+  // While a picture is late (a slow signal), or if it never comes, the game must still
+  // be a game: an emoji stands in as big as the picture it stands for, and what a game
+  // is played ON, which no emoji is, is a flat shape in the picture's own place.
+  const svg = (w, h, inner) => '<svg viewBox="0 0 ' + w + " " + h + '">' + inner + "</svg>";
+  const box = (x, y, w, h, rx, fill) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + rx + '" fill="' + fill + '"/>';
+  const oval = (x, y, rx, ry, fill) => '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry + '" fill="' + fill + '"/>';
+  const FLAT = {
+    lamp: (f) => box(12, 12, 176, 176, 34, "#fff") + box(28, 28, 144, 144, 24, ["#dfeaf6", "#ffe14d", "#ff6b6b", "#4fc3ff", "#4be08a", "#a84a4a", "#3f6ba3", "#46865a"][f]),
+    units: (f) => Array.from({ length: Math.min(10, f + 1) }, (_, i) => box(12, 391 - i * 42, 44, 40, 4, f > 9 ? "#3f82ea" : "#f5b93c")).join(""),
+    crates: (f) => box(16, f < 6 ? 48 : 96, 304, f < 6 ? 210 : 162, 18, ["#e5484d", "#2f7fe0", "#f5c52e", "#37b35a", "#f58a3c", "#9b5de5"][f % 6]) + box(84, 128, 176, 108, 16, "#fff"),
+    seesaw: (f) => '<path d="M340 118 L400 212 L280 212 Z" fill="#f5a742"/><path d="M20 ' + [152, 112, 58][f] + " L660 " + [58, 112, 152][f] + '" stroke="#4f8fe0" stroke-width="22" stroke-linecap="round"/>',
+    table: () => box(24, 38, 692, 484, 60, "#f0b27a") + box(82, 86, 576, 388, 30, "#66a6f5"),
+    pond: () => oval(370, 220, 358, 206, "#86cf6a") + oval(370, 222, 312, 172, "#6cc6f7"),
+    curtain: (f) => (f > 3 ? box(70, 40, 420, 360, 8, "#454a86") : box(60, 60, 440, [350, 270, 170, 50][f], 12, "#d6365f") + box(40, 30, 480, 40, 16, "#f5c04a")),
+    lily: () => oval(100, 80, 90, 48, "#57b96a"),
+    die: (f) => box(20, 16, 224, 224, 40, ["#ff8f98", "#5fb0ff", "#ffd24d"][f]) + box(58, 44, 166, 172, 10, "#fff"),
+    cottage: () => oval(300, 470, 270, 60, "#86cf6a"),
+    isocube: () => '<path d="M120 16 L226 72 L120 130 L14 72 Z" fill="#ffb35c"/><path d="M14 72 L120 130 L120 252 L14 194 Z" fill="#f29a42"/><path d="M226 72 L120 130 L120 252 L226 194 Z" fill="#d97f2e"/>',
+    bed: () => oval(200, 368, 176, 64, "#8a5a3a"),
+    simon: () => '<path d="M176 380 L84 420 L58 426 M304 380 L400 436 L416 452 M190 520 L180 740 M288 520 L302 740" stroke="#f3c7a0" stroke-width="44" stroke-linecap="round" fill="none"/>' + box(150, 330, 176, 150, 44, "#e5383b") + box(148, 460, 180, 54, 18, "#3a5fb0") +
+      oval(238, 208, 128, 130, "#f3c7a0") + '<path d="M112 190 Q120 76 238 76 Q356 76 364 190 Q300 128 238 134 Q176 128 112 190 Z" fill="#23252e"/>' + oval(192, 226, 14, 18, "#23252e") + oval(284, 226, 14, 18, "#23252e") + '<path d="M200 270 Q238 304 276 270" stroke="#23252e" stroke-width="8" fill="none" stroke-linecap="round"/>' + oval(158, 734, 42, 24, "#e5383b") + oval(320, 734, 42, 24, "#e5383b"),
+  };
+  function flat(id, text, f) {
+    const many = each(text.replace(/[\s\uFE0F]/g, "")).length, s = SHEETS[id];
+    if (!many) return FLAT[id] ? svg(s.w, s.h, FLAT[id](f)) : "";
+    return svg(many * 100, 100, '<text x="' + many * 50 + '" y="50" dy=".36em" font-size="78" text-anchor="middle">' + text + "</text>");
+  }
   function toy(id, standIn) {
     const s = SHEETS[id];
     const el = doc.createElement("span");
@@ -321,6 +367,8 @@
       } else if (gaveUp) {
         let html = "";
         try { html = standIn ? standIn(frame) : ""; } catch (e) { html = ""; }
+        el.classList.toggle("pic--flat", html.indexOf("<") < 0);
+        if (html.indexOf("<") < 0) html = flat(id, html, frame);
         old.innerHTML = html;
       }
     };
@@ -332,7 +380,7 @@
       img.style.width = s.cols * 100 + "%";
       img.style.height = Math.ceil(s.n / s.cols) * 100 + "%";
       win.appendChild(img);
-      gaveUp = false; el.classList.remove("pic--old"); old.innerHTML = "";
+      gaveUp = false; el.classList.remove("pic--old", "pic--flat"); old.innerHTML = "";
       paint();
     });
     if (!img) global.setTimeout(giveUp, PATIENCE_MS);
@@ -435,7 +483,7 @@
     box.style.paddingTop = (h / w * 100).toFixed(2) + "%";
     el.style.setProperty("--blocks", (w / W).toFixed(3));
     for (const [x, y] of at) {
-      const t = toy("isocube", () => "🟧"); t.show(k);
+      const t = toy("isocube", () => ""); t.show(k);
       t.el.style.cssText = "position:absolute;left:" + ((x - x0) / w * 100).toFixed(2) + "%;top:" + ((y - y0) / h * 100).toFixed(2) + "%;width:" + (W / w * 100).toFixed(2) + "%";
       box.append(t.el);
     }
@@ -456,6 +504,7 @@
     const el = doc.createElement("div");
     el.className = "place"; el.setAttribute("aria-hidden", "true"); el.dataset.place = id;
     screen.insertBefore(el, screen.firstChild);
+    screen.classList.add("game--room"); // the words make room for their paper now, not when the picture comes
     load(id, (ok) => {
       if (!ok) { el.remove(); return; }
       if (el.parentNode !== screen) return; // another world came up first
@@ -472,9 +521,9 @@
     const root = doc.documentElement;
     if (root.classList.contains("covers-" + id)) return;
     root.classList.add("covers-" + id);
-    const st = doc.createElement("style");
-    st.textContent = ".cover--" + id + " > .cover__old { display: none; } .cover--" + id + " > .cover__new { display: block; } " +
-      ".thing--" + id + " > .thing__old { opacity: 0; } .thing--" + id + " > .thing__new { display: block; }";
+    const st = doc.createElement("style"), shown = "{ display: block; background-image: url(" + LOADED[id].url + "); } ";
+    st.textContent = ".cover--" + id + " > .cover__old { display: none; } .cover--" + id + " > .cover__new " + shown +
+      ".thing--" + id + " > .thing__old { opacity: 0; } .thing--" + id + " > .thing__new " + shown;
     doc.head.appendChild(st);
   }
 
@@ -493,7 +542,7 @@
     const up = fill ? "--cheer:" + part(1, s.cols) + ";" : "";
     const shape = fill && s.h !== s.w ? ' style="padding-top:' + (s.h / s.w * 100).toFixed(2) + '%"' : "";
     return '<span class="cover cover--' + id + (fill ? " cover--fill" : "") + '" data-cover="' + k + '"' + shape + '><span class="cover__old">' + old + "</span>" +
-      '<span class="cover__new' + (fill ? " cover__new--b" : "") + '" style="' + up + 'background-image:url(' + srcOf(id) + ");background-size:" + s.cols * 100 + "% " + rows * 100 +
+      '<span class="cover__new' + (fill ? " cover__new--b" : "") + '" style="' + up + "background-size:" + s.cols * 100 + "% " + rows * 100 +
       "%;background-position:" + part(k % s.cols, s.cols) + " " + part(Math.floor(k / s.cols), rows) + '"></span></span>';
   }
   // The same for a mark that is already on the page.
@@ -534,21 +583,23 @@
   // turned on, the page shows that thing's picture over it. The emoji keeps its place
   // and its size, so nothing in a game's layout moves; it is still the words a test or
   // a screen reader finds, and what he sees if the picture never comes.
-  const ONE = /\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*/gu;
-  const WHERE = {}; // the sheet, the place on it, and the place on the small one
+  // (a bare ▶ is a letter of a button, "Next ▶"; ▶️ with its box is a picture)
+  const ONE = /[0-9]\uFE0F?\u20E3|(?!\u25B6(?!\uFE0F))\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*/gu;
+  const WHERE = {}; // the sheet, the place on it, and the place on the small one, if it is there
   let all = 0;
-  for (const id in THINGS) each(THINGS[id]).forEach((e, k) => { WHERE[e] = [id, k, all]; all += 1; });
+  for (const id in THINGS) each(THINGS[id]).forEach((e, k) => { WHERE[e] = [id, k, SMALL.indexOf(id) < 0 ? -1 : all++]; });
+  each(COVERS).forEach((e) => { WHERE[e][2] = all++; });
   // the same thing, written another way
-  const SAME = { "🖐": "✋", "🔎": "🔍", "☝": "👆", "🗓": "📅", "🔠": "🔤", "🔡": "🔤", "🔄": "🔁", "✍": "✏", "🐲": "🐉", "😄": "😀", "🐥": "🐤" };
+  const SAME = { "🖐": "✋", "🔎": "🔍", "☝": "👆", "🗓": "📅", "🔠": "🔤", "🔡": "🔤", "🔄": "🔁", "✍": "✏", "🐲": "🐉", "😄": "😀", "🐥": "🐤",
+    "🐯": "🐅", "👪": "👨\u200D👩\u200D👧", "🌎": "🌍", "🌏": "🌍", "☃": "⛄", "🎟": "🎫", "🔈": "🔊" };
   for (const e in SAME) WHERE[e] = WHERE[SAME[e]];
   const thingOf = (e) => WHERE[e.replace(/\uFE0F/g, "")];
-  const cell = (e, small) => { const w = thingOf(e); return small ? ["th-small", w[2]] : w; };
+  const cell = (e, small) => { const w = thingOf(e); return small && w[2] >= 0 ? ["th-small", w[2]] : w; };
   function thing(e, small) {
     const [id, k] = cell(e, small), s = SHEETS[id], el = span("thing thing--" + id), old = span("thing__old", e), pic = span("thing__new");
     const part = (i, n) => (n > 1 ? +(i / (n - 1) * 100).toFixed(3) : 0) + "%", rows = Math.ceil(s.n / s.cols);
     el.dataset.thing = e.replace(/\uFE0F/g, "");
     pic.setAttribute("aria-hidden", "true");
-    pic.style.backgroundImage = "url(" + srcOf(id) + ")";
     pic.style.backgroundSize = s.cols * 100 + "% " + rows * 100 + "%";
     pic.style.backgroundPosition = part(k % s.cols, s.cols) + " " + part(Math.floor(k / s.cols), rows);
     el.append(old, pic);
@@ -562,19 +613,18 @@
     }
     return el;
   }
-  // One piece of text: all of it things we have a picture of, or it is left as it is
-  // (words, and a row where one would be a picture and its neighbour an emoji).
-  // A row of signs may also hold the letter or the number he is after, or a flag.
-  const SIGN = /^(?:[A-Z0-9]\uFE0F?\u20E3?|[\u{1F1E6}-\u{1F1FF}]{2})$/u;
+  // One piece of text: every thing in it is one we have a picture of, or it is left as it
+  // is (never a row where one would be a picture and its neighbour an emoji). Words may
+  // stand beside them ("➕ Add a block"): a line of words is small, so is its picture.
   function picture(node, small) {
     const t = node.data, up = node.parentElement;
     if (!up || !ONE.test(t)) { ONE.lastIndex = 0; return; }
     ONE.lastIndex = 0;
-    if (up.closest(".thing, .pic, .cover")) return;
+    if (up.closest(".thing, [data-pic], .cover")) return;
     const found = t.match(ONE), rest = t.replace(ONE, "").trim();
     if (!found.every(thingOf)) return;
     if (up.namespaceURI === SVG) { if (!rest && found.length === 1 && up.tagName === "text" && up.getAttribute("text-anchor") === "middle") drawn(up, found[0]); return; }
-    if (rest && !(small && SIGN.test(rest))) return;
+    if (rest) small = true;
     if (found.length === 1 && !rest) { node.replaceWith(thing(found[0], small)); return; }
     const row = span("things");
     let at = 0;
@@ -593,7 +643,7 @@
       const box = doc.createElementNS(SVG, "svg"), img = doc.createElementNS(SVG, "image");
       const put = (el, o) => { for (const a in o) el.setAttribute(a, o[a]); };
       put(box, { class: "thing__svg", x: n("x") - size / 2, y: n("y") - n("font-size") * 0.36 - size / 2, width: size, height: size, viewBox: [k % s.cols * s.w, Math.floor(k / s.cols) * s.h, s.w, s.h].join(" "), "aria-hidden": "true" });
-      put(img, { href: srcOf(id), width: s.cols * s.w, height: Math.ceil(s.n / s.cols) * s.h });
+      put(img, { href: LOADED[id].url, width: s.cols * s.w, height: Math.ceil(s.n / s.cols) * s.h });
       box.append(img); text.after(box); text.style.opacity = 0;
     });
   }
@@ -617,5 +667,22 @@
     pictures(root, small);
   }
 
-  global.JoshToys = Object.assign(api, { toy, crate, wagon, letterBalloon, units, numBlock, isoStack, place, load, cover, dress, wear, marks, things, thingOf, PATIENCE_MS });
+  // One thing's picture on a small canvas of its own, for a game that paints instead of
+  // writing (Gobble Hole): `then` gets null if there is none, or it never comes.
+  function cut(e, then) {
+    const at = thingOf(e);
+    if (!at) { then(null); return; }
+    load(at[0], (ok) => {
+      const s = SHEETS[at[0]], cv = ok && doc.createElement("canvas");
+      if (!ok) { then(null); return; }
+      cv.width = s.w; cv.height = s.h;
+      cv.getContext("2d").drawImage(LOADED[at[0]].img, at[1] % s.cols * s.w, Math.floor(at[1] / s.cols) * s.h, s.w, s.h, 0, 0, s.w, s.h);
+      then(cv);
+    });
+  }
+
+  // which sheet an address on the page is ("url(blob:…)" -> "th-animals")
+  const sheetOf = (url) => Object.keys(LOADED).find((id) => LOADED[id].url && String(url).indexOf(LOADED[id].url) >= 0) || "";
+
+  global.JoshToys = Object.assign(api, { toy, crate, wagon, letterBalloon, units, numBlock, isoStack, place, load, cover, dress, wear, marks, things, thingOf, sheetOf, cut, PATIENCE_MS });
 })(typeof window !== "undefined" ? window : globalThis);

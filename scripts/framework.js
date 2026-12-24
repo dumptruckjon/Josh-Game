@@ -96,6 +96,7 @@
       class: "btn-big game__again", type: "button", hidden: "",
       onclick: () => start(),
     }, [zh ? (HL.AGAIN_LABEL || "再来 🔁") : "Again 🔁"]);
+    if (global.JoshToys && global.JoshToys.things) global.JoshToys.things(againBtn, true);
     const foot = el("div", { class: "game__foot" }, [againBtn]);
 
     screen.append(bar, prompt, stage, foot);

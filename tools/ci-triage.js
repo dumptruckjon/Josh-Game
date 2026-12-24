@@ -67,6 +67,13 @@ const SIGNATURES = [
     action: "Pages accepted the deploy but the CDN did not serve it within ~5 minutes. Re-run verify-live; if the site still serves an old build, the deploy watchdog will dispatch a fresh deploy.",
   },
   {
+    id: "page-died",
+    title: "The browser's page died in the middle of a test file",
+    transient: false,
+    re: /THE PAGE DIED \(/,
+    action: "Its process was killed, most often out of memory (run #641: Safari kept a copy of every picture for every element). The page it names is the last straw, not the cause: look for what grows from screen to screen.",
+  },
+  {
     id: "job-timeout",
     title: "A job ran out of time or was cancelled",
     transient: true,
@@ -138,7 +145,9 @@ function classify(text) {
     // test can PRINT "Multiple artifacts" while checking this very tool). Only
     // when every failure died on a transport error is the run transient.
     const net = failing.every((t) => NETWORK.test(t.error || ""));
-    primary = net
+    // (a file that ended because its page died fails as a FILE, with no assertion of its own)
+    const dead = matches.includes("page-died") && failing.every((t) => /\.test\.js$/.test(t.name));
+    primary = dead ? SIGNATURES.find((s) => s.id === "page-died") : net
       ? { id: "network", title: "Tests died on a network error", transient: true,
           action: "Every failing test hit a transport error, not an assertion. Re-run; if it repeats, check the site or the CDN." }
       : { id: "test-failure", title: `${failing.length} test${failing.length === 1 ? "" : "s"} failed`, transient: false,
@@ -242,6 +251,7 @@ const FIXTURES = [
   ["browser-install", "::warning::browser install attempt 3 HUNG — killed after 1500s\n::error::Playwright browser install failed 3 times — this is a real failure, not a hang"],
   ["npm-install", "npm error code ECONNRESET\nnpm error network aborted"],
   ["live-stale", "::error::Live site did not fully update to 35cbfb5a within ~5 min"],
+  ["page-died", "# THE PAGE DIED (its browser process was killed, most often out of memory) at http://127.0.0.1:41233/#music-pad\nTAP version 13\nnot ok 1 - /w/tests/mobile.test.js\n  ---\n  duration_ms: 900000\n  failureType: 'testCodeFailure'\n  exitCode: 1\n  error: 'test failed'\n  ...\n# tests 1\n# pass 0\n# fail 1"],
   ["job-timeout", "##[error]The job running on runner GitHub Actions 7 has exceeded the maximum execution time of 120 minutes."],
   ["test-failure", "TAP version 13\nnot ok 1 - the bed is on the lane\n  ---\n  duration_ms: 12\n  location: '/w/tests/td.test.js:9:1'\n  error: 'expected 0, got 3'\n  ...\n# tests 1\n# pass 0\n# fail 1"],
   ["network", "TAP version 13\nnot ok 1 - live boots\n  ---\n  error: 'page.goto: net::ERR_CONNECTION_RESET at https://x/'\n  ...\n# tests 1\n# pass 0\n# fail 1"],

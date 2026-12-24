@@ -2509,8 +2509,8 @@ test("guardrail: a PICTURE emoji must carry VS16 (text-default ones render monoc
   // toys.js's two look-up tables (which emoji has which picture) are names to
   // match, written without the U+FE0F every page's own emoji is matched without.
   // Nothing on a page is ever written from them: a picture carries the page's own.
-  const tables = /const (?:THINGS|SAME) = \{[^}]*\};/g, src = (f) => (f === "scripts/toys.js" ? strip(read(f)).replace(tables, "") : strip(read(f)));
-  assert.equal((strip(read("scripts/toys.js")).match(tables) || []).length, 2, "fixture: the two tables were found");
+  const tables = /const (?:(?:THINGS|SAME) = \{[^}]*\}|COVERS = "[^"]*");/g, src = (f) => (f === "scripts/toys.js" ? strip(read(f)).replace(tables, "") : strip(read(f)));
+  assert.equal((strip(read("scripts/toys.js")).match(tables) || []).length, 3, "fixture: the three tables were found");
   const bad = [];
   for (const f of files) {
     const cps = Array.from(src(f));
@@ -5271,6 +5271,24 @@ test("a page that loads WITHOUT one of its scripts is retried, then named", asyn
     await assert.rejects(() => p6.reload(), /did not run: \/scripts\/board-main\.js/, "a reload whose script never arrives must say WHICH");
   } finally { console.warn = warn; }
   assert.equal(r, H.NAV_ATTEMPTS, "…after exactly the bounded number of tries");
+});
+
+test("guardrail: a page that DIES ends its test file at once, and says which page", async () => {
+  // Run #641: Safari's page process was killed, no call ever came back, and the
+  // suite stood still until somebody stopped it. (A real browser and a real crash.)
+  const H = require("./helpers.js"), real = H.crash.end, said = [];
+  const b = await H.launchBrowser();
+  let heard; const crashed = new Promise((ok) => { heard = ok; });
+  H.crash.end = (why) => { said.push(why); heard(); };
+  try {
+    const c = await b.newContext(), p = await c.newPage();
+    await p.goto("about:blank");
+    p.goto("chrome://crash").catch(() => {});
+    await Promise.race([crashed, new Promise((ok) => setTimeout(ok, 10000))]);
+  } finally { H.crash.end = real; await b.close(); }
+  assert.equal(said.length, 1, "the file must end the moment its page dies: " + JSON.stringify(said));
+  assert.match(said[0], /^THE PAGE DIED \(.+\) at \S+/);
+  assert.match(String(real), /process\.exit\(1\)/, "…as a failure");
 });
 
 test("guardrail: a badge announcement has ONE owner", () => {

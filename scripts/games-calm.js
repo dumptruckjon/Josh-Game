@@ -394,10 +394,10 @@
 
       const turnEl = api.el("div", { class: "coop__turn", aria: { live: "polite" } });
       const targetEl = api.el("div", { class: "find__target" });
-      const basket = api.el("div", { class: "tt2__chest" });
+      const basket = api.el("div", { class: "tt2__finds" });
       const field = api.el("div", { class: "find__field" });
       api.stage.append(turnEl, targetEl, basket, field);
-      for (let i = 0; i < GOAL; i++) basket.appendChild(api.el("span", { class: "tt2__slot" }, ["▫️"]));
+      for (let i = 0; i < GOAL; i++) basket.appendChild(api.el("span", { class: "tt2__slot" }));
 
       function place() {
         const r = L.makeSoundHunt(WORDS, 6);

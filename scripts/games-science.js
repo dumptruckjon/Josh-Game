@@ -268,8 +268,11 @@
       [1, 0.66, 0.33].map((k) => '<path d="' + d + '" transform="translate(0 ' + (thick * k).toFixed(2) + ')"' + on(side, "0.9") + "/>").join("") +
       '<path d="' + d + '"' + on(color, "0.9") + "/>" + '<path d="' + d + '" fill="url(#jart-lit) none"/>';
   }
+  // Antarctica on its own is drawn from above the South Pole, round as it is on a globe
+  // (on the flat world it is a strip along the bottom edge: true on the board, no shape at all on a card)
   function piece(k) {
-    const l = land(k.region), size = Math.max(l.w, l.h * 1.05), pad = size * 0.09, t = size * 0.045;
+    const above = k.region === "an" && (((window.JoshMaps || {}).WORLD_MAP || {}).polar || {}).an;
+    const l = above ? { d: above, x: 5, y: 5, w: 90, h: 90 } : land(k.region), size = Math.max(l.w, l.h * 1.05), pad = size * 0.09, t = size * 0.045;
     return '<svg viewBox="' + [l.x + l.w / 2 - size / 2 - pad, l.y + l.h / 2 - size / 2 - pad + t, size + 2 * pad, size + 2 * pad].map((v) => v.toFixed(1)).join(" ") + '" aria-hidden="true">' + wood(l.d, k.color, t) + "</svg>";
   }
   function worldBoard(conts, home) {
@@ -639,8 +642,7 @@
       // Josh, from his hair to his shoes, and each part does something when it is
       // touched: a nod, a wave, a tickle, a knee up, a kick (toys.js "simon").
       const DOES = ["head", "hand", "tummy", "knee", "foot"];
-      const josh = ((api.C.FRIENDS || []).find((f) => f.name === "Josh") || {}).art || {};
-      const fig = window.JoshToys.toy("simon", () => (window.JoshArt ? window.JoshArt.friend(Object.assign({}, josh, { pic: "" })) : ""));
+      const fig = window.JoshToys.toy("simon", () => "");
       fig.el.classList.add("body__fig");
       wrap.appendChild(fig.el);
       api.stage.append(wrap);

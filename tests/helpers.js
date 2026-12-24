@@ -199,7 +199,19 @@ function guardNav(page, name, real) {
   };
 }
 
+// A page can DIE: Safari's page process ran out of memory in run #641, nothing
+// ever answered again, and the whole suite sat still until somebody stopped it.
+// A dead page ends its test file at once, saying which page it was; it can only
+// get worse from there, because the file's later tests share that page.
+const crash = { end(why) { process.stderr.write(why + "\n", () => process.exit(1)); } };
+function watchCrash(page) {
+  if (typeof page.on !== "function" || page.__watched) return; // (browser.newPage goes through newContext: once is enough)
+  page.__watched = true;
+  page.on("crash", () => crash.end("THE PAGE DIED (its browser process was killed, most often out of memory) at " + (page.url ? page.url() : "?")));
+}
+
 function retryNavigation(page) {
+  watchCrash(page);
   page.goto = guardNav(page, "goto", page.goto.bind(page));
   if (typeof page.reload === "function") page.reload = guardNav(page, "reload", page.reload.bind(page));
   return page;
@@ -335,7 +347,7 @@ module.exports = {
   fastRounds,
   findChromium, webkitAvailable, startServer, launchBrowser, launchMobileBrowser, ROOT,
   missingScripts,
-  withNavRetries, NAV_ATTEMPTS, TRANSIENT,
+  withNavRetries, NAV_ATTEMPTS, TRANSIENT, crash,
   decodePng,
   BOARD_MIDTURN,
 };

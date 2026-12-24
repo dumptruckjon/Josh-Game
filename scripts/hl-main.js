@@ -96,7 +96,7 @@
     s.__started = true;
     s.__onShow = function () {
       if (window.JoshToys) window.JoshToys.place(window.JoshToys.ROOMS.hl, s); // every menu of hers stands in her teahouse
-      if (window.JoshToys) window.JoshToys.wear(s);
+      if (window.JoshToys) { window.JoshToys.wear(s); window.JoshToys.things(s, true); }
       if (onShow) onShow();
     };
   }

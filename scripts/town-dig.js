@@ -372,7 +372,7 @@
     scene.append(card, tray, mold);
     api.stage.appendChild(scene);
     let ns = 0, nw = 0, phase = "sand", busy = false;
-    api.prompt("📋 ➡️ 🪣 ➡️ ⬜⬜⬜⬜", "Make cement! Look at the card: " + sand + " sand and " + water + " water. Tap the sand.");
+    api.prompt("📋 ➡️ 🪣 ➡️ 🛣️", "Make cement! Look at the card: " + sand + " sand and " + water + " water. Tap the sand.");
     api.next(s.b);
     s.b.addEventListener("click", () => {
       if (busy) return;
@@ -399,7 +399,7 @@
       frames(api, 12, 110, (i) => { drum.show((i + 1) % 4); api.tone(392 + 40 * (i % 2), { duration: 0.08, gain: 0.12 }); }, () => {
         busy = false;
         phase = "pour";
-        api.prompt("⬜⬜⬜⬜ 👇", "Now pour it! Tap the path.");
+        api.prompt("🛣️ 👇", "Now pour it! Tap the path.");
         api.next(mold);
       });
     });

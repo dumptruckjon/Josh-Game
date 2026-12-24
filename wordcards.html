@@ -68,6 +68,11 @@
   .cover__old{display:flex;align-items:center;justify-content:center;width:100%;height:100%;}
   .cover__new{display:none;width:100%;height:100%;background-repeat:no-repeat;pointer-events:none;}
   .home > .cover,.icon > .cover{width:54px;height:54px;margin:0 auto;}
+  /* A thing's picture lies over the emoji a card holds, which keeps its own place
+     and size (scripts/toys.js `things`), so nothing on a card or a tile moves. */
+  .thing{position:relative;display:inline-block;line-height:inherit;}
+  .thing__new{display:none;position:absolute;left:50%;top:50%;width:1.26em;height:1.26em;transform:translate(-50%,-50%);background-repeat:no-repeat;pointer-events:none;}
+  .thing--wait > .thing__old{opacity:0;}
   /* The menu's tiles, two across: a picture he knows it by, its name, its count.
      Six tracks, because fillLast() stretches a short last row to the full width. */
   .tiles{grid-auto-rows:1fr;}   /* every row as tall as the tallest, whatever font wraps a name */
@@ -193,7 +198,7 @@
      sticker, because the cards come in eight colors and a yellow hook on the
      yellow one was hardly there. */
   .pic{font-size:clamp(4.2rem,min(37vmin,24vh),19rem);line-height:1;}
-  .pic:not(.sentence){display:grid;place-items:center;width:1.36em;height:1.36em;border-radius:50%;
+  .pic:not(.sentence){display:grid;grid-template-columns:100%;place-items:center;width:1.36em;height:1.36em;border-radius:50%;
        background:radial-gradient(circle at 40% 34%,#fff 30%,rgba(255,255,255,.84));}
   /* A sight word has a sentence there instead: the only thing on its card's back,
      so it is as big as the longest of them (sixteen letters) can be on two lines. */
@@ -430,8 +435,9 @@
   }
   .mtile:active{transform:translateY(4px);box-shadow:0 4px 0 rgba(0,0,0,.22);}
   .mtile:focus-visible{outline:4px solid #fff;outline-offset:3px;}
-  .mchar{font-weight:800;font-size:clamp(2.2rem,11vmin,4.4rem);line-height:1;}
-  .mpic{font-size:clamp(2rem,10vmin,4rem);line-height:1;}
+  /* what he matches fills its tile, and never outgrows the shortest one (76px) */
+  .mchar{font-weight:800;font-size:clamp(2.2rem,min(17vmin,9vh),6rem);line-height:1;}
+  .mpic{font-size:clamp(2rem,min(20vmin,10vh),7rem);line-height:1;}
   /* The held tile is RINGED, never scaled. A scale cue on a gapped grid eats
      the inter-tile gap and can drop it under the spacing floor — the
      documented Copy Me! defect — while a ring paints outside layout, so the
@@ -2344,6 +2350,19 @@ paintSound();
    his bedroom comes up behind. Without them the marks and the dark ground stay. */
 if (window.JoshToys){
   JoshToys.wear(document.body);
+  /* What a card, a tile or a page holds wears its picture too, from the moment its
+     screen is opened: a picture nobody has asked to see is never fetched. The menu and
+     the shelves show dozens of little ones at once, and every screen has its buttons: those
+     come off the small sheet. */
+  for (const w of document.querySelectorAll(".wrap")){
+    const on = () => {
+      if (w.classList.contains("hidden")) return;
+      for (const m of w.querySelectorAll(".icon, .wear")) if (m.parentElement.id !== "hsay") JoshToys.things(m, true); // (that one fills half the screen)
+      JoshToys.things(w, w.id === "shelf" || w.id === "menu");
+    };
+    new MutationObserver(on).observe(w, { attributes: true, attributeFilter: ["class"] });
+    on();
+  }
   JoshToys.load("bedroom", (ok) => {
     if (!ok) return;
     const im = new Image(); im.alt = ""; im.draggable = false; im.src = JoshToys.srcOf("bedroom");

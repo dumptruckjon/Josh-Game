@@ -394,8 +394,8 @@ body {
 /* Deliberately small/quiet (adult-only; the text gate is the real lock). */
 .reset-stars {
   display: block; margin: 26px auto 6px; padding: 7px 16px;
-  border: none; border-radius: 999px; background: rgba(255, 255, 255, 0.5);
-  color: #5c6a7d; font-size: 0.82rem; font-weight: 700; cursor: pointer; /* AA vs the 50%-white pill (audit) */
+  border: none; border-radius: 999px; background: rgba(255, 255, 255, 0.72);
+  color: #4b586a; font-size: 0.82rem; font-weight: 700; cursor: pointer; /* AA over every room's picture */
   -webkit-tap-highlight-color: transparent; touch-action: manipulation;
 }
 .reset-stars:active { transform: scale(0.97); }
@@ -602,13 +602,16 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
    A toy is a window onto one frame of its sheet: the window has the frame's
    shape, the sheet inside is as many windows wide and tall as it has frames,
    and showing a frame slides the sheet. `.pic__old` holds the old drawing for
-   the day a picture never arrives. */
+   the day a picture never arrives. It stands in the middle of the window, which
+   keeps its room: a late picture used to push the whole game down the page the
+   moment it came (112 games, under his finger). */
 .pic { display: block; position: relative; width: 100%; }
 .pic__win { display: block; position: relative; width: 100%; height: 0; overflow: hidden; }
 .pic__sheet { position: absolute; top: 0; left: 0; display: block; max-width: none; pointer-events: none; -webkit-user-drag: none; }
 .pic__old { display: none; }
-.pic--old .pic__win { display: none; }
-.pic--old .pic__old { display: block; width: 62%; margin: 0 auto; line-height: 1.1; text-align: center; }
+.pic--old .pic__old { display: block; position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); width: 62%; margin: 0 auto; line-height: 1.1; text-align: center; }
+.pic--old.pic--flat .pic__old { top: 0; bottom: 0; width: 100%; transform: none; } /* an emoji or a flat shape, drawn as big as the picture */
+.pic--flat .pic__old svg { display: block; width: 100%; height: 100%; }
 .choice .pic--old .pic__old { width: 100%; }
 /* The scene a game stands in, behind everything, right to the edges of the
    screen. Portrait only: on its side the phone would show nothing but sky. */
@@ -625,9 +628,14 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
      a word with a hole in it) lie on a soft white patch, or a red block or a
      green tree behind them eats a letter. The patch is a shadow's spread, so it
      adds no height: not one page got taller for it. */
+  /* (the room beside the words is there from the first moment, game--room: when it
+     came with the scene, a late scene pushed a word onto a second line) */
+  .game--room:not(.game--hl) .coop__turn, .game--room:not(.game--hl) .sort__binLabel, .game--room:not(.game--hl) .sdice__label, .game--room:not(.game--hl) .cg__label, .game--room:not(.game--hl) .spot__label,
+  .game--room:not(.game--hl) .music__hint, .game--room:not(.game--hl) .find__targetLabel, .game--room:not(.game--hl) .spy__targetLabel, .game--room:not(.game--hl) .cd__num, .game--room:not(.game--hl) .tc__num, .game--room:not(.game--hl) .vowel__word, .game--room:not(.game--hl) .digf__word, .game--room:not(.game--hl) .solid__label, .game--room:not(.game--hl) .grow__num, .game--room:not(.game--hl) .partner__say {
+    width: -webkit-fit-content; width: fit-content; max-width: 100%; margin-left: auto; margin-right: auto; padding-left: 0.35em; padding-right: 0.35em;
+  }
   .game--place:not(.game--hl) .coop__turn, .game--place:not(.game--hl) .sort__binLabel, .game--place:not(.game--hl) .sdice__label, .game--place:not(.game--hl) .cg__label, .game--place:not(.game--hl) .spot__label,
   .game--place:not(.game--hl) .music__hint, .game--place:not(.game--hl) .find__targetLabel, .game--place:not(.game--hl) .spy__targetLabel, .game--place:not(.game--hl) .cd__num, .game--place:not(.game--hl) .tc__num, .game--place:not(.game--hl) .vowel__word, .game--place:not(.game--hl) .digf__word, .game--place:not(.game--hl) .solid__label, .game--place:not(.game--hl) .grow__num, .game--place:not(.game--hl) .partner__say {
-    width: -webkit-fit-content; width: fit-content; max-width: 100%; margin-left: auto; margin-right: auto; padding-left: 0.35em; padding-right: 0.35em;
     background: rgba(255, 255, 255, 0.86); box-shadow: 0 0 0 0.16em rgba(255, 255, 255, 0.86); border-radius: 0.5em;
   }
   /* A card or a slot that let the old plain sky through is solid in a room… */
@@ -639,10 +647,12 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
     background: rgba(255, 255, 255, 0.94); box-shadow: 0 0 0 8px rgba(255, 255, 255, 0.94); border-radius: 14px;
   }
   /* The coloring book's shelf names, and the pages of the Sticker Book: paper, not the room's toys behind them. */
-  .game--place .color-shelf { width: -webkit-fit-content; width: fit-content; max-width: 100%; padding: 2px 0.6em; border-radius: 1em; background: rgba(255, 255, 255, 0.88); }
+  .game--room .color-shelf { width: -webkit-fit-content; width: fit-content; max-width: 100%; padding: 2px 0.6em; }
+  .game--place .color-shelf { border-radius: 1em; background: rgba(255, 255, 255, 0.88); }
   .stickers.game--place .sticker-grid { background: rgba(255, 255, 255, 0.88); box-shadow: 0 0 0 10px rgba(255, 255, 255, 0.88); border-radius: 16px; }
   /* 华丽's long lines are cream, and a lantern behind one took a word. */
-  .game--place .hl-bigline:not(.hl-festitem) { width: -webkit-fit-content; width: fit-content; max-width: 100%; margin-left: auto; margin-right: auto; padding: 0 0.35em; border-radius: 0.4em; background: rgba(82, 14, 13, 0.82); box-shadow: 0 0 0 0.16em rgba(82, 14, 13, 0.82); }
+  .game--room .hl-bigline:not(.hl-festitem):not(.hl-clue) { width: -webkit-fit-content; width: fit-content; max-width: 100%; margin-left: auto; margin-right: auto; padding: 0 0.35em; }
+  .game--place .hl-bigline:not(.hl-festitem):not(.hl-clue) { border-radius: 0.4em; background: rgba(82, 14, 13, 0.82); box-shadow: 0 0 0 0.16em rgba(82, 14, 13, 0.82); }
 }
 @media (orientation: landscape) { .place { display: none; } }
 /* A COVER (toys.js): a door's or a box's picture. As big as the mark it takes
@@ -655,6 +665,10 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
 .thing { position: relative; display: inline-block; line-height: inherit; }
 .thing__new { display: none; position: absolute; left: 50%; top: 50%; width: 1.26em; height: 1.26em; transform: translate(-50%, -50%); background-repeat: no-repeat; pointer-events: none; }
 .thing--wait > .thing__old { opacity: 0; }
+/* on a big red button a picture stands on a white dot, or an orange arrow is lost on it */
+.btn-big .thing { position: relative; }
+.btn-big .thing::before { content: ""; position: absolute; left: 50%; top: 50%; width: 1.5em; height: 1.5em; border-radius: 50%; background: #fff; transform: translate(-50%, -50%); }
+.btn-big .thing__old { position: relative; }
 .cover--fill { width: 100%; height: 0; padding-top: 100%; }
 .cover--fill > .cover__old, .cover--fill > .cover__new { position: absolute; top: 0; left: 0; }
 /* Josh's buddy throws his arms up when he is right (his second picture). */
@@ -1512,6 +1526,10 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
 /* ---------- Team Treasure (co-op find) ---------- */
 /* the chest fills up, a jewel a turn */
 .tt2__chest { width: min(42vw, 164px); margin: -6px auto 0; }
+/* one place for each thing the two of them find: an empty dashed ring until then */
+.tt2__finds { text-align: center; font-size: 1.7rem; line-height: 1; }
+.tt2__slot { display: inline-flex; align-items: center; justify-content: center; width: 1.2em; height: 1.2em; margin: 0 0.12em; vertical-align: middle; }
+.tt2__slot:empty { border: 2px dashed rgba(91, 75, 138, 0.5); border-radius: 50%; }
 
 
 /* ---------- Thwip! Web Up (web-building) ---------- */
@@ -1799,8 +1817,7 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
 }
 .train__engine { width: 84px; flex: none; margin: 0 -6px 0 -2px; }
 .wagon { display: block; position: relative; flex: 1 1 0; min-width: 0; font-weight: 900; }
-.wagon .pic--old .pic__old { position: absolute; top: 14%; left: 7%; width: 86%; height: 64%; margin: 0; border-radius: 12%; background: var(--paint); }
-.wagon .pic--old { height: 0; padding-top: 111%; }
+.wagon .pic--old .pic__old { top: 14%; bottom: auto; width: 86%; height: 64%; border-radius: 12%; background: var(--paint); }
 .wagon__words { position: absolute; top: 21%; left: 6%; right: 6%; height: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
 .at__car { max-width: 66px; font-size: 1.9rem; }
 .dt__car { max-width: 58px; font-size: 0.82rem; }
@@ -2060,6 +2077,7 @@ body.hl-mode .brand { color: #ffe9b0; }
 .game--hl .hl-tilebtn { min-height: 96px; padding: 0; background: none; border: none; box-shadow: none; border-radius: 16px; }
 .mj { max-width: clamp(84px, 28vw, 150px); margin: 0 auto; }
 .mj .pic__old, .hl-tilebtn .pic--old .pic__old { width: 100%; padding: 12px 0; border-radius: 12px; background: #fffdf5; box-shadow: 0 4px 0 #1f9a5c; font-size: 2rem; }
+.mj.pic--flat .pic__old, .hl-tilebtn .pic--flat.pic--old .pic__old { padding: 0; }
 .hl-tileface {
   display: block; font-size: 1.5rem; font-weight: 900; line-height: 1.15;
   color: #b71c1c; text-align: center;
@@ -2228,7 +2246,7 @@ body.hl-mode .brand { color: #ffe9b0; }
    winning that contest. It takes the dark plate her sibling game hl-panda
    already uses for exactly this job. */
 .hl-clue {
-  background: rgba(74, 12, 12, 0.72); border: 2px solid rgba(212, 164, 55, 0.35); border-radius: 16px;
+  background: rgba(74, 12, 12, 0.84); border: 2px solid rgba(212, 164, 55, 0.35); border-radius: 16px;
   padding: 10px 14px; color: #fff8ec; text-shadow: none; width: fit-content;
   margin-left: auto; margin-right: auto;
 }
@@ -2251,7 +2269,7 @@ body.hl-mode .brand { color: #ffe9b0; }
 
 /* ---- 眼明手快 ---- */
 .hl-pondbox { position: relative; width: 100%; max-width: 640px; margin: 0 auto; }
-.hl-pondbox > .pic--old { height: 0; padding-top: 63.5%; border-radius: 30px; background: linear-gradient(180deg, #bfe9ff, #8fd4f5); }
+.hl-pondbox > .pic--old { border-radius: 30px; background: linear-gradient(180deg, #bfe9ff, #8fd4f5); }
 .hl-pond { position: absolute; top: 9%; right: 8%; bottom: 11%; left: 8%; width: auto; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; align-items: center; }
 /* A picture she must COUNT or TELL APART has to grow with the screen. Measured on
    her iPad: the pond's cells doubled (79 -> 169px wide) while the glyph stayed a
@@ -2311,7 +2329,7 @@ body.hl-mode .brand { color: #ffe9b0; }
 .hl-strings { grid-template-columns: 1fr; gap: var(--pad); width: 95%; max-width: 420px; } /* 95%: five boards and the line under them fit her phone */
 /* The board is a picture (toys.js `guzheng`); the string over it is the page's own, so it can shake. */
 .game--hl .hl-string { min-height: 76px; padding: 0; background: none; border: none; box-shadow: none; border-radius: 18px; position: relative; display: block; }
-.game--hl .hl-string .pic--old { height: 80px; border-radius: 18px; background: linear-gradient(180deg, #e8b374, #b87a42); }
+.game--hl .hl-string .pic--old { border-radius: 18px; background: linear-gradient(180deg, #e8b374, #b87a42); }
 .hl-string__line {
   position: absolute; left: 8.5%; right: 8.5%; top: calc(50% - 2px); height: 4px; border-radius: 3px; pointer-events: none;
   background: linear-gradient(180deg, #fffbe6, #e9c14f 55%, #8f6410); box-shadow: 0 5px 4px rgba(60, 25, 0, 0.4);
@@ -2646,8 +2664,7 @@ body.hl-mode .brand { color: #ffe9b0; }
 .silly2__stage .pic + .pic { position: absolute; top: 0; left: 0; }
 .silly2__stage--boing { animation: truckBump 0.24s ease-out; }
 /* The old drawing's own places: the glasses on the EYES (they were on the chin). */
-.silly2__stage .pic--old { height: 220px; }
-.silly2__stage .pic--old .pic__old { position: absolute; top: 0; left: 0; width: 100%; }
+.silly2__stage .pic--old .pic__old { width: 100%; }
 .silly2__hat { position: absolute; top: 0; left: 50%; transform: translateX(-50%); font-size: 3.4rem; }
 .silly2__face { position: absolute; top: 54px; left: 50%; transform: translateX(-50%); font-size: 6rem; line-height: 1; }
 .silly2__spex { position: absolute; top: 70px; left: 50%; transform: translateX(-50%); font-size: 2.9rem; line-height: 1; }
@@ -2822,6 +2839,7 @@ body.hl-mode .brand { color: #ffe9b0; }
 .glass__glass { padding: 6px; }
 .glass__glass svg { display: block; }
 .glass__glass .pic { max-width: 92px; margin: 0 auto; }
+.glass__glass .pic--old .pic__old { width: 74%; }
 
 /* Partner Up — ducks pairing off. */
 .partner__say { text-align: center; font-size: clamp(1.1rem, 5.5vw, 1.5rem); font-weight: 800; color: #2b6cff; margin: 4px 0 10px; min-height: 1.6em; }
@@ -4043,7 +4061,7 @@ button.bn-swatch { cursor: pointer; }
   padding: 6px 4px 8px; border: 4px solid #312e81; border-radius: 14px;
   background: #ffffff; color: #1e1b4b; box-shadow: var(--card-shadow); font: inherit; line-height: 1;
 }
-.bn-tc--table { width: var(--tt-w, 110px); height: calc(var(--tt-w, 110px) * 1.2); min-height: 0; }
+.bn-tc--table { padding: 3px; width: var(--tt-w, 110px); height: calc(var(--tt-w, 110px) * 1.2); min-height: 0; }
 .bn-tc--empty { width: var(--tt-w, 110px); height: calc(var(--tt-w, 110px) * 1.2); min-height: 0; border-style: dashed; border-color: #9aa3c7; background: transparent; box-shadow: none; }
 button.bn-tc { cursor: pointer; }
 .bn-tc--still { opacity: 0.92; }
@@ -4051,6 +4069,7 @@ button.bn-tc { cursor: pointer; }
 .bn-tc--fresh { animation: bnCardIn 0.3s ease-out; }
 @keyframes bnCardIn { from { transform: translateY(40%) scale(0.8); opacity: 0.4; } to { transform: none; opacity: 1; } }
 .bn-tc__n { font-size: 1.6em; font-weight: 900; }
+.bn-tc__n--teen { font-size: 1.2em; } /* two ten-frames under it: at 1.6em the ones ran out through the bottom of the card */
 .bn-tc__dots { display: grid; grid-template-columns: repeat(5, 0.22em); grid-auto-rows: 0.22em; gap: 0.06em; }
 /* a teen card: the full ten above its ones, two ten-frames stacked (a grid,
    so the gap holds on iOS 14) */
@@ -5165,7 +5184,7 @@ button.bn-pickd { cursor: pointer; }
 .sdice__die--roll { animation: sdiceRoll 420ms ease-out; }
 @keyframes sdiceRoll { 0% { transform: rotate(-10deg) scale(0.9); } 60% { transform: rotate(6deg) scale(1.04); } 100% { transform: none; } }
 .sdice__btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; width: 100%; max-width: 520px; margin: 0 auto; }
-.sdice__btns .btn-big { min-width: 0; width: 100%; }
+.sdice__btns .btn-big { min-width: 0; width: 100%; padding: 0 8px; white-space: nowrap; font-size: clamp(1.15rem, 5.4vw, 1.5rem); }
 .sdice__roll { order: 1; }
 .sdice__end { order: 2; } /* first in the DOM for the harness, right on the screen */
 .sdice__end--off { opacity: 0.5; box-shadow: none; } /* asleep until there is a story to end */

@@ -1,6 +1,6 @@
 # 🧸 Real pictures in Josh's games
 
-**Status: BUILT (2026-12), twenty-five parts.** The owner, after Puzzle World's art: "Now that
+**Status: BUILT (2026-12), twenty-seven parts.** The owner, after Puzzle World's art: "Now that
 we have the new art engine what else can/should we improve?", then "Yes. Do those
 and then keep going." Each part shipped on its own.
 
@@ -31,9 +31,12 @@ and then keep going." Each part shipped on its own.
 | 23 | the last flat boards: Penny Shop is a shop, tic-tac-toe a wooden board, the number tray, the cheese and its mouse; fourteen animals that wave back in Hi, Animals! | built |
 | 24 | the things he taps on: 393 animals, foods, cars, toys, faces, shapes and signs, shown in every game wherever it writes the emoji | built |
 | 25 | the signs over every question, and Game Night's cards, squares and boards: the same pictures (473 of them now) | built |
+| 26 | Word Cards: a picture on every flash card, matching tile, lesson, sentence and page of a book, and the ten number blocks (723 now) | built |
+| 27 | Gobble Hole: everything he eats, in all 72 places, on the ground, in the meter and on the wall of all he ate (817) | built |
+| 28 | The last plain emojis (signs in words, menus, New Worlds), thick maps, and a picture that comes late moves nothing (822) | built |
 
-**Left alone on purpose:** flags (a flag is a flag), Seek & Find, Gobble Hole and the
-Color Book (each has a style that works), and POOPA (Josh's own art).
+**Left alone on purpose:** flags (a flag is a flag), Seek & Find's busy pictures and the
+Color Book's pages (each has a style that works), the fort, and POOPA (Josh's own art).
 
 ## 1. What a picture has to do
 
@@ -461,6 +464,56 @@ Part 25, the signs and Game Night (the tenth sheet, `th-signs`; 473 models in al
   SHADOW card: the shadow is made from the picture too, so it still matches.
 - Reading the code for every emoji a board can write (not only the ones on screen when a test
   looked) is what found Treasure Dig pointing with four 3D arrows and four flat ones.
+
+Part 26, Word Cards (five sheets more: `th-zoo`, `th-home`, `th-folk`, `th-about`, `th-extra`,
+and a block for each number from 0 to 9 on `th-signs`):
+
+- **All 512 cards, 218 characters and 102 books** wear the pictures. A picture on a flash card is the
+  ANSWER, so all 467 of them were looked at beside their word, on one sheet with the words under
+  them; a card whose picture could be another word is a wrong card.
+- **A screen turns them on when it is opened**, never when the page is built, so nothing hidden is
+  fetched. The menu and the two shelves show a hundred little ones at once: the covers of the books
+  and what the letter teams wear are on the small sheet too (`COVERS`), and those screens bring that
+  one file and no other.
+- Flash card faces turned away are still hidden from a screen reader, picture and all.
+
+Part 27, Gobble Hole (`th-out` and `th-bits`):
+
+- The renderer paints, it does not write, so it asks for a thing's picture on a small canvas of its
+  own (`JoshToys.cut`) and measures the picture's ink exactly as it measured the emoji's: every
+  size, hop, shadow and fall is as it was. A place asks for all its pictures as it opens and lets go
+  of the last place's. While one is on its way nothing stands there for 0.7 seconds; after that, or
+  if it never comes, the emoji does.
+- His crown, a locked gate's padlock, the pointing hand, the arrow at the edge, the meter and the
+  wall of all he ate are the same pictures.
+- All 72 places were photographed twice. One thing had to change: Moon Garden's round gates lay flat
+  on the ground, a white ring round a dark middle with a moon in it, and two of them in the dark were
+  a pair of eyes. A gate stands up now: a white wall, a tiled roof, and a garden through its doorway.
+- A test that waited for things to stand clear of each other found three some days and seven on
+  others. It puts six things out itself now, for one picture, in three places.
+
+Part 28, the last plain emojis, and the wait for a picture:
+
+- **A picture that came late used to move the game.** On a slow signal the old drawings stand in
+  after 0.7 seconds, and they were a different size: 112 of the 126 games with a picture jumped under
+  his finger the moment it came, and three had nothing to count or to tap until then. The picture's
+  window keeps its room now, whatever stands in it, and what stands in is as big as the picture: an
+  emoji is drawn to fit, and what a game is played ON (the lights of Copy My Picture, the crates, the
+  pond, the blocks to add) is a flat shape in the same place (`FLAT` in toys.js). A test starts every
+  game and every New Worlds level with the pictures held back, lets them come, and measures again.
+- **An emoji inside words is a picture too** ("Find the 💎!"), always from the small sheet, and so are
+  the menus', New Worlds' and the party's. A bare ▶ is lettering. A test looks at every game from its
+  first screen to its party, every menu and every level, and names any plain emoji it can see.
+- **The maps are thick**: each piece of land has a side and a shadow on the water, made from its own
+  outline and laid under it, so what is under a pin is what it was. Antarctica's card shows it from
+  above (`polar` in map-shapes.js); on a flat world map it is only a strip along the bottom.
+- **Every sheet is held ONCE** (`load`, `arrived` in toys.js). Safari gives each element that names
+  a picture by its web address a request and an unpacked copy of its own, about 15MB, and keeps it
+  after the screen is left: 160 games took 3.9GB, and the page was killed. The sheet is fetched once,
+  every element shows that one copy (a blob address), and 160 games take 1.4GB with no growth after.
+  `sheetOf(address)` says which sheet an element is showing; tests ask it, never the address.
+- **Words on a scene have their room before the scene comes** (`game--room` when the picture is asked
+  for, `game--place` when it is there): the paper's padding used to push a word onto a second line.
 
 To add a game: write its line in `tools/tile-sheets.py`, put its id in the same place in
 `TILES` (toys.js), and run `python3 tools/tile-art.py bits --out /tmp/bits` (and

@@ -11259,7 +11259,7 @@ tooling.
 │   ├── tile-art.py             # 🧸 the pictures on the shelves: `bits` renders fifty-five small models (an ear, a magnet, a mahjong tile…), `shelves` puts every tile together through tile-sheets.py
 │   ├── tile-sheets.py          # 🧸 one line a game: which frames of which sheets make its tile, and where; also the round buttons' six pictures. The order is `TILES` in scripts/toys.js, held to it by a test. Gobble Hole's and Seek & Find's doors are here too
 │   ├── hole-art.py             # 🧸 the small models only Gobble Hole's doors needed (a fire truck, the big top, a volcano…) and Word Cards' storybook and sun; tile-sheets.py calls them `hbits`
-│   ├── thing-art.py            # 🍎 the things he taps on, 473 small models on ten sheets (animals, foods, cars, sky, toys, marks, faces, people, signs…), and all of them again small (`th-small`) for the signs over a question: scripts/toys.js shows one wherever a game writes that emoji (`THINGS`, held equal to SHEETS here by a test). Its models come from this file and from tile-art.py and hole-art.py
+│   ├── thing-art.py            # 🍎 the things he taps on, 822 small models on seventeen sheets (ten for the games: animals, foods, cars, sky, toys, marks, faces, people, signs…; five more for Word Cards; two more for Gobble Hole), and the games' ten again small (`th-small`, with the books' covers) for the signs over a question: scripts/toys.js shows one wherever a game writes that emoji, and Gobble Hole paints them (`JoshToys.cut`) (`THINGS`, held equal to SHEETS here by a test). Its models come from this file and from tile-art.py and hole-art.py
 │   ├── tile-maps.js            # 🧸 the World maps as plain pictures for tile-sheets.py: `node tools/tile-maps.js DIR`
 │   ├── poopa-art.py            # 💩 cuts Josh's drawings out of photographs of his pages (hand-typed polygons) and draws the junk in the same pencil and crayon, into assets/poopa and scripts/poopa-art.js. The photographs are NOT in the repo and never go in it: `python3 -I tools/poopa-art.py <folder of page photos> --out assets/poopa`
 │   ├── map-gen.js              # 🗺️ builds scripts/map-shapes.js: `node tools/map-gen.js <dir>` where <dir> holds Natural Earth geojson (110m/50m countries, 10m states) and d3-geo; every place is a real [lon, lat] in content.js, a pin sits on its spot or is moved with a line to it
@@ -17528,3 +17528,39 @@ them arrows beside four that had one. (4) An emoji inside a drawing (SVG text) n
 in the drawing too. Its `getBoundingClientRect` is the whole sheet's: measure with the drawing's
 own numbers. (5) A small copy of every picture on ONE sheet costs less than the ten big sheets a
 row of signs would have asked for.
+
+**WORD CARDS AND GOBBLE HOLE WEAR THE PICTURES (2026-12; PLAN_TOYS.md, parts 26 and 27).** (1) **A
+flash card's picture is its answer, so look at every one beside its word.** One sheet of all 467 with
+the words under them took a few minutes and is the only check that can say "that is not a vest". (2)
+**Turn pictures on when a screen is opened**: turned on for the whole page, Word Cards fetched three
+big sheets for screens nobody had opened, and the menu ten for chips 30px high. (3) **A game that
+paints needs the picture, not a page element**: Gobble Hole measures the ink of a small canvas either
+way, so nothing about size or falling changed; only the canvas did. (4) A table of emoji has more than
+one way to write a thing (a tiger's face, a globe turned round): `SAME` names them, and must never
+name one that is drawn. (5) **An emoji can be three characters, or two**: a number block is "1" and a
+mark that draws the box, so every place that cuts a string into emoji uses the one `each`.
+
+
+**A PICTURE THAT COMES LATE MOVED THE GAME, AND NO TEST HAD EVER LOOKED DURING THE WAIT (2026-12;
+PLAN_TOYS.md, part 28).** (1) **112 of the 126 games with a picture jumped under his finger** when it
+came more than 0.7s late, because the drawing that stood in was another size; Copy My Picture, Build
+the Number and the sorters had nothing at all to tap or count until then. It showed up as one red test
+of a dot's colour on a busy machine: the dots had moved between two looks. Ask why a thing moved
+before making the test wait. (2) **Whatever stands in for something takes its room**: the picture's
+window keeps its shape, and the stand-in is drawn inside it. (3) Photograph the page with the pictures
+BLOCKED, not only with them: that is what a first visit after every deploy looks like. (4) An older
+test that counts "every span in the wall" breaks when a picture is laid in each: count the direct
+children.
+
+**SAFARI KEPT A COPY OF EVERY PICTURE FOR EVERY ELEMENT, AND THE ONLINE RUN FROZE (2026-12; PLAN_TOYS.md,
+part 28).** (1) Run #641 did not go red, it stopped: the page's process had been killed for memory
+halfway through the walk of all the games, and nothing ever answered again. It is his phone's
+engine, so it was his problem too. Each element that names a sheet by its web address gets its own
+unpacked copy, kept after the screen is gone; one blob address per sheet ended it (toys.js `load`). (2)
+**A real WebKit can run here**: `apt-get install webkit2gtk-driver xvfb`, then drive MiniBrowser through
+WebKitWebDriver. It is not Playwright's build, but it is the same engine for memory, fonts and
+filters. Read the memory of ITS processes only; the first numbers counted every browser on the
+machine. (3) **A dead page ends its test file at once now** (`crash` in tests/helpers.js), and
+`tools/ci-triage.js` names it. (4) A test that reads painted colors must wait for the last party's
+confetti: "a color given away" was a falling square, one run in two. (5) Room for something that
+comes later (a paper behind words) belongs to the page from the start, or the words move when it comes.

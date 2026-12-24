@@ -870,9 +870,9 @@
       line(o, "🎨 Color Book last played: " + lastSeen("color", now), "progress__last");
       if (d.jig) bar2(o, "🧩 Puzzles", d.jig.won, d.jig.total);
       line(o, "🧩 Puzzles last played: " + lastSeen("jig", now), "progress__last");
-      if (d.poopa) bar2(o, "💩 Poopa books", d.poopa.won, d.poopa.total);
-      line(o, "💩 Poopa last played: " + lastSeen("poopa", now), "progress__last");
-      bar2(o, "👵🏻 华丽's games", d.huali.won, d.huali.total);
+      if (d.poopa) bar2(o, "Poopa books", d.poopa.won, d.poopa.total);
+      line(o, "Poopa last played: " + lastSeen("poopa", now), "progress__last");
+      bar2(o, "华丽's games", d.huali.won, d.huali.total);
       screen.dataset.won = String(d.josh.won);
     };
   }
@@ -947,6 +947,9 @@
     document.body.classList.toggle("at-door", !!door && !door.hidden); // (the title lies on the scene there)
     // the bar's round buttons wear their pictures (the fort is Jon's, and keeps its own)
     if (up && window.JoshToys && window.JoshToys.marks && !up.matches(".td-screen")) window.JoshToys.marks(up);
+    // …and what a menu writes ("⭐ 3 / 12", "🔬 Science") wears its picture as it does in a
+    // game. Josh's Poopa is all his own drawing; the front door writes no emoji.
+    if (up && window.JoshToys && window.JoshToys.things && !document.body.classList.contains("in-game") && !up.matches(".td-screen, .poopa-screen, #screen-start")) window.JoshToys.things(up, true);
     if (bar) bar.classList.toggle("game__bar--four", bar.children.length > 2 && bar.lastElementChild.matches("button, a"));
   }
   function openScreen() {

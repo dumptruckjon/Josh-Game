@@ -290,6 +290,7 @@
     holder = play.querySelector(".color-holder");
     pots = play.querySelector(".color-pots");
     box = play.querySelector(".color-box");
+    if (global.JoshToys && global.JoshToys.things) global.JoshToys.things(box.querySelector(".color-boxrow"), true);
     titleEl = play.querySelector(".color-pagename");
     play.querySelector(".color-back").addEventListener("click", () => { location.hash = "#color-home"; });
     play.querySelector(".color-hear").addEventListener("click", () => {

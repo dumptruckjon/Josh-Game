@@ -3276,7 +3276,7 @@ function auditContrast() {
     // MATCHES THE ASCII DIGITS (they are keycap bases), so an emoji test would
     // silently exempt every number on the page, which is how the fort's own
     // audit once skipped its prices, gold and lives.
-    if (!/[\p{L}\p{Nd}]/u.test(txt)) continue;
+    if (!/[\p{L}\p{Nd}]/u.test(txt) || /^[0-9]\uFE0F?\u20E3$/.test(txt)) continue; // (1️⃣ is a picture)
     const el = n.parentElement;
     if (!el) continue;
     const cs = getComputedStyle(el);
@@ -3408,7 +3408,7 @@ test("CONTRAST: every ACTIVE text run in Josh's and 华丽's worlds clears AA", 
       // ART is "no letter and no digit". The obvious spelling is a trap:
       // \p{Emoji_Component} MATCHES THE ASCII DIGITS, which once made the fort's
       // own audit skip every price and score in the game.
-      const isArt = (t) => !/[\p{L}\p{Nd}]/u.test(t);
+      const isArt = (t) => !/[\p{L}\p{Nd}]/u.test(t) || /^[0-9]\uFE0F?\u20E3$/.test(t); // (1️⃣ is a picture)
       const out = { runs: 0, judged: 0, shadowed: 0, exempt: 0, positional: 0, fails: [] };
       const seen = new Set();
       for (const el of document.querySelectorAll("*")) {
@@ -8081,7 +8081,7 @@ test("📊 Grown-ups: the progress page reads every world's own save, writes not
     assert.deepEqual(hl && hl[1], "0 / " + want.hl, "her games are counted out of her own total");
     const lasts = await pg.evaluate(() => [...document.querySelectorAll("#screen-progress .progress__last")].map((p) => p.textContent));
     assert.deepEqual(lasts, ["Last played: today", "Last opened: yesterday",
-      "🕳️ Gobble Hole last played: 3 days ago", "🎲 Game Night last played: not yet", "🔍 Seek & Find last played: not yet", "🎨 Color Book last played: not yet", "🧩 Puzzles last played: not yet", "💩 Poopa last played: not yet"],
+      "🕳️ Gobble Hole last played: 3 days ago", "🎲 Game Night last played: not yet", "🔍 Seek & Find last played: not yet", "🎨 Color Book last played: not yet", "🧩 Puzzles last played: not yet", "Poopa last played: not yet"],
       "each area says when it was last opened, in calendar days, and a time from the future is not trusted");
     // Every bar on a card lines up: the count beside it ("0 / 9", "1 / 66")
     // must not change how long the bar is.

@@ -605,7 +605,7 @@
       LAYERS.forEach((ly) => { ly.idx = 0; ly.on = T.toy(ly.pic, old(ly)); face.appendChild(ly.on.el); });
       ["hat", "face", "spex"].forEach((key) => {
         const ly = LAYERS.find((l) => l.key === key);
-        const look = T.toy(ly.pic, (f) => ly.opts[f]);
+        const look = T.toy(ly.pic, (f) => "<b>" + ly.opts[f] + "</b>");
         const b = api.el("button", { class: "choice silly2__btn silly2__btn--" + key + " tap", type: "button", dataset: { toy: "1" }, aria: { label: "change " + ly.label } }, [look.el]);
         b.addEventListener("click", () => {
           ly.idx = (ly.idx + 1) % ly.opts.length;

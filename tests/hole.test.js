@@ -572,7 +572,7 @@ test("the WIN: the vortex slurps everything, Josh's buddy cheers, ⭐ is saved, 
   assert.equal((await page.evaluate(() => window.__HOLE.save())).done[lastId], true, "the ⭐ is recorded");
   await page.locator(".hole-win").waitFor({ state: "visible", timeout: 4000 });
   assert.equal(await page.locator(".hole-win__n").textContent(), String(total), "the count says how much Gobble ate");
-  assert.equal(await page.locator(".hole-win__wall span").count(), total, "a wall of everything he ate");
+  assert.equal(await page.locator(".hole-win__wall > span").count(), total, "a wall of everything he ate");
   const btns = await page.evaluate(() => [...document.querySelectorAll(".hole-win__row .btn-big")].map((b) => {
     const r = b.getBoundingClientRect(); return { w: r.width, h: r.height, x: r.x, r: r.right };
   }));
@@ -2685,6 +2685,96 @@ test("Gobble Hole never touches Josh's games: no registry entry, no sticker, its
 
 test("no uncaught page errors anywhere in the Gobble run", () => {
   assert.deepEqual(pageErrors, [], "page errors: " + pageErrors.join(" | "));
+});
+
+test("🍎 every thing in EVERY place is one of the app's own pictures, painted right where it stands; and the day a sheet never comes, a moment of nothing, then the emoji", async () => {
+  const ids = await page.evaluate(() => window.HoleData.SCENES.map((d) => d.id));
+  assert.ok(ids.length >= 72, "fixture: every place (" + ids.length + ")");
+  await go("#hole-home", "#screen-hole-home");
+  const r = await page.evaluate(async (all) => {
+    const nap = (ms) => new Promise((ok) => setTimeout(ok, ms)), bad = [];
+    for (const id of all) {
+      window.__HOLE.start(id);
+      for (let k = 0; k < 60 && window.__HOLE.info().waiting; k++) await nap(50);
+      const i = window.__HOLE.info(), want = new Set([...window.__HOLE.state().objects.map((o) => o.e), "👑", "🔒", "👇"]).size;
+      if (i.waiting || i.pictures !== want) bad.push(id + ": " + i.pictures + " of " + want + ", " + i.waiting + " on their way");
+    }
+    return bad;
+  }, ids);
+  assert.deepEqual(r, [], "a place shows a plain emoji among the pictures");
+  // …painted: the picture's own colors are on the ground, at its own size, where the
+  // thing stands. The test sets the table: six different things on clear ground round
+  // Gobble, everything else away for that one picture, then all of it back.
+  const paint = async (p) => p.evaluate(async () => {
+    const H = window.__HOLE, HR = window.HoleRender, L = window.HoleLogic, st = H.state(), out = [], six = [];
+    for (const o of st.objects) if (six.length < 6 && o.st === L.IDLE && !o.finale && !o.ride && !o.solid && !o.lock && !o.run && !six.some((q) => q.e === o.e)) six.push(o);
+    const pics = await Promise.all(six.map((o) => new Promise((ok) => window.JoshToys.cut(o.e, ok))));
+    const was = st.objects.map((o) => [o, o.st, o.x, o.y]), cv = document.querySelector(".hole-canvas"), box = cv.getBoundingClientRect(), view = H.info().view, s = view.s;
+    const mid = H.toScreen(st.hole.x, st.hole.y);
+    for (const o of st.objects) if (!six.includes(o)) o.st = L.GONE;
+    // (a third of the way out from the middle of the picture, two rows of three)
+    six.forEach((o, k) => { o.x = st.hole.x + ((k % 3 - 1) * box.width * 0.32 + box.left + box.width / 2 - mid.x) / s; o.y = st.hole.y + ((k < 3 ? 0.28 : 0.93) * box.height + box.top - mid.y) / s; });
+    H.snap();
+    const x = cv.getContext("2d"), dpr = cv.width / box.width;
+    six.forEach((o, k) => {
+      const pic = pics[k];
+      if (!pic) { out.push({ e: o.e, n: 0, hit: 0 }); return; }
+      const n = pic.width, d = pic.getContext("2d").getImageData(0, 0, n, n).data;
+      let x0 = n, y0 = n, x1 = 0, y1 = 0;
+      for (let v = 0; v < n; v++) for (let u = 0; u < n; u++) if (d[(v * n + u) * 4 + 3] > 24) { x0 = Math.min(x0, u); x1 = Math.max(x1, u); y0 = Math.min(y0, v); y1 = Math.max(y1, v); }
+      const f = HR.VIS * o.r * s / Math.max(x1 + 1 - x0, y1 + 1 - y0), c = H.toScreen(o.x, o.y);
+      // it hops and wobbles a little: the best of a few heights, on a grid of points well inside its ink
+      let best = 0, count = 0;
+      for (let dy = -14; dy <= 14; dy += 1) {
+        let hit = 0, m = 0;
+        for (let a = 1; a < 9; a++) for (let b = 1; b < 9; b++) {
+          const u = Math.round(x0 + (x1 - x0) * a / 9), v = Math.round(y0 + (y1 - y0) * b / 9), q = (v * n + u) * 4;
+          if (d[q + 3] < 250) continue;
+          const px = x.getImageData(Math.round((c.x - box.left + (u - (x0 + x1) / 2) * f) * dpr), Math.round((c.y - box.top - (y1 - v) * f + dy) * dpr), 1, 1).data;
+          m += 1; if (Math.abs(px[0] - d[q]) + Math.abs(px[1] - d[q + 1]) + Math.abs(px[2] - d[q + 2]) < 90) hit += 1;
+        }
+        if (m && hit / m > best) best = hit / m; count = m;
+      }
+      out.push({ e: o.e, n: count, hit: +best.toFixed(2) });
+    });
+    for (const [o, a, b, c] of was) { o.st = a; o.x = b; o.y = c; }
+    H.snap();
+    return out;
+  });
+  const hits = [];
+  for (const id of ["picnic", "toyroom", "farm"]) {
+    await openScene(id);
+    await page.waitForFunction(() => !window.__HOLE.info().waiting);
+    await page.evaluate(() => window.__HOLE.autoplay(4000, { until: { level: 2 } }));
+    await page.waitForTimeout(300);
+    const t = await paint(page);
+    assert.equal(t.length, 6, "fixture: " + id + " has six things to look at");
+    for (const k of t) { hits.push(k.hit); assert.ok(k.n >= 8 && k.hit > 0.5, id + ": " + k.e + " is painted as its own picture (" + k.hit + " of " + k.n + " points)"); }
+  }
+  assert.ok(hits.reduce((a, b) => a + b, 0) / hits.length > 0.75, "the ground is painted with the pictures: " + hits);
+  // …the meter, and the wall of all he ate
+  assert.equal(await page.evaluate(() => !!document.querySelector(".hole-meter__next .thing")), true, "the next thing he will fit is a picture too");
+  await page.evaluate(() => window.__HOLE.autoplay(60000, {}));
+  await page.locator(".hole-win__wall").waitFor({ state: "visible", timeout: 8000 });
+  const wall = await page.evaluate(() => { const w = [...document.querySelectorAll(".hole-win__wall > span")]; return [w.length, w.filter((s) => s.querySelector(".thing")).length]; });
+  assert.ok(wall[0] > 200 && wall[1] === wall[0], "everything on the wall: " + wall);
+  // the sheets that never come
+  const c = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: "block" }), p = await c.newPage();
+  try {
+    const held = [];
+    await c.route(/toys\/th-/, (route) => { held.push(route); });
+    await p.goto(baseURL + "#hole-play", { waitUntil: "domcontentloaded" }); // ("load" would wait for the very pictures held back)
+    await p.evaluate(() => { window.__HOLE.reset({ demoSeen: true }); window.__HOLE.start("toyroom"); });
+    const early = await p.evaluate(() => { const i = window.__HOLE.info(); return { waiting: i.waiting, pictures: i.pictures, sprites: i.sprites }; });
+    assert.ok(early.waiting > 20 && !early.pictures && !early.sprites, "nothing is drawn for a picture still on its way: " + JSON.stringify(early));
+    await p.waitForFunction(() => window.__HOLE.info().sprites > 0, null, { timeout: 5000 });
+    assert.ok(await p.evaluate(() => window.__HOLE.info().waiting > 20), "patience over: the emojis, while the pictures are still on their way");
+    await Promise.all(held.map((route) => route.abort()));
+    await p.waitForFunction(() => !window.__HOLE.info().waiting, null, { timeout: 5000 });
+    await p.waitForTimeout(200);
+    const late = await p.evaluate(() => { const i = window.__HOLE.info(); return { pictures: i.pictures, inkless: i.inkless, objects: i.drawn.objects }; });
+    assert.ok(!late.pictures && !late.inkless && late.objects > 5, "the emojis he always had: " + JSON.stringify(late));
+  } finally { await c.close(); }
 });
 
 test("LANTERN LAND speaks a little Chinese, through the real drain: the greeting on arrival, the word of the place, a SIGN said '<word>的<字>' then its English — once a visit, never two Chinese lines on top of each other — and the finale's Chinese name after the ready line", async () => {

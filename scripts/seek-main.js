@@ -269,6 +269,7 @@
     scene = play.querySelector(".seek-scene");
     tray = play.querySelector(".seek-tray");
     win = play.querySelector(".seek-win");
+    if (global.JoshToys && global.JoshToys.things) { global.JoshToys.things(win.querySelector(".seek-win__cheer"), true); global.JoshToys.things(win.querySelector(".seek-win__row"), true); }
     titleEl = play.querySelector(".seek-placename");
     dark = play.querySelector(".seek-dark");
     bubble = play.querySelector(".seek-bubble");

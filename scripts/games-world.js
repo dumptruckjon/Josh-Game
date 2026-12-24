@@ -79,6 +79,22 @@
   // place is one of the zones, and the pins carry no pictures (they would be
   // the answers). Every place that has a Chinese name (`zh`) says it after the
   // English, in a Chinese voice, when it is found.
+  // The map as a thing on a table: the land is thick, with a side and a shadow on the water,
+  // and the water has little waves. All of it is made from the map's own outlines, and laid
+  // UNDER them: what is on top at a place, and where every pin stands, is what it was.
+  const WATER = /^(?:sea|pacific|atlantic|indian|arctic|southern|reef)$/;
+  function raised(svg, box) {
+    const land = [...svg.matchAll(/<path data-region="(\w+)" d="([^"]+)" fill="([^"]+)"[^>]*>/g)].filter((m) => !WATER.test(m[1]));
+    if (!land.length || !window.JoshArt) return svg;
+    const all = land.map((m) => m[2]).join(""), down = (n) => ' transform="translate(0 ' + n + ')"';
+    let waves = "";
+    for (let y = 26, k = 0; y < box.h; y += 34, k++) for (let x = 14 + (k * 37) % 60; x < box.w - 16; x += 74) waves += "M" + x + " " + y + "q3.5 -4 7 0t7 0";
+    const under = '<path d="' + waves + '" fill="none" stroke="#ffffff" stroke-opacity="0.6" stroke-width="1.8" stroke-linecap="round"/>' +
+      '<path d="' + all + '"' + down(7) + ' fill="#12507a" fill-opacity="0.26"/>' +
+      [4, 2].map((n) => land.map((m) => { const c = window.JoshArt.shade(m[3], -0.32); return '<path d="' + m[2] + '"' + down(n) + ' fill="' + c + '" stroke="' + c + '" stroke-width="1.6" stroke-linejoin="round"/>'; }).join("")).join("");
+    const first = svg.indexOf(land[0][0]), last = land[land.length - 1], end = svg.indexOf(last[0]) + last[0].length;
+    return svg.slice(0, first) + under + svg.slice(first, end) + '<path d="' + all + '" fill="url(#jart-lit) none" fill-opacity="0.55"/>' + svg.slice(end);
+  }
   function mapGame(cfg) {
     F.register({
       id: cfg.id, icon: cfg.icon, title: cfg.title, skill: cfg.skill, map: cfg.map,
@@ -105,7 +121,7 @@
           if (round >= ROUNDS) api.win({ say: cfg.done }); else { api.roundWin(); api.nextRound(newRound, 1200); }
         });
         const art = api.el("div", { class: "map__art", aria: { hidden: "true" } });
-        art.innerHTML = shape.svg;
+        art.innerHTML = raised(shape.svg, scene.box);
         built.stage.classList.add("map__stage");
         // Its shape, for the tablet size (styles/main.css): a map that stays
         // 340px on an iPad is a phone picture in a ten-inch column.

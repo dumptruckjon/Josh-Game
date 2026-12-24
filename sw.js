@@ -104,6 +104,7 @@ const PICTURES = ["puppy", "truck", "rocket", "dino", "sea", "train", "balloons"
     "crates", "hunt", "lamp", "units", "chips", "crawl", "skybits", "isocube", "families",
     "gntiles", "gnbowl", "gnlog", "gnjar", "gncookie", "gnsnow", "gnmaze", "gndie", "orchard",
     "th-animals", "th-food", "th-go", "th-sky", "th-things", "th-marks", "th-wild", "th-more", "th-people", "th-signs", "th-small",
+    "th-zoo", "th-home", "th-folk", "th-about", "th-extra", "th-out", "th-bits",
     "front", "hub", "games", "home",
     "bud-raegar", "bud-river", "bud-viraj", "bud-asher", "bud-josh", "bud-red", "bud-pink", "bud-blue", "bud-gold", "bud-spots", "bud-rose",
     "bud-num3", "bud-num5", "bud-num7", "bud-star", "bud-panda", "family"].map((id) => "./assets/toys/" + id + ".webp"))

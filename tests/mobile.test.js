@@ -2808,6 +2808,45 @@ test("🎲 Game Night: what a PAD shows stays inside its card, on every box (a s
   await page.setViewportSize({ width: 390, height: 844 });
 });
 
+test("🎲 Game Night: nothing on a board's own button is cut off by it, on every box (a 19's last row of dots ran out through the bottom of its card)", async () => {
+  // Every piece (a dot, a number, a mark) of every card and button in the field, against the
+  // inside of its border; and the numbers played on the table, at Teen Top Card's biggest.
+  const spills = () => page.evaluate(() => {
+    const out = []; let n = 0;
+    for (const card of document.querySelectorAll("#screen-board-play .bn-field button, #screen-board-play .bn-tc")) {
+      const r = card.getBoundingClientRect(), cs = getComputedStyle(card); if (!r.width) continue;
+      const px = (k) => parseFloat(cs["border" + k + "Width"]);
+      for (const e of card.querySelectorAll("*")) {
+        if (e.children.length || e.closest(".thing, .cover, .pic, svg") || !e.getClientRects().length) continue;
+        const q = e.getBoundingClientRect(); n += 1;
+        const over = Math.max(q.bottom - r.bottom + px("Bottom"), q.right - r.right + px("Right"), r.top + px("Top") - q.top, r.left + px("Left") - q.left);
+        if (q.width && over > 0.5) { out.push(card.className + ": " + e.className + " " + over.toFixed(1) + "px out"); break; }
+      }
+    }
+    return { out, n };
+  });
+  try {
+    for (const [w, h] of [[402, 778], [320, 568], [360, 640], [844, 390]]) {
+      await page.setViewportSize({ width: w, height: h });
+      let n = 0;
+      for (const b of BOARD_DATA.BOXES) {
+        await page.evaluate((id) => {
+          window.__BOARD.reset({ introSeen: true });
+          const L = window.BoardLogic, st = L.create({ board: window.BoardData.box(id).board, seats: [{ who: "josh" }, { who: "river", cpu: true }], seed: 5, first: 0 });
+          if (st.table && st.hands) L.playCard(st, Math.max(...st.hands[st.turn])); // a card on the table too
+          window.__BOARD.load(id, st);
+        }, b.id);
+        await page.locator("#screen-board-play").waitFor({ state: "visible" });
+        await page.waitForTimeout(60);
+        const r = await spills(); n += r.n;
+        assert.deepEqual(r.out, [], `[${b.id}@${w}x${h}] a card cuts off what is on it`);
+        if (b.id === "topteen") assert.equal(await page.locator("#screen-board-play .bn-tc--table .bn-tc__n--teen").count(), 1, "fixture: a teen card lies on the table");
+      }
+      assert.ok(n > 300, `[${w}x${h}] fixture: the cards' pieces were measured (${n})`);
+    }
+  } finally { await page.setViewportSize({ width: 390, height: 844 }); }
+});
+
 test("Word Cards 📚 Stories on the real engine: every page of every book fits a phone, nothing small, no word cut off", async () => {
   // Every word on a page is its own tap target, so a page is a WRAPPING row of
   // buttons — the 76px floor and the 16px spacing law bind on every pair, and
@@ -3463,7 +3502,7 @@ test("📱 iPhone 17 Pro: every Chinese UNIT page — the ✓ never touches a ch
               if (k.width && (k.left < q.left || k.right > q.right || k.top < q.top || k.bottom > q.bottom)) out.push(b.id + ": \"" + s.textContent + "\" leaves its button");
             }
           }
-          return { out, badges, buttons: btns.filter((b) => b.closest(".uacts")).length, prog: document.querySelectorAll("#uprog span").length };
+          return { out, badges, buttons: btns.filter((b) => b.closest(".uacts")).length, prog: document.querySelectorAll("#uprog > span").length };
         }, [IP17.top, IP17.bottom, IP17.h]);
         units++; badges += r.badges;
         if (r.buttons !== 5) bad.push("unit " + (u + 1) + ": " + r.buttons + " buttons, not 5 (a page with fewer would fit by losing one)");

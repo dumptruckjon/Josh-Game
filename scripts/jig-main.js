@@ -247,6 +247,7 @@
     over = play.querySelector(".jig-over");
     slotsEl = play.querySelector(".jig-tray");
     partyEl = play.querySelector(".jig-party");
+    if (global.JoshToys && global.JoshToys.things) global.JoshToys.things(partyEl, true);
     lid = play.querySelector(".jig-lid");
     big = play.querySelector(".jig-big");
     play.querySelector(".jig-back").addEventListener("click", () => { location.hash = "#jig-home"; });
