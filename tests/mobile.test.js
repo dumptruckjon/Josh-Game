@@ -1592,8 +1592,10 @@ test("no transient scale cue may make two tap targets OVERLAP", async () => {
       // halves of that bit: the first hid five of the nine cues below, and the
       // second made a "before" captured after the loop report the SCALED box.
       // Killing transitions for the whole screen removes the class.
+      // …and animations too: a drum still bouncing from the game's own demo is scaled ALREADY,
+      // and two neighbours caught in the same bounce read as an overlap no cue makes.
       const off = document.createElement("style");
-      off.textContent = "*{transition:none!important}";
+      off.textContent = "*{transition:none!important;animation:none!important}";
       document.head.appendChild(off);
       try {
         const base = TAP(); // measured BEFORE anything is scaled
@@ -2348,12 +2350,20 @@ test("Word Cards' MATCHING board on the real engine: eight taps, nothing small, 
         }
         // A character is ONE glyph and cannot wrap, so a tile narrower than it
         // reports its own clipping honestly.
-        const clipped = tiles.filter((t) => {
-          const g = t.querySelector(".mchar") || t.querySelector(".mpic");
-          return g && g.scrollWidth > g.clientWidth + 1;
+        // (A picture is laid OVER its emoji and is a little wider than it, so what is asked is
+        // whether what he sees stays inside the tile, with emoji as narrow as an iPhone's too.)
+        const thin = document.createElement("style");
+        thin.textContent = "#match .thing__old{display:inline-block;width:1em;overflow:hidden}#match .thing__new{display:block}";
+        const cut = () => tiles.filter((t) => {
+          const q = t.getBoundingClientRect(), g = t.querySelector(".mchar") || t.querySelector(".mpic"), r = document.createRange();
+          r.selectNodeContents(g);
+          return [...g.querySelectorAll(".thing__new")].map((x) => x.getBoundingClientRect()).filter((x) => x.width)
+            .concat([r.getBoundingClientRect()]).some((x) => x.left < q.left + 2 || x.right > q.right - 2 || x.width > q.width);
         }).map((t) => t.dataset.ch);
+        const clipped = cut();
+        document.head.appendChild(thin); clipped.push(...cut()); thin.remove();
         return {
-          tiles: tiles.length, clipped,
+          tiles: tiles.length, clipped, pics: document.querySelectorAll("#match .mpic .thing__new").length,
           gap: Math.round(gap),
           taps: [...document.querySelectorAll("#match button")]
             .map((b) => { const q = b.getBoundingClientRect();
@@ -2376,8 +2386,9 @@ test("Word Cards' MATCHING board on the real engine: eight taps, nothing small, 
         `${r.taps.map((t) => t.id + "=" + t.s).join(", ")}`);
       assert.ok(r.gap >= 14,
         `${w}x${h}: the tightest gap between two tiles is ${r.gap}px — little hands need 16`);
+      assert.equal(r.pics, 4, `${w}x${h}: the four pictures are pictures (${r.pics})`);
       assert.deepEqual(r.clipped, [],
-        `${w}x${h}: these tiles clip their own glyph: ${r.clipped.join(", ")}`);
+        `${w}x${h}: what these tiles show runs out of them: ${r.clipped.join(", ")}`);
       assert.ok(r.ovf <= 0, `${w}x${h}: the board scrolls sideways by ${r.ovf}px`);
       // PORTRAIT is the mode, and both sibling screens fit the shortest phone
       // with zero scroll — so a board that did not would be this screen's own
