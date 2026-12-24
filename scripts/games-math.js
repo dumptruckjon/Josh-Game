@@ -128,11 +128,7 @@
       addBtn.addEventListener("click", () => {
         if (count >= target) return;
         count += 1;
-        const block = api.el("div", {
-          class: "build__block pop",
-          style: { background: C.BLOCK_COLORS[(count - 1) % C.BLOCK_COLORS.length] },
-        }, [String(count)]);
-        tower.insertBefore(block, tower.firstChild);
+        tower.insertBefore(window.JoshToys.numBlock(count, C.BLOCK_COLORS[(count - 1) % C.BLOCK_COLORS.length]), tower.firstChild);
         api.say(String(count));
         if (count === target) {
           // The plain blocks morph into a friendly number-friend character.
@@ -1255,7 +1251,7 @@
             b.dataset.done = "1"; b.classList.add("choice--used"); delete b.dataset.correct;
             step += 1;
             if (step >= r.items.length) {
-              numEl.textContent = "🚀";
+              numEl.textContent = "0"; // …3, 2, 1, and zero is when it goes
               rocket.show(2);
               rocketEl.classList.add("cd__rocket--launch");
               round += 1;

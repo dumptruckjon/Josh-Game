@@ -187,18 +187,17 @@
      faintest thing on it. Full ink is 15px against the word's 64px, so the
      hierarchy is a 4x size step and needs no dimming to carry it. */
   .hint{position:absolute;bottom:24px;color:var(--ink);font-size:15px;font-weight:700;}
-  /* 12rem, not 8: at 8rem the picture CAPPED from 600px up (128px on every
-     tablet) while `22vmin` wanted 169-192. Phones never reach either cap —
-     their 22vmin is 70-91px — so they are byte-identical by construction. */
-  .pic{font-size:clamp(3.6rem,22vmin,12rem);line-height:1;}
-  /* The SIBLING of the cap above, and it had the identical defect — raising one
-     and leaving the other is the fix-it-where-you-found-it class. At 2.6rem the
-     sight-word sentence CAPPED from ~600px up, so it went the wrong way against
-     the card: 60% of its width on a 390 phone and 41% on an 834 tablet. 3.9rem
-     is where a tablet lands back on the phone's own proportion (57 / 58 / 62%
-     at 768 / 834 / 1024); phones are byte-identical, because 7vmin (24-29px)
-     decides there and never reaches either cap. */
-  .pic.sentence{font-size:clamp(1.5rem,7vmin,3.9rem);font-weight:800;color:var(--ink);
+  /* The picture IS the answer, so it is the big thing on the back: two fifths of
+     the card across (it was a fifth, 88px adrift in 366x520 on his phone), and
+     never more than a quarter of a short screen's height. It stands on a white
+     sticker, because the cards come in eight colors and a yellow hook on the
+     yellow one was hardly there. */
+  .pic{font-size:clamp(4.2rem,min(37vmin,24vh),19rem);line-height:1;}
+  .pic:not(.sentence){display:grid;place-items:center;width:1.36em;height:1.36em;border-radius:50%;
+       background:radial-gradient(circle at 40% 34%,#fff 30%,rgba(255,255,255,.84));}
+  /* A sight word has a sentence there instead: the only thing on its card's back,
+     so it is as big as the longest of them (sixteen letters) can be on two lines. */
+  .pic.sentence{font-size:clamp(1.9rem,10.4vmin,5rem);font-weight:800;color:var(--ink);
                 line-height:1.35;max-width:82%;text-align:center;}
   .letters{margin-top:20px;display:flex;justify-content:center;font-size:26px;font-weight:800;
            color:rgba(33,18,63,.7);white-space:nowrap;}
@@ -246,7 +245,7 @@
      they take the 4.5 bar, where dark ink on this card's eight hues measures
      5.01:1 at its worst and has nothing left to dim. Hierarchy is size and
      weight, exactly as it is on the front. */
-  .pic.hz{font-size:clamp(3.2rem,20vmin,10rem);}
+  .pic.hz{font-size:clamp(3.2rem,min(31vmin,16.5vh),15rem);width:1.3em;height:1.3em;}
   .letters.hz{display:grid;grid-template-columns:minmax(0,100%);gap:.3em;
               justify-items:center;white-space:normal;text-align:center;
               max-width:88%;margin-top:16px;color:var(--ink);}
@@ -387,7 +386,7 @@
   .jstage:focus-visible{outline:4px solid #fff;outline-offset:4px;}
   /* Both sized by the HEIGHT as well, because the card is what gives on a short
      screen: at 320x480 a width-sized picture ran out of the top of its card. */
-  .jpic{font-size:clamp(2.2rem,min(18vmin,9vh),6rem);line-height:1;}
+  .jpic{font-size:clamp(2.2rem,min(34vmin,calc(26vh - 100px)),9rem);line-height:1;}
   .jline{font-family:var(--hz-face);font-weight:800;font-size:clamp(1.6rem,min(9vmin,6.4vh),3rem);line-height:1.5;
          text-align:center;}
   /* An empty slot is a gap as wide as its word, so he can see how many words
@@ -476,6 +475,7 @@
            background:var(--card);color:var(--ink);font-family:inherit;cursor:pointer;
            display:grid;place-items:center;padding:14px;overflow:hidden;
            box-shadow:0 12px 0 rgba(0,0,0,.22);}
+  .hprompt.cued{background:#fff;box-shadow:inset 0 0 0 10px var(--card),0 12px 0 rgba(0,0,0,.22);}   /* a picture on it: white paper, as in his books */
   .hprompt:active{transform:scale(.98);}
   .hprompt:focus-visible{outline:4px solid #fff;outline-offset:4px;}
   /* The say-it glyph is 写字's own (.wear), for the same reason: 👂 is the
@@ -552,7 +552,9 @@
      picture painted straight over the words. 52px keeps a small picture and
      lets a screen that short scroll the last few pixels instead. */
   #story{grid-template-rows:auto auto minmax(52px,1fr) auto auto;}
-  .sstage{min-height:0;border-radius:34px;background:var(--card);display:grid;place-items:center;
+  /* A page of a picture book: white paper in a yellow frame. (The whole of it was
+     yellow, and so are the cat, the moon and the chick.) */
+  .sstage{min-height:0;border-radius:34px;background:#fff;border:clamp(4px,1.4vh,12px) solid var(--card);display:grid;place-items:center;
           overflow:hidden;box-shadow:0 12px 0 rgba(0,0,0,.22);}
   .spic{font-size:96px;line-height:1;}
   /* Each word is its own tap target, at the 76px floor, 16px apart. The words
@@ -2195,13 +2197,10 @@ function render(animate){
 
   fit(wordEl, isHanzi ? hanziCap() : Math.min(Math.round(card.clientHeight * 0.40), wordCap()), 26);
 
-  // The strip is the only thing on the card that never scaled. The word derives
-  // from the card's height and the picture from its width (a constant 24% at
-  // every portrait size — measured, and the reason the picture is NOT touched
-  // here), while these tiles were a flat 30px whether the card was 284 wide or
-  // 524. They come off the card now too. 30 is the FLOOR, so every phone width
-  // renders exactly as it did and only a tablet gains.
-  if (!isHanzi) fit(lettersEl, Math.max(30, Math.min(Math.round(card.clientWidth * 0.08), 52)), 13);
+  // The sound tiles come off the card's width like everything else on it (they
+  // were a flat 30px on every phone, the smallest thing beside the thing he is
+  // learning), and fit() still shrinks a long word's.
+  if (!isHanzi) fit(lettersEl, Math.max(30, Math.min(Math.round(card.clientWidth * 0.12), 76)), 13);
 
   document.documentElement.style.setProperty("--card", COLORS[i % COLORS.length]);
   countEl.textContent = (i + 1) + " / " + deck.length;

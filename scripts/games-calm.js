@@ -252,11 +252,8 @@
       function add(i) {
         if (i !== turn) { api.tryAgain(laneBtns[i]); return; }
         count += 1;
-        const cube = window.JoshToys.toy("cube", () => ""); // ten colors, one for each number
-        cube.show(count - 1);
-        const block = api.el("div", { class: "build__block build__block--cube pop", style: { zIndex: count } },
-          [cube.el, api.el("span", { class: "build__n", text: String(count) })]); // numbered like a Numberblock — count aloud as it grows
-        tower.insertBefore(block, tower.firstChild);
+        // numbered like a Numberblock — count aloud as it grows
+        tower.insertBefore(window.JoshToys.numBlock(count, api.C.BLOCK_COLORS[(count - 1) % api.C.BLOCK_COLORS.length]), tower.firstChild);
         api.say(String(count));
         if (count >= GOAL) { api.win({ say: "You built a tower of ten together! Yay!" }); return; }
         turn = turn === 0 ? 1 : 0;
@@ -335,7 +332,7 @@
       const turnEl = api.el("div", { class: "coop__turn", aria: { live: "polite" } });
       const rocket = window.JoshToys.toy("liftoff", () => window.JoshArt.rocket()); // on its pad, lit, away
       const rocketEl = api.el("div", { class: "rocket-art", aria: { hidden: "true" } }, [rocket.el]);
-      // A big live number so the countdown is VISIBLE (5→4→3→2→1→🚀), not only
+      // A big live number so the countdown is VISIBLE (5→4→3→2→1→0), not only
       // spoken — a non-reader can watch it drop.
       const numEl = api.el("div", { class: "tc__num", aria: { hidden: "true" }, text: String(START) });
       const gauge = api.el("div", { class: "tc__dots" });
@@ -359,7 +356,7 @@
         if (i !== turn) { api.tryAgain(laneBtns[i]); return; }
         remaining -= 1;
         if (gauge.children[remaining]) gauge.children[remaining].classList.remove("tc__dot--on");
-        numEl.textContent = remaining > 0 ? String(remaining) : "🚀";
+        numEl.textContent = String(remaining); // …2, 1, 0: the rocket is a picture of its own
         api.say(remaining > 0 ? String(remaining) : "Blast off!");
         if (remaining === 1) rocket.show(1);
         if (remaining <= 0) {

@@ -92,7 +92,7 @@ const PICTURES = ["puppy", "truck", "rocket", "dino", "sea", "train", "balloons"
   .concat(["small", "text", "big"].map((id) => "./assets/poopa/" + id + ".webp"))
   .concat(["truck", "rocks", "pup-gold", "pup-spot", "pup-grey", "egg", "car-red", "car-blue", "cake", "finds", "sand", "balloon", "pump",
     "silly-face", "silly-hat", "silly-specs", "eaters", "flower", "tramp", "towers", "wagon", "solids", "butterfly", "spider",
-    "mahjong", "hlbeat", "lanterns", "masks", "lotus", "koipond", "pondlife", "guzheng", "teaset",
+    "mahjong", "hlbeat", "lanterns", "masks", "lotus", "koipond", "pondlife", "guzheng", "teaset", "zodiac", "dishes", "hlthings", "festivals", "hlstall",
     "digger", "hole", "roadwork", "roadbit", "blocks", "crane", "mixer", "mixstuff", "path", "foods", "vessel", "dish", "houses", "mailvan", "parcel",
     "bed", "gtools", "carrot", "appletree", "apple", "gbasket", "flutter", "track", "trains", "stops",
     "tl-numbers", "tl-letters", "tl-thinking", "tl-find", "tl-science", "tl-play", "tl-friends", "tl-world", "tl-huali", "tl-huali-home", "tl-bar", "tl-cards", "tl-seek", "tl-hole-town", "tl-hole-shore", "tl-hole-wild", "tl-hole-crazy", "tl-hole-hero", "tl-hole-lantern", "tl-lands",
@@ -102,18 +102,21 @@ const PICTURES = ["puppy", "truck", "rocket", "dino", "sea", "train", "balloons"
     "roads", "lane", "homecar", "seasons", "spots", "setting", "table", "web", "clock",
     "robot", "croc", "drum", "pond", "actors", "lily", "seesaw", "bells", "bugs", "baddies", "landform", "die", "homes", "bush", "cube", "talls", "kart", "house", "crayon", "dotpics",
     "crates", "hunt", "lamp", "units", "chips", "crawl", "skybits", "isocube", "families",
-    "gntiles", "gnbowl", "gnlog", "gnjar", "gncookie", "gnsnow", "gnmaze", "gndie",
+    "gntiles", "gnbowl", "gnlog", "gnjar", "gncookie", "gnsnow", "gnmaze", "gndie", "orchard",
     "front", "hub", "games", "home",
     "bud-raegar", "bud-river", "bud-viraj", "bud-asher", "bud-josh", "bud-red", "bud-pink", "bud-blue", "bud-gold", "bud-spots", "bud-rose",
-    "bud-num3", "bud-num5", "bud-num7", "bud-star", "family"].map((id) => "./assets/toys/" + id + ".webp"))
+    "bud-num3", "bud-num5", "bud-num7", "bud-star", "bud-panda", "family"].map((id) => "./assets/toys/" + id + ".webp"))
   .concat(["site", "garden", "glade", "wash", "party", "city", "kitchen", "street", "yard", "plot", "show", "playroom", "night",
-    "count", "read", "puzzle", "woods", "lab", "fair", "sea", "lounge", "teahouse", "gametable", "bedroom"].map((id) => "./assets/toys/" + id + ".jpg"));
+    "count", "read", "puzzle", "woods", "lab", "fair", "sea", "lounge", "teahouse", "gametable", "bedroom"].map((id) => "./assets/toys/" + id + ".jpg"))
+  .concat("./assets/launch.jpg");
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE).then((cache) => cache.addAll(CORE).catch(() => {})
-      .then(() => Promise.all(PICTURES.map((u) => cache.add(u).catch(() => {})))))
+      // "no-cache" asks the server whether the browser's copy is still the right one
+      // (a yes costs nothing): this build must never store the last build's picture.
+      .then(() => Promise.all(PICTURES.map((u) => cache.add(new Request(u, { cache: "no-cache" })).catch(() => {})))))
   );
 });
 
@@ -125,9 +128,38 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// Only store TRUSTWORTHY responses (audit: cache poisoning). res.ok stops a 404/500
+// body from shadowing the healthy precache; the content-type check stops a captive
+// portal that answers 200 text/html for every URL from poisoning script/style entries:
+// offline, the poisoned exact match would beat the precache fallback and the app
+// would parse HTML as JS ("Unexpected token '<'", the dead shell).
+const trusted = (res, isNav) => res.ok && (isNav || !/text\/html/i.test(res.headers.get("content-type") || ""));
+
+// PICTURES. The page asks for each one by its own build (`?v=`, JoshToys.dated), and
+// this cache holds that build's pictures, so when the two agree the phone's own copy
+// is the right one: show it AT ONCE and ask the server behind it. Network-first made
+// a picture he already had wait for a weak signal in the car, and after 0.7s the old
+// drawing stood in for it. Any other build (the first visit after a deploy, while the
+// old worker is still here) takes the ordinary road below.
+const ours = (url) => url.origin === self.location.origin && url.searchParams.get("v") === VERSION && /\/assets\/(toys|puzzles|poopa)\//.test(url.pathname);
+function picture(event, url) {
+  const req = event.request, home = url.origin + url.pathname;
+  return caches.open(CACHE).then((cache) => cache.match(home).then((mine) => {
+    const asked = fetch(req).then((res) => {
+      if (trusted(res)) event.waitUntil(cache.put(home, res.clone()).catch(() => {}));
+      return res;
+    });
+    if (!mine) return asked;
+    event.waitUntil(asked.catch(() => {}));
+    return mine;
+  }));
+}
+
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (ours(url)) { event.respondWith(picture(event, url)); return; }
   // For page navigations, bypass the HTTP cache so a fresh deploy shows
   // immediately when online (falls back to cache only when offline).
   const isNav = req.mode === "navigate";
@@ -135,14 +167,7 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     fetch(fetchReq)
       .then((res) => {
-        // Only runtime-cache TRUSTWORTHY responses (audit: cache poisoning).
-        // res.ok stops a 404/500 body from shadowing the healthy precache; the
-        // content-type check stops a captive portal that answers 200 text/html
-        // for every URL from poisoning script/style entries — offline, the
-        // poisoned exact match would beat the precache fallback and the app
-        // would parse HTML as JS ("Unexpected token '<'", the dead shell).
-        const ct = res.headers.get("content-type") || "";
-        if (res.ok && (isNav || !/text\/html/i.test(ct))) {
+        if (trusted(res, isNav)) {
           const copy = res.clone();
           caches.open(CACHE).then((cache) => cache.put(req, copy)).catch(() => {});
         }

@@ -941,7 +941,7 @@ test("🁢 Six-Dot Dominoes: after two Dot Dominoes games it is on the shelf, an
   assert.ok(await page.evaluate((x) => window.__BOARD.load("dominoes6", x), s), "fixture: it loads");
   await page.locator("#screen-board-play").waitFor({ state: "visible" });
   await page.waitForTimeout(400);
-  const drawn = await page.evaluate(() => [...document.querySelectorAll("#screen-board-play .bn-dom__bit svg")].map((v) => v.querySelectorAll("circle").length));
+  const drawn = await page.evaluate(() => [...document.querySelectorAll("#screen-board-play .bn-dom__bit svg")].map((v) => v.querySelectorAll(".bn-domdot").length));
   const want = s.line.map((t) => t[0] + t[1]);
   assert.deepEqual(drawn, want, "each tile on the line wears exactly its dots");
 });

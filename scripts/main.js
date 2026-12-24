@@ -134,6 +134,17 @@
   // The app opens here. Each tile navigates DIRECTLY to its world — no name
   // gates (removed by request 2026-07): Josh's 200 games, 华丽's 40, the fort,
   // 🕳️ Gobble Hole (2026-09) and 🎲 Game Night (2026-10).
+  // Every door wears a real picture (tools/cover-art.py `front`, in this order),
+  // Josh's too. Only POOPA keeps its own: Josh drew it. They go on the first time the
+  // door is on the screen, so a page that opens on a game fetches none of them.
+  function dressDoors(screen) {
+    if (screen.dataset.dressed) return;
+    screen.dataset.dressed = "1";
+    ["josh", "hl", "td", "hole", "board", "seek", "color", "jig", "town"].forEach((d, k) => {
+      if (window.JoshToys) window.JoshToys.dress(screen.querySelector("#start-" + d + " .start-tile__icon, #start-" + d + " .start-tile__art"), "front", k);
+    });
+    try { if (window.PoopaGame && window.PoopaGame.door) window.PoopaGame.door(); } catch (e) { /* its emoji stays */ }
+  }
   function initStart() {
     const screen = document.getElementById("screen-start");
     if (!screen) return;
@@ -145,11 +156,6 @@
       try { art = window.JoshArt && window.JoshArt.friend ? window.JoshArt.friend(Object.assign({}, josh.art, { pic: "" })) : ""; } catch (e) { art = ""; }
       if (art) face.innerHTML = art; else face.textContent = josh.emoji || "🧒";
     }
-    // Every door wears a real picture (tools/cover-art.py `front`, in this
-    // order), Josh's too. Only POOPA keeps its own: Josh drew it.
-    ["josh", "hl", "td", "hole", "board", "seek", "color", "jig", "town"].forEach((d, k) => {
-      if (window.JoshToys) window.JoshToys.dress(screen.querySelector("#start-" + d + " .start-tile__icon, #start-" + d + " .start-tile__art"), "front", k);
-    });
     const wire = (id, hash) => {
       const b = document.getElementById(id);
       if (b) b.addEventListener("click", () => { location.hash = hash; });
@@ -937,6 +943,8 @@
     const up = [...document.querySelectorAll(".screen")].find((s) => !s.hidden);
     const bar = up && !up.matches(".hl-screen, .td-screen") && up.querySelector(".game__bar");
     document.body.classList.toggle("nav-bar", !!bar && !document.body.classList.contains("in-game"));
+    const door = document.getElementById("screen-start");
+    document.body.classList.toggle("at-door", !!door && !door.hidden); // (the title lies on the scene there)
     // the bar's round buttons wear their pictures (the fort is Jon's, and keeps its own)
     if (up && window.JoshToys && window.JoshToys.marks && !up.matches(".td-screen")) window.JoshToys.marks(up);
     if (bar) bar.classList.toggle("game__bar--four", bar.children.length > 2 && bar.lastElementChild.matches("button, a"));
@@ -1107,6 +1115,8 @@
     const startScreen = document.getElementById("screen-start");
     if ((!id || id === "start") && startScreen) {
       startScreen.hidden = false;
+      if (window.JoshToys) window.JoshToys.place("glade", startScreen.firstElementChild);
+      dressDoors(startScreen);
       document.body.classList.remove("in-game");
       window.scrollTo(0, 0);
       return;
@@ -1114,6 +1124,7 @@
     if (!id || id === "home" || id.indexOf("cat-") === 0) todayFrom = null;
     if (!id || id === "home") {
       if (home) home.hidden = false;
+      if (home && window.JoshToys) window.JoshToys.place("garden", home.firstElementChild); // his home has a garden
       document.body.classList.remove("in-game");
       window.scrollTo(0, 0);
       return;

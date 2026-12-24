@@ -145,7 +145,8 @@
 
   // ---- The pictures -------------------------------------------------------------
   const IMG = {};
-  const src = (id, small) => "assets/puzzles/" + id + (small ? "-s" : "") + ".jpg";
+  const dated = (global.JoshToys && global.JoshToys.dated) || ((u) => u);
+  const src = (id, small) => dated("assets/puzzles/" + id + (small ? "-s" : "") + ".jpg");
   // The picture, decoded; if it cannot be had (offline before it was ever
   // stored) the puzzle still plays, on a drawn stand-in.
   function load(p, then) {
@@ -207,7 +208,7 @@
       b.dataset.puzzle = p.id;
       b.setAttribute("role", "listitem");
       b.innerHTML =
-        '<span class="jig-card__pic" aria-hidden="true"><img alt="" src="' + src(p.id, true) + '" width="360" height="480">' +
+        '<span class="jig-card__pic" aria-hidden="true"><img alt="" data-puzzle="' + p.id + '" width="360" height="480">' +
           '<svg viewBox="0 0 ' + L.W + " " + L.H + '" preserveAspectRatio="none"><path d="' + L.seamsD(p) + '"/></svg></span>' +
         '<span class="jig-card__n" aria-hidden="true">🧩 ' + L.count(p) + "</span>" +
         '<span class="jig-card__star" aria-hidden="true"></span>' +
@@ -813,6 +814,8 @@
     route(id) {
       if (!home || !play) return false;
       if (id === "jig-home") {
+        // the ten pictures on the boxes, asked for the first time the shelf is seen
+        for (const im of home.querySelectorAll("img[data-puzzle]")) if (!im.getAttribute("src")) im.src = src(im.dataset.puzzle, true);
         if (!play.hidden) leavePlay();
         play.hidden = true;
         doc.body.classList.add("jig-mode");
@@ -828,6 +831,7 @@
       }
       if (id === "jig-play") {
         home.hidden = true;
+        if (global.JoshToys) global.JoshToys.place("gametable", play); // a puzzle is made on a table
         doc.body.classList.add("jig-mode");
         doc.body.classList.add("in-game");
         play.hidden = false;

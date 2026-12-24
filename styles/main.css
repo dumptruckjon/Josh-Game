@@ -616,6 +616,8 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
 @keyframes placeIn { from { opacity: 0; } to { opacity: 1; } }
 @media (orientation: portrait) {
   .screen.game.game--place { background: none; }
+  body.at-door .topbar { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .game--place .buddy__tag { color: #47289e; }
   .game--place .game__title { color: #0c3d5e; }
   .game--place .game__promptText { color: #2f3d47; }
   /* Words a game writes straight on its room (whose turn it is, a crate's name,
@@ -718,7 +720,6 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
   .game__stage .cd__nums--many .choice { min-height: 88px; }
   .game__stage .house__tray .choice { min-height: 104px; }
   .game__stage .tidy__bins .choice, .game__stage .tidy__toys .choice, .game__stage .tp__tray .choice { min-height: 112px; }
-  .game__stage .build__block:not(.build__block--cube) { height: 24px; }
   .game__stage .hello__grid { max-width: 288px; }
 }
 /* Four across needs 390px of phone to keep a 75px card. */
@@ -786,16 +787,10 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
 /* ---------- Build a Number ---------- */
 .build__target { font-size: 3.4rem; font-weight: 900; color: #6a4bd6; line-height: 1; }
 .build__tower { display: flex; flex-direction: column; align-items: center; min-height: 48px; }
-.build__block + .build__block { margin-top: 4px; }
-.build__block {
-  width: 74px; height: 38px; border-radius: 8px;
-  display: flex; align-items: center; justify-content: center;
-  font-weight: 800; color: #fff; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
-}
 /* ten blocks that stack: the face of one is 83% of its picture across and 53.1% up (see How Tall?) */
-.build__block--cube { --w: 74px; position: relative; width: calc(var(--w) * 0.83); height: calc(var(--w) * 0.3983); border-radius: 0; background: none; box-shadow: none; }
-.build__block--cube + .build__block--cube { margin-top: 0; }
-.build__block--cube .pic { position: absolute; left: calc(var(--w) * -0.085); bottom: calc(var(--w) * -0.0608); width: var(--w); }
+.build__block { --w: 68px; position: relative; display: flex; align-items: center; justify-content: center; width: calc(var(--w) * 0.83); height: calc(var(--w) * 0.3983); }
+.build__flat { position: absolute; left: 8.5%; right: 8.5%; bottom: calc(var(--w) * 0.0608); height: calc(var(--w) * 0.38); border-radius: 6px; } /* no picture came: the plain block */
+.build__block .pic { position: absolute; left: calc(var(--w) * -0.085); bottom: calc(var(--w) * -0.0608); width: var(--w); }
 .build__n { position: relative; font-size: 1.15rem; font-weight: 900; color: #1d1836; }
 .build__face { font-size: 2.4rem; line-height: 1; }
 
@@ -895,7 +890,7 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
 /* Face down it wears the back of a real card (tools/toy-art.py cardback: a star,
    a letter block or a note), over the old gradient, which shows until it is here. */
 .memory-card:not(.flipped):not(.matched) {
-  background-image: url("../assets/toys/cardback.webp"), linear-gradient(135deg, #8a7bff, #5ec8ff);
+  background-image: url("../assets/toys/cardback.webp?v=__BUILD__"), linear-gradient(135deg, #8a7bff, #5ec8ff);
   background-size: 300% auto, 100% 100%; background-position: 0 50%, 0 0; background-repeat: no-repeat;
 }
 .memory-grid--abc .memory-card { font-weight: 800; color: #4a34b8; }
@@ -1363,7 +1358,9 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
   background: rgba(255, 255, 255, 0.6); border-radius: 16px; padding: 8px 12px;
 }
 .listen__c { font-size: clamp(2.2rem, 12vw, 2.8rem); line-height: 1; }
-.listen__o { font-size: 1.6rem; line-height: 1; }
+.listen__kid { display: block; width: 1.5em; height: 1.5em; margin: -0.2em auto -0.05em; }
+.choice > .listen__kid { width: 78px; height: 78px; margin: 0 auto; }
+.listen__o { font-size: 2rem; line-height: 1; }
 .listen__q { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 2px 0 12px; }
 .listen__qobj { font-size: clamp(2.4rem, 14vw, 3rem); line-height: 1; }
 .listen__qmark { font-size: 2rem; font-weight: 900; color: #c2185b; }
@@ -1438,9 +1435,9 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
    nickel), the number on it is ink. Its size is its font's: 4em and 4.9em. */
 .cent {
   display: flex; align-items: center; justify-content: center; width: 4em; height: 4em; border-radius: 50%; font-weight: 900; line-height: 1; color: #4a2509;
-  background: url("../assets/toys/coins.webp") 11.2% 50% / 281% 140.6% no-repeat, radial-gradient(circle at 40% 35%, #e6a06a, #b5702f);
+  background: url("../assets/toys/coins.webp?v=__BUILD__") 11.2% 50% / 281% 140.6% no-repeat, radial-gradient(circle at 40% 35%, #e6a06a, #b5702f);
 }
-.cent--nickel { width: 4.9em; height: 4.9em; color: #26323e; background: url("../assets/toys/coins.webp") 93.5% 50% / 235.3% 117.65% no-repeat, radial-gradient(circle at 40% 35%, #e8ecef, #a7b0b8); }
+.cent--nickel { width: 4.9em; height: 4.9em; color: #26323e; background: url("../assets/toys/coins.webp?v=__BUILD__") 93.5% 50% / 235.3% 117.65% no-repeat, radial-gradient(circle at 40% 35%, #e8ecef, #a7b0b8); }
 .cent--gone { background: none; box-shadow: inset 0 0 0 3px rgba(90, 63, 24, 0.22); }
 .coin--off { opacity: 0.4; }
 .pv__pile--off { opacity: 0.4; } /* a pile that would overshoot the target — clearly "not now" */
@@ -1951,9 +1948,10 @@ body.hl-mode .brand { color: #ffe9b0; }
 
 /* ---- Her nav screens (home / categories / sticker book) ---- */
 .hl-hello {
-  text-align: center; font-size: 1.2rem; font-weight: 800;
+  display: flex; align-items: center; text-align: center; font-size: 1.2rem; font-weight: 800;
   margin: 2px 0 10px;
 }
+.hl-hello__who { flex: none; width: 92px; height: 92px; margin: -34px 0 -10px -14px; } /* her panda looks out over the top of the plate */
 .hl-tile {
   background: linear-gradient(180deg, #fff6e6 0%, #ffe3bd 100%);
   border: 2px solid rgba(212, 164, 55, 0.65);
@@ -2051,12 +2049,11 @@ body.hl-mode .brand { color: #ffe9b0; }
 
 /* Concentration cards: face hidden until .hl-card--open/--done. */
 .hl-card { position: relative; min-height: 96px; }
-.hl-card .hl-cardback { font-size: clamp(2.2rem, 6.5vw, 3.6rem); } /* the card doubles on her iPad; its back must not stay phone-sized */
 .hl-card .hl-tileface, .hl-card .hl-cardface { display: none; }
 .hl-card.hl-card--open .hl-tileface, .hl-card.hl-card--done .hl-tileface,
 .hl-card.hl-card--open .hl-cardface, .hl-card.hl-card--done .hl-cardface { display: block; }
 .hl-card.hl-card--open .hl-cardback, .hl-card.hl-card--done .hl-cardback { display: none; }
-.hl-cardface { font-size: clamp(2.6rem, 7.5vw, 4rem); line-height: 1; } /* the card doubles on her iPad (109 -> 229px); the face must grow with it */
+.hl-card .hl-cardface, .hl-card .hl-cardback { width: 86%; max-width: 124px; margin: 0 auto; } /* the card doubles on her iPad (109 -> 229px); the face must grow with it */
 .hl-card--done { background: linear-gradient(180deg, #e8f8e0, #d7f8de); border-color: #7be08a; opacity: 0.9; }
 
 /* ---- Runs (缺哪张牌 / 生肖排队 / 月亮圆缺): display-only spans + choice chips ---- */
@@ -2069,8 +2066,13 @@ body.hl-mode .brand { color: #ffe9b0; }
 }
 .hl-runtile--mj { min-width: 0; width: clamp(56px, 18.5vw, 110px); padding: 0; background: none; border-color: transparent; }
 .hl-runtile--blank { background: #fff3c9; border-style: dashed; color: #b23a1a; font-size: 2rem; }
-.hl-zoemoji { font-size: 1.9rem; line-height: 1.1; }
-.hl-zoname { font-size: 1.05rem; line-height: 1.2; color: #5a2a12; font-weight: 800; }
+/* Her things as pictures (games-hl-a.js HualiArt). One card: the picture, its name under it. */
+.hl-pic__old { font-size: clamp(2rem, 9vw, 3.4rem); }
+.hl-pictop { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.hl-pictop .hl-pic { width: 88%; max-width: 150px; }
+.hl-picname { display: block; line-height: 1.25; }
+.hl-zocell { width: clamp(64px, 20vw, 120px); }
+.hl-zocell .hl-picname { font-size: 1.2rem; color: #5a2a12; font-weight: 800; }
 .hl-mooncell { font-size: 2.2rem; }
 /* `.game--hl .choice` (0,2,0) beats a bare `.hl-moonchip` (0,1,0) whatever the
    source order, so the night-sky background this rule has always declared was
@@ -2095,7 +2097,8 @@ body.hl-mode .brand { color: #ffe9b0; }
   font-size: 3.4rem; font-weight: 900;
 }
 .hl-target { width: auto; min-width: 112px; padding: 0 16px; }
-.hl-spottarget { font-size: 2rem; }
+.hl-spottarget { display: flex; align-items: center; font-size: 1.6rem; }
+.hl-spottarget .hl-pic { width: 76px; }
 
 /* Poem answer lines: one full-width row per line (they are long). */
 .hl-lines { grid-template-columns: 1fr; }
@@ -2110,23 +2113,37 @@ body.hl-mode .brand { color: #ffe9b0; }
 .hl-charcell--hit { background: linear-gradient(180deg, #ffe9b0, #ffd24d); border-color: #d4a437; }
 
 /* ---- 记忆 games ---- */
-.hl-row { display: flex; flex-wrap: wrap; justify-content: center; width: 100%; font-size: clamp(2.4rem, 7.5vw, 3.8rem); } /* margins, not flex-gap: dropped on iOS 14.2 (audit) */
+.hl-row { display: flex; flex-wrap: wrap; justify-content: center; width: 100%; } /* margins, not flex-gap: dropped on iOS 14.2 (audit) */
+.hl-row > .hl-pic { width: clamp(60px, 17vw, 118px); }
+.hl-spot .hl-pic { width: 84%; max-width: 118px; margin: 0 auto; }
+.hl-row .hl-spot { width: clamp(76px, 18vw, 132px); padding: 4px; } /* four across on her phone */
+.hl-row .hl-spot .hl-pic { width: 100%; } /* …so its picture takes the whole of it: as big as the row she compares it with */
 .hl-row > * { margin: calc(var(--pad) / 2); }
 .hl-row--after { margin-top: 2px; }
 .hl-spot { font-size: clamp(2.2rem, 7vw, 3.6rem); min-height: 84px; min-width: var(--tap); } /* flex rows must keep the tap floor; the clamp min is the old phone value — see .hl-pondcell */
 .hl-spot--lit { background: linear-gradient(180deg, #fff3b0, #ffcf5e); border-color: #d4a437; filter: drop-shadow(0 0 10px rgba(255, 210, 77, 0.8)); }
 .hl-menu {
-  width: 100%; text-align: center; font-size: clamp(1.3rem, 6vw, 1.7rem); font-weight: 900; line-height: 1.6;
-  color: #5a2a12; background: #fff8ec; border: 3px dashed #d4a437; border-radius: 16px; padding: 12px; margin-bottom: 4px;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+  width: 100%; text-align: center; font-weight: 900; line-height: 1.6;
+  color: #5a2a12; background: #fff8ec; border: 3px dashed #d4a437; border-radius: 16px; padding: 10px 6px; margin-bottom: 4px;
 }
+.hl-menuitem { font-size: 1.2rem; }
 .hl-menu--dim { opacity: 0.22; filter: blur(3px); }
 .hl-gobtn { margin: 8px auto; }
 .hl-dish { font-size: clamp(1.1rem, 5vw, 1.4rem); font-weight: 800; padding: 6px; }
 .hl-dish--hit { background: linear-gradient(180deg, #e8f8e0, #d7f8de); border-color: #7be08a; }
 .hl-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .hl-steps .hl-dish { min-height: 90px; }
-.hl-lineup { display: flex; justify-content: center; gap: 12px; font-size: clamp(2.8rem, 8.5vw, 4.2rem); margin-bottom: 8px; width: 100%; }
-.hl-lineupcell { line-height: 1; }
+.hl-lineup { display: flex; justify-content: center; margin-bottom: 8px; width: 100%; }
+.hl-lineupcell { width: clamp(70px, 21vw, 124px); margin: 0 3px; }
+/* 买菜算账: what she is buying, a plus between, the sum under them. 名菜之乡: the dish itself. */
+.hl-yuan { font-size: 0.56em; margin-left: 0.06em; } /* a price of two digits keeps its 元 beside it */
+.hl-sum { width: 100%; }
+.hl-stallrow { display: flex; align-items: center; justify-content: center; }
+.hl-stall { width: clamp(112px, 34vw, 170px); padding: 8px 6px; border-radius: 18px; background: #fffaf0; border: 2px solid #d4a437; color: #5a2a12; font-size: 1.25rem; font-weight: 800; text-align: center; }
+.hl-stall .hl-pic { width: 86%; margin: 0 auto; }
+.hl-stallplus { flex: none; width: 1.6em; text-align: center; font-size: 2rem; font-weight: 900; color: #fff8ec; text-shadow: 0 2px 4px rgba(80, 0, 0, 0.6); }
+.hl-served .hl-pic { width: clamp(180px, 56vw, 280px); margin: 0 auto; }
 .hl-lineupcell--hid { filter: drop-shadow(0 3px 6px rgba(80, 0, 0, 0.3)); }
 .hl-zochip { font-size: clamp(1.3rem, 6vw, 1.7rem); font-weight: 800; }
 
@@ -2180,7 +2197,7 @@ body.hl-mode .brand { color: #ffe9b0; }
    Quick Peek, where a 4-year-old taps a big emoji and the cue is not the same. */
 .hl-cloth { font-size: 72px; }
 .qp__cloud--pic.hl-cloth .pic { width: 148px; margin: 0; }
-.hl-peekdot { width: 50px; }
+.hl-peekdot { width: 44px; } /* six of them, three to a side, must not touch */
 .game--hl .qp__box { border: 2px solid rgba(212, 164, 55, 0.55); }
 
 /* ---- 民俗 ---- */
@@ -2252,9 +2269,10 @@ body.hl-mode .brand { color: #ffe9b0; }
      comparing two rows of pictures, and whose pool holds three pale tan foods
      (🍵 🥟 🥮), so a 🥟→🥮 round asked a 70-year-old to separate two beige blobs
      at 35px. Clamp MIN is the old value, so phone and 320 are untouched. */
-  width: clamp(84px, 12vw, 132px); height: clamp(84px, 12vw, 132px); border-radius: 16px; display: flex; align-items: center; justify-content: center;
-  font-size: clamp(2.2rem, 6.5vw, 3.6rem); line-height: 1;
+  width: clamp(76px, 12vw, 132px); height: clamp(84px, 12vw, 132px); padding: 4px; /* four across on her phone */ border-radius: 16px; display: flex; align-items: center; justify-content: center;
+  line-height: 1;
 }
+.hl-diffcell .hl-pic { width: 88%; }
 .hl-diffrow--ref .hl-diffcell { background: rgba(255, 248, 236, 0.85); border: 2px dashed rgba(212, 164, 55, 0.6); }
 .hl-diffvs { text-align: center; font-size: 1.1rem; font-weight: 700; margin: 2px 0; }   /* 0.95rem = 15.2px, the size the nav pass called out as too small in the one
       world whose user READS. This run and .music__hint below were the only two of
@@ -2349,7 +2367,7 @@ body.hl-mode .brand { color: #ffe9b0; }
 
 /* Between 🏠 and 👂 a game's name has 94px on her phone: five characters at this
    size, so "麻将配对" and "两幅找不同" stay on one line (they broke before the last one). */
-@media (min-width: 360px) { body.in-game:not(.td-mode) .game--hl .game__title { font-size: 17px; padding: 5px 4px; } } /* (narrower than that, a title steps aside: see the bar) */
+@media (min-width: 360px) { @media (min-width: 360px) { body.in-game:not(.td-mode) .game--hl .game__title { font-size: 17px; padding: 5px 4px; } } /* (narrower than that, a title steps aside: see the bar) */ } /* (narrower than that, a title steps aside: see the bar) */
 
 /* Reduced motion: the shared .pop/.bump and drum-hit rules above already freeze.
    The slow lotus breath becomes a fade, and a plucked string lies still. */
@@ -2757,8 +2775,8 @@ body.hl-mode .brand { color: #ffe9b0; }
    rendered once. Display only — aria-hidden spans, not tap targets — so 76 is
    a SIZE here, not the tap floor. */
 .coinmix__coin { width: 76px; height: 76px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 1.15rem; }
-.coinmix__coin--penny { color: #4a2509; background: url("../assets/toys/coins.webp") 11.2% 50% / 281% 140.6% no-repeat, radial-gradient(circle at 38% 32%, #e6a06a, #b3703a); }
-.coinmix__coin--nickel { width: 102px; height: 102px; color: #26323e; font-size: 1.5rem; background: url("../assets/toys/coins.webp") 93.5% 50% / 235.3% 117.65% no-repeat, radial-gradient(circle at 38% 32%, #d9dde2, #9aa2ab); }
+.coinmix__coin--penny { color: #4a2509; background: url("../assets/toys/coins.webp?v=__BUILD__") 11.2% 50% / 281% 140.6% no-repeat, radial-gradient(circle at 38% 32%, #e6a06a, #b3703a); }
+.coinmix__coin--nickel { width: 102px; height: 102px; color: #26323e; font-size: 1.5rem; background: url("../assets/toys/coins.webp?v=__BUILD__") 93.5% 50% / 235.3% 117.65% no-repeat, radial-gradient(circle at 38% 32%, #d9dde2, #9aa2ab); }
 
 /* First, Second, Third — a queue walking down to the ice-cream stand. */
 .ord__line { display: grid; gap: 16px; max-width: 340px; margin: 6px auto; } /* grid, not flex: flex-gap is dropped on iOS 14.2 (audit) */
@@ -2806,12 +2824,23 @@ body.hl-mode .brand { color: #ffe9b0; }
 .sandwich__cell--got { background: #eafbe8; border-color: #7be08a; opacity: 0.7; }
 
 /* Splat Studio — a canvas that fills with color blobs + a wipe sponge. */
-.splat__canvas { width: 100%; min-height: 300px; flex: 1 1 auto; position: relative; overflow: hidden; border-radius: 22px; border: 3px solid rgba(120,170,255,0.3); background: #fffdf8; }
-.splat__blob { position: absolute; border-radius: 48% 52% 55% 45%; --center: translate(-50%, -50%); transform: translate(-50%, -50%); box-shadow: 0 3px 8px rgba(0,0,0,0.12); animation: pop 300ms ease-out; }
-.splat__sponge { display: block; margin: 12px auto 0; width: 120px; min-height: 78px; font-size: 2.2rem; border-radius: 18px; border: 2px solid rgba(120,170,255,0.3); background: linear-gradient(180deg,#ffffff,#eef4ff); }
+/* Splat Studio: a canvas on a wooden frame, the paint tins under it (4 across), and splats where he taps. */
+.splat__canvas { width: 100%; min-height: 300px; flex: 1 1 auto; position: relative; overflow: hidden; border-radius: 16px; border: 12px solid #d9a066; background: #fffdf8; box-shadow: inset 0 3px 10px rgba(90, 50, 10, 0.28), 0 8px 18px rgba(30, 60, 40, 0.28); }
+.splat__blob { position: absolute; --center: translate(-50%, -50%); transform: translate(-50%, -50%); animation: splatLand 260ms ease-out; pointer-events: none; }
+.splat__blob svg { display: block; width: 100%; }
+.splat__blob--gone { opacity: 0; transition: opacity 0.3s ease; }
+.splat__run { animation: splatRun 1.6s ease-in; }
+@keyframes splatLand { 0% { transform: translate(-50%, -50%) scale(0.2); } 70% { transform: translate(-50%, -50%) scale(1.12); } 100% { transform: translate(-50%, -50%) scale(1); } }
+@keyframes splatRun { from { stroke-dashoffset: 60; } to { stroke-dashoffset: 0; } }
+.splat__tins { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; width: 100%; margin-top: 16px; }
+@media (max-width: 379px) { .splat__tins { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } } /* four across are under 75px there */
+.splat__tin { min-height: 78px; padding: 4px 8px; border-radius: 18px; border: 2px solid rgba(120, 170, 255, 0.35); background: rgba(255, 255, 255, 0.92); font-size: clamp(2.3rem, 9vw, 4.6rem); line-height: 1; }
+.splat__tin .pic { max-width: clamp(66px, 16.4vw, 118px); margin: 0 auto; }
+.splat__tin--on { box-shadow: 0 0 0 5px #2c7a3f; }
+.splat__dab { display: block; width: 46px; height: 46px; margin: 0 auto; border-radius: 50%; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ord__animal--hop, .splat__blob { animation: none !important; }
+  .ord__animal--hop, .splat__blob, .splat__run { animation: none !important; }
   .catcount__item { transition: none !important; }
 }
 
@@ -3385,6 +3414,7 @@ body.hole-mode { background: linear-gradient(165deg, #efe4ff 0%, #fbefff 50%, #f
   /* a LAND door too: six lands are three over three, and at 1.15rem
      "Lantern" ran 7.3px past its door at 320 wide (PLAN_GOBBLE_LANTERN §3) */
   .hole-land__label { font-size: 0.95rem; }
+  .hole-land__stars { font-size: 0.72rem; } /* a finished land, "⭐ 12 / 12", had 1.3px to spare */
 }
 .hole-door--dark .hole-door__label { color: #ffffff; }
 .hole-door__star { position: absolute; top: 8px; right: 10px; font-size: 1.6rem; line-height: 1; }
@@ -3800,7 +3830,9 @@ body.in-game .screen.bn-play { flex: 1 1 auto; display: flex; flex-direction: co
 .bn-board { position: absolute; left: 0; top: 0; }
 .bn-svgwrap { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 /* a board has a wooden edge and lies ON the table (a shadow's spread: no size) */
-.bn-svgwrap > svg { display: block; border-radius: 12px; box-shadow: 0 0 0 5px #b57d49, 0 0 0 7px #8d5b30, 0 9px 16px 3px rgba(60, 34, 8, 0.4); }
+.bn-svgwrap > .cover { height: 100%; padding: 0; }
+.bn-svgwrap > svg { display: block; }
+.bn-svgwrap > svg, .bn-svgwrap > .cover > * { border-radius: 12px; box-shadow: 0 0 0 5px #b57d49, 0 0 0 7px #8d5b30, 0 9px 16px 3px rgba(60, 34, 8, 0.4); }
 .bn-svg { display: block; width: 100%; height: 100%; }
 .bn-token {
   position: absolute;
@@ -3855,7 +3887,7 @@ body.in-game .screen.bn-play { flex: 1 1 auto; display: flex; flex-direction: co
   min-height: 75px;
   border: 4px solid transparent;
   border-radius: 18px;
-  background: url("../assets/toys/gntiles.webp") 40% 0 / 600% 100% no-repeat border-box, #d6418f border-box;
+  background: url("../assets/toys/gntiles.webp?v=__BUILD__") 40% 0 / 600% 100% no-repeat border-box, #d6418f border-box;
   box-shadow: var(--card-shadow);
   display: grid; place-items: center;
   padding: 0;
@@ -3881,7 +3913,7 @@ body.in-game .screen.bn-play { flex: 1 1 auto; display: flex; flex-direction: co
   position: relative;
   border: 4px solid transparent;
   border-radius: 999px;
-  background: url("../assets/toys/gnbowl.webp") 0 0 / 200% 100% no-repeat border-box, radial-gradient(circle at 50% 35%, #fde7c2, #e9b779) content-box;
+  background: url("../assets/toys/gnbowl.webp?v=__BUILD__") 0 0 / 200% 100% no-repeat border-box, radial-gradient(circle at 50% 35%, #fde7c2, #e9b779) content-box;
   display: grid; place-items: center; align-content: center;
   padding: 0;
   font: inherit;
@@ -3893,7 +3925,7 @@ button.bn-pot { min-height: 75px; cursor: pointer; }
 .bn-pot--still { opacity: 0.92; }
 .bn-pot--1 { background-position: 100% 0, 0 0; }
 .bn-nest { border-radius: 24px; background: linear-gradient(#a16207, #7c4a03); box-shadow: var(--card-shadow); color: #fff7e6; grid-template-columns: auto auto; column-gap: 12px; }
-.bn-acorns[data-shape="tall"] .bn-nest { background: url("../assets/toys/gnlog.webp") 0 0 / 100% 100% no-repeat border-box, #7a4a26 content-box; box-shadow: none; }
+.bn-acorns[data-shape="tall"] .bn-nest { background: url("../assets/toys/gnlog.webp?v=__BUILD__") 0 0 / 100% 100% no-repeat border-box, #7a4a26 content-box; box-shadow: none; }
 .bn-nest__face { width: 2.2em; height: 2.2em; display: block; }
 .bn-acorns[data-shape="mid"] .bn-nest, .bn-acorns[data-shape="wide"] .bn-nest { grid-template-columns: auto; row-gap: 4px; }
 .bn-acorns[data-shape="wide"] .bn-nest__n { font-size: 1.1em; }
@@ -3925,14 +3957,14 @@ button.bn-pot { min-height: 75px; cursor: pointer; }
 .bn-sand {
   width: var(--sand, 90px); height: var(--sand, 90px);
   border: 4px solid transparent; border-radius: 18px;
-  background: url("../assets/toys/gntiles.webp") 0% 0 / 600% 100% no-repeat border-box, #f2d08c border-box;
+  background: url("../assets/toys/gntiles.webp?v=__BUILD__") 0% 0 / 600% 100% no-repeat border-box, #f2d08c border-box;
   box-shadow: 0 0 0 3px #a8713a, var(--card-shadow); /* a wooden rim, or pale sand is lost on the table */
   display: grid; place-items: center;
   padding: 0; font: inherit; line-height: 1;
 }
 button.bn-sand { cursor: pointer; min-height: 75px; }
 .bn-sand--still { opacity: 0.92; }
-.bn-sand--dug { background: url("../assets/toys/gntiles.webp") 20% 0 / 600% 100% no-repeat border-box, #a77b3a border-box; }
+.bn-sand--dug { background: url("../assets/toys/gntiles.webp?v=__BUILD__") 20% 0 / 600% 100% no-repeat border-box, #a77b3a border-box; }
 .bn-sand--fresh { box-shadow: 0 0 0 5px #ffffff, var(--card-shadow); }
 .bn-sand--gem { background: #fff7d6; box-shadow: 0 0 0 5px #ffd24d, 0 0 0 9px #7a5200, var(--card-shadow); }
 /* 🎨 Colour Grab: the grid (one picture; each patch outlined in its
@@ -4052,7 +4084,7 @@ button.bn-col { cursor: pointer; }
 .bn-jar {
   position: relative; width: var(--jar-w, 240px); height: var(--jar-h, 260px);
   border: 6px solid transparent; border-top-width: 18px; border-radius: 26px 26px 44px 44px;
-  background: url("../assets/toys/gnjar.webp") 0 0 / 100% 100% no-repeat border-box;
+  background: url("../assets/toys/gnjar.webp?v=__BUILD__") 0 0 / 100% 100% no-repeat border-box;
 }
 .bn-jar__n {
   position: absolute; left: 50%; top: -0.2em; transform: translateX(-50%);
@@ -4100,7 +4132,7 @@ button.bn-takeb { cursor: pointer; }
 }
 .bn-maze__sq {
   position: relative; display: grid; grid-template-columns: minmax(0, 100%); place-items: center;
-  margin: 2px; border-radius: 12px; background: url("../assets/toys/gntiles.webp") 100% 0 / 600% 100% no-repeat border-box, #a9db86; font-size: calc(var(--maze-cell, 64px) * 0.5); line-height: 1;
+  margin: 2px; border-radius: 12px; background: url("../assets/toys/gntiles.webp?v=__BUILD__") 100% 0 / 600% 100% no-repeat border-box, #a9db86; font-size: calc(var(--maze-cell, 64px) * 0.5); line-height: 1;
 }
 .bn-maze__cheese--eaten { animation: bnMazeEat 0.6s ease-in forwards; }
 @keyframes bnMazeEat { to { transform: scale(0.2); opacity: 0; } }
@@ -4126,31 +4158,39 @@ button.bn-arrow { cursor: pointer; }
 .bn-arrow--still { opacity: 0.6; }
 .bn-arrow--used { opacity: 0.25; }
 .bn-arrow--hint { box-shadow: 0 0 0 5px #16a34a, 0 0 0 9px #0b4f24, var(--card-shadow); }
-/* 🚂 Pattern Train: the engine and the cars (each white with its colour's
-   border and shape) and a dashed ? for the car missing, over the station's
-   three cars to pick */
+/* 🚂 Pattern Train: the engine and its cars on a real track (each car a wagon in
+   its colour, its shape on a white sign) and an empty one with a ? for the car
+   missing, over the station's three cars to pick */
 .bn-train {
   position: absolute; left: 0; top: 0; right: 0; bottom: 6px;
   display: grid; grid-template-columns: minmax(0, 100%); grid-template-rows: auto auto;
   row-gap: 40px; align-content: center; justify-items: center;
 }
-.bn-train__row { display: grid; grid-auto-flow: column; grid-auto-columns: var(--car, 44px); column-gap: 6px; align-items: end; padding-bottom: 8px; border-bottom: 6px solid #57534e; }
-.bn-car {
-  width: var(--car, 44px); height: var(--car, 44px); border: 4px solid #1f2937; border-radius: 10px; background: #ffffff;
-  display: grid; place-items: center; box-sizing: border-box; padding: 6%;
+.bn-train__row {
+  display: flex; align-items: flex-end; justify-content: center; width: 100%; padding: 0 2px 5px; box-sizing: border-box;
+  background:
+    linear-gradient(#a9b6c9, #6d7d95) 0 calc(100% - 5px) / 100% 3px no-repeat,
+    repeating-linear-gradient(90deg, #a9713f 0 9px, transparent 9px 17px) 0 100% / 100% 6px no-repeat;
 }
-.bn-car > svg { width: 100%; height: 100%; }
-.bn-car--engine { border: none; background: none; font-size: calc(var(--car, 44px) * 0.9); line-height: 1; padding: 0; }
-.bn-car--q { border-style: dashed; border-color: #57534e; font-size: calc(var(--car, 44px) * 0.6); font-weight: 900; color: #1f2937; }
-.bn-car--new { box-shadow: 0 0 0 5px #16a34a, 0 0 0 9px #0b4f24; animation: bnCarIn 0.4s ease-out; }
+.bn-wagon { display: block; position: relative; }
+.bn-wagon__old { display: block; width: 88%; height: 62%; margin-top: -8%; border-radius: 12%; }
+.bn-wagon__sign {
+  position: absolute; top: 21%; left: 15%; right: 15%; height: 49%; border-radius: 16%; background: #ffffff;
+  display: grid; place-items: center; font-weight: 900; line-height: 1; color: #1f2937;
+}
+.bn-wagon__sign > svg { width: 92%; height: 92%; display: block; }
+.bn-car { flex: none; width: var(--car, 44px); }
+.bn-car--engine { width: calc(var(--car, 44px) * 1.5); margin-right: calc(var(--car, 44px) * -0.05); font-size: calc(var(--car, 44px) * 1.1); }
+.bn-car--q .bn-wagon__sign { font-size: calc(var(--car, 44px) * 0.44); }
+.bn-car--new { border-radius: 10px; box-shadow: 0 0 0 5px #16a34a, 0 0 0 9px #0b4f24; animation: bnCarIn 0.4s ease-out; }
 @keyframes bnCarIn { from { transform: translateY(-24px); opacity: 0; } }
 .bn-train__pick { display: grid; grid-template-columns: repeat(3, var(--pick, 96px)); column-gap: 16px; min-height: var(--pick, 96px); }
 .bn-carb {
-  width: var(--pick, 96px); height: var(--pick, 96px); min-height: 75px; border: 6px solid #1f2937; border-radius: 18px;
-  background: #ffffff; box-shadow: var(--card-shadow); display: grid; place-items: center; padding: 12%; font: inherit; box-sizing: border-box;
+  width: var(--pick, 96px); height: var(--pick, 96px); min-height: 75px; border: 3px solid #b9cbe0; border-radius: 18px;
+  background: #ffffff; box-shadow: var(--card-shadow); display: grid; place-items: center; padding: 0; font: inherit; box-sizing: border-box;
 }
 button.bn-carb { cursor: pointer; }
-.bn-carb > svg { width: 100%; height: 100%; }
+.bn-carb > .bn-wagon { width: 80%; }
 .bn-carb--still { opacity: 0.6; }
 .bn-carb--hint { box-shadow: 0 0 0 5px #16a34a, 0 0 0 9px #0b4f24, var(--card-shadow); }
 /* 🔼 Higher or Lower: the card to beat (its number and a ten-frame) beside
@@ -4591,7 +4631,7 @@ button.bn-domt { cursor: pointer; }
   min-height: 75px;
   border: 5px solid transparent;
   border-radius: 50% 50% 8px 8px / 32% 32% 8px 8px;
-  background: url("../assets/toys/gntiles.webp") 60% 0 / 600% 100% no-repeat border-box, #ffe48a border-box;
+  background: url("../assets/toys/gntiles.webp?v=__BUILD__") 60% 0 / 600% 100% no-repeat border-box, #ffe48a border-box;
   box-shadow: var(--card-shadow);
   display: grid;
   grid-template-columns: minmax(0, 100%);
@@ -4606,7 +4646,7 @@ button.bn-domt { cursor: pointer; }
 .bn-door .bn-pips { width: 34%; height: 100%; }
 .bn-door__n { font-size: 0.85em; font-weight: 900; line-height: 1; align-self: end; }
 .bn-door--shut {
-  background: url("../assets/toys/gntiles.webp") 80% 0 / 600% 100% no-repeat border-box, #a3603a border-box;
+  background: url("../assets/toys/gntiles.webp?v=__BUILD__") 80% 0 / 600% 100% no-repeat border-box, #a3603a border-box;
   border-width: 4px;
   color: #ffffff;
   grid-template-rows: minmax(0, 100%);

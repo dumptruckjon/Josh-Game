@@ -787,22 +787,39 @@
       const COLORS = api.C.SPLAT_COLORS || [{ hex: "#e23636", name: "red" }];
       api.setPrompt("Tap the canvas to splat paint!", ["👆", "🎨", "🌈"]);
       const canvas = api.el("button", { class: "splat__canvas tap", type: "button", dataset: { toy: "1" }, aria: { label: "canvas" } });
-      const sponge = api.el("button", { class: "splat__sponge tap", type: "button", dataset: { toy: "1" }, aria: { label: "wipe clean" } }, ["🧽"]);
-      api.stage.append(canvas, sponge);
-      let splats = 0, won = false;
-      canvas.addEventListener("click", () => {
-        const c = api.randItem(COLORS);
-        const blob = api.el("span", { class: "splat__blob", aria: { hidden: "true" } });
-        blob.style.left = api.randInt(8, 88) + "%"; blob.style.top = api.randInt(8, 82) + "%";
-        blob.style.background = c.hex; blob.style.width = blob.style.height = api.randInt(38, 66) + "px";
+      // The paints (toys.js `paints`, the tins of Mix It!), a surprise and the sponge.
+      const TINS = ["red", "yellow", "blue", "white", "orange", "green", "purple", "pink"];
+      const row = api.el("div", { class: "splat__tins" });
+      api.stage.append(canvas, row);
+      let splats = 0, won = false, pick = null, last = null;
+      const tin = (label, face, onTap) => {
+        const b = api.el("button", { class: "splat__tin tap", type: "button", dataset: { toy: "1" }, aria: { label } }, [face]);
+        b.addEventListener("click", () => { api.tickPlay(); onTap(b); });
+        row.appendChild(b);
+        return b;
+      };
+      const choose = (b, c) => { pick = c; row.querySelectorAll(".splat__tin--on").forEach((x) => x.classList.remove("splat__tin--on")); b.classList.add("splat__tin--on"); api.say(c ? c.name : "Surprise!"); };
+      COLORS.forEach((c) => {
+        const t = window.JoshToys.toy("paints", () => '<span class="splat__dab" style="background:' + c.hex + '"></span>');
+        t.show(Math.max(0, TINS.indexOf(c.name)));
+        tin(c.name, t.el, (b) => choose(b, c));
+      });
+      tin("surprise colors", "🌈", (b) => choose(b, null)).classList.add("splat__tin--on"); // a different one each time, until he picks
+      tin("wipe clean", "🧽", () => { [...canvas.children].forEach((b) => { b.classList.add("splat__blob--gone"); api.later(() => b.remove(), 320); }); api.say("All clean!"); });
+      canvas.addEventListener("click", (e) => {
+        const c = pick || api.randItem(COLORS.filter((x) => x !== last));
+        last = c;
+        const blob = api.el("span", { class: "splat__blob", aria: { hidden: "true" }, html: window.JoshArt.splat(c.hex) });
+        // It lands where his finger is; a key press picks a spot of its own.
+        const box = canvas.getBoundingClientRect(), rim = canvas.clientLeft; // (the wooden frame is not canvas)
+        const at = e.detail && e.clientX ? [(e.clientX - box.left - rim) / canvas.clientWidth, (e.clientY - box.top - rim) / canvas.clientHeight] : [api.randInt(14, 86) / 100, api.randInt(14, 82) / 100];
+        blob.style.left = (at[0] * 100).toFixed(1) + "%"; blob.style.top = (at[1] * 100).toFixed(1) + "%";
+        blob.style.width = api.randInt(96, 150) + "px";
         canvas.appendChild(blob);
+        if (canvas.children.length > 40) canvas.firstChild.remove(); // the oldest is under the rest by then
         api.tickPlay(); api.say(c.name);
         splats += 1;
-        if (splats >= 6) { if (!won) { won = true; api.win({ say: "A masterpiece!" }); } else api.roundWin(); }
-      });
-      sponge.addEventListener("click", () => {
-        [...canvas.querySelectorAll(".splat__blob")].forEach((b) => b.remove());
-        api.tickPlay(); api.say("All clean!");
+        if (splats >= 6) { if (!won) { won = true; api.win({ say: "A masterpiece!" }); } else if (splats % 6 === 0) api.roundWin(); }
       });
     },
   });

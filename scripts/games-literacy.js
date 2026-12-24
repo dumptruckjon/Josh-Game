@@ -607,13 +607,18 @@
       const q = api.el("div", { class: "listen__q" });
       const choices = api.el("div", { class: "choices choices--3" });
       api.stage.append(scene, q, choices);
+      // Josh and his friends are their own portraits, as everywhere else; an animal is its emoji.
+      const who = (c, cn) => {
+        const kid = (api.C.FRIENDS || []).find((f) => f.name === cn);
+        return kid && window.JoshArt && window.JoshArt.friend ? api.el("span", { class: "listen__kid art-fill", html: window.JoshArt.friend(kid.art), aria: { hidden: "true" } }) : c;
+      };
 
       function newRound() {
         const r = api.fresh(() => L.makeListen(STORIES), (x) => JSON.stringify(x.pairs) + "?" + JSON.stringify(x.ask || x.q || x.target || ""));
         scene.innerHTML = "";
         r.pairs.forEach((p) => {
           scene.appendChild(api.el("div", { class: "listen__pair", aria: { hidden: "true" } }, [
-            api.el("span", { class: "listen__c", text: p.c }),
+            api.el("span", { class: "listen__c" }, [who(p.c, p.cn)]),
             api.el("span", { class: "listen__o", text: p.o }),
           ]));
         });
@@ -629,10 +634,11 @@
         api.speak();
         choices.innerHTML = "";
         r.choices.forEach((ch) => {
+          const cn = r.pairs.find((p) => p.c === ch.c).cn;
           const b = api.el("button", {
-            class: "choice tap", type: "button", text: ch.c,
-            dataset: ch.correct ? { correct: "1" } : {}, aria: { label: "character" },
-          });
+            class: "choice tap", type: "button",
+            dataset: ch.correct ? { correct: "1" } : {}, aria: { label: cn },
+          }, [who(ch.c, cn)]);
           b.addEventListener("click", () => {
             if (ch.correct) { round += 1; if (round >= ROUNDS) api.win({ say: "You listened!" }); else { api.roundWin(); api.nextRound(newRound); } }
             else api.tryAgain(b);

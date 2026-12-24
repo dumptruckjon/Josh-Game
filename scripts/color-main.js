@@ -1039,6 +1039,7 @@
       }
       if (id === "color-play") {
         home.hidden = true;
+        if (global.JoshToys) global.JoshToys.place("gametable", play); // the page lies on the table, by the crayons
         doc.body.classList.add("color-mode");
         doc.body.classList.add("in-game");
         play.hidden = false;

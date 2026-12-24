@@ -388,7 +388,7 @@ test("💩 Poopa fits every screen: his shelf, a page, the tooth brushing and th
     for (const at of Object.keys(least)) {
       const [w, h] = at.split("x").map(Number);
       await page.setViewportSize({ width: w, height: h });
-      await page.waitForFunction(() => window.PoopaRender.isReady());
+      await page.evaluate(() => window.PoopaRender.load());
       for (const won of [0, 7]) {
         await page.evaluate((n) => {
           window.__POOPA.reset();
@@ -1924,7 +1924,10 @@ test("a picture she must COUNT or TELL APART grows with the screen", async () =>
       await p2.waitForTimeout(250);
       out[id] = await p2.evaluate((x) => {
         const st = document.querySelector("#screen-" + x + " .game__stage");
-        const leaves = [...st.querySelectorAll(".hl-pondcell, .hl-spot, .hl-sudoku .sudoku__cell, .hl-charchip, .hl-row, .hl-lineup")];
+        // the things she tells apart are pictures now (their width), a character or a number still a glyph
+        const pics = [...st.querySelectorAll(".hl-pondcell .pic, .hl-spot .pic, .hl-row > .pic, .hl-lineupcell .pic")];
+        if (pics.length) return Math.round(Math.min(...pics.map((n) => n.getBoundingClientRect().width)));
+        const leaves = [...st.querySelectorAll(".hl-sudoku .sudoku__cell, .hl-charchip")];
         if (!leaves.length) return null;
         return Math.round(Math.min(...leaves.map((n) => parseFloat(getComputedStyle(n).fontSize))));
       }, id);
@@ -1940,9 +1943,8 @@ test("a picture she must COUNT or TELL APART grows with the screen", async () =>
     assert.ok(tablet[id] >= phone[id] * 1.4,
       `${id}: the thing she must tell apart is ${tablet[id]}px on a tablet vs ${phone[id]}px on a phone — ` +
       `the screen grew and the picture did not`);
-    // the phone must be untouched: this fix may only ADD room on a big screen
-    assert.ok(phone[id] >= 30 && phone[id] <= 46,
-      `${id}: the phone glyph moved to ${phone[id]}px — the clamp floor must keep small screens exactly as they were`);
+    // and on her phone it is big enough to be told apart: a character 30px, a picture 58
+    assert.ok(phone[id] >= (/sudoku|char-odd/.test(id) ? 30 : 58), `${id}: only ${phone[id]}px on her phone`);
   }
 });
 

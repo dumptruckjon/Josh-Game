@@ -130,6 +130,11 @@
     koipond: { w: 740, h: 470, n: 1, cols: 1 },
     pondlife: { w: 170, h: 150, n: 4, cols: 4 },
     guzheng: { w: 740, h: 170, n: 5, cols: 1 },
+    zodiac: { w: 230, h: 230, n: 12, cols: 6 },     // the next five are each in the order of a list in hl-content.js
+    dishes: { w: 260, h: 210, n: 16, cols: 8 },
+    hlthings: { w: 210, h: 210, n: 10, cols: 5 },
+    festivals: { w: 240, h: 200, n: 6, cols: 6 },
+    hlstall: { w: 210, h: 200, n: 6, cols: 6 },
     teaset: { w: 600, h: 380, n: 5, cols: 3 },
     actors: { w: 230, h: 220, n: 7, cols: 7 },
     lily: { w: 200, h: 150, n: 2, cols: 2 },
@@ -165,13 +170,14 @@
     gnsnow: { w: 346, h: 520, n: 7, cols: 7 },
     gnmaze: { w: 200, h: 200, n: 4, cols: 4 },
     gndie: { w: 260, h: 260, n: 1, cols: 1 },
+    orchard: { w: 760, h: 760, n: 1, cols: 1 },
   });
   // Josh's buddies (tools/buddy-art.py), a sheet each, so only the one he picked
   // is fetched: 0 says hello, 1 cheers.
   // His friends have a third: their portrait.
   for (const b of ["bud-raegar", "bud-river", "bud-viraj", "bud-asher", "bud-josh"]) SHEETS[b] = { w: 540, h: 540, n: 3, cols: 3 };
   for (const b of ["bud-red", "bud-pink", "bud-blue", "bud-gold", "bud-spots", "bud-rose",
-    "bud-num3", "bud-num5", "bud-num7", "bud-star"]) SHEETS[b] = { w: 540, h: 540, n: 2, cols: 2 };
+    "bud-num3", "bud-num5", "bud-num7", "bud-star", "bud-panda"]) SHEETS[b] = { w: 540, h: 540, n: 2, cols: 2 };
   SHEETS.family = { w: 540, h: 540, n: 3, cols: 3 }; // Mom, Dad and Grandma, a portrait each (art.js `family`)
   // Every game's own picture on its shelf, one sheet a shelf, in this order (tools/tile-sheets.py
   // puts them together out of the pictures the games already use). `tl-numbers` … `tl-huali-home`.
@@ -220,7 +226,14 @@
     "count", "read", "puzzle", "woods", "lab", "fair", "sea", "lounge", "teahouse", "gametable", "bedroom"];
   // A game with no scene of its own stands in its shelf's room (framework.js).
   const ROOMS = { numbers: "count", letters: "read", thinking: "puzzle", find: "woods", science: "lab", play: "fair", world: "sea", friends: "lounge", hl: "teahouse" };
-  const srcOf = (id) => DIR + id + (SHEETS[id] ? ".webp" : ".jpg");
+  // A picture's address carries this page's own build, as every script's does (the
+  // deploy writes `?v=`). So a sheet drawn again is never an old one read with new
+  // numbers, and sw.js can show the phone's own copy at once (see "pictures" there).
+  const BUILD = (() => {
+    try { return (/[?&]v=([^&]+)/.exec(global.document.currentScript.src) || [])[1] || ""; } catch (e) { return ""; }
+  })();
+  const dated = (url) => (BUILD ? url + "?v=" + BUILD : url);
+  const srcOf = (id) => dated(DIR + id + (SHEETS[id] ? ".webp" : ".jpg"));
 
   // The colors a train can ask for, in the order of the sheet (tools/toy-art.py t_wagon),
   // and what each board looks like once it is lit: every one comes out so much lighter
@@ -229,7 +242,7 @@
   const BOARDS = ["#ff5958", "#ffba62", "#ffed5f", "#87ee94", "#6cdaff", "#9477f3", "#ff6ab6", "#ff8b62", "#bca299", "#ffffff"]; // the last is the empty one
   const WAGON_INK = "#1e1636";
 
-  const api = { SHEETS, PLACES, ROOMS, TILES, srcOf, WAGONS, BOARDS, WAGON_INK };
+  const api = { SHEETS, PLACES, ROOMS, TILES, srcOf, dated, WAGONS, BOARDS, WAGON_INK };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
   const doc = global.document;
 
@@ -379,6 +392,17 @@
     return el;
   }
 
+  // One block of a number tower, its number on the front, a color for each of the ten.
+  // `flat` is the color it had when it was a drawing, for when no picture comes.
+  function numBlock(n, flat) {
+    const cube = toy("cube", () => '<span class="build__flat" style="background:' + flat + '"></span>'), el = span("build__block pop"), t = span("build__n");
+    cube.show(n - 1);
+    t.textContent = String(n);
+    el.style.zIndex = n; // a block's studs go up into the one above it
+    el.append(cube.el, t);
+    return el;
+  }
+
   // Blocks seen from their corner, each [column, row] on the floor, the far ones
   // first so a near one stands in front.
   function isoStack(cells, k) {
@@ -484,5 +508,5 @@
     });
   }
 
-  global.JoshToys = Object.assign(api, { toy, crate, wagon, letterBalloon, units, isoStack, place, load, cover, dress, wear, marks, PATIENCE_MS });
+  global.JoshToys = Object.assign(api, { toy, crate, wagon, letterBalloon, units, numBlock, isoStack, place, load, cover, dress, wear, marks, PATIENCE_MS });
 })(typeof window !== "undefined" ? window : globalThis);

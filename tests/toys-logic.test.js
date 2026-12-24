@@ -40,7 +40,7 @@ test("🧸 the pictures that ship are exactly the ones the page knows, and each 
   assert.deepEqual(fs.readdirSync(DIR).sort(), ids.map((i) => i + ".webp").concat(T.PLACES.map((p) => p + ".jpg")).sort(), "nothing missing, nothing left over");
   // tiles that meet edge to edge fill their frames: the tools mark those True
   const SOLID = [...(read("tools/toy-art.py") + read("tools/town-art.py")).matchAll(/^@toy\(\d+, \d+, \d+, \d+, True\)\ndef t_(\w+)/gm)].map((m) => m[1]);
-  assert.deepEqual(SOLID, ["sand", "cardback", "gntiles", "landform", "track"]);
+  assert.deepEqual(SOLID, ["sand", "cardback", "gntiles", "landform", "orchard", "track"]);
   let total = 0;
   for (const id of ids) {
     const s = T.SHEETS[id], f = webp(path.join(DIR, id + ".webp"));
@@ -58,7 +58,7 @@ test("🧸 the pictures that ship are exactly the ones the page knows, and each 
   }
   // (14 since every game got a picture of its own on its shelf: 260 of them, 2.5MB)
   // (15 with the last flat shapes, and Word Cards' menu and bedroom)
-  assert.ok(total < 15e6, "all of them together stay light (" + Math.round(total / 1e5) / 10 + "MB)");
+  assert.ok(total < 16e6, "all of them together stay light (" + Math.round(total / 1e5) / 10 + "MB)");
 });
 
 test("🧸 the page's table and the tool that draws the sheets agree, frame for frame", () => {
@@ -79,7 +79,7 @@ test("🧸 the page's table and the tool that draws the sheets agree, frame for 
   const add = (id, n) => { seen["bud-" + id] = { w: +size[1], h: +size[2], n, cols: n }; };
   assert.ok(/_reg\(_k, lambda up, v=_v: kid\(\*v, up\), 3\)/.test(bud), "a friend has a third picture");
   for (const k of keys("FRIENDS")) add(k, 3);
-  for (const k of keys("HEROES").concat(keys("PUPS"), keys("NUMS").map((n) => "num" + n), "star")) add(k, 2);
+  for (const k of keys("HEROES").concat(keys("PUPS"), keys("NUMS").map((n) => "num" + n), [...bud.matchAll(/^_reg\("(\w+)", \w+\)$/gm)].map((m) => m[1]))) add(k, 2); // (the star, 华丽's panda)
   for (const m of bud.matchAll(/^@A\.toy\((\d+), (\d+), (\d+), (\d+)\)\ndef t_(\w+)/gm)) seen[m[5]] = { w: +m[1], h: +m[2], n: +m[3], cols: +m[4] };
   // (the shelves' own pictures are put together by tools/tile-sheets.py; the next test is theirs)
   const drawn = Object.fromEntries(Object.entries(T.SHEETS).filter(([id]) => !id.startsWith("tl-")));
@@ -104,7 +104,7 @@ test("🧸 every toy and place is used by a game, every one a game asks for exis
   // …named by a file that really asks for pictures (Gobble Hole has a "cottage" of its own)
   const wear = fs.readdirSync(path.join(ROOT, "scripts")).filter((f) => f.endsWith(".js") && f !== "toys.js").map((f) => strip(read("scripts/" + f))).filter((t) => /JoshToys|api\.pic|\bcover\(|\bpic: "bud-/.test(t)).join("\n") +
     [...strip(read("scripts/toys.js")).matchAll(/\btoy\("([\w-]+)"/g)].map((m) => m[0].slice(4)).join("\n"); // …or built there, for several games (a crate, a balloon with a letter)
-  for (const id of Object.keys(T.SHEETS).filter((s) => !s.startsWith("tl-"))) assert.ok(new RegExp('"' + id + '"').test(wear) || css.includes("url(\"../" + T.srcOf(id) + "\")"), "no game uses the toy " + id);
+  for (const id of Object.keys(T.SHEETS).filter((s) => !s.startsWith("tl-"))) assert.ok(new RegExp('"' + id + '"').test(wear) || css.includes("url(\"../" + T.srcOf(id) + "?v=__BUILD__\")"), "no game uses the toy " + id);
   for (const id of T.PLACES) assert.ok(places.includes(id), "no game stands in the place " + id);
   const m = /const PICTURES = ([\s\S]*?);\n/.exec(read("sw.js"));
   const list = new Function("return " + m[1])().filter((u) => /\/toys\//.test(u));
@@ -338,6 +338,36 @@ test("👵🏻 Grandma's things are drawn in the order her own lists name them: 
   assert.equal(n("pondlife"), HL.KOI_POOL.length);
   assert.equal(n("guzheng"), HL.PENTATONIC.length, "a board for every string");
   assert.equal(n("teaset"), HL.TEA_STEPS.length + 1, "nothing done yet, then one picture a step");
+});
+
+test("👵🏻 her words have pictures: every dish, animal, festival, stall and thing she is asked about, each at its own place in its list", () => {
+  const HL = require("../scripts/hl-content.js"), tool = read("tools/toy-art.py"), n = (id) => T.SHEETS[id].n;
+  // the tool's own names for its frames, written beside each one it draws
+  const drawn = (id) => {
+    const from = tool.indexOf("def t_" + id + "(i):"), body = tool.slice(from, tool.indexOf("\n# ----", from));
+    assert.ok(from > 0 && body.length > 400, "the tool draws " + id);
+    const out = [];
+    for (const m of body.matchAll(/^    if i (?:== (\d+)|in \((\d+), (\d+)\)):\s+# ([^\n]+)/gm)) {
+      const names = m[4].match(/[\u4e00-\u9fff]+/g) || [];
+      if (m[1]) out[+m[1]] = names[0]; else { out[+m[2]] = names[0]; out[+m[3]] = names[1]; }
+    }
+    return out;
+  };
+  const dishes = HL.DISHES.concat(HL.REGIONAL.map((r) => r.dish));
+  assert.equal(new Set(dishes).size, dishes.length, "no dish is on both lists, or it would have two pictures");
+  assert.equal(n("dishes"), dishes.length);
+  assert.deepEqual(drawn("dishes"), dishes);
+  assert.equal(n("zodiac"), HL.ZODIAC.length);
+  assert.deepEqual(drawn("zodiac"), HL.ZODIAC.map((z) => z.name));
+  assert.equal(n("hlstall"), HL.MARKET.length);
+  assert.deepEqual(drawn("hlstall"), HL.MARKET.map((m) => m.name));
+  assert.equal(n("hlthings"), HL.SPOT_POOL.length);
+  assert.deepEqual(drawn("hlthings"), HL.SPOT_POOL.map((e) => HL.SPOT_NAMES[e]));
+  const feasts = [].concat(...HL.FESTIVAL_SETS.map((s) => s.bins.map((b) => b.label)));
+  assert.equal(n("festivals"), feasts.length);
+  assert.deepEqual(drawn("festivals"), feasts);
+  assert.deepEqual(HL.HL_SEASONS.map((s) => s.name), ["春", "夏", "秋", "冬"], "Josh's windows start with winter, so hers are one along");
+  assert.deepEqual(C.SEASONS.map((s) => s.name), ["Winter", "Spring", "Summer", "Fall"]);
 });
 
 test("🗺️ every continent of the animal games is a real one: its outline is on the world map, whole, and its own animal's spot is on it", () => {

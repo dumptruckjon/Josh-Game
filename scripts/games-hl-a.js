@@ -37,6 +37,33 @@
     return b;
   }
 
+  // Her own things as pictures (tools/toy-art.py). A sheet's order is the order of
+  // the list it is named after in hl-content.js, and a test holds the two together,
+  // so a thing is always found by its own place in that list. The emoji is what
+  // stands there on the day a picture does not come.
+  const one = (list, key) => (v) => list.findIndex((x) => x[key] === v);
+  const animalAt = one(HL.ZODIAC, "name"), stallAt = one(HL.MARKET, "name");
+  const DISH_ORDER = HL.DISHES.concat(HL.REGIONAL.map((r) => r.dish));
+  const FEASTS = [].concat(...HL.FESTIVAL_SETS.map((s) => s.bins));
+  const HLArt = {
+    DISH_ORDER, FEASTS,
+    pic(sheet, frame, old) {
+      const t = window.JoshToys.toy(sheet, () => '<span class="hl-pic__old">' + (old || "") + "</span>");
+      t.show(frame); t.el.classList.add("hl-pic");
+      return t.el;
+    },
+    animal: (name) => HLArt.pic("zodiac", animalAt(name), (HL.ZODIAC[animalAt(name)] || {}).emoji),
+    thing: (e) => HLArt.pic("hlthings", HL.SPOT_POOL.indexOf(e), e),
+    dish: (name) => HLArt.pic("dishes", DISH_ORDER.indexOf(name), "🥢"),
+    feast: (label) => HLArt.pic("festivals", one(FEASTS, "label")(label), (FEASTS[one(FEASTS, "label")(label)] || {}).emoji),
+    stall: (name) => HLArt.pic("hlstall", stallAt(name), (HL.MARKET[stallAt(name)] || {}).emoji),
+    // 春夏秋冬, through Josh's own four windows (toys.js `seasons` starts with winter).
+    season: (i) => HLArt.pic("seasons", (i + 1) % 4, HL.HL_SEASONS[i].icon),
+    // A picture with its name under it, for a card.
+    named: (el, words) => [el, Object.assign(document.createElement("span"), { className: "hl-picname", textContent: words })],
+  };
+  window.HualiArt = HLArt;
+
   // ================= 🀄 麻将牌艺 =================
 
   // 找对子 — one pair hides among distinct tiles; tap BOTH twins.
@@ -555,7 +582,9 @@
       }
       deck.forEach((z) => {
         const b = api.el("button", { class: "choice hl-card tap", type: "button", dataset: { tile: z.name }, aria: { label: "牌" } });
-        b.innerHTML = '<span class="hl-cardback">🏮</span><span class="hl-cardface">' + z.emoji + "</span>";
+        const back = HLArt.thing("🏮"), face = HLArt.animal(z.name);
+        back.classList.add("hl-cardback"); face.classList.add("hl-cardface");
+        b.append(back, face);
         b.addEventListener("click", () => {
           if (lock || b.classList.contains("hl-card--open") || b.classList.contains("hl-card--done")) return;
           b.classList.add("hl-card--open");
@@ -599,13 +628,14 @@
         const r = L.makeSpotDifference(HL.SPOT_POOL, 4, undefined);
         api.setPrompt("下面这排，哪个变了？", ["👀", "🔄", "☝️"]);
         api.speak();
-        beforeRow.textContent = r.before.join(" ");
+        beforeRow.innerHTML = "";
+        r.before.forEach((e) => beforeRow.appendChild(HLArt.thing(e)));
         afterRow.innerHTML = "";
         r.after.forEach((emoji, i) => {
           const b = api.el("button", {
             class: "choice hl-spot tap", type: "button",
             dataset: i === r.diffIndex ? { correct: "1" } : {}, aria: { label: name(emoji) },
-          }, [emoji]);
+          }, [HLArt.thing(emoji)]);
           b.addEventListener("click", () => {
             if (i !== r.diffIndex) { api.tryAgain(b); return; }
             b.classList.add("pop");
@@ -652,14 +682,15 @@
         api.setPrompt("先记住这三道菜！", ["🥢", "🧠", "📝"]);
         api.speak(); api.say("今天点的菜是：" + r.menu.join("，") + "。");
         menuEl.classList.remove("hl-menu--dim");
-        menuEl.textContent = r.menu.join("  ·  ");
+        menuEl.innerHTML = "";
+        r.menu.forEach((d) => menuEl.appendChild(api.el("span", { class: "hl-menuitem" }, HLArt.named(HLArt.dish(d), d))));
         grid.hidden = true;
         showBtn.dataset.correct = "1";
         grid.innerHTML = "";
         r.cells.forEach((cell) => {
           const b = api.el("button", {
-            class: "choice hl-dish tap", type: "button", aria: { label: cell.name },
-          }, [cell.name]);
+            class: "choice hl-dish hl-pictop tap", type: "button", aria: { label: cell.name },
+          }, HLArt.named(HLArt.dish(cell.name), cell.name));
           b.addEventListener("click", () => {
             if (grid.hidden) return;
             if (!cell.correct) { api.tryAgain(b); return; }
@@ -733,20 +764,24 @@
     start(api) {
       const ROUNDS = 4;
       let round = 0, r = null;
+      const stall = api.el("div", { class: "hl-stallrow" });
       const line = api.el("div", { class: "hl-bigline" });
       const chips = api.el("div", { class: "choices choices--3 hl-choices" });
-      api.stage.append(line, chips);
+      api.stage.append(api.el("div", { class: "hl-sum" }, [stall, line]), chips);
+      const thing = (x) => api.el("span", { class: "hl-stall" }, HLArt.named(HLArt.stall(x.name), x.name + " " + x.price + "元"));
       function newRound() {
         r = L.makeMarket(HL.MARKET, undefined);
         api.setPrompt("一共多少元？", ["🥬", "➕", "💰"], r.a.name + r.a.price + "元，" + r.b.name + r.b.price + "元，一共多少元？");
         api.speak();
-        line.textContent = r.a.emoji + r.a.name + r.a.price + "元 + " + r.b.emoji + r.b.name + r.b.price + "元 = ?";
+        stall.innerHTML = "";
+        stall.append(thing(r.a), api.el("span", { class: "hl-stallplus", text: "+" }), thing(r.b));
+        line.textContent = r.a.price + "元 + " + r.b.price + "元 = ?元";
         chips.innerHTML = "";
         r.choices.forEach((ch) => {
           const b = api.el("button", {
             class: "choice choice--num hl-numchip tap", type: "button",
             dataset: ch.correct ? { correct: "1" } : {}, aria: { label: ch.n + "元" },
-          }, [ch.n + "元"]);
+          }, [String(ch.n), api.el("small", { class: "hl-yuan", text: "元" })]);
           b.addEventListener("click", () => {
             if (!ch.correct) { api.tryAgain(b); return; }
             line.textContent = line.textContent.replace("?", String(ch.n)); // 账算完了，把答案写上
@@ -783,7 +818,7 @@
           const b = api.el("button", {
             class: "choice choice--num hl-numchip tap", type: "button",
             dataset: ch.correct ? { correct: "1" } : {}, aria: { label: "找" + ch.n + "元" },
-          }, [ch.n + "元"]);
+          }, [String(ch.n), api.el("small", { class: "hl-yuan", text: "元" })]);
           b.addEventListener("click", () => {
             if (!ch.correct) { api.tryAgain(b); return; }
             line.textContent = line.textContent.replace("?", String(ch.n)); // 账算完了，把答案写上

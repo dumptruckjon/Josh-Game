@@ -341,6 +341,54 @@ for _k, _v in NUMS.items():
     _reg("num" + _k, lambda up, v=_v: number(*v, up))
 _reg("star", starry)
 
+def panda(up):
+    """Grandma's own friend: a panda in a red silk jacket. He cheers when SHE wins."""
+    wht, blk, red, gold = "#fbfaf7", "#2f2d39", "#d8272b", "#ffc93c"
+    sph((0, .1, .7), (.7, .6, .6), wht)
+    sph((0, .06, 1.02), (.87, .78, .92), red)            # his jacket
+    tor((0, .06, .46), .7, .06, gold)                    # its gold hem
+    tor((0, -.02, 1.78), .5, .085, gold, (-6, 0, 0))     # and collar
+    for k in range(3):                                   # gold knots down the front
+        z = .8 + k * .3
+        y = -.74 + (.02, .0, .1)[k]
+        sph((0, y - .02, z), (.07, .05, .07), gold, seg=16)
+        for s in (-1, 1):
+            tor((s * .13, y, z), .06, .024, gold, (90, 0, 0))
+    for s in (-1, 1):
+        sph((s * .54, -.36, .32), (.36, .52, .32), blk)
+        sph((s * .58, -.84, .34), (.22, .09, .23), "#ffb7c5")
+        for k in (-1, 0, 1):
+            sph((s * .58 + k * .15, -.83, .6 - abs(k) * .05), (.062, .05, .062), "#ffb7c5", seg=12)
+        if up or s > 0:
+            x, z = (1.3, 2.42) if up else (1.28, 2.14)
+            tube([(s * .5, -.04, 1.5), (s * .82, -.12, 1.5)], .25, red)
+            tor((s * .92, -.14, 1.5), .22, .05, gold, (0, 90, 0))
+            tube([(s * .86, -.13, 1.5), (s * 1.08, -.18, 1.6), (s * x, -.24, z - .18)], .19, blk)
+            sph((s * x, -.26, z), (.24, .21, .25), blk)
+            sph((s * x, -.45, z - .02), (.11, .04, .1), "#ffb7c5", seg=16)
+        else:
+            tube([(-.5, -.06, 1.48), (-.76, -.26, 1.18)], .24, red)
+            tor((-.78, -.3, 1.14), .21, .05, gold, (50, 30, 0))
+            tube([(-.76, -.3, 1.14), (-.7, -.62, .84)], .19, blk)
+            sph((-.66, -.68, .76), (.23, .22, .22), blk)
+        sph((s * .78, .1, 3.32), (.3, .2, .3), blk)
+        sph((s * .4, -.66, 2.7), (.27, .2, .33), blk, (0, s * 26, 0))
+        sph((s * .36, -.85, 2.74), (.105, .06, .115), INK, seg=20)
+        sph((s * .36 - .035, -.915, 2.785), (.036, .02, .036), WHT, seg=12)
+    sph((0, 0, 2.62), (1.06, .88, .88), wht)
+    sph((0, -.76, 2.36), (.42, .3, .28), "#ffffff")
+    sph((0, -1.05, 2.5), (.14, .08, .095), INK)
+    sph((-.04, -1.12, 2.53), (.04, .02, .02), WHT, seg=12)
+    if up:
+        grin((0, -.96, 2.17), .21)
+    else:
+        tube([(0, -1.06, 2.42), (0, -1.07, 2.33)], .022, INK)
+        smile((0, -1.07, 2.33), .2, .034, bow=.07)
+    cheeks(.68, -.66, 2.34, .13)
+
+
+_reg("panda", panda)
+
 # His family, a portrait each, for the places a game says who is playing or who
 # is hungry (nobody's likeness: a mom, a dad and a grandma).
 FAMILY = [("#f3d0aa", "#2a1c16", "long", "#9a4fd6"), ("#f1c9a5", "#5a3a22", "short", "#2f6fe0"), ("#f3cfae", "#d5d6de", "bun", "#d8322b")]

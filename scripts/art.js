@@ -439,6 +439,16 @@
     return wrap(inner);
   }
 
+  // 华丽's panda, in his red silk jacket.
+  function panda() {
+    const two = (s) => s + '<g transform="translate(100 0) scale(-1 1)">' + s + "</g>";
+    return wrap(two('<circle cx="27" cy="22" r="11" fill="#2f2d39"/><ellipse cx="33" cy="92" rx="12" ry="7" fill="#2f2d39"/>') +
+      '<ellipse cx="50" cy="76" rx="24" ry="19" fill="#d8272b"/><path d="M50 60 V92" stroke="#ffc93c" stroke-width="2.5"/>' +
+      '<ellipse cx="50" cy="38" rx="32" ry="27" fill="#fbfaf7"/>' +
+      two('<ellipse cx="37" cy="36" rx="7" ry="9" transform="rotate(20 37 36)" fill="#2f2d39"/><circle cx="38.5" cy="34" r="2" fill="#fff"/>') +
+      '<ellipse cx="50" cy="45" rx="4" ry="3" fill="#2f2d39"/><path d="M43 51 Q50 58 57 51" fill="none" stroke="#2f2d39" stroke-width="2.4" stroke-linecap="round"/>');
+  }
+
   // The same characters as real pictures (tools/buddy-art.py), each with its
   // drawing under it until the picture arrives. A game that shows a CROWD of them
   // takes them off one small sheet; `big` is the one who stands alone.
@@ -451,6 +461,7 @@
     pup: (p) => over("pack", named("PUPS", (x) => x.name === p.name), pup(p.collar, p.art)),
     number: (n, color) => over("numpals", n >= 1 && n <= 10 ? n - 1 : -1, numberFriend(n, color)),
     star: () => over("bud-star", 0, star("#ffd24d")),
+    panda: (up) => over("bud-panda", up ? 1 : 0, panda()), // 华丽's own friend: 0 = hello, 1 = hooray
     cent: (n) => '<span class="cent cent--' + (n === 5 ? "nickel" : "penny") + '">' + n + "¢</span>",
   };
 
@@ -474,6 +485,24 @@
       "</g></svg>";
   }
 
-  global.JoshArt = { hero, numberFriend, pup, truck, star, rocket, balloon, home, kid, friend, family, fixable, shade, plastic, pic, CROWD };
+  // A real SPLAT of paint: a wet blob that threw arms and drops as it landed, and
+  // one run of paint that creeps down. Every one is different (`rnd` 0..1).
+  function splat(color, rnd) {
+    const R = rnd || Math.random, f = (v) => v.toFixed(1), arms = 9 + Math.floor(R() * 4), turn = R() * 6.28;
+    let wet = '<circle r="24"/>', gloss = "";
+    for (let i = 0; i < arms; i++) {
+      const a = turn + (i + R() * 0.5) / arms * 6.28, far = 27 + R() * 13, x = Math.cos(a) * far, y = Math.sin(a) * far, w = 6 + R() * 6;
+      wet += '<path d="M0 0L' + f(x) + " " + f(y) + '" stroke-width="' + f(w) + '"/><circle cx="' + f(x) + '" cy="' + f(y) + '" r="' + f(w * (0.62 + R() * 0.3)) + '"/>';
+      if (R() < 0.7) { const d = Math.min(47, far + 8 + R() * 6), r = 1.3 + R() * 2.4; wet += '<circle cx="' + f(Math.cos(a) * d) + '" cy="' + f(Math.sin(a) * d) + '" r="' + f(r) + '"/>'; }
+      if (Math.sin(a) < 0.2 && far > 33) gloss += '<circle cx="' + f(x - 1.4) + '" cy="' + f(y - 1.8) + '" r="1.5"/>';
+    }
+    const dx = f(-12 + R() * 24);
+    wet += '<path class="splat__run" d="M' + dx + " 8L" + dx + " " + f(40 + R() * 7) + '" stroke-width="7" stroke-dasharray="60"/>';
+    const coat = (c, y) => '<g transform="translate(0 ' + y + ')" fill="' + c + '" stroke="' + c + '" stroke-width="0" stroke-linecap="round">' + wet + "</g>";
+    return '<svg viewBox="-50 -50 100 104" aria-hidden="true">' + coat(shade(color, -0.3), 2.6) + coat(color, 0) +
+      '<g fill="#fff" opacity="0.75">' + gloss + '</g><path d="M-16 -7C-14 -14 -7 -18 1 -18" fill="none" stroke="#fff" stroke-width="4.4" stroke-linecap="round" opacity="0.8"/></svg>';
+  }
+
+  global.JoshArt = { splat, hero, numberFriend, pup, truck, star, rocket, balloon, home, kid, friend, family, fixable, shade, plastic, pic, CROWD };
   if (typeof module !== "undefined" && module.exports) module.exports = global.JoshArt;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -69,7 +69,7 @@ test("🧩 every picture ships: 3:4 and sharp for his phone, a small copy for th
   for (const u of list) assert.ok(fs.existsSync(path.join(ROOT, u)), "sw.js stores a picture that is there: " + u);
   // (Poopa's drawings are stored the same way; poopa-logic.test.js holds those)
   assert.deepEqual(list.filter((u) => /\/puzzles\//.test(u)).sort(), P.flatMap((p) => ["./assets/puzzles/" + p.id + ".jpg", "./assets/puzzles/" + p.id + "-s.jpg"]).sort(), "every picture is stored for the car");
-  assert.match(sw, /PICTURES\.map\(\(u\) => cache\.add\(u\)\.catch/, "one by one: a lost picture never costs the app its scripts");
+  assert.match(sw, /PICTURES\.map\(\(u\) => cache\.add\(new Request\(u, \{ cache: "no-cache" \}\)\)\.catch/, "one by one: a lost picture never costs the app its scripts");
   assert.ok(!/puzzles/.test(/const CORE = \[([\s\S]*?)\n\];/.exec(sw)[1]), "…so none of them is in CORE, whose addAll is all or nothing");
 });
 

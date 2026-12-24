@@ -66,6 +66,9 @@
   // The Gobble of the front door, for his home, his meter and his party (the
   // drawing stands in until the picture is here).
   function portrait() { return global.JoshToys && global.JoshToys.cover ? global.JoshToys.cover("front", 3, art()) : art(); }
+  // The same on a screen built at the start: it is put on when the screen is opened
+  // (dress, below), so a page that opens somewhere else never fetches it.
+  function face(el) { el.innerHTML = art(); el.dataset.pic = "front:3"; }
 
   // ---- The save: `josh-gobble-v1`, COERCED field by field on load -----------
   // A hand-edited, truncated or older save degrades to a fresh one piece by
@@ -259,7 +262,7 @@
       '<button class="reset-stars hole-reset" id="hole-reset" type="button" data-adult="1" ' +
         'aria-label="Grown-ups: start Gobble Hole over">⚙️ Grown-ups</button>';
     screens.appendChild(home);
-    home.querySelector(".hole-hero").innerHTML = portrait();
+    face(home.querySelector(".hole-hero"));
     home.querySelector(".hole-exit").addEventListener("click", () => { location.hash = ""; });
     home.querySelector(".hole-homehear").addEventListener("click", () => sayNow(SAY.pickLand));
     home.querySelector(".hole-reset").addEventListener("click", () => {
@@ -400,7 +403,7 @@
     meterFill = play.querySelector(".hole-meter__fill");
     meterNext = play.querySelector(".hole-meter__next");
     win = play.querySelector(".hole-win");
-    play.querySelector(".hole-meter__me").innerHTML = portrait();
+    face(play.querySelector(".hole-meter__me"));
     render = HR.create(canvas);
     play.querySelector(".hole-back").addEventListener("click", () => {
       const ld = (run && DATA.landOf(run.def.id)) || landNow || LANDS[0];
@@ -1274,6 +1277,7 @@
         doc.body.classList.add("hole-mode");
         doc.body.classList.add("in-game");
         play.hidden = false;
+        dress(play);
         play.__shownAt = now();
         global.scrollTo(0, 0);
         if (pending) {

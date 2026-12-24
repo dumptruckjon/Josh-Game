@@ -52,6 +52,18 @@
     pond: { bg: "#0b6e8a", path: "#d8f6ff", pad: "#63c36f", pad2: "#4fb062", rim: "#1e6b34", start: "#bfe8ff", end: "#ffe08a", star: "#ffe39a", from: "🐸", to: "🏁" },
     sand: { bg: "#c98f4a", path: "#fff3d6", pad: "#f6dfae", pad2: "#eecb8a", rim: "#8a5a1e", start: "#ffffff", end: "#ffe08a", star: "#ffe39a", from: "🦘", to: "🏁" },
   };
+  // What makes a square a chunky tile: a darker lip along its bottom edge and the
+  // light caught along its top. Over any color, inside the square it belongs to.
+  function lift(x, y, w, r, lip) {
+    const m = w - 2 * r, q = r - 4;
+    return '<path d="M' + x + " " + (y + w - r) + "a" + r + " " + r + " 0 0 0 " + r + " " + r + "h" + m + "a" + r + " " + r + " 0 0 0 " + r + " " + -r + "v" + -lip + "a" + r + " " + r + " 0 0 1 " + -r + " " + r + "h" + -m + "a" + r + " " + r + " 0 0 1 " + -r + " " + -r + 'z" fill="#1b1030" fill-opacity="0.2"/>' +
+      '<path d="M' + (x + 4) + " " + (y + r) + "a" + q + " " + q + " 0 0 1 " + q + " " + -q + "h" + m + "a" + q + " " + q + " 0 0 1 " + q + " " + q + '" fill="none" stroke="#ffffff" stroke-opacity="0.6" stroke-width="4" stroke-linecap="round"/>';
+  }
+  // the same for a round pad
+  function liftRound(cx, cy) {
+    return '<path d="M' + (cx - 45) + " " + cy + "a45 45 0 0 0 90 0a45 36 0 0 1 -90 0z" + '" fill="#1b1030" fill-opacity="0.2"/>' +
+      '<path d="M' + (cx - 33) + " " + (cy - 22) + "A40 40 0 0 1 " + (cx + 33) + " " + (cy - 22) + '" fill="none" stroke="#ffffff" stroke-opacity="0.55" stroke-width="4" stroke-linecap="round"/>';
+  }
   function boardSVG(board) {
     if (board.layout === "chart") return chartSVG(board);
     if (board.game === "hen") return farmSVG(board);
@@ -82,12 +94,13 @@
         const lab = L.labelOf(board, n), star = (board.starAt || []).indexOf(lab) >= 0;
         const f = n === 1 ? skip.start : n === board.size ? skip.end : star ? skip.star : n % 2 ? skip.pad : skip.pad2;
         s += '<circle class="bn-cell" data-n="' + n + '" cx="' + (x + 50) + '" cy="' + (y + 50) + '" r="45" fill="' + f + '" stroke="' + (star ? "#c98a00" : skip.rim) + '" stroke-width="' + (star ? 4 : 3) + '"/>';
+        s += liftRound(x + 50, y + 50);
         continue;
       }
       let fill;
       if (moon) fill = n === 1 ? "#8fd3ff" : n === board.size ? "#ffe08a" : (c.col + c.row) % 2 ? "#e2e4ff" : "#cfe1ff";
       else fill = n === 1 ? "#ffffff" : n === board.size ? "#ffe3f0" : DATA.colour(L.colourAt(board, n)).fill;
-      s += '<rect class="bn-cell" data-n="' + n + '" x="' + (x + 5) + '" y="' + (y + 5) + '" width="90" height="90" rx="16" fill="' + fill + '" stroke="rgba(0,0,0,0.18)" stroke-width="2"/>';
+      s += '<rect class="bn-cell" data-n="' + n + '" x="' + (x + 5) + '" y="' + (y + 5) + '" width="90" height="90" rx="16" fill="' + fill + '" stroke="rgba(0,0,0,0.18)" stroke-width="2"/>' + lift(x + 5, y + 5, 90, 16, 9);
       if (!moon && n > 1 && n < board.size) {
         const col = DATA.colour(L.colourAt(board, n));
         s += '<g transform="translate(' + (x + 56) + " " + (y + 58) + ') scale(25)" fill="#ffffff" fill-opacity="0.92">' + shapePath(col.shape) + "</g>";
@@ -183,7 +196,7 @@
     for (let n = 1; n <= board.size; n++) {
       const c = L.cellOf(board, n), x = c.col * CELL, y = (board.rows - 1 - c.row) * CELL;
       const fill = n === 1 ? "#ffe9a8" : n === board.size ? "#ffd2b0" : (c.col + c.row) % 2 ? "#f4f9e6" : "#e6f4d2";
-      s += '<rect class="bn-cell" data-n="' + n + '" x="' + (x + 5) + '" y="' + (y + 5) + '" width="90" height="90" rx="18" fill="' + fill + '" stroke="rgba(60,40,10,0.25)" stroke-width="2"/>';
+      s += '<rect class="bn-cell" data-n="' + n + '" x="' + (x + 5) + '" y="' + (y + 5) + '" width="90" height="90" rx="18" fill="' + fill + '" stroke="rgba(60,40,10,0.25)" stroke-width="2"/>' + lift(x + 5, y + 5, 90, 18, 9);
       const a = L.animalAt(board, n), an = a && DATA.animal(a);
       if (an) s += '<text class="bn-farm" data-n="' + n + '" data-a="' + a + '" x="' + (x + 50) + '" y="' + (y + 68) + '" text-anchor="middle" font-size="54">' + an.pic + "</text>";
     }
@@ -338,5 +351,5 @@
     return s + "</svg>";
   }
 
-  global.BoardRender = { shapePath, picnicSVG, spotOf, PIC, farmSpinnerSVG, boardSVG, shapeSVG, faceHTML, spot, centre, CELL, orchardSVG, spinnerSVG, slotOf, pieSpot, treeSpot, ORCHARD, ORCH };
+  global.BoardRender = { shapePath, picnicSVG, spotOf, PIC, farmSpinnerSVG, boardSVG, shapeSVG, faceHTML, spot, centre, CELL, lift, orchardSVG, spinnerSVG, slotOf, pieSpot, treeSpot, ORCHARD, ORCH };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -213,8 +213,11 @@ test("service worker precaches every script + css + index", () => {
     for (const u of hits) linked.add(u);
   }
   assert.ok(linked.size >= 25, `the page-asset scan must find the links (saw ${linked.size})`);
+  // (his phone's launch picture is stored with the PICTURES: CORE is all or nothing,
+  // and a picture lost to a bad connection must never cost the app its scripts)
+  const pictures = new Function("return " + /const PICTURES = ([\s\S]*?);\n/.exec(sw)[1])().map((u) => u.replace(/^\.\//, ""));
   for (const u of [...linked, ...PAGES]) {
-    assert.ok(core.includes(u), `SW CORE is missing ${u} — offline it 404s to the HTML fallback and the app boots as a dead shell`);
+    assert.ok(core.includes(u) || (/\.jpg$/.test(u) && pictures.includes(u)), `SW CORE is missing ${u} — offline it 404s to the HTML fallback and the app boots as a dead shell`);
   }
   // …and the derivation must still cover what the hand list covered.
   for (const s of [...SCRIPTS, "styles/main.css", "styles/td.css", "scripts/hanzi-strokes.js"]) {
@@ -820,6 +823,21 @@ test("PWA: manifest, icons, and service worker are wired up", () => {
   const sizes = (manifest.icons || []).map((i) => i.sizes);
   assert.ok(sizes.includes("192x192") && sizes.includes("512x512"));
   for (const icon of manifest.icons) assert.ok(fs.existsSync(path.join(root, icon.src)), `missing icon ${icon.src}`);
+});
+
+test("PWA: every icon is the size it says, and the launch picture is his iPhone 17 Pro's own (iOS shows nothing at all for one that is a pixel off)", () => {
+  const png = (f) => { const b = fs.readFileSync(path.join(root, f)); assert.equal(b.toString("latin1", 1, 4), "PNG", f); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
+  for (const i of JSON.parse(read("manifest.webmanifest")).icons) assert.deepEqual(png(i.src).join("x"), i.sizes, i.src);
+  assert.deepEqual(png("assets/apple-touch-icon.png"), [180, 180]);
+  const m = /<link rel="apple-touch-startup-image" href="([^"]+)" media="\(device-width: (\d+)px\) and \(device-height: (\d+)px\) and \(-webkit-device-pixel-ratio: (\d)\) and \(orientation: portrait\)" \/>/.exec(read("index.html"));
+  assert.ok(m, "the page names its launch picture");
+  assert.deepEqual([+m[2], +m[3], +m[4]], [402, 874, 3], "for his phone");
+  // a JPEG's size is in its start-of-frame marker
+  const b = fs.readFileSync(path.join(root, m[1]));
+  let at = 2;
+  while (!(b[at] === 0xff && b[at + 1] >= 0xc0 && b[at + 1] <= 0xc2)) { assert.equal(b[at], 0xff, "a JPEG marker"); at += 2 + b.readUInt16BE(at + 2); }
+  assert.deepEqual([b.readUInt16BE(at + 7), b.readUInt16BE(at + 5)], [402 * 3, 874 * 3], m[1]);
+  assert.ok(b.length < 400e3, "and light: " + b.length);
 });
 
 // ---------- Self-healing guardrails (each hard-won fix, enforced forever) ----------
@@ -2541,7 +2559,8 @@ test("guardrail: app-wide deep-audit fixes stay wired (speech gate, confetti cap
   assert.ok(coreBlk, "sw.js must declare a CORE precache array");
   const coreParsed = [...coreBlk[1].matchAll(/"([^"]+)"/g)].map((m) => m[1].replace(/^\.\//, ""));
   assert.ok(coreParsed.length >= 20, `CORE parsed as only ${coreParsed.length} entries — near-vacuous`);
-  assert.match(sw, /res\.ok && \(isNav \|\| !\/text\\\/html\/i\.test\(ct\)\)/, "SW only runtime-caches trustworthy responses (poisoning fix)");
+  assert.match(sw, /const trusted = \(res, isNav\) => res\.ok && \(isNav \|\| !\/text\\\/html\/i\.test\(/, "SW only runtime-caches trustworthy responses (poisoning fix)");
+  assert.equal((sw.match(/cache\.put\(/g) || []).length, (sw.match(/if \(trusted\(/g) || []).length, "…and every store asks that first");
   assert.match(sw, /isNav \? caches\.match\("\.\/index\.html"\) : undefined/, "index.html falls back for NAVIGATIONS only");
   // PWA icons, DERIVED from the two places that declare them — the manifest and
   // the page — and checked on all three axes that can break an install. This
@@ -2554,7 +2573,7 @@ test("guardrail: app-wide deep-audit fixes stay wired (speech gate, confetti cap
   // suite green.
   const manifest = JSON.parse(read("manifest.webmanifest"));
   const icons = new Set((manifest.icons || []).map((i) => i.src.replace(/^\.\//, "")));
-  for (const m of read("index.html").matchAll(/(?:href|src)="([^"]*assets\/[^"?]+)/g)) icons.add(m[1].replace(/^\.\//, ""));
+  for (const m of read("index.html").matchAll(/<link rel="[\w-]*icon" href="([^"]*assets\/[^"?]+)/g)) icons.add(m[1].replace(/^\.\//, ""));
   assert.ok(icons.size >= 3, `the icon scan must find the declarations (saw ${icons.size})`);
   // NOT an existsSync check: "the manifest's icons are on disk" is already
   // asserted where the manifest is parsed, and a near-duplicate is noise rather
@@ -6884,6 +6903,18 @@ test("Word Cards: the stroke data ships with the licence it is used under", () =
   for (const claim of ["ARPHICPL.TXT", "hanzi-writer-data", "makemeahanzi", "ARPHIC PUBLIC LICENSE"]) {
     assert.ok(head.includes(claim),
       `the stroke data's header must name ${claim} — provenance that lives only in a commit message is invisible to anyone reading the file`);
+  }
+});
+
+test("SHIP: a picture's address carries the build wherever it is written, so a sheet drawn again is never an old one read with new numbers", () => {
+  // scripts ask JoshToys.dated(); a stylesheet writes the token itself
+  const code = (f) => read(f).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  let n = 0;
+  for (const f of ["styles/main.css", "styles/td.css"]) for (const m of read(f).matchAll(/url\(["']?(?!data:|#)([^"')]+)/g)) { n++; assert.match(m[1], /^\.\.\/assets\/[\w/-]+\.(webp|jpg|png)\?v=__BUILD__$/, f + ": " + m[1]); }
+  assert.ok(n >= 10, "only " + n + " pictures in the stylesheets");
+  for (const f of SCRIPTS) for (const m of code(f).matchAll(/["'`]assets\/[\w-]+\/["'`]/g)) {
+    const at = code(f).slice(Math.max(0, m.index - 60), m.index);
+    assert.ok(/dated\($/.test(at.trimEnd()) || (f === "scripts/toys.js" && /const DIR = $/.test(at)), f + " writes a picture's address without its build: …" + at.slice(-40) + m[0]);
   }
 });
 

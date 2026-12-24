@@ -598,6 +598,28 @@
     global.scrollTo(0, 0);
     return true;
   }
+  // His own title and his own Poopa on the front door, put on when the door is on
+  // the screen (main.js asks): a page that opens straight on a game fetches none.
+  let doored = false;
+  function door() {
+    if (doored) return;
+    doored = true;
+    V.load(["small", "text"]).then(() => {
+      const d = $("start-poopa");
+      if (!d || !V.has("title") || !V.has("poopa")) return; // the emoji stays
+      const art = d.querySelector(".start-tile__art"), label = d.querySelector(".start-tile__label");
+      art.textContent = "";
+      art.appendChild(V.pic("poopa", 90, "poopa-door__him"));
+      label.textContent = "";
+      label.appendChild(V.pic("title", 60, "poopa-door__title"));
+      art.insertAdjacentElement("afterend", label);
+      const f = doc.createElement("span");
+      f.className = "poopa-door__friends";
+      f.setAttribute("aria-hidden", "true");
+      for (const k of ["f2", "f3"]) f.appendChild(V.pic(k, 80, ""));
+      d.appendChild(f);
+    });
+  }
   function onLeave() {
     if (play && !play.hidden) leavePlay(); else clearLater();
     stopLoop();
@@ -609,7 +631,7 @@
     if (up(home)) { if (reset) st = null; paintHome(); }   // mid-page, he plays on
   });
 
-  global.PoopaGame = { route, onLeave };
+  global.PoopaGame = { route, onLeave, door };
   // For the tests: the page he is on, a step at a time.
   global.__POOPA = {
     state: () => st, save: () => save, open, stage: () => stage, ready: () => V.isReady() && dressed,
@@ -624,22 +646,4 @@
   };
 
   try { build(); } catch (e) { console.error("Poopa: build failed:", e); }
-  // his own title and his own Poopa on the front door
-  try {
-    V.load().then(() => {
-      const d = doc.getElementById("start-poopa");
-      if (!d || !V.has("title")) return;
-      const art = d.querySelector(".start-tile__art"), label = d.querySelector(".start-tile__label");
-      art.textContent = "";
-      art.appendChild(V.pic("poopa", 90, "poopa-door__him"));
-      label.textContent = "";
-      label.appendChild(V.pic("title", 60, "poopa-door__title"));
-      art.insertAdjacentElement("afterend", label);
-      const f = doc.createElement("span");
-      f.className = "poopa-door__friends";
-      f.setAttribute("aria-hidden", "true");
-      for (const k of ["f2", "f3"]) f.appendChild(V.pic(k, 80, ""));
-      d.appendChild(f);
-    });
-  } catch (e) { /* the emoji fallback stays */ }
 })(typeof window !== "undefined" ? window : null);

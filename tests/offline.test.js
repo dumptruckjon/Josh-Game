@@ -158,6 +158,8 @@ test("offline: Poopa opens and plays in the car though he never opened it at hom
   await pause();
   try {
     await page.reload({ waitUntil: "load" });
+    await page.waitForFunction(() => document.querySelector("#start-poopa .poopa-door__title")); // his door wears his own drawing
+    await page.evaluate(() => { location.hash = "#poopa-home"; });
     await page.waitForFunction(() => window.PoopaRender.isReady());
     assert.deepEqual(await page.evaluate(() => ["poopa", "title", "tVERY", "cJOSH", "boom", "tooth"].filter((k) => !window.PoopaRender.has(k))), [], "every sheet of his drawings opened with the plug pulled");
     await page.evaluate(() => { location.hash = "#poopa-play"; });
@@ -172,6 +174,53 @@ test("offline: Poopa opens and plays in the car though he never opened it at hom
     await resume();
     await context.setOffline(false);
     await page.goto(baseURL, { waitUntil: "load" });
+  }
+});
+
+test("a picture the phone already has is shown from its own copy, never kept waiting for the network; a newer one is stored behind it for next time; another build's address goes to the network", async () => {
+  if (LIVE) return;
+  const T = (id) => page.evaluate((k) => JoshToys.srcOf(k), id);
+  // what the page is SHOWN when it asks for this address (its size says which picture)
+  const shown = (u) => page.evaluate(async (q) => { const b = await (await fetch(q)).blob(); const i = await createImageBitmap(b); return i.width + "x" + i.height; }, u);
+  const stored = (u) => page.evaluate(async (q) => { const c = await caches.open((await caches.keys())[0]), r = await c.match(q); return r ? (await r.blob()).size : 0; }, u);
+  const bar = await T("tl-bar"), plain = bar.split("?")[0], other = fs.readFileSync(path.join(__dirname, "..", "assets/toys/piggy.webp"));
+  assert.match(bar, /^assets\/toys\/tl-bar\.webp\?v=.+/, "a picture's address carries the build");
+  await page.waitForFunction(async (q) => !!(await (await caches.open((await caches.keys())[0])).match(q)), plain);
+  assert.ok(await page.evaluate(() => !!navigator.serviceWorker.controller), "fixture: the worker is at work");
+  const was = await shown(bar), size = await stored(plain);
+  let asks = 0;
+  // the server never answers: a signal too weak to bring a picture
+  const held = [];
+  const raw = server.listeners("request")[0];
+  const hold = (req, res) => { if (/tl-bar\.webp/.test(req.url)) { asks++; held.push(res); } else raw(req, res); };
+  server.removeListener("request", raw); server.on("request", hold);
+  try {
+    assert.equal(await Promise.race([shown(bar), new Promise((ok) => setTimeout(() => ok("still waiting"), 4000))]), was, "with the network stuck, his own copy is on the screen");
+    for (let k = 0; k < 40 && !asks; k++) await page.waitForTimeout(50);
+    assert.equal(asks, 1, "and the server is asked behind it");
+  } finally {
+    held.forEach((r) => r.destroy());
+    server.removeListener("request", hold); server.on("request", raw);
+  }
+  try {
+    // a sign-in page instead of the picture is never stored over it
+    setHijack((req) => (/tl-bar/.test(req.url) ? { status: 200, type: "text/html", body: "<html>Sign in</html>" } : null));
+    assert.equal(await shown(bar), was); await page.waitForTimeout(300);
+    assert.equal(await stored(plain), size, "a hotel's sign-in page is not a picture");
+    // the server has a newer one: this look is his own copy, the next is the new one
+    setHijack((req) => (/tl-bar/.test(req.url) ? { status: 200, type: "image/webp", body: other } : null));
+    assert.equal(await shown(bar), was, "at once, from the phone");
+    await page.waitForFunction(async ([q, n]) => (await (await (await caches.open((await caches.keys())[0])).match(q)).blob()).size === n, [plain, other.length]);
+    assert.notEqual(await shown(bar), was, "and the new one the next time");
+    // the page of a newer build, while the old worker is still here
+    setHijack((req) => (/drum\.webp\?v=next/.test(req.url) ? { status: 200, type: "image/webp", body: other } : null));
+    const drum = (await T("drum")).split("?")[0];
+    const drumWas = await shown(await T("drum"));
+    assert.notEqual(await shown(drum + "?v=next"), drumWas, "another build's picture comes from the network, never this build's copy");
+  } finally {
+    setHijack(null);
+    await shown(bar); // the right one goes back behind this look
+    await page.waitForFunction(async ([q, n]) => (await (await (await caches.open((await caches.keys())[0])).match(q)).blob()).size === n, [plain, size]);
   }
 });
 

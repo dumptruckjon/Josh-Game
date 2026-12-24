@@ -1,6 +1,6 @@
 # 🧸 Real pictures in Josh's games
 
-**Status: BUILT (2026-12), eighteen parts.** The owner, after Puzzle World's art: "Now that
+**Status: BUILT (2026-12), twenty-two parts.** The owner, after Puzzle World's art: "Now that
 we have the new art engine what else can/should we improve?", then "Yes. Do those
 and then keep going." Each part shipped on its own.
 
@@ -24,6 +24,10 @@ and then keep going." Each part shipped on its own.
 | 16 | Word Cards: a picture for every deck and game, his bedroom behind it, and one tap to each part of its menu | built |
 | 17 | both Sticker Books: each prize is its game's own picture | built |
 | 18 | Grandma's games: real mahjong tiles, her drum, gong, wood fish, lanterns, masks, lotus, pond, guzheng and tea; the continents as real map pieces | built |
+| 19 | Grandma's words get pictures: sixteen dishes, the twelve zodiac animals, six festivals, the market, ten things from her house; and a panda of her own who says hello and cheers | built |
+| 20 | what a photo of all 260 winning screens showed: Splat Studio is real paint, his friends' faces in Listen & Answer, the countdowns end at zero, her prices stay on one line | built |
+| 21 | Word Cards' pictures big, on white stickers and storybook pages; Game Night's orchard, trains and ivory dominoes | built |
+| 22 | pictures at once from the phone's own copy, and only the ones on the page; Game Night's squares are thick tiles | built |
 
 **Left alone on purpose:** the letter, counting and sorting games (a plain picture
 is clearer when the picture IS the question), Seek & Find, Gobble Hole and the
@@ -344,6 +348,76 @@ Part 18, Grandma's games and the continents:
   They Live? drew ovals until now. The map itself had two small mistakes, found on the way
   (French Guiana and the tip of Siberia were colored as Europe); `tools/map-gen.js` has them
   right.
+
+Part 19, pictures for her words, and a panda:
+
+- **Eleven of her games asked about a word** (烤鸭, 端午节, 羊) or a small emoji. Each has a
+  picture now: `dishes`, `zodiac`, `festivals`, `hlstall` and `hlthings`, every sheet in the
+  order of its own list in `hl-content.js`. `HualiArt` (games-hl-a.js) finds a picture by its
+  place in the list, and a test reads the Chinese name beside each frame in the tool and holds
+  the two together, so a dish added to the list without a picture is caught.
+- 四季分明 looks through Josh's own four windows (`seasons`), which start with winter.
+- A white thing on a cream card is lost, so the dumplings lie on a blue plate and her cup is
+  blue.
+- **A panda in a red silk jacket** (`bud-panda`) waves beside the hello on her home and jumps
+  in when she wins. It used to be Josh's buddy, so Spidey cheered for her.
+
+Part 20, what a photo of every winning screen showed:
+
+- **Splat Studio** was flat circles in a grid of its own. `JoshArt.splat` draws wet paint
+  (arms, drops, a shine, one run that trickles down), it lands where his finger is, on a
+  canvas in a wooden frame, and the six tins are the paint tins of Mix It!. A tin chooses the
+  color, the rainbow is a new one every time, the sponge wipes it clean.
+- **Listen & Answer** showed every child as the same emoji. They are the portraits of him and
+  his friends now, with the name said on each card.
+- **The two countdowns ended on a second rocket emoji** beside the rocket that was already
+  flying. They end at 0.
+- **Her prices**: 10元 came apart onto two lines on her phone, and the finished sum had lost
+  its last 元.
+- **The words on a train's wagon are judged on the color that is really painted** (`BOARDS`
+  in toys.js, held to the sheet by a test): lit, every board is much lighter than the color it
+  was asked for, and white on the red one was 3.1:1.
+- **A long name squashed the picture beside it** on 🌞 Today, in the wider font of the machine
+  that checks the site. Every name he has is tried there now, in both fonts.
+
+Part 21, Word Cards inside, and Game Night's last flat boards:
+
+- **The back of a flash card was mostly empty**: the picture IS the answer and was a fifth of
+  the card, and the sound tiles he is learning from were the smallest thing on it. The picture
+  is two fifths now, on a white sticker (a yellow hook on the yellow card was hardly there),
+  the tiles are half as big again, and a sight word's sentence fills its card.
+- **A book's page is white paper in a yellow frame**, and so is the listening game's tile when
+  it shows a picture.
+- **Apple Spin's orchard** (`orchard`) is laid flat and seen from straight above, in the
+  board's own 600 units, so the apples, the cups and the pie are exactly where
+  `board-render.js` keeps them. A test reads the picture's color at every one of those spots.
+- **The Pattern Train** rides in the wagons of his letter trains, its shape on a white sign,
+  behind the same engine (which puffs when the train is whole).
+- **The Color Book's page and a jigsaw lie on Game Night's table** (`gametable`), by the
+  crayons: both were on a plain wash.
+- **The front door stands in the glade and his home in the garden**: the first two screens
+  anybody sees were the last on a plain wash, with a seam under the title.
+- **Dominoes** are ivory: an edge underneath, dots cut in, a brass pin. Drawn, not rendered,
+  because the page writes the dots.
+
+Part 22, pictures that are there at once:
+
+- **A picture he already has is shown from the phone's own copy** (`sw.js`, "PICTURES") and the
+  server is asked behind it. It used to wait for the network every time, so on a weak signal in
+  the car the old drawing stood in for a picture that was already on the phone.
+- **Every picture's address carries the build** (`JoshToys.dated`, and `?v=__BUILD__` in the
+  stylesheet), so a sheet drawn again is never an old one read with new numbers, and only a copy
+  from this very build is ever shown first.
+- **A page fetches the pictures it shows and no others.** The front door's, the ten jigsaw boxes,
+  Poopa's drawings and Grandma's panda came with every page he opened (2.3MB for Count & Feed;
+  0.5 now). They go on when their screen is opened; a test lists what each page may ask for.
+- **Game Night's squares are thick tiles** (`lift` in `board-render.js`): a dark lip under each,
+  a light line on top. Moon Race, Comet Moon, Rainbow Trail, the hop boards, Hen House and
+  Colour Grab.
+- **Build a Number stacks the team tower's blocks** (`JoshToys.numBlock`, the one owner now).
+- **The app's icon** is the same smiling star, a toy at last, and his phone shows a picture while
+  the app opens (`tools/icon-art.py`). An icon already on the home screen changes only when the
+  app is added again.
 
 To add a game: write its line in `tools/tile-sheets.py`, put its id in the same place in
 `TILES` (toys.js), and run `python3 tools/tile-art.py bits --out /tmp/bits` (and

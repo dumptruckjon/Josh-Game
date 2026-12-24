@@ -20,8 +20,7 @@
     F.register(def);
   }
 
-  const zodiacEmoji = {};
-  (HL.ZODIAC || []).forEach((z) => { zodiacEmoji[z.name] = z.emoji; });
+  const Art = window.HualiArt; // her pictures (games-hl-a.js)
 
   // A simple original opera-mask motif, tinted per color (visual pairing only).
   function maskSVG(color) {
@@ -55,18 +54,18 @@
         row.innerHTML = "";
         r.lineup.forEach((z, i) => {
           row.appendChild(api.el("span", { class: "hl-lineupcell" + (i === r.hiddenIdx ? " hl-lineupcell--hid" : "") },
-            [i === r.hiddenIdx ? "🧧" : z.emoji]));
+            [i === r.hiddenIdx ? Art.thing("🧧") : Art.animal(z.name)]));
         });
         chips.innerHTML = "";
         r.choices.forEach((ch) => {
           const b = api.el("button", {
-            class: "choice hl-zochip tap", type: "button",
+            class: "choice hl-zochip hl-pictop tap", type: "button",
             dataset: ch.correct ? { correct: "1" } : {}, aria: { label: ch.name },
-          }, [ch.emoji + " " + ch.name]);
+          }, Art.named(Art.animal(ch.name), ch.name));
           b.addEventListener("click", () => {
             if (!ch.correct) { api.tryAgain(b); return; }
             const hid = row.querySelector(".hl-lineupcell--hid");
-            if (hid) { hid.textContent = ch.emoji; hid.classList.remove("hl-lineupcell--hid"); hid.classList.add("pop"); }
+            if (hid) { hid.innerHTML = ""; hid.appendChild(Art.animal(ch.name)); hid.classList.remove("hl-lineupcell--hid"); hid.classList.add("pop"); }
             api.say("是" + ch.name + "！被您找出来了！");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "谁都藏不住，好记性！" });
@@ -249,19 +248,19 @@
         row.innerHTML = "";
         r.items.forEach((name, i) => {
           const cell = api.el("span", { class: "hl-runtile hl-zocell" + (i === r.blankIdx ? " hl-runtile--blank" : "") });
-          cell.innerHTML = i === r.blankIdx ? "？" : '<span class="hl-zoemoji">' + zodiacEmoji[name] + '</span><span class="hl-zoname">' + name + "</span>";
+          if (i === r.blankIdx) cell.textContent = "？"; else cell.append(...Art.named(Art.animal(name), name));
           row.appendChild(cell);
         });
         chips.innerHTML = "";
         r.choices.forEach((ch) => {
           const b = api.el("button", {
-            class: "choice hl-zochip tap", type: "button",
+            class: "choice hl-zochip hl-pictop tap", type: "button",
             dataset: ch.correct ? { correct: "1" } : {}, aria: { label: ch.value },
-          }, [zodiacEmoji[ch.value] + " " + ch.value]);
+          }, Art.named(Art.animal(ch.value), ch.value));
           b.addEventListener("click", () => {
             if (!ch.correct) { api.tryAgain(b); return; }
             const blank = row.querySelector(".hl-runtile--blank");
-            if (blank) { blank.innerHTML = '<span class="hl-zoemoji">' + zodiacEmoji[r.answer] + '</span><span class="hl-zoname">' + r.answer + "</span>"; blank.classList.remove("hl-runtile--blank"); blank.classList.add("pop"); }
+            if (blank) { blank.textContent = ""; blank.append(...Art.named(Art.animal(r.answer), r.answer)); blank.classList.remove("hl-runtile--blank"); blank.classList.add("pop"); }
             api.say("对！是" + r.answer + "！");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "十二生肖烂熟于心！" });
@@ -295,9 +294,9 @@
         bins.innerHTML = "";
         r.bins.forEach((bin, i) => {
           const b = api.el("button", {
-            class: "choice hl-festbin tap", type: "button",
+            class: "choice hl-festbin hl-pictop tap", type: "button",
             dataset: i === r.correctIndex ? { correct: "1" } : {}, aria: { label: bin.label },
-          }, [bin.emoji + " " + bin.label]);
+          }, Art.named(Art.feast(bin.label), bin.label));
           b.addEventListener("click", () => {
             if (i !== r.correctIndex) { api.tryAgain(b); return; }
             api.say(set.bins[r.correctIndex].why);
@@ -320,7 +319,7 @@
       const ROUNDS = 4;
       let round = 0, asked = [], r = null;
       const items = HL.REGIONAL.map((p) => ({ q: p.dish, a: p.city }));
-      const dishEl = api.el("div", { class: "hl-bigline" });
+      const dishEl = api.el("div", { class: "hl-served" });
       const chips = api.el("div", { class: "choices choices--3 hl-choices" });
       api.stage.append(dishEl, chips);
       function newRound() {
@@ -328,7 +327,8 @@
         asked.push(r.idx);
         api.setPrompt("「" + r.item.q + "」是哪里的名菜？", ["🥟", "🗺️", "👉"]);
         api.speak();
-        dishEl.textContent = r.item.q;
+        dishEl.innerHTML = "";
+        dishEl.append(Art.dish(r.item.q), api.el("div", { class: "hl-bigline", text: r.item.q }));
         chips.innerHTML = "";
         r.choices.forEach((ch) => {
           const b = api.el("button", {
@@ -374,10 +374,10 @@
         bins.innerHTML = "";
         HL.HL_SEASONS.forEach((s, i) => {
           const b = api.el("button", {
-            class: "choice hl-seasonbin tap", type: "button",
+            class: "choice hl-seasonbin hl-pictop tap", type: "button",
             style: { background: s.tint },
             dataset: i === r.seasonIdx ? { correct: "1" } : {}, aria: { label: s.name },
-          }, [s.icon + " " + s.name]);
+          }, Art.named(Art.season(i), s.name));
           b.addEventListener("click", () => {
             if (i !== r.seasonIdx) { api.tryAgain(b); return; }
             api.say(r.item + "是" + r.seasonName + "天的，答对了！");
@@ -592,13 +592,14 @@
         // never said what to look for.
         api.setPrompt("在人群里找到" + spotName(r.target) + "！", ["👀", "🔍", "☝️"]);
         api.speak();
-        targetEl.textContent = "找：" + r.target;
+        targetEl.textContent = "找：";
+        targetEl.appendChild(Art.thing(r.target));
         grid.innerHTML = "";
         r.cells.forEach((cell) => {
           const b = api.el("button", {
             class: "choice hl-spot tap", type: "button",
             dataset: cell.correct ? { correct: "1" } : {}, aria: { label: spotName(cell.emoji) },
-          }, [cell.emoji]);
+          }, [Art.thing(cell.emoji)]);
           b.addEventListener("click", () => {
             if (!cell.correct) { api.tryAgain(b); return; }
             b.classList.add("pop");
@@ -682,13 +683,13 @@
         api.setPrompt("两幅图哪里不一样？点下面那一个！", ["🖼️", "👀", "☝️"]);
         api.speak();
         topRow.innerHTML = "";
-        r.before.forEach((emoji) => topRow.appendChild(api.el("span", { class: "hl-diffcell" }, [emoji])));
+        r.before.forEach((emoji) => topRow.appendChild(api.el("span", { class: "hl-diffcell" }, [Art.thing(emoji)])));
         botRow.innerHTML = "";
         r.after.forEach((emoji, i) => {
           const b = api.el("button", {
             class: "choice hl-diffcell hl-diffbtn tap", type: "button",
             dataset: i === r.diffIndex ? { correct: "1" } : {}, aria: { label: spotName(emoji) },
-          }, [emoji]);
+          }, [Art.thing(emoji)]);
           b.addEventListener("click", () => {
             if (i !== r.diffIndex) { api.tryAgain(b); return; }
             b.classList.add("pop");

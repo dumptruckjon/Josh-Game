@@ -15,18 +15,19 @@
 
   // ---- The pictures -----------------------------------------------------------
   const SHEETS = ["small", "text", "big"], IMG = {};
-  const src = (n) => "assets/poopa/" + n + ".webp";
-  let waiting = null, ready = false;
-  function load() {
-    if (waiting) return waiting;
-    waiting = Promise.all(SHEETS.map((n) => new Promise((ok) => {
-      const im = new Image();
-      im.onload = () => { IMG[n] = im; ok(); };
-      im.onerror = () => { ok(); };   // offline before it was ever stored: play on, with plain shapes
-      im.src = src(n);
-    }))).then(() => { ready = true; });
-    return waiting;
-  }
+  const dated = (global.JoshToys && global.JoshToys.dated) || ((u) => u);
+  const src = (n) => dated("assets/poopa/" + n + ".webp");
+  const asked = {};
+  let ready = false;
+  const sheet = (n) => asked[n] || (asked[n] = new Promise((ok) => {
+    const im = new Image();
+    im.onload = () => { IMG[n] = im; ok(); };
+    im.onerror = () => { ok(); };   // offline before it was ever stored: play on, with plain shapes
+    im.src = src(n);
+  }));
+  // His door on the front page wants two of the three (the big one is only for the
+  // game itself), and asks for them by name.
+  const load = (some) => (some ? Promise.all(some.map(sheet)) : Promise.all(SHEETS.map(sheet)).then(() => { ready = true; }));
   const has = (k) => !!(ART[k] && IMG[ART[k][0]]);
   const canvas = (w, h) => { const c = doc.createElement("canvas"); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
 

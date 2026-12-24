@@ -4642,6 +4642,668 @@ def t_pondlife(i):
     cyl((0, 0, .42), .2, .2, "#ffd23e", r2=.24, b=.05, v=32)
 
 
+# ---- Grandma's table: every dish her two food games name (hl-content.js DISHES, then REGIONAL's), in that order. 记菜单 and 名菜之乡.
+def plate(rim="#4f8fe0", r=1.5, wide=1.0, c="#ffffff"):
+    o = lathe([(0, 0), (r * .62, 0), (r * .94, .17), (r, .24), (r * .93, .23), (r * .62, .08), (0, .08)], lambda z: c)
+    t = tor((0, 0, .235), r * .965, .035, rim)
+    u = tor((0, 0, .1), r * .66, .016, rim)
+    for x in (o, t, u):
+        x.scale = (wide, 1, 1)
+
+
+def dbowl(c="#4f8fe0", inside="#fffaf0", r=1.3, h=.95):
+    lathe([(0, .02), (r * .42, .02), (r * .45, .12), (r * .82, h * .4), (r, h), (r * .945, h * 1.02)], lambda z: c)
+    lathe([(r * .945, h * 1.02), (r * .78, h * .5), (0, h * .4)], lambda z: inside)
+    tor((0, 0, h * 1.01), r * .972, .04, "#ffffff")
+
+
+def soup(z, r, c):
+    cyl((0, 0, z), r, .05, mat(c, .08, 1), b=.02, v=56)
+
+
+def onions(q, n, r, z, c=("#5fb83c", "#8fd45c")):
+    for _ in range(n):
+        a, d = q.uniform(0, 6.28), r * math.sqrt(q.uniform(0, 1))
+        tor((d * math.cos(a), d * math.sin(a), z(d) if callable(z) else z), .055, .028, q.choice(c), (q.uniform(-30, 30), q.uniform(-30, 30), 0))
+
+
+def jiaozi(x, y, z=0, rz=0, s=1, c="#f3dcba"):
+    """A half moon with a pinched edge, pleated along the top. One skin, so it is smooth."""
+    N, M, vs = 72, 28, []
+    for i in range(N + 1):
+        t = -1 + 2 * i / N
+        f = math.sqrt(max(0, 1 - t * t)) ** .8
+        for j in range(M):
+            u = 2 * math.pi * j / M
+            up = max(0, math.cos(u))
+            pl = .5 + .5 * math.cos(t * 7 * math.pi)                       # seven folds
+            vs.append((.62 * t, (.3 * f * math.sin(u)) * (1 - .72 * up) + .1 * t * t - .05 * pl * up * f * (math.sin(u) < 0),
+                       .25 + .23 * f * math.cos(u) * (1 + (.62 + .16 * pl) * up) + .05 * t * t))
+    fs = [(i * M + j, i * M + (j + 1) % M, (i + 1) * M + (j + 1) % M, (i + 1) * M + j) for i in range(N) for j in range(M)]
+    with at(x, y, z, rz=rz, s=s):
+        o = mesh(vs, fs, mat(c, .3, .5), True)
+        if J.CUR and not o.parent:
+            o.parent = J.CUR
+
+
+def bao(x, y, z, r, tip="#ffffff"):
+    sph((x, y, z + r * .62), (r, r, r * .74), "#fffaf0")
+    for k in range(9):
+        a = k * 2 * math.pi / 9
+        tube([(x + r * f * math.cos(a + w), y + r * f * math.sin(a + w), z + r * h) for f, w, h in ((.72, 0, 1.13), (.42, .3, 1.32), (.08, .75, 1.44))], r * .075, "#efe0c6", taper=[.3, 1, .8])
+    sph((x, y, z + r * 1.42), r * .13, tip, seg=20)
+
+
+def basket_(r=1.42, h=.5):                                                 # a bamboo steamer
+    cyl((0, 0, h / 2), r, h, "#e3b670", b=.04, v=64)
+    for z in (.1, h - .06):
+        tor((0, 0, z), r, .055, "#bd8743")
+    cyl((0, 0, h), r * .92, .04, "#f6dfae", b=.01, v=64)
+    for k in range(-5, 6):
+        w = math.sqrt(max(0, (r * .9) ** 2 - (k * .22) ** 2))
+        box((k * .22, 0, h + .025), (.03, w * 2, .015), "#dcb873", 0)
+
+
+def steam_(pts):
+    for x, y, z in pts:
+        tube([(x, y, z), (x + .14, y, z + .24), (x - .1, y, z + .48), (x + .05, y, z + .72)], .07, mat("#ffffff", .9, 0, .5, 0, .75), taper=[.4, 1, .9, .2])
+
+
+def noodles(q, n, r, z, c, w=.055):
+    for _ in range(n):
+        a, d = q.uniform(0, 6.28), q.uniform(.1, r * .62)
+        x, y, pts = d * math.cos(a), d * math.sin(a), []
+        t = q.uniform(0, 6.28)
+        for k in range(7):
+            f = math.hypot(x, y) / r
+            pts.append((x, y, z + (1 - f * f) * .24 + q.uniform(-.03, .07)))
+            t += q.uniform(.3, .95)
+            x, y = x + .27 * math.cos(t), y + .27 * math.sin(t)
+            d = math.hypot(x, y)
+            if d > r:
+                x, y = x * r / d, y * r / d
+        tube(pts, w, c)
+
+
+@toy(260, 210, 16, 8)
+def t_dishes(i):
+    stage((0, -11.5, 8.2), (0, -.02, .42), 162, floor=False)
+    q = random.Random(30 + i)
+    if i == 0:                                                             # 红烧肉
+        plate("#d8403a")
+        for k, (x, y, z) in enumerate([(-.62, .3, .1), (.02, .44, .1), (.64, .28, .1), (-.7, -.34, .1), (-.06, -.24, .1), (.6, -.38, .1), (-.34, .06, .58), (.3, .1, .58), (0, -.22, 1.02)]):
+            with at(x, y, z, rz=q.uniform(-24, 24)):
+                gl = lambda c: mat(c, .12, 1)
+                box((0, 0, .11), (.52, .48, .24), gl("#8f3517"), .07); box((0, 0, .27), (.51, .47, .15), gl("#f0bd8c"), .05); box((0, 0, .4), (.53, .49, .16), gl("#7a2410"), .06)
+        onions(q, 12, .8, .76)
+    if i == 1:                                                             # 清蒸鱼
+        plate("#4f8fe0", 1.42, 1.24)
+        F = mat("#b9cad6", .2, .8)
+        with at(-.08, 0, .1, rz=10):
+            sph((-.1, 0, .2), (1.06, .46, .28), F); sph((-.98, 0, .22), (.42, .37, .26), F)
+            for t in (-1, 1):
+                sph((1.16, t * .22, .16), (.42, .15, .06), F, (0, 0, t * 34))
+            sph((-1.06, -.2, .42), (.09, .09, .06), "#ffffff", seg=20); sph((-1.06, -.21, .46), (.05, .05, .04), INK, seg=16)
+            tube([(-.66, -.34, .32), (-.6, -.12, .48), (-.64, .14, .48)], .02, "#8ba0b0")
+            for k in range(3):
+                tube([(-.3 + k * .34, -.3, .4), (-.2 + k * .34, 0, .5), (-.3 + k * .34, .28, .4)], .02, "#93a8b8")
+        for k in range(26):
+            x, y, a = q.uniform(-.72, .72), q.uniform(-.2, .24), q.uniform(-60, 60)
+            box((x, y, .6 + q.uniform(-.02, .1)), (.46, .035, .035), q.choice(["#6cc244", "#9ada62", "#6cc244", "#e8433a", "#ffe08a"]), .012, (q.uniform(-10, 10), q.uniform(-14, 14), a))
+    if i == 2:                                                             # 麻婆豆腐
+        dbowl("#2f3a56", "#fffaf0", 1.36, .8)
+        soup(.62, 1.18, "#c9311a")
+        for k in range(17):
+            a, d = k * 2.4, .23 * math.sqrt(k) * 1.02
+            with at(d * math.cos(a), d * math.sin(a), .66 + .14 * (1 - d), rz=q.uniform(0, 90)):
+                box((0, 0, .1), (.33, .33, .3), "#fff6e6", .06)
+        for _ in range(26):
+            a, d = q.uniform(0, 6.28), 1.05 * math.sqrt(q.uniform(0, 1))
+            sph((d * math.cos(a), d * math.sin(a), .72 + .22 * (1 - d) + q.uniform(0, .16)), q.uniform(.05, .085), "#7a2a12", seg=12)
+        onions(q, 22, 1.0, lambda d: .95 + .2 * (1 - d))
+    if i == 3:                                                             # 饺子
+        plate("#9cc6f2", c="#3f78c8")
+        for x, y, z, a in ((-.56, .4, .08, 14), (.58, .42, .08, -14), (-.72, -.42, .08, -10), (.72, -.4, .08, 12), (0, .0, .34, 4)):
+            jiaozi(x, y, z, a, 1.24)
+    if i == 4:                                                             # 青菜
+        plate("#58b368")
+        for k in range(7):
+            with at((k - 3) * .33, -.06 + .05 * (k % 2), .12 + .13 * (1 - abs(k - 3) / 3), rz=(k - 3) * -6):
+                tube([(0, -.86, .08), (0, -.4, .2), (0, .05, .2)], .17, "#eef7d8", taper=[1.25, 1, .6])
+                for t in (-1, 1):
+                    sph((t * .13, .42, .2 + .04 * t), (.24, .52, .1), mat(["#3fa045", "#55b84f"][(k + t) % 2], .25, .6), (0, t * 20, t * -8))
+                tube([(0, 0, .27), (0, .5, .32), (0, .86, .24)], .03, "#d6efb0")
+        for k in range(9):
+            sph((q.uniform(-.9, .9), q.uniform(-.6, .5), .5), (.06, .05, .04), "#fff2cf", seg=12)
+    if i == 5:                                                             # 米饭
+        dbowl("#e2463a", "#fffaf0", 1.24, .98)
+        sph((0, 0, .92), (1.12, 1.12, .62), "#f6efde")
+        for _ in range(110):
+            a, r = q.uniform(0, 6.28), 1.06 * math.sqrt(q.uniform(0, 1))
+            sph((r * math.cos(a), r * math.sin(a), .94 + .6 * math.sqrt(max(0, 1 - (r / 1.12) ** 2))), (.1, .05, .05), q.choice(["#ffffff", "#ffffff", "#efe6d2"]), (0, q.uniform(-30, 30), q.uniform(0, 180)), seg=12)
+    if i == 6:                                                             # 汤圆
+        dbowl("#f3a3b8", "#fffaf0", 1.34, .86)
+        soup(.62, 1.17, "#f2b24e")
+        for x, y, c in ((-.46, .36, "#ffffff"), (.24, .5, "#ffffff"), (.72, .06, "#ffc4d6"), (-.74, -.2, "#ffffff"), (0, -.12, "#ffffff"), (-.22, -.68, "#ffc4d6"), (.44, -.52, "#ffffff")):
+            sph((x, y, .72), (.33, .33, .3), mat(c, .15, .8))
+        for k in range(8):
+            a = k * .785 + .3
+            sph((1.02 * math.cos(a), 1.02 * math.sin(a), .66), (.05, .05, .03), "#ff9a3c", seg=12)
+    if i == 7:                                                             # 包子
+        plate("#bfe8d6", c="#3f9a84")
+        bao(-.58, .24, .08, .62); bao(.6, .28, .08, .62); bao(.02, -.5, .08, .66)
+    if i == 8:                                                             # 炒面
+        plate("#d8403a")
+        noodles(q, 40, 1.06, .2, "#e79a32", .065); noodles(q, 22, .74, .44, "#f2b04a", .065)
+        for _ in range(12):
+            a, r = q.uniform(0, 6.28), .92 * math.sqrt(q.uniform(0, 1))
+            with at(r * math.cos(a), r * math.sin(a), .5 + .24 * (1 - r), rz=q.uniform(0, 180)):
+                box((0, 0, .08), (.4, .09, .06), q.choice(["#6cc244", "#e8433a", "#ff9a3c", "#6cc244"]), .02, (0, q.uniform(-20, 20), 0))
+        for x, y, a in ((-.44, .2, 20), (.42, .3, 200), (.1, -.44, 100)):                             # three prawns
+            with at(x, y, .74, rz=a):
+                tube([(.26 * math.cos(math.radians(t)), .26 * math.sin(math.radians(t)), .06) for t in range(-20, 221, 40)], .11, "#ff9471", taper=[1.1, 1.1, 1, .9, .8, .6, .4])
+                sph((.26 * math.cos(math.radians(228)), .26 * math.sin(math.radians(228)), .06), (.13, .07, .04), "#f0563a", (0, 0, 40), seg=16)
+    if i == 9:                                                             # 馄饨
+        dbowl("#4f8fe0", "#fffaf0", 1.36, .84)
+        soup(.6, 1.18, "#eab04a")
+        for k, (x, y) in enumerate(((-.5, .42), (.36, .5), (.8, -.04), (-.8, -.16), (.02, -.02), (-.34, -.66), (.42, -.58))):
+            with at(x, y, .62, rz=k * 52, s=1.05):
+                sph((0, 0, .1), (.24, .22, .18), mat("#ffdcc0", .2, .7)); sph((0, 0, .11), (.27, .25, .19), mat("#fff6e4", .15, .7, 0, 0, .55))
+                for t in (-1, 1):
+                    sph((.32, t * .13, .1), (.26, .15, .035), "#fff3dc", (0, -16, t * 26))
+        onions(q, 18, 1.0, .72)
+        for k in range(5):
+            box((q.uniform(-.8, .8), q.uniform(-.8, .8), .68), (.3, .12, .02), "#2f5a3a", .01, (0, 0, q.uniform(0, 180)))
+    if i == 10:                                                            # 烤鸭
+        plate("#e0a53a", 1.42, 1.22)
+        for k in range(12):
+            a = k * .524
+            sph((1.2 * math.cos(a), .86 * math.sin(a), .17), (.3, .24, .07), ["#6cc244", "#8fd45c"][k % 2], (0, 0, math.degrees(a)), seg=24)
+        D, L_ = mat("#b4491a", .12, 1), mat("#8f3010", .15, 1)
+        with at(-.08, .04, .2, rz=-8):
+            sph((0, 0, .46), (1.0, .66, .52), D); sph((.42, 0, .62), (.6, .58, .42), D)
+            for t in (-1, 1):
+                sph((.05, t * .58, .5), (.48, .16, .26), L_, (0, -14, t * 8))
+                tube([(-.62, t * .36, .4), (-.98, t * .42, .58), (-1.3, t * .4, .74)], .2, D, taper=[1.5, 1, .5])
+                sph((-1.36, t * .4, .78), .1, "#fff3dc", seg=20)
+            tube([(.9, 0, .62), (1.24, .04, .84), (1.12, .06, 1.12), (1.3, .02, 1.28)], .13, D, taper=[1.5, 1, .9, .9])
+            sph((1.32, 0, 1.3), (.2, .16, .16), D); sph((1.54, 0, 1.27), (.16, .09, .05), "#f2a02c", seg=20)
+        for x, y in ((.66, -.86), (.98, -.6)):
+            cyl((x, y, .24), .2, .06, "#ff9a2e", b=.02); cyl((x, y, .275), .15, .02, "#ffc56a", b=0)
+    if i == 11:                                                            # 麻辣火锅
+        S_ = mat("#c4ccd8", .22, .6, 0, .8)
+        lathe([(0, 0), (1.12, 0), (1.36, .16), (1.42, .82), (1.48, .86), (1.38, .86), (1.32, .6), (0, .56)], lambda z: S_)
+        for t in (-1, 1):
+            tor((t * 1.5, 0, .66), .2, .065, INK, (90, 0, 90))
+        half = [(1.33 * math.cos(math.radians(a)), 1.33 * math.sin(math.radians(a))) for a in range(90, 271, 9)]
+        esse = [(.42 * math.sin(math.pi * t / 8), 1.33 * t / 8) for t in range(-7, 8)]
+        poly((0, 0, .66), [(x, y) for x, y in half] + esse, .08, mat("#d3230f", .06, 1), (0, 0, 0), b=.01)
+        poly((0, 0, .66), [(-x, -y) for x, y in half] + [(x, -y) for x, y in [(-a, b_) for a, b_ in esse]], .08, mat("#ffeec4", .06, 1), (0, 0, 0), b=.01)
+        tube([(x, y, .76) for x, y in [(0, -1.36)] + esse + [(0, 1.36)]], .06, S_)
+        for x, y, a in ((-.8, .5, 30), (-.5, -.3, 110), (-.95, -.2, 70), (-.3, -.86, 10)):           # chillies one side
+            tube([(x - .16 * math.cos(a), y - .16 * math.sin(a), .73), (x, y, .78), (x + .16 * math.cos(a), y + .16 * math.sin(a), .73)], .06, "#ff4a2a", taper=[1.2, 1, .4])
+        for _ in range(12):
+            sph((q.uniform(-1.05, -.3), q.uniform(-.6, .7), .72), .04, "#5a1408", seg=10)
+        for x, y in ((.62, .5), (.98, .02)):                                                         # mushrooms, greens and a fish ball the other
+            sph((x, y, .74), (.24, .24, .13), "#b9824e"); box((x, y, .86), (.26, .05, .03), "#fff3dc", .01); box((x, y, .86), (.05, .26, .03), "#fff3dc", .01)
+        for x, y in ((.42, -.3), (.74, -.56), (.36, -.74)):
+            sph((x, y, .76), (.18, .18, .15), "#ffffff")
+        for x, y, a in ((.9, -.32, 20), (.36, .82, 70), (.2, .14, -30)):
+            sph((x, y, .74), (.24, .1, .05), "#5fb83c", (0, 0, a), seg=20)
+        steam_([(-.5, .3, 1.0), (.0, .3, 1.16), (.5, .3, 1.0)])
+    if i == 12:                                                            # 点心
+        basket_()
+        for x, y in ((-.6, .42), (.6, .42)):                                                         # 烧卖
+            lathe([(.3, 0), (.36, .2), (.3, .36), (.4, .5), (.34, .5), (.26, .42), (0, .42)], lambda z: "#ffd45e", p=(x, y, .54))
+            sph((x, y, .96), (.27, .27, .12), "#f2b29a"); sph((x, y, 1.09), .1, "#ff7a2e", seg=20)
+        for x, y, a in ((-.62, -.42, 10), (.02, -.62, 0), (.66, -.4, -10)):                          # 虾饺
+            with at(x, y, .54, rz=a):
+                sph((0, 0, .2), (.32, .26, .2), mat("#ffb8a0", .2, .7)); sph((0, 0, .2), (.36, .29, .235), mat("#fff4ee", .1, .9, 0, 0, .5))
+                for k in range(7):
+                    sph(((k - 3) * .1, .06, .4 - .012 * (k - 3) ** 2), (.05, .1, .06), "#fff4ee", seg=14)
+        sph((0, .12, .7), (.24, .24, .17), "#ffcf4a"); sph((0, .12, .82), (.17, .17, .07), "#ffb52e")
+    if i in (13, 15):                                                      # 拉面 (thin, clear soup, beef and radish), 刀削面 (wide ribbons)
+        dbowl(*(("#2f6fd0", "#fffaf0") if i == 13 else ("#7a3b22", "#fffaf0")), 1.36, .9)
+        soup(.62, 1.18, "#f0c060" if i == 13 else "#b8431c")
+        if i == 13:
+            noodles(q, 40, 1.06, .62, "#fff0b8", .045)
+            for k in range(4):
+                a = 2.0 + k * .42
+                with at(.62 * math.cos(a), .62 * math.sin(a), .92, rz=math.degrees(a)):
+                    box((0, 0, 0), (.5, .3, .06), "#8a4326", .03, (0, 20, 0)); box((0, .06, .04), (.44, .04, .01), "#c98a6a", 0, (0, 20, 0))
+            for x, y in ((.56, .36), (.76, .04)):
+                cyl((x, y, .9), .24, .05, "#ffffff", (8, 8, 0), b=.02); tor((x, y, .93), .19, .012, "#dfeec8")
+            onions(q, 14, .5, .95)
+            for _ in range(10):
+                sph((q.uniform(-.9, .2), q.uniform(-1.0, -.3), .84), (.09, .08, .02), mat("#ff4a2a", .1, 1, .1), seg=14)
+        else:
+            for k in range(26):
+                a, d = k * 2.4, .19 * math.sqrt(k) * 1.04
+                x, y, w = d * math.cos(a), d * math.sin(a), q.uniform(0, 180)
+                with at(x, y, .7 + .24 * (1 - d) + q.uniform(0, .08), rz=w):
+                    sph((0, 0, 0), (.44, .13, .05), "#fff0cc", (q.uniform(-30, 30), 0, 0), seg=28); tube([(-.4, .1, .02), (0, .14, .05), (.4, .1, .02)], .03, "#fff8e4")
+            for k in range(12):
+                a, d = q.uniform(0, 6.28), .5 * math.sqrt(q.uniform(0, 1))
+                box((d * math.cos(a), d * math.sin(a), 1.06), (.17, .17, .15), mat("#8f3517", .2, .8), .04, (q.uniform(0, 40), q.uniform(0, 40), q.uniform(0, 90)))
+            onions(q, 14, .8, 1.06)
+        for d in (0, .2):                                                                            # chopsticks across the rim
+            tube([(-.5 + d * .4, 1.5 - d, 1.0), (1.5, .06 - d, 1.02)], .05, "#a5562c" if i == 13 else INK, taper=[.6, 1.1])
+    if i == 14:                                                            # 小笼包
+        basket_()
+        for x, y in ((-.56, .5), (.56, .5), (-.82, -.32), (0, -.02), (.82, -.32), (0, -.82)):
+            bao(x, y, .54, .39)
+        steam_([(-.3, .7, 1.2), (.3, .7, 1.2)])
+
+
+# ---- 十二生肖: the twelve, in the order of the years (hl-content.js ZODIAC). 生肖排队, 记忆配对 and 谁藏起来了.
+@toy(230, 230, 12, 6)
+def t_zodiac(i):
+    stage((0, -15, 2.0), (0, 0, 1.62), 150, floor=False)
+    H, y0 = (0, 0, 1.5), -.86
+    def ears(x, z, r, c, inner="#ffb3c1", tilt=0):
+        for t in (-1, 1):
+            sph((t * x, .05, z), r, c, (0, t * tilt, 0)); sph((t * x, -.12, z), tuple(v * .62 for v in r), inner, (0, t * tilt, 0))
+    def look(x=.38, z=1.66, r=.16):
+        for t in (-1, 1):
+            eye((t * x, y0 + .02, z), r, white=False)
+    if i == 0:                                                             # 鼠
+        c = "#a7afc0"
+        ears(.86, 2.42, (.52, .2, .52), c)
+        sph((0, 0, 1.4), (1.02, .9, .92), c); sph((0, -.6, 1.08), (.56, .42, .4), "#e8ebf2")
+        look(); sph((0, -1.02, 1.26), .13, "#ff7f9c"); smile((0, -1.0, 1.02), .18, .03, bow=.05)
+        box((0, -1.0, .88), (.2, .06, .2), "#ffffff", .03)
+        for t in (-1, 1):
+            for z in (-.02, .14):
+                tube([(t * .5, -.86, 1.12 + z), (t * 1.2, -.8, 1.14 + z * 2.2)], .018, INK)
+        cheeks(.66, -.66, 1.2, .13)
+    if i == 1:                                                             # 牛
+        c = "#b8743f"
+        for t in (-1, 1):
+            tube([(t * .62, .05, 2.2), (t * 1.08, .02, 2.42), (t * 1.0, 0, 2.86)], .17, "#ffeecb", taper=[1.2, .9, .3])
+            sph((t * 1.14, .1, 1.86), (.4, .16, .24), c, (0, t * 14, 0)); sph((t * 1.16, -.02, 1.85), (.26, .1, .14), "#ffb3c1", (0, t * 14, 0))
+        sph((0, 0, 1.5), (.98, .86, .98), c); sph((0, -.62, 1.98), (.3, .28, .4), "#fff3df")
+        sph((0, -.56, 1.02), (.74, .5, .46), "#ffd9c2"); look(.42, 1.76)
+        for t in (-1, 1):
+            sph((t * .26, -1.04, 1.1), (.09, .05, .11), "#b06a58", seg=20)
+        smile((0, -1.02, .84), .24, .032, bow=.06); sph((0, -.3, 2.42), (.4, .3, .22), "#8f5528")
+    if i == 2:                                                             # 虎
+        c, k_ = "#ff9f2e", "#3a2a2a"
+        ears(.74, 2.3, (.34, .18, .34), c, "#fff3df")
+        sph((0, 0, 1.46), (1.1, .92, .98), c)
+        for t in (-1, 1):
+            sph((t * .27, -.74, 1.12), (.34, .3, .28), "#fffaf0")
+            for z, l in ((1.72, .3), (1.42, .34), (1.12, .28)):
+                tube([(t * 1.08, -.2, z), (t * (1.02 - l), -.52, z - .04)], .07, k_, taper=[1.2, .3])
+        for z, w in ((2.26, .3), (2.08, .24), (1.9, .3)):
+            tube([(-w, -.62 + (2.26 - z) * -.4, z), (w, -.62 + (2.26 - z) * -.4, z)], .055, k_)
+        tube([(0, -.6, 2.3), (0, -.78, 1.88)], .055, k_)
+        look(.44, 1.56); sph((0, -1.06, 1.28), (.16, .1, .11), "#ff7f9c"); smile((0, -1.04, 1.06), .2, .032, bow=.05); sph((0, -.72, .82), (.3, .22, .16), "#fffaf0")
+    if i == 3:                                                             # 兔
+        c = "#ffffff"
+        for t in (-1, 1):
+            sph((t * .4, .1, 2.6), (.25, .16, .74), c, (0, t * 9, 0)); sph((t * .4, -.03, 2.6), (.14, .08, .56), "#ffb3c8", (0, t * 9, 0))
+        sph((0, 0, 1.3), (1.06, .9, .92), c); look(.42, 1.44, .17)
+        for t in (-1, 1):
+            sph((t * .2, -.78, 1.0), (.25, .2, .2), "#fff6f8")
+        sph((0, -1.0, 1.16), (.12, .08, .09), "#ff7f9c"); box((0, -.94, .8), (.2, .06, .2), "#ffffff", .03)
+        tube([(-.2, -.98, .98), (0, -1.0, 1.05), (.2, -.98, .98)], .025, INK); cheeks(.7, -.62, 1.12, .16)
+    if i == 4:                                                             # 龙
+        dragonhead()
+    if i == 5:                                                             # 蛇
+        c, d = "#55b84f", "#ffe07a"
+        for r, z, w in ((1.06, .5, .3), (.8, .94, .27)):
+            tor((0, .1, z), r, w, c); 
+            for k in range(12):
+                a = k * .5236
+                sph(((r + w * .72) * math.cos(a), .1 + (r + w * .72) * math.sin(a), z + w * .42), (.13, .13, .08), d, seg=20)
+        tube([(.62, .1, 1.1), (.3, .1, 1.5), (0, 0, 1.7), (0, -.1, 2.0)], .3, c, taper=[.9, 1, 1, 1])
+        sph((0, -.2, 2.28), (.66, .62, .5), c); look_ = [eye((t * .3, -.72, 2.46), .14, white=False) for t in (-1, 1)]
+        smile((0, -.79, 2.12), .24, .032, bow=.08); tube([(0, -.8, 2.0), (0, -.96, 1.86), (0, -1.0, 1.72)], .035, "#ff4a4a")
+        for t in (-1, 1):
+            tube([(0, -1.0, 1.72), (t * .12, -1.02, 1.6)], .03, "#ff4a4a")
+        cheeks(.46, -.62, 2.18, .11)
+    if i == 6:                                                             # 马
+        c, m = "#c07a42", "#5a3322"
+        for t in (-1, 1):
+            cyl((t * .46, .08, 2.6), .2, .56, c, (0, t * 14, 0), r2=.04, b=.05); cyl((t * .46, -.04, 2.56), .11, .36, "#ffb3a0", (0, t * 14, 0), r2=.03, b=.03)
+        for k in range(8):
+            sph((.12 * (-1) ** k, .3 + k * .05, 2.74 - k * .2), (.32, .26, .26), m)
+        for x, z in ((-.16, 2.36), (.14, 2.4), (0, 2.14)):
+            sph((x, -.62, z), (.2, .14, .3), m, (0, x * 90, 0))
+        sph((0, 0, 1.92), (.84, .78, .74), c); sph((0, -.42, 1.2), (.62, .56, .72), c); sph((0, -.62, .92), (.6, .46, .44), "#e8b98c")
+        sph((0, -.86, 1.6), (.15, .16, .4), "#fff3df"); 
+        for t in (-1, 1):
+            eye((t * .5, -.7, 1.98), .15, white=False); sph((t * .24, -1.04, 1.04), (.08, .05, .1), "#8f5528", seg=20)
+        smile((0, -1.06, .8), .22, .032, bow=.05)
+    if i == 7:                                                             # 羊
+        q = random.Random(3)
+        for k in range(34):
+            z_, a = 1 - 2 * (k + .5) / 34, k * 2.4
+            e = math.sqrt(1 - z_ * z_)
+            sph((1.0 * e * math.cos(a), .26 + .7 * e * math.sin(a), 1.7 + .92 * z_), q.uniform(.3, .38), "#fff8ea", seg=24)
+        sph((0, -.42, 1.36), (.64, .5, .74), "#f2c9a4"); 
+        for k in range(5):
+            sph(((k - 2) * .25, -.72, 2.14 - abs(k - 2) * .07), .22, "#fff8ea", seg=24)
+        for t in (-1, 1):
+            sph((t * .82, -.34, 1.5), (.3, .12, .16), "#f2c9a4", (0, t * 24, 0))
+            tube([(t * .5, -.3, 2.3), (t * .98, -.32, 2.5), (t * 1.2, -.36, 2.1), (t * .94, -.44, 1.86), (t * .78, -.46, 2.06)], .15, "#c89a58", taper=[1.1, 1.1, 1, .8, .4])
+            eye((t * .29, -.86, 1.52), .13, white=False)
+        sph((0, -.92, 1.14), (.12, .07, .08), "#d9826a"); smile((0, -.9, 1.0), .15, .028, bow=.03); cheeks(.42, -.78, 1.2, .1)
+    if i == 8:                                                             # 猴
+        c, f = "#9a5f38", "#ffdcb4"
+        for t in (-1, 1):
+            sph((t * 1.08, .05, 1.6), (.38, .18, .4), c); sph((t * 1.1, -.1, 1.6), (.24, .1, .26), f)
+        sph((0, 0, 1.6), (1.0, .88, .98), c)
+        for t in (-1, 1):
+            sph((t * .3, -.62, 1.76), (.4, .28, .42), f)
+        sph((0, -.6, 1.14), (.66, .42, .42), f); look(.32, 1.74, .15)
+        for t in (-1, 1):
+            sph((t * .09, -1.0, 1.38), (.045, .03, .05), "#8f5528", seg=14)
+        tube([(-.32, -.92, 1.14), (-.14, -1.02, 1.0), (.14, -1.02, 1.0), (.32, -.92, 1.14)], .035, "#8f3b2a"); cheeks(.6, -.72, 1.4, .12)
+        for x in (-.12, 0, .12):
+            tube([(x, 0, 2.5), (x * 1.6, 0, 2.78)], .07, c, taper=[1.2, .4])
+    if i == 9:                                                             # 鸡
+        c = "#fff3df"
+        for x, z, r in ((-.3, 2.44, .24), (0, 2.6, .3), (.3, 2.46, .26)):
+            sph((x, 0, z), (r, .16, r * 1.2), "#ee3b2f")
+        sph((0, 0, 1.6), (.92, .84, .92), c); look(.42, 1.78)
+        for k in range(12):
+            a = k * .5236
+            sph((.7 * math.cos(a), .04 + .6 * math.sin(a), .84), (.34, .3, .34), ["#f29a2e", "#d9541e"][k % 2], seg=24)
+        cyl((0, -1.02, 1.5), .2, .52, "#ffb21f", (90, 0, 0), r2=.03, b=.04)
+        for t in (-1, 1):
+            sph((t * .13, -.86, 1.12), (.13, .1, .24), "#ee3b2f")
+        cheeks(.62, -.6, 1.44, .13)
+    if i == 10:                                                            # 狗
+        c, e = "#e6b273", "#9a5f38"
+        for t in (-1, 1):
+            sph((t * 1.0, -.02, 1.62), (.26, .3, .64), e, (0, t * -14, 0))
+        sph((0, 0, 1.56), (1.0, .88, .94), c); sph((.4, -.62, 1.8), (.34, .24, .4), "#fff3df"); sph((0, -.72, 1.22), (.48, .38, .34), "#fff3df")
+        look(.38, 1.72); sph((0, -1.08, 1.36), (.18, .12, .13), INK); sph((-.05, -1.19, 1.41), (.05, .025, .03), "#ffffff", seg=12)
+        smile((0, -1.04, 1.14), .22, .034, bow=.07); sph((0, -1.02, .98), (.12, .08, .15), "#ff7d95"); cheeks(.66, -.64, 1.36, .12)
+    if i == 11:                                                            # 猪
+        c = "#ffabbd"
+        for t in (-1, 1):
+            cyl((t * .68, -.02, 2.34), .3, .5, "#ff8fa8", (24, t * 26, 0), r2=.05, b=.06)
+        sph((0, 0, 1.46), (1.1, .92, .98), c); look(.46, 1.68)
+        cyl((0, -.98, 1.3), .36, .26, "#ff8fa8", (90, 0, 0), b=.08, v=48).scale = (1.12, .88, 1)
+        for t in (-1, 1):
+            sph((t * .14, -1.12, 1.3), (.07, .03, .1), "#c2506c", seg=18)
+        smile((0, -.92, .92), .24, .034, bow=.08); cheeks(.74, -.62, 1.22, .15, "#ff86a0")
+
+
+def dragonhead(s=1):
+    G, D = "#2fae62", "#1f8a4c"
+    q = random.Random(5)
+    for k in range(9):                                                     # a red mane behind him
+        a = math.radians(-10 + k * 25)
+        sph((1.02 * math.cos(a), .32, 1.6 + .9 * math.sin(a)), (.42, .16, .24), ["#ef4a2e", "#ff8a2e"][k % 2], (0, -math.degrees(a), 0))
+    for t in (-1, 1):
+        tube([(t * .42, .05, 2.2), (t * .6, .05, 2.66), (t * .56, .04, 3.0)], .11, "#ffcf4a", taper=[1.2, 1, .4]); tube([(t * .57, .05, 2.6), (t * .9, .05, 2.78)], .08, "#ffcf4a", taper=[1, .4])
+        sph((t * 1.02, .05, 1.96), (.3, .12, .18), G, (0, t * -28, 0))
+    sph((0, 0, 1.66), (.96, .84, .84), G)
+    sph((0, -.6, 1.2), (.72, .52, .42), "#4cc97c"); sph((0, -.62, .92), (.56, .42, .22), "#ffe9b0")
+    for t in (-1, 1):
+        eye((t * .42, -.76, 1.92), .2); tube([(t * .7, -.74, 2.12), (t * .44, -.84, 2.24), (t * .2, -.86, 2.16)], .07, "#ffcf4a", taper=[.4, 1, .8])
+        sph((t * .26, -1.04, 1.36), (.15, .12, .12), "#4cc97c"); sph((t * .26, -1.15, 1.38), (.06, .03, .05), D, seg=16)
+        tube([(t * .5, -.98, 1.26), (t * 1.0, -1.0, 1.3), (t * 1.22, -.96, 1.02), (t * 1.42, -.92, 1.12)], .045, "#ffcf4a", taper=[1.2, 1, .8, .3])
+    tube([(-.44, -.94, 1.04), (-.2, -1.06, .96), (.2, -1.06, .96), (.44, -.94, 1.04)], .03, D)
+    for t in (-1, 1):
+        cyl((t * .3, -1.0, .94), .06, .16, "#ffffff", (180, 0, 0), r2=.01, b=.01)
+    cheeks(.74, -.62, 1.44, .12)
+
+
+def pandahead():
+    W_, B_ = "#fdfdfb", "#2e2c38"
+    for t in (-1, 1):
+        sph((t * .8, .1, 2.26), .34, B_)
+    sph((0, 0, 1.46), (1.14, .92, .96), W_)
+    for t in (-1, 1):
+        sph((t * .43, -.7, 1.58), (.29, .2, .35), B_, (0, t * 26, 0)); eye((t * .4, -.88, 1.62), .12, white=False)
+    sph((0, -.76, 1.18), (.4, .26, .26), W_); sph((0, -1.02, 1.3), (.14, .08, .1), INK); smile((0, -1.0, 1.1), .2, .032, bow=.06); cheeks(.76, -.62, 1.16, .15)
+
+
+def orange_():
+    with at(0, 0, 0):
+        sph((0, 0, 1.42), (1.14, 1.12, 1.04), "#ff9524")
+        q = random.Random(4)
+        for _ in range(60):
+            a, e = q.uniform(math.pi, 2 * math.pi), q.uniform(-.9, 1.2)
+            sph((1.14 * math.cos(e) * math.cos(a), 1.12 * math.cos(e) * math.sin(a), 1.42 + 1.04 * math.sin(e)), .025, "#e87a10", seg=8)
+        cyl((0, 0, 2.5), .06, .22, "#7a5a34"); sph((.4, -.1, 2.56), (.46, .18, .1), "#4fae42", (0, -18, -12)); sph((-.26, .02, 2.54), (.3, .13, .08), "#6cc244", (0, 22, 14))
+
+
+# ---- Ten things from her house (hl-content.js SPOT_POOL, in its order). 什么变了, 两幅找不同 and 找一找.
+@toy(210, 210, 10, 5)
+def t_hlthings(i):
+    stage((0, -15, 2.4), (0, 0, 1.5), 158, floor=False)
+    if i == 0:                                                             # 茶杯
+        lathe([(0, .12), (1.1, .12), (1.42, .34), (1.36, .36), (1.0, .24), (0, .24)], lambda z: "#ffffff"); tor((0, 0, .35), 1.38, .035, "#4f8fe0")
+        lathe([(0, .3), (.46, .3), (.52, .44), (.92, .86), (1.06, 1.7), (.99, 1.72), (.86, 1.0), (0, .9)], lambda z: "#5fb3ea")
+        for z, r in ((1.62, 1.055), (.66, .74)):
+            tor((0, 0, z), r, .04, "#ffffff")
+        for k in range(5):
+            a = math.radians(210 + k * 30)
+            sph((1.0 * math.cos(a), 1.0 * math.sin(a), 1.2), (.15, .1, .19), "#ffffff", (0, 0, math.degrees(a) + 90), seg=20)
+        tor((1.2, 0, 1.12), .34, .1, "#5fb3ea", (90, 0, 0)); cyl((0, 0, 1.52), .98, .04, mat("#8fbf3a", .08, 1), b=.01, v=48); steam_([(-.3, 0, 1.9), (.24, 0, 2.0)])
+    if i == 1:                                                             # 灯笼
+        J.lantern((0, 0, 1.62), 1.86, e=.4)
+    if i == 2:                                                             # 饺子
+        with at(0, 0, .5, rx=20):                                          # on a blue plate, or it is lost on a pale card
+            plate("#9cc6f2", 1.42, c="#3f78c8"); jiaozi(0, -.02, .06, 0, 1.86)
+    if i == 3:                                                             # 樱花
+        with at(0, 0, 1.5, rz=0):
+            for k in range(5):
+                a = math.radians(90 + 72 * k)
+                for d in (-1, 1):
+                    sph((.74 * math.cos(a + d * .17), -.02, .74 * math.sin(a + d * .17)), (.6, .16, .36), "#ffa9c8", (0, -math.degrees(a), 0))
+                sph((.4 * math.cos(a), -.16, .4 * math.sin(a)), (.36, .08, .16), "#ff7faa", (0, -math.degrees(a), 0))
+                b_ = a + math.radians(36)
+                tube([(0, -.2, 0), (.34 * math.cos(b_), -.34, .34 * math.sin(b_))], .025, "#ffe27a"); sph((.36 * math.cos(b_), -.36, .36 * math.sin(b_)), .07, "#ffc928", seg=16)
+            sph((0, -.2, 0), .15, "#ffe27a")
+    if i == 4:                                                             # 熊猫
+        pandahead()
+    if i == 5:                                                             # 红包
+        with at(0, 0, 1.5, ry=-9):
+            box((0, 0, 0), (1.9, .2, 2.62), "#dd2a22", .1)
+            poly((0, -.11, 1.29), [(-.93, 0), (.93, 0), (.93, -.24), (0, -.84), (-.93, -.24)], .08, "#f2574c", b=.03)
+            cyl((0, -.17, -.12), .6, .1, mat("#ffcf4a", .25, .5, 0, .3), (90, 0, 0), b=.03, v=48); zi("福", (0, -.235, -.12), .74, "#b81c15", (90, 0, 0), fat=.02)
+    if i == 6:                                                             # 橘子
+        orange_()
+    if i == 7:                                                             # 月饼
+        with at(0, 0, 1.3, rx=52):
+            lathe([(0, -.4), (1.1, -.4), (1.24, -.28), (1.24, .22), (1.12, .36), (0, .36)], lambda z: "#d98a34")
+            for k in range(18):
+                a = k * math.pi / 9
+                sph((1.2 * math.cos(a), 1.2 * math.sin(a), -.03), (.17, .17, .32), "#e39a42", seg=24)
+            tor((0, 0, .37), .98, .06, "#b8661c"); tor((0, 0, .37), .3, .045, "#b8661c")
+            for k in range(8):
+                a = k * math.pi / 4
+                sph((.64 * math.cos(a), .64 * math.sin(a), .37), (.26, .13, .06), "#b8661c", (0, 0, math.degrees(a)), seg=24)
+    if i == 8:                                                             # 风铃
+        lathe([(0, 2.7), (.42, 2.62), (.78, 2.2), (.9, 1.62), (.82, 1.62), (.7, 2.12), (.36, 2.5), (0, 2.56)], lambda z: "#8fdcf2")
+        for k in range(6):
+            a = math.radians(60 * k + 20)
+            sph((.82 * math.cos(a), .82 * math.sin(a), 1.98), .13, "#ff7fae", seg=20)
+        tube([(0, 0, 2.7), (0, 0, 3.0)], .035, "#e8503f"); tube([(0, 0, 2.5), (0, 0, 1.1)], .03, "#e8503f"); sph((0, 0, 1.52), .13, "#ffcf4a")
+        box((0, 0, .64), (.7, .06, 1.1), "#fff6e2", .02, (0, 6, 0))
+        for z in (.88, .62, .36):
+            box((0, -.05, z), (.42, .03, .08), "#e8503f", .01, (0, 6, 0))
+    if i == 9:                                                             # 龙
+        dragonhead()
+
+
+# ---- 节日风俗: one picture for each festival (hl-content.js FESTIVAL_SETS, in order): New Year, Dragon Boat, Mid-Autumn, Lantern, Double Ninth, 七夕.
+@toy(240, 200, 6, 6)
+def t_festivals(i):
+    stage((0, -15, 2.2), (0, 0, 1.3), 146, floor=False)
+    gold = mat("#ffcf4a", .28, .5, .1, .3)
+    if i == 0:                                                             # 春节: a string of firecrackers and a lucky knot
+        for t in (-1, 1):
+            tube([(t * .95, 0, 2.7), (t * .95, 0, .3)], .035, "#7a3b1e")
+            for k in range(5):
+                for d in (-1, 1):
+                    with at(t * .95 + d * .2, 0, 2.34 - k * .48, ry=d * 38):
+                        cyl((0, 0, 0), .15, .42, "#e0312b", b=.03); cyl((0, 0, .2), .152, .07, gold, b=.01); cyl((0, 0, -.2), .152, .07, gold, b=.01)
+        with at(0, -.1, 1.5):
+            box((0, 0, 0), (.98, .14, .98), "#e0312b", .06, (0, 45, 0)); box((0, -.06, 0), (.74, .08, .74), gold, .03, (0, 45, 0)); box((0, -.1, 0), (.62, .08, .62), "#e0312b", .03, (0, 45, 0)); zi("春", (0, -.16, 0), .56, "#ffe27a", (90, 0, 0), fat=.02)
+    if i == 1:                                                             # 端午节: a dragon boat
+        with at(.12, 0, .1):
+            tube([(-1.7, 0, .74), (-1.1, 0, .42), (0, 0, .34), (1.0, 0, .42), (1.5, 0, .7)], .3, "#e0312b", taper=[.5, 1, 1.1, 1, .7])
+            for k in range(6):
+                sph((-1.1 + k * .42, -.28, .44), (.15, .06, .15), gold, seg=20)
+            for k in range(4):
+                x = -.86 + k * .5
+                sph((x, 0, .92), (.17, .2, .26), ["#2f7fe0", "#ffb52e", "#3fae5a", "#2f7fe0"][k]); sph((x, 0, 1.32), .17, "#f3c39b"); sph((x, .02, 1.4), (.18, .18, .12), INK)
+                tube([(x + .1, -.2, 1.0), (x + .3, -.5, .16)], .04, "#c98a4b"); sph((x + .32, -.54, .08), (.08, .04, .2), "#c98a4b", (0, -14, 0), seg=20)
+            with at(1.36, -.02, .48, s=.46):
+                dragonhead()
+            tube([(-1.66, 0, .72), (-1.9, 0, 1.2), (-1.7, 0, 1.5)], .13, "#2fae62", taper=[1.2, .8, .3])
+        for x, w in ((-1.0, 1.1), (.4, 1.4), (1.3, .6)):
+            tube([(x - w * .5, -.7, 0), (x - w * .16, -.72, .1), (x + w * .16, -.72, 0), (x + w * .5, -.7, .1)], .07, mat("#4db4e6", .2, .8), taper=[.3, 1, 1, .3])
+    if i == 2:                                                             # 中秋节: the full moon over a cloud, a rabbit on it
+        sph((0, .3, 1.5), (1.26, .5, 1.26), mat("#ffe08a", .6, 0, .35))
+        for x, z, r in ((-.5, 2.1, .24), (.62, 1.9, .17), (.78, 1.3, .12)):
+            sph((x, -.12, z), (r, .06, r), "#f2c963")
+        cloud((-.86, -.5, .5), .42, "#ffffff", 1); cloud((.92, -.5, .42), .4, "#fff3e2", 2)
+        with at(0, -.62, .4, s=.5):
+            sph((.1, .2, .5), (.72, .5, .54), "#ffffff"); sph((-.5, 0, 1.06), (.46, .4, .42), "#ffffff"); sph((.8, .2, .56), .2, "#ffffff")
+            for t, a in ((-.62, -8), (-.34, 14)):
+                sph((t, .04, 1.7), (.12, .1, .44), "#ffffff", (0, a, 0)); sph((t, -.05, 1.7), (.06, .05, .32), "#ffb3c8", (0, a, 0))
+            eye((-.64, -.36, 1.14), .09, white=False); sph((-.84, -.32, 1.0), .06, "#ff7f9c", seg=14)
+    if i == 3:                                                             # 元宵节: three lanterns on a string
+        tube([(-1.8, 0, 2.62), (-.9, 0, 2.44), (0, 0, 2.38), (.9, 0, 2.44), (1.8, 0, 2.62)], .03, "#7a3b1e")
+        J.lantern((0, -.2, 1.42), 1.18, e=.7); J.lantern((-1.18, .1, 1.7), .84, "#ff9a2e", e=.7); J.lantern((1.18, .1, 1.7), .84, "#f2609a", e=.7)
+    if i == 4:                                                             # 重阳节: a hill to climb, chrysanthemums at its foot
+        for x, h, r, c in ((-.7, 1.7, 1.1, "#7f9fc4"), (.62, 2.3, 1.36, "#5f86b0")):
+            cyl((x, .6, h / 2), r, h, c, r2=.1, b=.08, v=9); cyl((x, .6, h - .22), r * .3, .5, "#ffffff", r2=.1, b=.05, v=9)
+        sph((0, .4, 0), (1.9, .9, .42), "#6cbf58")
+        for x, z, s, c, d in ((-1.06, .52, 1.0, "#ffc928", "#ff9a1f"), (.96, .46, .92, "#ff8fb4", "#e85d8e"), (0, .4, 1.1, "#ffb52e", "#f07d1a")):
+            with at(x, -.8, z, s=s):
+                for n, r, l, cc in ((14, .4, .2, c), (10, .24, .18, c), (6, .1, .13, d)):
+                    for k in range(n):
+                        a = k * 2 * math.pi / n + n
+                        sph((r * math.cos(a), -.12 * (14 - n) / 6, r * math.sin(a)), (l, .07, .075), cc, (0, -math.degrees(a), 0), seg=18)
+                sph((0, -.22, 0), .09, d)
+    if i == 5:                                                             # 七夕节: the magpie bridge, and the two stars it joins
+        pts = [(-1.6 + k * .4, 0, .5 + 1.0 * math.sin(math.pi * k / 8)) for k in range(9)]
+        tube([(x, .1, z) for x, y, z in pts], .15, mat("#8f7fe8", .4, .5, .2))
+        for k, (x, y, z) in enumerate(pts[1:-1]):
+            up = 1 if x < 0 else -1
+            with at(x, -.16, z + .28, s=.62):
+                sph((0, 0, 0), (.38, .24, .28), INK); sph((up * .06, -.14, -.08), (.26, .14, .2), "#ffffff"); sph((up * .34, 0, .24), .2, INK)
+                cyl((up * .58, -.02, .23), .06, .2, "#ffb21f", (0, up * 90, 0), r2=.01, b=.01); sph((up * -.46, 0, .06), (.36, .08, .09), "#3f6fd0", (0, up * 18, 0)); sph((up * .4, -.17, .3), .04, "#ffffff", seg=12)
+        star((-1.34, -.1, 2.16), .4, gold, .16); star((1.34, -.1, 2.16), .4, mat("#ff9ac4", .3, .5, .2), .16)
+        for x, z, r in ((-.5, 2.5, .09), (.42, 2.62, .11), (0, 2.16, .07), (-1.75, 1.4, .07), (1.76, 1.36, .07)):
+            star((x, 0, z), r, "#fff3b8", .05)
+        heart((0, -.2, .62), .3, "#ff5b7f", .14)
+
+
+# ---- 买菜算账: what is on the stall (hl-content.js MARKET, in order): cabbage, carrots, apple, eggs, corn, orange.
+@toy(210, 200, 6, 6)
+def t_hlstall(i):
+    stage((0, -14, 3.4), (0, 0, 1.32), 146, floor=False)
+    q = random.Random(8 + i)
+    if i == 0:                                                             # 白菜
+        for n, r, h, lean, c in ((7, .42, 2.1, 20, "#7cc95e"), (6, .3, 2.24, 10, "#a7dc7f"), (5, .14, 2.3, 3, "#d6f0a8")):
+            for k in range(n):
+                with at(0, 0, .1, rz=360 * (k + (n % 2) * .5) / n):
+                    with at(r, 0, 0, ry=lean):
+                        sph((0, 0, h * .3), (.2, .4, h * .34), "#fffdf0"); sph((.02, 0, h * .72), (.15, .52, h * .32), c); tube([(.16, 0, .1), (.2, 0, h * .5), (.15, 0, h * .92)], .05, "#fffdf0", taper=[1.6, 1, .4])
+    if i == 1:                                                             # 胡萝卜
+        for x, y, a in ((-.5, .2, -20), (.5, .16, 19), (0, -.3, -1)):
+            with at(x, y, .16, ry=a, s=.86):
+                lathe([(0, 0), (.14, .16), (.36, 1.1), (.44, 1.66), (.3, 1.84), (0, 1.86)], lambda z: "#ff8420")
+                for z, w in ((.6, .22), (1.0, .32), (1.4, .4)):
+                    tube([(-w * .6, -w * .84, z), (0, -w * 1.02, z - .02), (w * .3, -w * .97, z)], .02, "#e06a10")
+                for t in (-1, 0, 1):
+                    tube([(0, 0, 1.8), (t * .16, 0, 2.2), (t * .4, 0, 2.56)], .09, ["#4fae42", "#6cc244", "#4fae42"][t + 1], taper=[.7, 1, .8])
+                    sph((t * .4, 0, 2.6), (.16, .12, .2), "#5fb83c", (0, t * 30, 0), seg=20)
+    if i == 2:                                                             # 苹果
+        lathe([(0, .3), (.42, .22), (.92, .62), (1.16, 1.34), (1.0, 2.0), (.56, 2.24), (.16, 2.08), (0, 1.98)], lambda z: mat("#e8322c", .16, .9))
+        tube([(0, 0, 2.0), (.04, 0, 2.3), (.16, 0, 2.56)], .055, "#7a5a34"); sph((.52, -.06, 2.5), (.42, .16, .09), "#5fb83c", (0, -20, -10)); sph((-.56, -.86, 1.62), (.12, .06, .26), mat("#ffd0c8", .3, .6), (0, 24, 0))
+    if i == 3:                                                             # 鸡蛋
+        sph((0, 0, .34), (1.5, 1.1, .3), "#d9a558")
+        for k in range(46):
+            a, r = q.uniform(0, 6.28), q.uniform(.8, 1.5)
+            tube([(r * math.cos(a), .74 * r * math.sin(a), q.uniform(.26, .6)), (r * math.cos(a + .3), .74 * r * math.sin(a + .3), q.uniform(.4, .72)), (r * math.cos(a + .6), .74 * r * math.sin(a + .6), q.uniform(.26, .6))], .045, q.choice(["#e6b86a", "#c98f3e", "#f0cc88"]))
+        for x, y, z, a, c in ((-.66, .1, 1.04, -20, "#f3c79a"), (.64, .14, 1.04, 18, "#fff1df"), (0, -.36, 1.08, 4, "#f0b98a"), (.02, .3, 1.7, -8, "#fff1df")):
+            sph((x, y, z), (.5, .48, .64), c, (0, a, 0))
+    if i == 4:                                                             # 玉米
+        with at(0, 0, .2, ry=14):
+            lathe([(0, 0), (.44, .1), (.6, .7), (.56, 1.6), (.36, 2.2), (0, 2.42)], lambda z: "#ffd23e")
+            for k in range(13):
+                z = .3 + k * .16
+                r = .6 - max(0, z - 1.0) ** 2 * .17 - max(0, .5 - z) * .3
+                for j in range(9):
+                    a = math.pi + math.pi * (j + .5 * (k % 2)) / 8.5
+                    sph((r * math.cos(a), r * math.sin(a), z), (.105, .08, .09), ["#ffd84a", "#ffc62a"][(k + j) % 2], seg=16)
+            for t in (-1, 1):
+                sph((t * .52, -.14, .74), (.24, .4, 1.0), "#6cc244", (0, t * 20, 0)); tube([(t * .42, -.5, .0), (t * .62, -.52, .8), (t * .92, -.4, 1.56)], .03, "#a7dc7f")
+            cyl((0, 0, -.04), .16, .3, "#8fc45a", b=.05)
+    if i == 5:                                                             # 橘子
+        with at(0, 0, -.12, s=.96):
+            orange_()
+
+
+# ============================ PART 21: Game Night, the rest of it ============================
+# Apple Spin's orchard, laid flat and seen from straight above, so every spot is
+# exactly where board-render.js puts its apples: its 600 x 600 units are 6 x 6 here.
+@toy(760, 760, 1, 1, True)
+def t_orchard(i):
+    """Two apple trees, a pie between them, and a ten-frame basket for each player."""
+    ortho(6, 90, floor=False)
+    U = lambda x, y, z=0: ((x - 300) / 100, (300 - y) / 100, z)
+    q = random.Random(11)
+    box((0, 0, -.5), (6.4, 6.4, .6), "#bfe6fb", .05)                          # the sky, two clouds, two hills
+    for x, y, k in ((300, 52, 1), (258, 66, .7), (338, 66, .74), (300, 74, .8)):
+        sph(U(x, y, -.2), (.34 * k, .24 * k, .12), "#ffffff", seg=32)
+    hill = lambda pts, z, c: poly((0, 0, z), [U(x, y)[:2] for x, y in pts], .16, c, (0, 0, 0), b=.07)
+    curve = lambda f: [(x, f(x)) for x in range(-40, 641, 20)] + [(640, 660), (-40, 660)]
+    hill(curve(lambda x: 212 + 26 * math.sin(x / 95 + 1.2)), -.2, "#cdeeb4")
+    hill(curve(lambda x: 352 + 12 * math.sin(x / 70)), -.06, "#a5d982")
+    for k in range(26):                                                       # grass and daisies in front
+        x, y = q.uniform(14, 586), q.choice([q.uniform(376, 420), q.uniform(580, 596)])
+        sph(U(x, y, .04), (.07, .035, .05), q.choice(["#8dca6a", "#97d374"]), (0, 0, q.uniform(0, 180)), seg=12)
+    for x, y in ((24, 396), (300, 408), (578, 396), (286, 574), (314, 588)):
+        for a in range(6):
+            sph(U(x + 8 * math.cos(a * 1.047), y + 8 * math.sin(a * 1.047), .1), (.055, .055, .03), "#ffffff", seg=14)
+        sph(U(x, y, .13), (.05, .05, .035), "#ffd23f", seg=14)
+    HANG = ((-62, -38), (-8, -72), (52, -46), (-70, 18), (0, -14), (64, 10), (-34, 54), (34, 52))
+    for tx in (150, 450):
+        tube([U(tx - 4, 400, .1), U(tx, 320, .16), U(tx + 2, 200, .2)], .2, "#9c6a3f", taper=[1.25, .9, .7])
+        for sx, y0, y1 in ((-1, 262, 214), (1, 270, 220)):
+            tube([U(tx, y0, .2), U(tx + sx * 34, y1, .24)], .1, "#9c6a3f", taper=[1, .7])
+        for k in range(11):                                                   # the leaves, in puffs
+            a = k * 2 * math.pi / 11
+            sph(U(tx + 78 * math.cos(a), 140 + 76 * math.sin(a), .34), (.44, .43, .3), mat(["#4fae55", "#58b95d", "#48a34f"][k % 3], .62, .05), seg=36)
+        for dx, dy, r, c in ((-26, -30, .62, "#63c267"), (34, -18, .56, "#5cbb60"), (2, 34, .62, "#57b65c")):
+            sph(U(tx + dx, 140 + dy, .5), (r, r, .3), mat(c, .62, .05), seg=40)
+        for dx, dy in HANG:                                                   # the apples, where the game picks them from
+            x, y = tx + dx, 140 + dy
+            sph(U(x, y, .86), (.17, .165, .15), mat("#e8404c", .22, .5), seg=32)
+            tube([U(x, y - 12, .96), U(x + 4, y - 24, 1.0)], .018, "#6b4423")
+            sph(U(x + 11, y - 21, .99), (.075, .04, .015), "#7fd25b", (0, 0, 24), seg=16)
+    x, y, r = 300, 318, .66                                                   # the pie dish: the apples go on the filling
+    cyl(U(x, y, .06), r + .05, .16, "#6db7ea", b=.05, v=96)
+    for k in range(26):
+        a = k * 2 * math.pi / 26
+        sph((U(x, y)[0] + (r - .06) * math.cos(a), U(x, y)[1] + (r - .06) * math.sin(a), .2), (.1, .075, .08), "#e2a558", (0, 0, math.degrees(a)), seg=18)
+    cyl(U(x, y, .16), r - .1, .1, "#f8dfae", b=.03, v=96)
+    for cx in (150, 450):                                                     # each basket: slats, a rim, ten cups
+        tube([U(cx - 74, 440, .1), U(cx - 62, 410, .2), U(cx, 396, .26), U(cx + 62, 410, .2), U(cx + 74, 440, .1)], .06, "#b97a3e")
+        poly(U(cx, 486, .08), rrect(1.42, .68, .2), .24, "#c98a4b", (0, 0, 0), b=.07)
+        for k in range(7):
+            box(U(cx, 432 + k * 18, .205), (2.7, .14, .03), ["#d79a5a", "#c48444"][k % 2], .012)
+        o = rrect(1.38, .64, .18, 10)
+        tube([(U(cx, 486)[0] + px, U(cx, 486)[1] + py, .24) for px, py in o], .065, "#e0a765", closed=True)
+        for k in range(10):
+            sx, sy = cx - 134 + 27 + 54 * (k % 5), 458 + 56 * (k // 5)
+            poly(U(sx, sy, .24), rrect(.228, .24, .09), .1, "#fff6e3", (0, 0, 0), b=.04)
+            poly(U(sx, sy, .292), rrect(.18, .19, .07), .012, "#f0dfbd", (0, 0, 0), b=.004)
+
+
+
 def tidy(im):
     """The unseen floor leaves a whisper of grey right to the picture's edge,
     which reads as a faint box round the toy: take it off, and let a shadow

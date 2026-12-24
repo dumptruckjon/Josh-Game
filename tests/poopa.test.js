@@ -18,7 +18,7 @@ before(async () => {
   page = await context.newPage();
   page.on("pageerror", (e) => pageErrors.push(String(e)));
   await page.goto(baseURL, { waitUntil: "load" });
-  await page.waitForFunction(() => window.PoopaRender && window.PoopaRender.isReady());
+  await drawn();
   cdp = await context.newCDPSession(page);
   await helpers(page);
 });
@@ -26,6 +26,9 @@ after(async () => {
   if (browser) await browser.close();
   if (server) await new Promise((r) => server.close(r));
 });
+
+// All three sheets of his drawings are here (the front door only asks for two).
+const drawn = () => page.evaluate(() => window.PoopaRender.load());
 
 // In the page: a player who does the next sensible thing.
 const helpers = (pg) => pg.evaluate(() => {
@@ -219,7 +222,7 @@ test("the bang counts the moment it happens: 🏠 in the middle of it keeps the 
   await open(1, 2);
   await S(() => { window.__POOPA.pause(); window.__play(60 * 300, "s.phase === 'bang'"); });
   await page.reload({ waitUntil: "load" });
-  await page.waitForFunction(() => window.__POOPA && window.PoopaRender.isReady());
+  await drawn();
   await helpers(page);
   assert.deepEqual((await saved()).at.page, 3, "after a reload he is on the back page");
   await go("#poopa-home", "#screen-poopa-home");
@@ -241,7 +244,7 @@ test("leaving in the middle of a page: 🏠 and back finds it just as it was; a 
   const a = await S(() => { window.__POOPA.pause(); const s = window.__POOPA.state(); return { eaten: s.eaten, dirt: s.dirt, x: Math.round(s.P.x) }; });
   assert.ok(a.eaten >= b.eaten && Math.abs(a.x - b.x) < 12, "the very same page");
   await page.reload({ waitUntil: "load" });
-  await page.waitForFunction(() => window.__POOPA && window.PoopaRender.isReady());
+  await drawn();
   await helpers(page);
   await go("#poopa-play", "#screen-poopa-play");
   const c = await S(() => { const s = window.__POOPA.state(); return { book: s.book, page: s.page, dirt: s.dirt }; });
@@ -396,7 +399,7 @@ test("any save he could be left with opens: junk, wrong types, a page he has not
   for (const j of bad) {
     await S(([k, v]) => { window.__POOPA.reset(); localStorage.setItem(k, v); }, [KEY, j]);
     await page.reload({ waitUntil: "load" });
-    await page.waitForFunction(() => window.__POOPA && window.PoopaRender.isReady());
+    await drawn();
     await go("#poopa-home", "#screen-poopa-home");
     const labels = await S(() => [...document.querySelectorAll(".poopa-book")].map((b) => b.getAttribute("aria-label")));
     assert.ok(labels.length >= 1 && labels.length <= 2 && !/NaN|undefined|Infinity/.test(labels.join()), j + " -> " + labels.join(" | "));

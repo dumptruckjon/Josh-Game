@@ -434,7 +434,8 @@
         try {
           const ART = global.JoshArt;
           let html = "";
-          try { if (global.JoshBuddy && global.JoshBuddy.art) html = global.JoshBuddy.art(null, true); } catch (e) { /* ignore */ }
+          // In 华丽's world it is her panda who jumps in: Spidey is Josh's friend, not hers.
+          try { html = def.hl ? ART.pic.panda(true) : global.JoshBuddy.art(null, true); } catch (e) { /* a hero, below */ }
           if (!html && ART && ART.hero) {
             const colors = ["#e23636", "#ec4e9c", "#2b6cff"];
             html = ART.hero(colors[Math.floor(Math.random() * colors.length)]);

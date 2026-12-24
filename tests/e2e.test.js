@@ -3161,14 +3161,9 @@ test("Word Cards: the sound-out strip scales with the card", async () => {
   // loads main.css, so none of the tablet work done for Josh's launcher reaches
   // it, and nothing had ever measured it at the size he actually reads on.
   //
-  // Measured there: the word derives from the card's HEIGHT and the picture
-  // from its WIDTH — a constant 24.8 / 24.2 / 24.1 / 24.4 % of the card at 320,
-  // 390, 414 and every tablet — so the picture is NOT shortchanged, which a
-  // screenshot made me believe until that ratio refuted it. The strip was the
-  // one thing on the card that never scaled at all: a flat 30px whether the
-  // card was 284 wide or 524, on the phonics content his June 2026 report lists
-  // as his working edge. 30 is the FLOOR now, so a phone renders exactly as it
-  // always did and only a bigger card gains.
+  // Everything on the back comes off the card's width: the picture two fifths of
+  // it, the sound tiles an eighth. (They were a fifth and a flat 30px: the thing
+  // he is learning was the smallest thing on the card, under a lot of nothing.)
   //
   // Fresh CONTEXT per size, never setViewportSize — the documented reason a
   // tablet check once survived its own mutation.
@@ -3188,7 +3183,7 @@ test("Word Cards: the sound-out strip scales with the card", async () => {
         const L = document.querySelector(".letters");
         const face = L.parentElement;
         const next = document.getElementById("next");
-        const first = parseFloat(getComputedStyle(L).fontSize);
+        const first = parseFloat(getComputedStyle(L).fontSize), pic = parseFloat(getComputedStyle(document.querySelector(".back-face .pic")).fontSize);
         let over = 0, n = 0;
         while (next && !next.disabled && n++ < 600) {
           // layout-only, so the back face's 3D transform cannot skew it
@@ -3196,7 +3191,7 @@ test("Word Cards: the sound-out strip scales with the card", async () => {
           if (face.scrollHeight > face.clientHeight) over += 1;
           next.click();
         }
-        return { first, cardW: card.clientWidth, over, cards: n };
+        return { first, cardW: card.clientWidth, over, cards: n, pic };
       });
       assert.deepEqual(errs, [], `${w}px: uncaught page errors: ${errs.join(" | ")}`);
       return r;
@@ -3213,25 +3208,20 @@ test("Word Cards: the sound-out strip scales with the card", async () => {
   assert.ok(tablet.cardW > phone.cardW * 1.4,
     `fixture: the tablet card must really be wider (${phone.cardW} -> ${tablet.cardW})`);
 
-  // 30 is the floor, so every phone width renders exactly as it shipped.
-  assert.equal(phone.first, 30, `a phone's strip must stay at its shipped 30px, saw ${phone.first}`);
+  assert.equal(phone.first, 42, `a phone's strip is 42px, saw ${phone.first}`);
+  for (const v of [narrow, phone, tablet]) assert.ok(v.pic >= v.cardW * (v === tablet ? 0.32 : 0.36) && v.pic <= v.cardW * 0.46, `the picture is two fifths of the card: ${Math.round(v.pic)}px of ${v.cardW}`);
 
-  // A card half again as wide must carry a bigger strip. The bar is a MEASURED
-  // separation rather than a slack: the flat version is x1.00 and this is x1.40.
+  // A card half again as wide must carry a bigger strip (a flat one is x1.00).
   const grew = tablet.first / phone.first;
   assert.ok(grew >= 1.3,
     `the strip must scale with the card: ${phone.first}px on a ${phone.cardW}px card vs ` +
     `${tablet.first}px on a ${tablet.cardW}px one (x${grew.toFixed(2)}, need x1.3)`);
 
   // ... and it must still fit, on every word in the deck, at every width. 320 is
-  // the clause that can actually FAIL: measured, fit()'s shrink only ever
-  // engages there (strawberry and helicopter drop 30 -> 24 against a ~32px
-  // ceiling), so at 390 and 834 the start already fits every word and those two
-  // are defence-in-depth rather than load-bearing. Say which is which.
+  // the tightest, for the width of a long word and for the height of the lot.
   assert.equal(narrow.over, 0, `the strip left the card at 320px (${narrow.over} of ${narrow.cards} cards)`);
   assert.equal(phone.over, 0, `the strip left the card on a phone (${phone.over} of ${phone.cards} cards)`);
   assert.equal(tablet.over, 0, `the strip left the card on a tablet (${tablet.over} of ${tablet.cards} cards)`);
-  assert.equal(narrow.first, 30, `320px must also sit on the floor, saw ${narrow.first}`);
 });
 
 // Page-side auditor. The population is DERIVED — every text node actually on
@@ -3508,7 +3498,7 @@ test("CONTRAST: every ACTIVE text run in Josh's and 华丽's worlds clears AA", 
     await pg.evaluate(() => { location.hash = "#jig-play"; window.__JIG.start("town"); });
     await look("#jig-play", "#screen-jig-play", "puzzle play");
     // 💩 POOPA: his shelf with a book finished, a page, the brush, and the party
-    await pg.waitForFunction(() => window.PoopaRender.isReady());
+    await pg.evaluate(() => window.PoopaRender.load());
     await pg.evaluate(() => { window.__POOPA.reset(); const s = window.__POOPA.save(); s.done[1] = 2; });
     await look("#poopa-home", "#screen-poopa-home", "poopa home");
     await pg.evaluate(() => { location.hash = "#poopa-play"; });
@@ -3791,8 +3781,9 @@ test("Word Cards: every text run clears WCAG AA on all eight card colours", asyn
     assert.ok(saw("mchar"), "fixture: the matching board's character tile was never audited");
     assert.ok(saw("hword"), "fixture: the listening board's words were never audited");
     assert.ok(saw("hcue"), "fixture: a sight word's sentence on the prompt tile was never audited");
-    assert.equal(hearHues.size, 8,
-      `the prompt tile cycles eight hues and a sentence sits on each (saw ${hearHues.size})`);
+    // the listening tile is white paper in a frame of the card's color, so its
+    // sentence sits on one background, whatever the color of the day
+    assert.deepEqual([...hearHues].map((h) => h.replace(/\D+/g, " ").trim()), ["255 255 255"], "a sentence on the prompt tile sits on white paper");
     // By CLASS, not substring: "lchar" is inside "lchar1", so a substring
     // match let the cheer's characters stand in for the meet step's big one.
     const sawClass = (k) => runs.some((r) => r.sel.split(/[.#]/).slice(1).includes(k));
@@ -3925,15 +3916,15 @@ test("Word Cards: the card grows with the screen, and the MENU deliberately does
   // THE PHONE IS UNCHANGED BY CONSTRUCTION, and pinned so it stays a conscious
   // decision. Not by a breakpoint — the deck's cap is UNCONDITIONAL, because a
   // `max-width` on a `width: 100%` box can only cap and never expand, so it is
-  // inert at every phone width on its own. The picture's clamp never reaches
-  // either cap on a phone (22vmin is 70-91px), and the word's vw track crosses
-  // 132 only at 471px, above every phone.
+  // inert at every phone width on its own. The word's vw track crosses 132 only
+  // at 471px, above every phone. (The picture was 86px here, a fifth of the card,
+  // until 2026-12: it IS the answer, so it takes two fifths now, on its sticker.)
   assert.deepEqual(
     { card: at(320).card, word: at(320).word, pic: Math.round(at(320).pic) },
-    { card: 284, word: 123, pic: 70 }, "320px must render exactly as it shipped");
+    { card: 284, word: 123, pic: 118 }, "320px must render exactly as it shipped");
   assert.deepEqual(
     { card: phone.card, word: phone.word, pic: Math.round(phone.pic) },
-    { card: 354, word: 132, pic: 86 }, "390px must render exactly as it shipped");
+    { card: 354, word: 132, pic: 144 }, "390px must render exactly as it shipped");
   assert.equal(at(414).word, 132, "414px is still a phone and must not gain");
 
   // ...and a tablet must genuinely GAIN. The bars are measured separations
@@ -3991,11 +3982,11 @@ test("Word Cards: the card grows with the screen, and the MENU deliberately does
   const sPhone = await sentence(390, 844), sTablet = await sentence(834, 1112);
   assert.equal(sPhone.overflow, 0, "the sight deck overflows on a phone");
   assert.equal(sTablet.overflow, 0, "the sight deck overflows on a tablet");
-  assert.equal(Math.round(sPhone.px), 27, `the phone's sentence must stay 27px (saw ${sPhone.px})`);
+  assert.equal(Math.round(sPhone.px), 41, `the phone's sentence is 41px (saw ${sPhone.px})`);
   const sGrew = sTablet.px / sPhone.px;
   assert.ok(sGrew >= 1.7,
     `the sight sentence must grow with the card too: ${Math.round(sPhone.px)}px at 390 vs ` +
-    `${Math.round(sTablet.px)}px at 834 (x${sGrew.toFixed(2)}, need x1.7 — it was x1.52 while capped)`);
+    `${Math.round(sTablet.px)}px at 834 (x${sGrew.toFixed(2)}, need x1.7)`);
 
   // AND THE MENU IS A DELIBERATE NON-CHANGE, pinned so nobody "finishes the
   // job" by widening it too. Its chips already measure 255px at 834, and 14

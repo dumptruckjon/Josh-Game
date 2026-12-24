@@ -812,7 +812,7 @@
     // whole of each player's play (a race, Apple Spin, Hen House)
     play.dataset.tableWant = save.table && !st.seats[1].cpu && tableBoard(board) ? "1" : "0";
     boardEl.classList.toggle("bn-board--chart", board.layout === "chart");
-    svgWrap.innerHTML = OWN_BOARD.indexOf(board.game) >= 0 ? "" : board.game === "spin" ? R.orchardSVG() : board.game === "lotto" ? R.picnicSVG(board, st.seats.map((s) => DATA.person(s.who).colour)) : R.boardSVG(board);
+    svgWrap.innerHTML = OWN_BOARD.indexOf(board.game) >= 0 ? "" : board.game === "spin" ? bit("orchard", 0, R.orchardSVG(), true) : board.game === "lotto" ? R.picnicSVG(board, st.seats.map((s) => DATA.person(s.who).colour)) : R.boardSVG(board);
     applesEl.innerHTML = "";
     hidePop();
     hideMark();
@@ -959,7 +959,7 @@
   // are pictures, not buttons, so they may be smaller than a tap target)
   function layoutTrain(w, h, b) {
     const n = (b.shown || 5) + 2;
-    const car = Math.max(n > 7 ? 26 : 34, Math.min(76, Math.floor((w - (n - 1) * 6 - 8) / n)));
+    const car = Math.max(26, Math.min(84, Math.floor((w - 12) / (n + 0.5)))); // (the engine is a car and a half)
     const pick = Math.max(80, Math.min(120, Math.floor((w - 2 * 16 - 8) / 3), Math.floor(h - car - 16 - 40)));
     trainEl.style.setProperty("--car", car + "px");
     trainEl.style.setProperty("--pick", pick + "px");
@@ -971,15 +971,22 @@
   // What the train SHOWS (`game.trv`): the finished train stays a moment
   // after the engine has sent in the next
   function trainView() { const st = game.st; return { cars: st.cars.slice(), last: null }; }
-  const carHTML = (c, cls) => '<span class="bn-car' + (cls ? " " + cls : "") + '" style="border-color:' + DATA.colour(c).fill + '">' + R.shapeSVG(c) + "</span>";
+  // A car is a wagon of the trains his letters and days ride in (toys.js `wagon`),
+  // in its colour, with its shape on a white sign. No colour: the empty white one.
+  const WAGON = { R: 0, Y: 2, G: 3, B: 4, P: 5 };
+  const wagonHTML = (c) => {
+    const col = c ? DATA.colour(c).fill : "#f4f6fb";
+    return bit("wagon", c ? WAGON[c] : 9, '<span class="bn-wagon__old" style="background:' + col + '"></span>', true) + '<span class="bn-wagon__sign">' + (c ? R.shapeSVG(c) : "?") + "</span>";
+  };
+  const carHTML = (c, cls) => '<span class="bn-car bn-wagon' + (cls ? " " + cls : "") + '">' + wagonHTML(c) + "</span>";
   function paintTrain() {
     if (!game || game.board.game !== "train" || !game.trv) return;
     const st = game.st, v = game.trv;
     const turn = game.showTurn == null ? st.turn : game.showTurn;
     const mine = st.phase === "pick" && !game.busy && !st.seats[turn].cpu && st.turn === turn && v.last == null;
-    let row = '<span class="bn-car bn-car--engine" aria-hidden="true">🚂</span>';
+    let row = '<span class="bn-car bn-car--engine" aria-hidden="true">' + bit("trains", v.last != null ? 1 : 0, "🚂", true) + "</span>";
     for (const c of v.cars) row += carHTML(c);
-    row += v.last != null ? carHTML(v.last, "bn-car--new") : '<span class="bn-car bn-car--q">?</span>';
+    row += v.last != null ? carHTML(v.last, "bn-car--new") : carHTML(null, "bn-car--q");
     const r = trainEl.querySelector(".bn-train__row");
     r.innerHTML = row;
     r.setAttribute("aria-label", "The train: " + v.cars.map((c) => DATA.colour(c).name).join(", ") + (v.last != null ? ", " + DATA.colour(v.last).name : ", and a car missing"));
@@ -988,8 +995,8 @@
       const hint = mine && (game.teach || st.misses >= 2) ? st.options.indexOf(st.answer) : -1;
       st.options.forEach((c, k) => {
         const label = DATA.colour(c).name + " " + DATA.colour(c).shape;
-        if (mine) pick += '<button class="tap bn-carb' + (k === hint ? " bn-carb--hint" : "") + '" type="button" data-k="' + k + '" aria-label="' + label + '" style="border-color:' + DATA.colour(c).fill + '">' + R.shapeSVG(c) + "</button>";
-        else pick += '<span class="bn-carb bn-carb--still" role="img" aria-label="' + label + '" style="border-color:' + DATA.colour(c).fill + '">' + R.shapeSVG(c) + "</span>";
+        if (mine) pick += '<button class="tap bn-carb' + (k === hint ? " bn-carb--hint" : "") + '" type="button" data-k="' + k + '" aria-label="' + label + '"><span class="bn-wagon">' + wagonHTML(c) + "</span></button>";
+        else pick += '<span class="bn-carb bn-carb--still" role="img" aria-label="' + label + '"><span class="bn-wagon">' + wagonHTML(c) + "</span></span>";
       });
     }
     trainEl.querySelector(".bn-train__pick").innerHTML = pick;
@@ -1319,7 +1326,7 @@
     boardEl.style.top = "0px";
   }
   // a thing on the board, as a picture; the emoji stands in until it is here
-  const bit = (id, k, old) => (global.JoshToys ? global.JoshToys.cover(id, k, old) : old);
+  const bit = (id, k, old, fill) => (global.JoshToys ? global.JoshToys.cover(id, k, old, fill) : old);
   // What the snowmen SHOW (`game.sv`): a part is still going on after the
   // engine has handed the turn over
   function snowView() { const st = game.st; return { parts: st.parts.map((p) => p.slice()), fresh: 0, who: -1 }; }
@@ -1926,7 +1933,7 @@
     let sq = "", edge = "", pulse = "";
     for (let k = 0; k < v.paint.length; k++) {
       const col = DATA.colour(v.paint[k]), x = (k % C) * U, y = (Rw - 1 - Math.floor(k / C)) * U;
-      sq += '<rect x="' + (x + 3) + '" y="' + (y + 3) + '" width="94" height="94" rx="16" fill="' + col.fill + '"/>';
+      sq += '<rect x="' + (x + 3) + '" y="' + (y + 3) + '" width="94" height="94" rx="16" fill="' + col.fill + '"/>' + R.lift(x + 3, y + 3, 94, 16, 9);
       sq += '<g transform="translate(' + (x + 50) + " " + (y + 50) + ') scale(26)" fill="#ffffff" fill-opacity="0.9">' + R.shapePath(col.shape) + "</g>";
       if (v.fresh.indexOf(k) >= 0) pulse += '<rect class="bn-grab__fresh" x="' + (x + 6) + '" y="' + (y + 6) + '" width="88" height="88" rx="14"/>';
       const o = v.owner[k];
@@ -2555,12 +2562,19 @@
   // 🁢 one domino, drawn: two halves of dots (1 to 5), side by side or one
   // above the other. The dots are the same five patterns as the die.
   const PIPS = { 1: [[50, 50]], 2: [[27, 27], [73, 73]], 3: [[25, 25], [50, 50], [75, 75]], 4: [[27, 27], [73, 27], [27, 73], [73, 73]], 5: [[25, 25], [75, 25], [50, 50], [25, 75], [75, 75]], 6: [[27, 22], [73, 22], [27, 50], [73, 50], [27, 78], [73, 78]] };   // (6: 🁢 Six-Dot Dominoes)
+  // An ivory tile: its edge under it, a worn bright rim, the dots cut in (a light
+  // lip under each), a groove across the middle with a brass pin.
+  const ivory = (w, h) => '<rect x="2.5" y="8" width="' + (w - 5) + '" height="' + (h - 10.5) + '" rx="16" fill="#c9b283" stroke="#4d3c1f" stroke-width="4"/>' +
+    '<rect x="2.5" y="2.5" width="' + (w - 5) + '" height="' + (h - 11) + '" rx="16" fill="#fffaf0" stroke="#4d3c1f" stroke-width="3"/>' +
+    '<rect x="7" y="7" width="' + (w - 14) + '" height="' + (h - 20) + '" rx="12" fill="#fff6e4" stroke="#ffffff" stroke-width="3"/>';
+  const pip = (x, y, r) => '<circle cx="' + x + '" cy="' + (y + 0.5) + '" r="' + (r + 0.6) + '" fill="#e6d7b6"/><circle class="bn-domdot" cx="' + x + '" cy="' + (y - 1.5) + '" r="' + r + '" fill="#1f2937"/>';
   function domSVG(a, b, upright) {
-    const half = (n, dx, dy) => (PIPS[n] || []).map((p) => '<circle cx="' + (p[0] + dx) + '" cy="' + (p[1] + dy) + '" r="10" fill="#1f2937"/>').join("");
-    const w = upright ? 100 : 200, h = upright ? 200 : 100;
-    return '<svg class="bn-domsvg" viewBox="0 0 ' + w + " " + h + '" aria-hidden="true"><rect x="3" y="3" width="' + (w - 6) + '" height="' + (h - 6) + '" rx="16" fill="#fffdf6" stroke="#1f2937" stroke-width="5"/>' +
-      (upright ? '<line x1="14" y1="100" x2="86" y2="100" stroke="#1f2937" stroke-width="4"/>' + half(a, 0, 0) + half(b, 0, 100)
-        : '<line x1="100" y1="14" x2="100" y2="86" stroke="#1f2937" stroke-width="4"/>' + half(a, 0, 0) + half(b, 100, 0)) + "</svg>";
+    const half = (n, dx, dy) => (PIPS[n] || []).map((p) => pip(p[0] + dx, (p[1] - 50) * 0.94 + 48 + dy, 10)).join("");
+    const w = upright ? 100 : 200, h = upright ? 200 : 100, mx = w / 2, my = h / 2 - 3;
+    const cut = (c, k) => (upright ? '<line x1="16" y1="' + (my + k) + '" x2="84" y2="' + (my + k) : '<line x1="' + (mx + k) + '" y1="14" x2="' + (mx + k) + '" y2="80') + '" stroke="' + c + '" stroke-width="3" stroke-linecap="round"/>';
+    return '<svg class="bn-domsvg" viewBox="0 0 ' + w + " " + h + '" aria-hidden="true">' + ivory(w, h) + cut("#ffffff", 2) + cut("#8d7a52", 0) +
+      '<circle cx="' + mx + '" cy="' + my + '" r="6" fill="#d9a53b" stroke="#7a5716" stroke-width="1.5"/><circle cx="' + (mx - 1.8) + '" cy="' + (my - 1.8) + '" r="1.8" fill="#fff3c9"/>' +
+      (upright ? half(a, 0, -3) + half(b, 0, 96) : half(a, 0, 0) + half(b, 100, 0)) + "</svg>";
   }
   // 🚪 Shut the Doors' box: three of its own doors, one SHUT and two lit with
   // their numbers. It is drawn because 🚪 is the bar's way OUT on the very
@@ -2571,8 +2585,7 @@
     return '<svg class="bn-doorsvg" viewBox="0 0 176 100" aria-hidden="true">' + door(6, 1, true) + door(64, last ? 8 : 2, false) + door(122, last || 3, false) + "</svg>";
   }
   function dotFace(n) {
-    return '<svg class="bn-domsvg" viewBox="0 0 100 100" aria-hidden="true"><rect x="3" y="3" width="94" height="94" rx="16" fill="#fffdf6" stroke="#1f2937" stroke-width="5"/>' +
-      (PIPS[n] || []).map((p) => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="11" fill="#1f2937"/>').join("") + "</svg>";
+    return '<svg class="bn-domsvg" viewBox="0 0 100 100" aria-hidden="true">' + ivory(100, 100) + (PIPS[n] || []).map((p) => pip(p[0], (p[1] - 50) * 0.94 + 48, 11)).join("") + "</svg>";
   }
   // the room: the ends row (two big ends, the line between them), then the
   // hand as many across as fit, every tile 75px+ and 16px from the next
@@ -3201,7 +3214,7 @@
         pad.setAttribute("aria-label", nameOf(i) + (active ? ": tap a column to drop your counter" : ": wait for your turn"));
       } else if (game.board.game === "train") {
         // 🚂 the station's cars are the buttons; the pad is the ⭐s
-        act.innerHTML = '<span class="bn-card bn-card--basket">🚂</span>';
+        act.innerHTML = '<span class="bn-card bn-card--basket">' + bit("trains", 0, "🚂", true) + "</span>";
         pad.querySelector(".bn-pad__stars").textContent = game.shownStars[i] ? "⭐ " + game.shownStars[i] : "";
         pad.setAttribute("aria-label", nameOf(i) + (active ? ": which car comes next?" : ": wait for your turn"));
       } else if (game.board.game === "hilo") {

@@ -144,7 +144,9 @@
     home.appendChild(bar(HL.TITLE, "", true)); // 🚪 — her home exits to the front door
     const hello = document.createElement("p");
     hello.className = "hl-hello";
-    hello.textContent = HL.GREETING;
+    hello.innerHTML = '<span class="hl-hello__who art-fill" aria-hidden="true"></span><span class="hl-hello__say"></span>';
+    hello.lastChild.textContent = HL.GREETING;
+    hello.firstChild.textContent = "🐼";
     home.appendChild(hello);
     const grid = document.createElement("div");
     grid.className = "home-grid";
@@ -205,7 +207,12 @@
     });
 
     // Greet her when her home opens (the gate used to do this on unlock).
-    navScreen(home, () => { sayZh(HL.GREETING); });
+    navScreen(home, () => {
+      // her panda, put on the first time she comes in: Josh's home must not fetch it
+      const who = hello.firstChild;
+      if (!who.querySelector(".cover")) try { who.innerHTML = window.JoshArt.pic.panda(false); } catch (e) { /* 🐼 */ }
+      sayZh(HL.GREETING);
+    });
     screens.appendChild(home);
 
     // -- 🏮 sticker book (same slot classes as Josh's, so the shared

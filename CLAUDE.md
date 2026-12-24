@@ -11096,8 +11096,8 @@ tooling.
 │                               #   definition of a finger.
 ├── NOTO-LICENSE.txt            # the Apache License 2.0, which Seek & Find's Noto emoji art (scripts/seek-art.js) is under
 ├── manifest.webmanifest        # PWA manifest (installable, standalone, icons)
-├── sw.js                       # Service worker (network-first; offline; precaches core)
-├── assets/                     # PWA icons (192 / 512 / maskable-512 / apple-touch) and puzzles/ (🧩 the ten jigsaw pictures, <id>.jpg 1080x1440 and a small <id>-s.jpg, rendered by tools/jig-art.py) and poopa/ (💩 Josh's own drawings on three WebP sheets, made by tools/poopa-art.py) and toys/ (🧸 the pictures in his games: a see-through WebP sheet of frames per toy and a JPEG scene per place, rendered by tools/toy-art.py)
+├── sw.js                       # Service worker (network-first; offline; precaches core). PICTURES of this very build come from the phone's copy first and are asked for again behind it
+├── assets/                     # PWA icons (192 / 512 / maskable-512 / apple-touch), launch.jpg (his phone's launch picture; both from tools/icon-art.py) and puzzles/ (🧩 the ten jigsaw pictures, <id>.jpg 1080x1440 and a small <id>-s.jpg, rendered by tools/jig-art.py) and poopa/ (💩 Josh's own drawings on three WebP sheets, made by tools/poopa-art.py) and toys/ (🧸 the pictures in his games: a see-through WebP sheet of frames per toy and a JPEG scene per place, rendered by tools/toy-art.py)
 ├── styles/
 │   ├── main.css                # Josh's + 华丽's styling (safe-area, static bg, ≥75px tap targets); the ONE owner of
 │   │                           #   `[hidden]` (!important — any class that sets `display` otherwise un-hides what a game hid)
@@ -11253,8 +11253,9 @@ tooling.
 │   ├── jig-art.py              # 🧩 the ten puzzle pictures as code: scenes built from simple shapes, path traced with Blender (`pip install bpy pillow`; `python3 tools/jig-art.py truck --out assets/puzzles`, `--draft` for a quick small one). Look at the full-size render: a draft hides flat ends and gaps
 │   ├── toy-art.py              # 🧸 the pictures in Josh's games: each toy a function of its frame number, built from jig-art.py's blocks and path traced with Blender into one sheet (`/usr/bin/python3.11` with `pip install bpy==4.2.0 pillow`; `--draft` to look, `--only 3,8` for some frames, `--redo 6` to make one again, JOBS and THREADS for how much of the machine)
 │   ├── town-art.py             # 🧸 the pictures in New Worlds (the digger, the kitchen's foods, the street, the garden bed, the trains and their track, the animal band, Shape Builder's blocks, the marble's ramps and bucket, a theatre and a playroom to stand in): the same workshop as toy-art.py, which it imports, with the same options
+│   ├── icon-art.py             # ⭐ the app's own icon (the smiling star, as a toy) and launch.jpg, what his iPhone 17 Pro shows until the front door is there
 │   ├── cover-art.py            # 🧸 the covers: a picture for every world on the front door (Josh and his grandma among them), for each of the New Worlds, for the eleven tiles on his own home and for all 44 Game Night boxes; the same workshop again, and `fit()` fills each frame by measuring the model through the camera
-│   ├── buddy-art.py            # 🧸 his fifteen buddies (five friends, three web heroes, three pups, three number friends, a star): a sheet each, saying hello and cheering, and for the friends a portrait; his FAMILY (Mom, Dad, Grandma: a portrait each, `JoshArt.family`); and the CROWDS, small, one sheet each: the heroes to tell apart by color, all six rescue pups, the number friends 1 to 10; the same workshop again
+│   ├── buddy-art.py            # 🧸 his fifteen buddies and 华丽's panda (five friends, three web heroes, three pups, three number friends, a star): a sheet each, saying hello and cheering, and for the friends a portrait; his FAMILY (Mom, Dad, Grandma: a portrait each, `JoshArt.family`); and the CROWDS, small, one sheet each: the heroes to tell apart by color, all six rescue pups, the number friends 1 to 10; the same workshop again
 │   ├── tile-art.py             # 🧸 the pictures on the shelves: `bits` renders fifty-five small models (an ear, a magnet, a mahjong tile…), `shelves` puts every tile together through tile-sheets.py
 │   ├── tile-sheets.py          # 🧸 one line a game: which frames of which sheets make its tile, and where; also the round buttons' six pictures. The order is `TILES` in scripts/toys.js, held to it by a test. Gobble Hole's and Seek & Find's doors are here too
 │   ├── hole-art.py             # 🧸 the small models only Gobble Hole's doors needed (a fire truck, the big top, a volcano…) and Word Cards' storybook and sun; tile-sheets.py calls them `hbits`
@@ -17464,13 +17465,52 @@ own mistakes in how it is cut up**: France's outline includes a piece of South A
 Russia's crosses the date line, so "Europe" was drawn in two places it is not. Look at
 where each piece lies. (4) A question mark over a prize hides the prize.
 
+**INSIDE WORD CARDS, AND THE LAST FLAT BOARDS (2026-12; PLAN_TOYS.md, part 21).** (1) **A
+ratio that never changes can still be the wrong ratio.** The picture on a flash card was
+measured twice (24% of the card at every size) and left alone both times; one look at eight
+cards side by side showed an answer adrift in an empty card. (2) **Yellow things on a yellow
+card**: a card that changes color needs a plate of its own under the picture. (3) **A picture a
+game puts things ON is laid flat, seen from straight above, in the game's own units** (the
+orchard), and the test reads the picture's color at every spot the engine uses. (4) A test that
+counted "every circle in the drawing" broke when a dot became two circles: mark the thing
+that is counted (`bn-domdot`).
+
+**A PHOTO OF EVERY WINNING SCREEN (2026-12; PLAN_TOYS.md, part 20).** (1) **260 last screens on
+33 sheets took an hour to look at and found five things no test asked**: a price in two
+pieces, the same face on four children, a second rocket beside the first. (2) **The deploy
+failed on a font, a seventh time**: a flex row squashed a picture by 2px when the name
+beside it was wider. A picture in a row takes `flex: none`. Run the browser suites once in the
+online machine's font before a push: a fontconfig file that puts DejaVu Sans first for
+`system-ui` and leaves Inter out, named in `FONTCONFIG_FILE` (one story page at 320x480 fails
+there and passes online).
+
+**PICTURES FOR HER WORDS (2026-12; PLAN_TOYS.md, part 19).** (1) **A sheet's order is a list's
+order, so write the name beside every frame in the tool** and let a test read both: the check
+then catches a dish added, moved or renamed, which counting the frames cannot. (2) **A picture
+of a pale thing needs something dark behind it** (dumplings on a white plate on a cream card
+were three whites). (3) **A celebration belongs to whoever won**: Josh's Spidey had been
+cheering for his grandma since the day her world opened, and nothing asked who jumps in.
+
 **THE LAST FLAT SHAPES, AND WORD CARDS (2026-12; PLAN_TOYS.md, parts 15 and 16).** (1) **When
 a puzzle's answer is an outline, draw both halves with ONE function**: the shadow is the toy
 with its light off, so it cannot be a little different, and a test compares the two dot by
 dot. (2) **White words on a yellow wagon** had shipped with a shadow behind them to help; the
-ink is chosen by the wagon's color now. (3) **The most-used page was the last to get the
+ink is dark on every wagon now, and judged on the color the picture really has (lit, a
+board is far lighter than the color it was asked for). (3) **The most-used page was the last to get the
 look**, because it is a page of its own and every pass walked the app's screens. When a
 change is made everywhere, list the PAGES too. (4) **A thing that lights a room up must stay
 off the words**: fairy lights ran behind the title, and only the painted-words test saw it.
 (5) A picture sheet may arrive after the page it is on: a test that counts pictures waits
 for the count, it does not look once.
+
+**PICTURES AT ONCE, AND ONLY THE ONES ON THE PAGE (2026-12; PLAN_TOYS.md, part 22).** (1) **"Works
+offline" is not "works on a bad signal".** Network-first kept a picture he already had waiting for
+the network, and after 0.7s the old drawing stood in for it. A picture from this very build is
+shown from the phone's copy and refreshed behind; the build is in its address (`?v=`), because a
+sheet drawn again and read with new numbers is a wrong picture. Scripts stay network-first. (2)
+**A test that failed one run in six was a leak**: "only the buddy he picked is fetched" saw
+Grandma's panda, which her hidden home asked for at the start. The next question ("what else is
+fetched for a screen nobody opened?") found 1.7 of the 2.3MB a game cost. A screen built at the
+start puts its pictures on when it is OPENED (`data-pic` and `wear`), never when it is built. (3)
+The full run found three faults no targeted run had: paint tins 60px wide at 320, a picture 54px
+wide in a row of 66px ones, and 1.3px of room for a finished land's stars.
