@@ -1295,7 +1295,8 @@
       let round = 0, asked = [], playing = false;
       const pic = api.el("div", { class: "drum__pic", aria: { hidden: "true" } });
       const dots = api.el("div", { class: "drum__dots", aria: { hidden: "true" } });
-      const drum = api.el("button", { class: "btn-big drum__play", type: "button" }, ["🥁 Drum it!"]);
+      const kit = window.JoshToys.toy("drum", () => "🥁");
+      const drum = api.el("button", { class: "drum__play tap", type: "button", aria: { label: "Drum it!" } }, [kit.el]);
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(pic, dots, drum, chips);
       drum.addEventListener("pointerdown", function warm() { if (A.unlock) A.unlock(); drum.removeEventListener("pointerdown", warm); }, { once: true });
@@ -1309,6 +1310,7 @@
             if (!dots.isConnected) return;
             if (dots.children[i]) dots.children[i].classList.add("drum__dot--on", "pop");
             pic.classList.remove("pop"); void pic.offsetWidth; pic.classList.add("pop");
+            kit.play([1, 0], 200);
             api.tone(300, { duration: 0.12, type: "square" });
             if (i === cur.count - 1) playing = false;
           }, i * 430);
@@ -1317,7 +1319,7 @@
       function newRound() {
         const r = L.makePartsPick(C.SYLLABLE_WORDS, undefined, asked); asked.push(r.idx); cur = r;
         pic.textContent = r.word.emoji;
-        dots.innerHTML = "";
+        dots.innerHTML = ""; kit.show(0);
         for (let i = 0; i < r.count; i++) dots.appendChild(api.el("span", { class: "drum__dot" }));
         api.setPrompt("How many parts? Drum the word to hear!", ["🥁", "👂", "🔢"], "How many parts are in this word? Tap the drum to hear!");
         api.speak();
@@ -1347,8 +1349,9 @@
       const C = api.C;
       const A = window.JoshAudio || { tone() {}, say() {}, unlock() {} };
       const ROUNDS = 4;
-      let round = 0, asked = [], cur = null, playing = false;
-      const robot = api.el("div", { class: "robot__bot", aria: { hidden: "true" }, text: "🤖" });
+      let round = 0, asked = [], cur = null, playing = false, right = false;
+      const bot = window.JoshToys.toy("robot", () => "🤖"); // it listens, opens its mouth for every sound, and cheers
+      const robot = api.el("div", { class: "robot__bot", aria: { hidden: "true" } }, [bot.el]);
       const tiles = api.el("div", { class: "robot__tiles", aria: { hidden: "true" } });
       const say = api.el("button", { class: "btn-big robot__play", type: "button" }, ["🤖 Say it!"]);
       const chips = api.el("div", { class: "choices choices--3" });
@@ -1370,7 +1373,7 @@
           setTimeout(() => {
             if (cur !== mine) return;   // a new round has been dealt: this blend is over
             if (tiles.children[i]) tiles.children[i].classList.add("robot__tile--on", "pop");
-            robot.classList.remove("pop"); void robot.offsetWidth; robot.classList.add("pop");
+            bot.play([1, right && i === letters.length - 1 ? 2 : 0], 300);
             api.tone(360 + i * 60, { duration: 0.24, type: "sine" });
             api.say(ch);
             if (i === letters.length - 1) { playing = false; setTimeout(() => { if (cur === mine) api.say(word); }, 260); }
@@ -1380,6 +1383,7 @@
       function newRound() {
         const r = L.makeBlendPick(C.CVC_WORDS, undefined, asked); asked.push(r.idx); cur = r;
         playing = false;   // a blend cut short by the new round must not leave ▶ dead
+        right = false; bot.show(0);
         tiles.innerHTML = "";
         r.word.word.split("").forEach((ch) => tiles.appendChild(api.el("span", { class: "robot__tile", text: ch.toUpperCase() })));
         api.setPrompt("What word is the robot saying? Tap the picture!", ["🤖", "👂", "👉"], "Listen to the robot and tap the picture!");
@@ -1389,6 +1393,8 @@
           const b = api.el("button", { class: "choice tap", type: "button", text: ch.emoji, dataset: ch.correct ? { correct: "1" } : {}, aria: { label: ch.word } });
           b.addEventListener("click", () => {
             if (!ch.correct) { api.tryAgain(b); return; }
+            right = true;
+            if (playing) bot.show(2); // it was in the middle of a word: it cheers when that one is done
             play();
             api.say("Yes! " + cur.word.word + "!");
             round += 1;

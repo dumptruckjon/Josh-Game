@@ -146,3 +146,31 @@ And part 7, the games that still had emoji where the thing itself should be:
   numbers and turns the hands, always forward. The voice used to read the answer out
   with the question; it says the time after he has.
 - **Web Rescue** (`web`): a web that tears, with the friend in the middle of it.
+
+Part 8, nineteen more:
+
+- **Somebody who does it with him**: the robot opens his mouth for every sound and
+  cheers when the word is right (`robot`); the crocodile turns to the bigger number,
+  opens wide and munches (`croc`); a frog waits on the lily pad with no number and
+  hops when it comes (`lily`, `actors`).
+- **Duck Pond** (`pond`, `actors`): the ducks, frogs, bees and fish of the story are in
+  the water, and each is counted before the next story starts. `STORY_ACTORS[].pic`
+  names an animal's two frames. The same duck is in Partner Up!, happy with a partner,
+  under an umbrella without one.
+- **How Tall?** (`talls`, `cube`): the giraffe, tree, house and rocket are drawn with no
+  perspective and all exactly as tall as each other, so the page makes the thing just
+  as many blocks high as he counts. The blocks are the Number Tower's, and stack from
+  the ground up (they used to fill in from the top).
+- **Heavy or Light?** (`seesaw`): level for a moment, then the heavy end goes down, with
+  each thing sitting on its own end.
+- **Make an Island** (`landform`): one picture under nine see-through squares; the
+  island comes up in the middle and everything all around it lights up.
+- **Things that make a sound**: three drums (`drum`, quiet and struck) and six bells
+  (`bells`, quiet and ringing).
+- **Two web games** (`bugs`, `baddies`): each bug and each silly baddie has a picture
+  loose and one wrapped up and dizzy, on evening blue, because a white web shows on it.
+- **Where things live** (`homes`): the toy box, bookshelf, art cup and laundry basket,
+  waiting and with the thing in it. **Hide & Seek!** (`bush`, over `garden`): something
+  sticks out of a bush, and up comes the friend's face.
+- **Story Dice** (`die`): the picture lands on the white front of its own die.
+  **Friends Race** (`kart`): each friend drives his own car. **Team Hop** (`house`).

@@ -154,11 +154,10 @@
     title: "Music Pad",
     skill: "cause→effect / music",
     start(api) {
-      const COLORS = ["#ff5e5e", "#ff9f43", "#ffd24d", "#7be08a", "#5ec8ff", "#c77dff"];
       const NOTES = [262, 294, 330, 392, 440, 523]; // a friendly pentatonic-ish set
       const pad = api.el("div", { class: "choices choices--3 music" });
       api.stage.append(pad);
-      api.setPrompt("Tap the pads to make music!", ["👆", "🎵", "😊"]);
+      api.setPrompt("Tap the bells to make music!", ["👆", "🎵", "😊"]);
       api.speak();
       const note = api.el("div", { class: "music__hint" }, ["🔈 Turn the volume up — and check the side switch isn't on silent!"]);
       api.stage.append(note);
@@ -169,12 +168,13 @@
       // Endless toy, but collectible: after playing a little tune Josh earns this
       // game's sticker ONCE (api.win), then keeps making music. Every tile fillable.
       let notes = 0, won = false;
-      COLORS.forEach((c, i) => {
-        const bar = api.el("button", { class: "choice music__pad tap", type: "button", dataset: { toy: "1" }, style: { background: c }, aria: { label: "note " + (i + 1) } }, ["🎵"]);
+      NOTES.forEach((n, i) => { // six bells, big and low to little and high
+        const bell = window.JoshToys.toy("bells", () => "🔔"); bell.show(i * 2);
+        const bar = api.el("button", { class: "choice music__pad tap", type: "button", dataset: { toy: "1" }, aria: { label: "note " + (i + 1) } }, [bell.el]);
         bar.addEventListener("click", () => {
           api.tickPlay();
-          bar.classList.remove("music__hit"); void bar.offsetWidth; bar.classList.add("music__hit");
-          if (A && A.tone) A.tone(NOTES[i]);
+          bell.play([i * 2 + 1, i * 2], 420);
+          if (A && A.tone) A.tone(n);
           notes += 1;
           // A few notes (not a timer) earns the sticker — kept low for short bursts.
           if (notes === 5 && !won) { won = true; api.win({ say: "You made a song! Yay!" }); }
@@ -273,11 +273,13 @@
         } catch (e) { /* strand is decorative; never let it break play */ }
       }
       for (let i = 0; i < NEED; i++) {
-        const b = api.el("button", { class: "choice thwip__bug tap", type: "button", dataset: { correct: "1" }, aria: { label: "bug" } }, ["🐛"]);
+        const bug = window.JoshToys.toy("bugs", (f) => (f % 2 ? "🕸️" : "🐛")), kind = (i % 3) * 2; // a caterpillar, a ladybird, a fly: loose, then webbed
+        bug.show(kind);
+        const b = api.el("button", { class: "choice thwip__bug tap", type: "button", dataset: { correct: "1" }, aria: { label: "bug" } }, [bug.el]);
         b.addEventListener("click", () => {
           if (b.dataset.done) return;
           b.dataset.done = "1"; delete b.dataset.correct;
-          b.textContent = "🕸️"; b.classList.add("thwip__bug--webbed");
+          bug.show(kind + 1); b.classList.add("thwip__bug--webbed", "pop");
           drawStrand(b);
           // Sound is OFF by default — only thwip when the grown-up turned it on.
           try { if (A && A.tone && A.isMuted && !A.isMuted()) A.tone(520 + webbed * 45, { duration: 0.22, type: "square", gain: 0.18 }); } catch (e) { /* ignore */ }
@@ -400,7 +402,7 @@
       let webbed = 0, won = false;
       function thwip(btn) {
         if (btn.classList.contains("villain--webbed")) return;
-        btn.classList.add("villain--webbed");
+        btn.classList.add("villain--webbed"); btn.web();
         delete btn.dataset.toy; // consumed — the harness moves to the next baddie
         api.tickPlay();
         // A quick "thwip" — only when sound is on (off by default), iOS-safe path.
@@ -418,11 +420,12 @@
         field.innerHTML = "";
         webbed = 0;
         for (let i = 0; i < 6; i++) {
-          const v = api.randItem(villains);
+          const v = api.randItem(villains), at = villains.indexOf(v) * 2;
+          const guy = window.JoshToys.toy("baddies", () => v.emoji); guy.show(at); // loose, then webbed and dizzy
           const btn = api.el("button", { class: "villain tap", type: "button", dataset: { toy: "1" }, aria: { label: v.name } }, [
-            api.el("span", { class: "villain__guy", aria: { hidden: "true" } }, [v.emoji]),
-            api.el("span", { class: "villain__web", aria: { hidden: "true" } }, ["🕸️"]),
+            api.el("span", { class: "villain__guy", aria: { hidden: "true" } }, [guy.el]),
           ]);
+          btn.web = () => guy.show(at + 1);
           btn.addEventListener("click", () => thwip(btn));
           field.appendChild(btn);
         }

@@ -40,7 +40,7 @@ test("🧸 the pictures that ship are exactly the ones the page knows, and each 
   assert.deepEqual(fs.readdirSync(DIR).sort(), ids.map((i) => i + ".webp").concat(T.PLACES.map((p) => p + ".jpg")).sort(), "nothing missing, nothing left over");
   // tiles that meet edge to edge fill their frames: the tools mark those True
   const SOLID = [...(read("tools/toy-art.py") + read("tools/town-art.py")).matchAll(/^@toy\(\d+, \d+, \d+, \d+, True\)\ndef t_(\w+)/gm)].map((m) => m[1]);
-  assert.deepEqual(SOLID, ["sand", "cardback", "track"]);
+  assert.deepEqual(SOLID, ["sand", "cardback", "landform", "track"]);
   let total = 0;
   for (const id of ids) {
     const s = T.SHEETS[id], f = webp(path.join(DIR, id + ".webp"));

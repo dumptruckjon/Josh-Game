@@ -17373,3 +17373,18 @@ stop moving first**: a drum still coming to rest looked like an answer to a tap.
 (7) **What Time? read its own answer aloud** ("What time is it? 3 o'clock"), so with
 the sound on there was nothing to read. A spoken question may name what he is asked
 about, never what he is asked FOR.
+
+**NINETEEN MORE GAMES REDRAWN (2026-12; PLAN_TOYS.md, part 8), and what their tests
+found.** (1) **How Tall? filled its blocks in from the TOP**: the column is drawn
+bottom up (`column-reverse`) and the code counted from the other end. It had shipped
+that way because the test only counted blocks; read WHERE each one lands. (2) **Duck
+Pond's next story started while the last ducks were still being counted**, so "seven,
+eight" landed on a new question. A beat that shows something takes as long as the
+thing it shows. (3) **A picture he measures with has to be measured**: the test reads
+the ink of the giraffe and of the blocks off the sheet and compares them on the
+screen. (4) **The gate for part 7 caught five things the targeted runs had not**: a
+train 9px too wide at 320, pizza buttons 11px apart, a card that grew on a wide screen
+while its picture did not, white words on a pale page when the night picture steps
+aside in landscape, and a test that measured a picture's empty frame instead of its
+ink. The words over a scene need a background of their own, under the picture, for the
+moments when the picture is not there.

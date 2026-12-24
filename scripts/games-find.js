@@ -1136,6 +1136,7 @@
       let round = 0, found = 0, need = 0;
       const wrap = api.el("div", { class: "hide__wrap" });
       api.stage.append(wrap);
+      window.JoshToys.place("garden", api.stage);
       function newRound() {
         const r = L.makeHideSpots(scene.spots, FRIENDS.length ? FRIENDS : [null], undefined); found = 0; need = r.need;
         wrap.innerHTML = "";
@@ -1145,18 +1146,21 @@
           if (b.dataset.done) return;
           if (!z.hiding) { api.tryAgain(b); api.say("Nobody here! Look for a peeking clue."); return; }
           b.dataset.done = "1"; delete b.dataset.correct;
-          b.classList.add("hide__spot--found", "art-fill");
-          b.innerHTML = (ART && ART.friend && z.friend) ? ART.friend(z.friend) : "🧒";
+          b.classList.add("hide__spot--found");
+          b.querySelector(".hide__peek").outerHTML = '<span class="hide__face art-fill pop">' + ((ART && ART.friend && z.friend) ? ART.friend(z.friend) : "🧒") + "</span>";
           found += 1;
           if (found >= need) {
             round += 1;
             if (round >= ROUNDS) api.win({ say: "You found everybody! Hooray!" }); else { api.roundWin(); api.nextRound(newRound); }
           }
         });
+        // A bush at every spot. Behind four of them is somebody, and something of
+        // theirs sticks out at the top; when he finds them, up comes the face.
         built.btns.forEach((b, i) => {
           const z = r.spots[i];
-          if (z.hiding) { b.dataset.correct = "1"; b.textContent = z.peek; b.classList.add("hide__spot--clue"); }
-          else { b.textContent = "🌿"; b.classList.add("hide__spot--empty"); }
+          if (z.hiding) { b.dataset.correct = "1"; b.appendChild(api.el("span", { class: "hide__peek", text: z.peek })); b.classList.add("hide__spot--clue"); }
+          else b.classList.add("hide__spot--empty");
+          b.appendChild(window.JoshToys.toy("bush", () => "🌿").el);
         });
         wrap.appendChild(built.stage);
       }

@@ -327,16 +327,15 @@
     RESCUE_POOL: ["🐶", "🐱", "🐰", "🐦", "🐹", "🐢", "🦋", "🐝", "🦸", "🕷️"],
 
     // ---- Make an Island (landform maker) — place the feature, name it ----
-    // A 3×3 top-down map that MATCHES the definition. The surround (`base`) fills
-    // the whole grid as context (all ocean / all field); Josh taps the MIDDLE to
-    // place the `feature`, so the result is literally "land with water all around"
-    // (island) or "water with land all around" (lake). A friendly `reveals` item
-    // then pops ON the landform and the spoken `say` names it (gentle [P]
-    // exposure). Mountain was dropped — height can't be shown on a flat top-down
-    // grid, so it never read as a mountain.
+    // A picture from above that MATCHES the definition (the "landform" sheet, two
+    // frames each, in this order): only sea, then an island in it; only grass, then
+    // a lake in it. He taps the MIDDLE, so the result is literally "land with water
+    // all around" or "water with land all around", and `say` names it (gentle [P]
+    // exposure). `base`/`feature` stand in if the picture never comes. Mountain was
+    // dropped — height can't be seen from above, so it never read as a mountain.
     LANDFORMS: [
-      { name: "Island", base: "💧", feature: "🟩", reveals: ["🌴", "🏖️", "⛵"], say: "That's an island — land with water all around!" },
-      { name: "Lake", base: "🟩", feature: "💧", reveals: ["🦆", "🐟", "🛶"], say: "That's a lake — water with land all around!" },
+      { name: "Island", base: "💧", feature: "🟩", say: "That's an island — land with water all around!" },
+      { name: "Lake", base: "🟩", feature: "💧", say: "That's a lake — water with land all around!" },
     ],
 
     // ---- 🎨 Mix It! Paint Lab — real color theory, one mix per round ----
@@ -1074,10 +1073,11 @@
     STORY_ACTORS: [
       // one/verbOne: the SINGULAR forms so a spoken story never says "one ducks
       // swim" (audit — the audio IS the instruction for a non-reader).
-      { emoji: "🦆", name: "ducks", verb: "swim", one: "duck", verbOne: "swims" },
-      { emoji: "🐸", name: "frogs", verb: "hop", one: "frog", verbOne: "hops" },
-      { emoji: "🐝", name: "bees", verb: "buzz", one: "bee", verbOne: "buzzes" },
-      { emoji: "🐟", name: "fish", verb: "swim", one: "fish", verbOne: "swims" },
+      // pic: its two frames on the "actors" sheet (toys.js) — waiting, and being counted.
+      { emoji: "🦆", name: "ducks", verb: "swim", one: "duck", verbOne: "swims", pic: [0, 1] },
+      { emoji: "🐸", name: "frogs", verb: "hop", one: "frog", verbOne: "hops", pic: [3, 4] },
+      { emoji: "🐝", name: "bees", verb: "buzz", one: "bee", verbOne: "buzzes", pic: [5, 5], where: "over the pond" },
+      { emoji: "🐟", name: "fish", verb: "swim", one: "fish", verbOne: "swims", pic: [6, 6] },
     ],
     // Two Words Make One — TRANSPARENT compounds; each part word is UNIQUE across
     // the list (so the "no shared part" distractor law is auto-satisfied). a/b are

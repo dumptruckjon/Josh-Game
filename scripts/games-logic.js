@@ -714,9 +714,9 @@
     start(api) {
       const A = window.JoshAudio || { say() {}, isMuted: () => true };
       const DRUMS = [
-        { color: "#ff5e5e", note: 262 },
-        { color: "#ffd24d", note: 330 },
-        { color: "#5ec8ff", note: 392 },
+        { note: 262 }, // red
+        { note: 330 }, // yellow
+        { note: 392 }, // blue
       ];
       const ROUNDS = 3;
       let round = 0, r = null, step = 0, demoing = false, lastGood = -1, lastGoodAt = 0;
@@ -727,12 +727,15 @@
       api.stage.append(heroEl, pad, replay);
 
       const drums = DRUMS.map((d, i) => {
-        const b = api.el("button", { class: "cb__drum tap", type: "button", style: { background: d.color }, aria: { label: "drum " + (i + 1) } }, ["🥁"]);
+        const kit = window.JoshToys.toy("drum", () => "🥁"); // red, yellow, blue: quiet, then just hit
+        kit.show(i * 2);
+        const b = api.el("button", { class: "cb__drum tap", type: "button", aria: { label: "drum " + (i + 1) } }, [kit.el]);
+        b.hit = () => { b.classList.remove("cb__drum--hit"); void b.offsetWidth; b.classList.add("cb__drum--hit"); kit.play([i * 2 + 1, i * 2], 260); };
         b.addEventListener("click", () => {
           if (demoing) return;
           // Drums are an instrument (like the Music Pad): they always sound.
           try { if (A.tone) A.tone(d.note, { duration: 0.25 }); } catch (e) { /* ignore */ }
-          b.classList.remove("cb__drum--hit"); void b.offsetWidth; b.classList.add("cb__drum--hit");
+          b.hit();
           if (i !== r.seq[step]) {
             // Echo-forgiveness: a toddler double-tap re-hits the JUST-correct drum a
             // beat later — that must not wipe the whole echo. (A genuine repeat in the
@@ -765,7 +768,7 @@
           setTimeout(() => {
             if (!pad.isConnected) return;
             const b = drums[di];
-            b.classList.remove("cb__drum--hit"); void b.offsetWidth; b.classList.add("cb__drum--hit");
+            b.hit();
             if (A.isMuted && !A.isMuted()) api.tone(DRUMS[di].note, { duration: 0.25 });
           }, 500 + k * 650);
         });

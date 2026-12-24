@@ -2309,7 +2309,6 @@ test("guardrail: no NEW flex+gap rule may space tappable children (iOS 14.2 has 
     ".bridge",
     ".bridge__stones",
     ".buddy",
-    ".build__tower",
     ".cake__flames",
     ".catcount__scene",
     ".cert__stickers",

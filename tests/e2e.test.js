@@ -1183,29 +1183,22 @@ test("Make an Island: tap the MIDDLE to place the feature, surrounded on all sid
   );
   assert.equal(targetIndex, 4, "the target is the CENTRE of the 3×3");
 
-  // The grid starts as one surround everywhere (all ocean / all field).
-  const before = await cells.evaluateAll((els) => els.map((e) => e.textContent));
-  const base = before[0];
-  assert.ok(before.every((t) => t === base), "the grid starts as a single surround (the water/land 'all around')");
-
-  // Tapping AROUND the middle is a gentle nudge — never a win, and it changes nothing.
+  // It starts as nothing but the surround (frame 0: only sea; toys.test.js reads
+  // the picture itself), and tapping AROUND the middle changes nothing.
+  const pic = () => screen.evaluate((el) => Number(el.querySelector(".lf__wrap .pic").dataset.frame));
+  assert.equal(await pic(), 0, "the first picture is only sea");
   await cells.nth(0).evaluate((el) => el.click());
   assert.equal(await screen.evaluate((el) => el.dataset.won || ""), "", "tapping the surround never wins");
-  assert.equal(await cells.nth(0).textContent(), base, "a surround tap leaves the surround unchanged");
+  assert.equal(await pic(), 0, "a surround tap leaves the picture as it was");
 
-  // Tap the MIDDLE → it becomes the feature, with the base on ALL 8 sides. Snapshot
-  // in the same breath as the tap (the round moves on by itself) so we read THIS landform.
-  const snap = await screen.evaluate(() => {
-    const el = document.getElementById("screen-landform-maker");
+  // Tap the MIDDLE → up comes the island. Read in the same breath as the tap
+  // (the round moves on by itself).
+  const snap = await screen.evaluate((el) => {
     el.querySelectorAll(".lf__cell")[4].click();
-    const texts = [...el.querySelectorAll(".lf__cell")].map((c) => c.textContent);
-    const rev = el.querySelector(".lf__reveal");
-    return { texts, reveal: rev ? rev.textContent : "" };
+    return { frame: Number(el.querySelector(".lf__wrap .pic").dataset.frame), lit: [...el.querySelectorAll(".lf__cell")].map((c) => c.classList.contains("lf__around--pulse")) };
   });
-  assert.notEqual(snap.texts[4], base, "the middle becomes the landform feature");
-  assert.ok(snap.texts.filter((_, i) => i !== 4).every((t) => t === base),
-    "the feature is surrounded by the base on ALL sides (matches 'X with Y all around')");
-  assert.ok(snap.reveal.length > 0, "a reveal picture pops on the landform it celebrates");
+  assert.equal(snap.frame, 1, "the middle becomes the island");
+  assert.deepEqual(snap.lit, [true, true, true, true, false, true, true, true, true], "and everything all around it lights up");
 
   // Finish the same way — tap the middle each round — to a win.
   let won = false;
@@ -2296,7 +2289,7 @@ test("AUDIT: hammer-tapping a toy never stacks confetti canvases (ONE shared can
 });
 
 test("AUDIT: a navigated-away game falls SILENT and stops advancing (api.later + speech gate)", async () => {
-  // duck-add defers its next round ~900ms after a correct answer. Hop away
+  // duck-add defers its next round until every animal has been counted, 2.3s at the most, after a correct answer. Hop away
   // inside that window: the hidden screen's timer must be cleared (prompt does
   // not change) and no utterance may be in flight after the route's cancel.
   await page.evaluate(() => { location.hash = "#duck-add"; });
@@ -2306,7 +2299,7 @@ test("AUDIT: a navigated-away game falls SILENT and stops advancing (api.later +
   await page.locator('#screen-duck-add [data-correct]').first().click();
   await page.evaluate(() => { location.hash = "#home"; }); // hop home mid-defer
   await page.locator("#screen-home").waitFor({ state: "visible", timeout: 15000 });
-  await page.waitForTimeout(1300); // past the 900ms deferred newRound
+  await page.waitForTimeout(2500); // past the deferred newRound
   const after = await page.evaluate(() => document.querySelector("#screen-duck-add .game__prompt-text, #screen-duck-add .game__prompt")?.textContent || "");
   assert.equal(after, before, "the hidden game must not advance its round after navigation (timer cleared)");
   const speaking = await page.evaluate(() => !!(window.speechSynthesis && window.speechSynthesis.speaking));

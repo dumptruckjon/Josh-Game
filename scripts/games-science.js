@@ -149,12 +149,14 @@
       const LFS = C.LANDFORMS || [];
       if (!LFS.length) return;
       const ROUNDS = 3; // island → lake → island (a short, gentle arc)
-      let round = 0, current = null, revealIdx = 0;
+      let round = 0, current = null;
       const label = api.el("div", { class: "lf__label" });
       const wrap = api.el("div", { class: "lf__wrap" });
       const grid = api.el("div", { class: "lf__grid" });
-      const reveal = api.el("div", { class: "lf__reveal", aria: { hidden: "true" } });
-      wrap.append(grid, reveal);
+      // One picture under nine see-through squares: only sea, then an island in
+      // it; only grass, then a lake in it (LANDFORMS, two frames each).
+      const land = window.JoshToys.toy("landform", (f) => (LFS[f >> 1] || LFS[0])[f % 2 ? "feature" : "base"]);
+      wrap.append(land.el, grid);
       api.stage.append(label, wrap);
 
       function newRound() {
@@ -164,29 +166,25 @@
         api.setPrompt("Make " + a + " " + current.name + "! Tap the middle.", ["👆", "🏝️", "😊"]);
         api.speak();
         grid.innerHTML = "";
-        reveal.classList.remove("lf__reveal--on"); reveal.textContent = "";
+        land.show(LFS.indexOf(current) * 2); wrap.classList.remove("lf__wrap--made");
         for (let i = 0; i < 9; i++) {
           const isCenter = i === LF_CENTER;
           const cell = api.el("button", {
             class: "lf__cell tap" + (isCenter ? " lf__cell--target" : ""), type: "button",
             dataset: isCenter ? { correct: "1" } : {},
             aria: { label: isCenter ? "middle" : "around" },
-          }, [current.base]); // every cell starts as the surround (all around)
+          });
           cell.addEventListener("click", () => {
             if (!isCenter) { api.tryAgain(cell); return; } // the water/land around: gentle nudge to the middle
             if (cell.dataset.done) return;
             cell.dataset.done = "1"; delete cell.dataset.correct; cell.classList.remove("lf__cell--target");
-            // Place the feature in the middle; the surround (already all around) ripples.
-            cell.textContent = current.feature;
-            cell.classList.remove("pop"); void cell.offsetWidth; cell.classList.add("pop");
+            // The island comes up out of the sea (or the lake in the grass), and what is all around it lights up.
+            land.show(LFS.indexOf(current) * 2 + 1); wrap.classList.add("lf__wrap--made");
+            land.el.classList.remove("pop"); void land.el.offsetWidth; land.el.classList.add("pop");
             grid.querySelectorAll(".lf__cell").forEach((c, ci) => {
               if (ci === LF_CENTER) return;
               c.classList.remove("lf__around--pulse"); void c.offsetWidth; c.classList.add("lf__around--pulse");
             });
-            // A friendly picture pops ON the landform + the spoken definition.
-            reveal.textContent = current.reveals[revealIdx % current.reveals.length];
-            revealIdx += 1;
-            reveal.classList.remove("lf__reveal--on"); void reveal.offsetWidth; reveal.classList.add("lf__reveal--on");
             api.say(current.say);
             round += 1;
             if (round >= ROUNDS) { api.win({ say: "You made all the landforms!" }); return; }

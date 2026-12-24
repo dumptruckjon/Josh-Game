@@ -194,7 +194,7 @@
 
       const laneEls = players.map((p) => {
         const token = api.el("span", { class: "coop__token" }, [coopFace(p)]);
-        const home = api.el("span", { class: "coop__home", text: "🏠" });
+        const home = api.el("span", { class: "coop__home" }, [window.JoshToys.toy("house", () => "🏠").el]);
         const track = api.el("div", { class: "coop__track" }, [token, home]);
         const btn = api.el("button", { class: "coop__btn tap", type: "button", aria: { label: p.name + " hop" } }, [coopFace(p), " Hop!"]);
         const lane = api.el("div", { class: "coop__lane" }, [track, btn]);
@@ -271,10 +271,10 @@
       function add(i) {
         if (i !== turn) { api.tryAgain(laneBtns[i]); return; }
         count += 1;
-        const block = api.el("div", {
-          class: "build__block pop",
-          style: { background: (api.C.BLOCK_COLORS || ["#5ec8ff"])[(count - 1) % (api.C.BLOCK_COLORS || ["#5ec8ff"]).length] },
-        }, [String(count)]); // numbered like a Numberblock — count aloud as it grows
+        const cube = window.JoshToys.toy("cube", () => ""); // ten colors, one for each number
+        cube.show(count - 1);
+        const block = api.el("div", { class: "build__block build__block--cube pop", style: { zIndex: count } },
+          [cube.el, api.el("span", { class: "build__n", text: String(count) })]); // numbered like a Numberblock — count aloud as it grows
         tower.insertBefore(block, tower.firstChild);
         api.say(String(count));
         if (count >= GOAL) { api.win({ say: "You built a tower of ten together! Yay!" }); return; }
@@ -673,9 +673,10 @@
       const target = api.el("div", { class: "big-pic", aria: { hidden: "true" } });
       const choices = api.el("div", { class: "choices choices--3" });
       const track = api.el("div", { class: "race__track" });
-      const tokens = players.map((p) => {
+      const tokens = players.map((p, i) => {
         const rail = api.el("div", { class: "race__rail" });
-        const tok = api.el("div", { class: "race__token art-fill", aria: { hidden: "true" }, html: face(p.spec) });
+        const kart = window.JoshToys.toy("kart", () => "🏎️"); kart.show(i);
+        const tok = api.el("div", { class: "race__token", aria: { hidden: "true" } }, [api.el("span", { class: "race__driver art-fill", html: face(p.spec) }), kart.el]);
         rail.appendChild(tok);
         track.appendChild(api.el("div", { class: "race__lane" }, [rail, api.el("span", { class: "race__flag" }, ["🏁"])]));
         return tok;
@@ -1651,6 +1652,7 @@
     start(api) {
       const A = window.JoshAudio;
       const SETS = api.C.TIDY_SETS || [];
+      const HOMES = ["box", "shelf", "art", "laundry"]; // as they come on the "homes" sheet: empty, then with the thing put away
       let round = 0;
       const binsRow = api.el("div", { class: "choices choices--4 tidy__bins" });
       const toysRow = api.el("div", { class: "choices choices--4 tidy__toys" });
@@ -1661,15 +1663,17 @@
         const binByHome = {};
         binsRow.innerHTML = ""; toysRow.innerHTML = "";
         set.bins.forEach((bin) => {
+          const pic = window.JoshToys.toy("homes", () => bin.emoji), at = HOMES.indexOf(bin.home) * 2;
+          pic.show(at);
           const el = api.el("button", { class: "choice tidy__bin tap", type: "button", dataset: { home: bin.home, empty: "1", put: bin.put }, aria: { label: bin.label } }, [
-            api.el("span", { class: "tidy__binIcon", aria: { hidden: "true" }, text: bin.emoji }),
+            api.el("span", { class: "tidy__binIcon", aria: { hidden: "true" } }, [pic.el]),
             api.el("span", { class: "tidy__binLabel", text: bin.label }),
           ]);
           binsRow.appendChild(el); binByHome[bin.home] = el;
           el.addEventListener("click", () => {
             if (!held) return;
             if (el.dataset.home === held.dataset.home && el.dataset.empty) {
-              el.classList.add("tidy__bin--filled", "pop"); delete el.dataset.empty;
+              el.classList.add("tidy__bin--filled", "pop"); delete el.dataset.empty; pic.show(at + 1);
               held.dataset.placed = "1"; held.classList.remove("held"); held.classList.add("choice--used"); held.disabled = true;
               const goneName = held.dataset.name; held = null; placed += 1;
               try { if (A && A.tone && A.isMuted && !A.isMuted()) A.tone(660, { duration: 0.1 }); } catch (e) { /* ignore */ }
@@ -1729,7 +1733,10 @@
       const row = api.el("div", { class: "sdice", aria: { hidden: "true" } });
       KINDS.forEach(([k, label]) => {
         const face = api.el("span", { class: "sdice__face art-fill" }, ["❓"]);
-        const die = api.el("div", { class: "sdice__die" }, [face, api.el("span", { class: "sdice__label", text: label })]);
+        const cube = window.JoshToys.toy("die", () => ""); // a red one, a blue one, a yellow one, each with an empty front
+        cube.show(KINDS.findIndex((q) => q[0] === k));
+        const box = api.el("span", { class: "sdice__box" }, [cube.el, face]);
+        const die = api.el("div", { class: "sdice__die" }, [box, api.el("span", { class: "sdice__label", text: label })]);
         dice[k] = { die, face, last: -1, pick: null };
         row.appendChild(die);
       });

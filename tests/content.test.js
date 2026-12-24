@@ -182,8 +182,6 @@ test("landforms match their definition: a center feature with the surround all a
     // literally reads "<feature> with <base> all around".
     assert.ok(lf.name && lf.base && lf.feature, `${lf.name} needs a name, a base (surround) and a feature (middle)`);
     assert.notEqual(lf.base, lf.feature, `${lf.name}: the middle feature must differ from the surround (or nothing shows)`);
-    assert.ok(Array.isArray(lf.reveals) && lf.reveals.length >= 1, `${lf.name} needs at least one reveal picture`);
-    assert.ok(lf.reveals.every((r) => typeof r === "string" && r.length), `${lf.name} reveals must be non-empty strings`);
     assert.ok(lf.say && /all around/i.test(lf.say), `${lf.name}'s spoken line must teach the "all around" concept`);
   }
   // Island = land in water; Lake = water in land (the two must be true inverses).

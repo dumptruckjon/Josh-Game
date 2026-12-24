@@ -888,7 +888,8 @@
       const L = window.JoshLogic;
       const ROUNDS = 5;
       let round = 0;
-      const gator = api.el("div", { class: "muncher__gator", aria: { hidden: "true" } }, ["🐊"]);
+      const croc = window.JoshToys.toy("croc", () => "🐊"); // it waits, opens up at the bigger number, and munches
+      const gator = api.el("div", { class: "muncher__gator", aria: { hidden: "true" } }, [croc.el]);
       const cards = api.el("div", { class: "muncher__cards" });
       api.stage.append(gator, cards);
 
@@ -900,7 +901,7 @@
           dataset: correct ? { correct: "1" } : {}, aria: { label: String(n) },
         }, [api.el("span", { class: "muncher__num" }, [String(n)]), dots]);
         b.addEventListener("click", () => {
-          if (correct) { round += 1; if (round >= ROUNDS) api.win({ say: "You found the bigger number!" }); else { api.roundWin(); api.nextRound(newRound); } }
+          if (correct) { gator.classList.toggle("muncher__gator--left", b === cards.firstChild); croc.play([1, 1, 2], 260); round += 1; if (round >= ROUNDS) api.win({ say: "You found the bigger number!" }); else { api.roundWin(); api.nextRound(newRound); } }
           else api.tryAgain(b);
         });
         return b;
@@ -912,11 +913,10 @@
         const r = L.makeNumberCompare(1, max);
         api.setPrompt("The muncher wants the BIGGER number!", ["👀", "🐊", "🔢"]);
         api.speak();
-        cards.innerHTML = "";
+        cards.innerHTML = ""; croc.show(0);
         cards.append(card(r.a, r.answer === "a"), card(r.b, r.answer === "b"));
       }
       newRound();
-      api.mascot(); // the buddy fills the empty phone below the play (iPhone 17 Pro pass)
     },
   });
 
@@ -1058,8 +1058,8 @@
     start(api) {
       const L = window.JoshLogic;
       const ROUNDS = 4;
-      let round = 0, lastStart = -1, r = null;
-      const line = api.el("div", { class: "line__row", aria: { hidden: "true" } });
+      let round = 0, lastStart = -1, r = null, frog = null;
+      const line = api.el("div", { class: "line__row", aria: { hidden: "true" } }); // lily pads, and a frog on the one with no number
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(line, chips);
       function newRound() {
@@ -1072,9 +1072,10 @@
         api.speak();
         line.innerHTML = "";
         r.items.forEach((v, i) => {
-          const cell = api.el("div", { class: "line__tile" + (i === r.blankIdx ? " line__tile--blank" : "") });
-          if (i === r.blankIdx) cell.innerHTML = '<span class="line__frog">🐸</span><span class="line__q">?</span>';
-          else cell.textContent = v;
+          const pad = window.JoshToys.toy("lily", () => ""), blank = i === r.blankIdx;
+          pad.show(i % 2);
+          const cell = api.el("div", { class: "line__tile" + (blank ? " line__tile--blank" : "") }, [pad.el, api.el("span", { class: "line__num", text: blank ? "?" : v })]);
+          if (blank) { frog = window.JoshToys.toy("actors", () => "🐸"); frog.show(3); frog.el.classList.add("line__frog"); cell.appendChild(frog.el); }
           line.appendChild(cell);
         });
         chips.innerHTML = "";
@@ -1086,7 +1087,7 @@
           b.addEventListener("click", () => {
             if (!ch.correct) { api.tryAgain(b); return; }
             const blank = line.querySelector(".line__tile--blank");
-            if (blank) { blank.textContent = r.answer; blank.classList.remove("line__tile--blank"); blank.classList.add("pop"); }
+            if (blank) { blank.querySelector(".line__num").textContent = r.answer; blank.classList.remove("line__tile--blank"); blank.classList.add("line__tile--hop"); frog.play([4, 4, 3], 220); }
             api.say(r.answer + "!");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "You know the number line!" });
@@ -1265,15 +1266,21 @@
     start(api) {
       const C = api.C; const L = window.JoshLogic;
       const ROUNDS = 4; let round = 0, asked = [], r = null;
-      const beam = api.el("div", { class: "seesaw", aria: { hidden: "true" } });
+      const plank = window.JoshToys.toy("seesaw", () => "");
+      const pans = [0, 1].map((i) => api.el("span", { class: "seesaw__pan seesaw__pan--" + "ab"[i] }));
+      const beam = api.el("div", { class: "seesaw", aria: { hidden: "true" } }, [plank.el].concat(pans));
       const chips = api.el("div", { class: "choices seesaw__choices" });
       api.stage.append(beam, chips);
       function newRound() {
         r = L.makeSeesaw(C.WEIGHT_PAIRS, undefined, asked); asked.push(r.idx);
         api.setPrompt(r.ask === "heavier" ? "Tap the HEAVIER one!" : "Tap the LIGHTER one!", ["⚖️", r.ask === "heavier" ? "⬇️" : "⬆️", "👉"]);
         api.speak();
+        // Level for a moment, then the heavy side goes down. The class that says
+        // which side is set at once, so leaving in between changes nothing.
+        beam.className = "seesaw"; void beam.offsetWidth;
         beam.className = "seesaw " + (r.heavyLeft ? "seesaw--left" : "seesaw--right");
-        beam.innerHTML = '<span class="seesaw__pan">' + r.sides[0].emoji + '</span><span class="seesaw__bar"></span><span class="seesaw__pan">' + r.sides[1].emoji + "</span>";
+        plank.play([1, r.heavyLeft ? 0 : 2], 420);
+        pans.forEach((p, i) => { p.textContent = r.sides[i].emoji; });
         chips.innerHTML = "";
         r.sides.forEach((s, i) => {
           const b = api.el("button", {
@@ -1521,7 +1528,8 @@
         api.setPrompt("Tap two ducks to pair them!", ["🦆", "🤝", "🦆"]);
         api.speak();
         pond.innerHTML = "";
-        const ducks = [];
+        pond.classList.toggle("choices--2", r.n === 4); pond.classList.toggle("choices--3", r.n !== 4); // four sit two and two
+        const ducks = [], art = new Map(); // each duck's picture: on its own, with a partner, or left over in the rain
         function reflag() {
           ducks.forEach((d) => delete d.dataset.correct);
           ducks.forEach((d) => { if (!d.dataset.paired && d !== held) d.dataset.correct = "1"; });
@@ -1533,18 +1541,20 @@
           // (the "disabled-but-still-tagged control strands the harness" footgun).
           ducks.forEach((d) => delete d.dataset.correct);
           const leftover = ducks.find((d) => !d.dataset.paired);
-          if (r.parity === "odd" && leftover) { leftover.textContent = "🦆☂️"; banner.textContent = "ODD — one duck is left over!"; api.say("Odd! One duck is left over."); }
+          if (r.parity === "odd" && leftover) { art.get(leftover).show(2); banner.textContent = "ODD — one duck is left over!"; api.say("Odd! One duck is left over."); }
           else { banner.textContent = "EVEN — everyone has a partner!"; api.say("Even! Everyone has a partner!"); }
           round += 1;
           if (round >= ROUNDS) api.win({ say: "You know odd and even!" }); else { api.roundWin(); api.nextRound(newRound, 950); }
         }
         for (let i = 0; i < r.n; i++) {
-          const b = api.el("button", { class: "choice partner__duck tap", type: "button", aria: { label: "duck" } }, ["🦆"]);
+          const t = window.JoshToys.toy("actors", (f) => (f === 2 ? "🦆☂️" : "🦆"));
+          const b = api.el("button", { class: "choice partner__duck tap", type: "button", aria: { label: "duck" } }, [t.el]);
+          art.set(b, t);
           b.addEventListener("click", () => {
             if (b.dataset.paired) return;
             if (held === b) return; // a double-tap keeps holding — never toggles the pick away (hammer-tap safe)
             if (!held) { held = b; b.classList.add("held"); reflag(); return; }
-            [held, b].forEach((d) => { d.dataset.paired = "1"; d.classList.remove("held"); d.classList.add("partner__duck--paired"); d.disabled = true; });
+            [held, b].forEach((d) => { d.dataset.paired = "1"; d.classList.remove("held"); d.classList.add("partner__duck--paired"); art.get(d).show(1); d.disabled = true; });
             held = null; paired += 2;
             api.say("A pair!");
             if (r.n - paired < 2) finish(); else reflag();
@@ -1616,23 +1626,28 @@
       const L = window.JoshLogic;
       const C = api.C;
       const ROUNDS = 4;
-      let round = 0, last = -1;
-      const pond = api.el("div", { class: "pond__scene", aria: { hidden: "true" } });
+      let round = 0, last = -1, crew = [];
+      // The pond, and in it whoever the story is about: each STORY_ACTORS animal
+      // knows its picture (`pic`), and a frog or a duck has one for being counted.
+      const water = window.JoshToys.toy("pond", () => "");
+      const pond = api.el("div", { class: "pond__water" });
+      const scene = api.el("div", { class: "pond__scene", aria: { hidden: "true" } }, [water.el, pond]);
       const chips = api.el("div", { class: "choices choices--3" });
-      api.stage.append(pond, chips);
+      api.stage.append(scene, chips);
       function newRound() {
         const r = L.makeStoryAdd(C.STORY_ACTORS, undefined, last); last = r.total;
-        pond.innerHTML = "";
+        pond.innerHTML = ""; crew = [];
+        pond.classList.toggle("pond__water--full", r.total > 6);
         const aPart = r.a === 1 ? "one " + (r.actor.one || r.actor.name) + " " + (r.actor.verbOne || r.actor.verb) : numberWord(r.a) + " " + r.actor.name + " " + r.actor.verb;
         const bPart = r.b === 1 ? "Then one more comes!" : "Then " + numberWord(r.b) + " more come!";
         // The story IS the question, so it is the spoken prompt — and 👂 retells it.
-        api.setPrompt("Listen to the story — how many " + r.actor.name + "?", ["👂", r.actor.emoji, "🔢"], aPart.charAt(0).toUpperCase() + aPart.slice(1) + " in the pond. " + bPart + " How many " + r.actor.name + " now?");
+        api.setPrompt("Listen to the story — how many " + r.actor.name + "?", ["👂", r.actor.emoji, "🔢"], aPart.charAt(0).toUpperCase() + aPart.slice(1) + " " + (r.actor.where || "in the pond") + ". " + bPart + " How many " + r.actor.name + " now?");
         api.speak();
         // Act it out: a ducks glide in, then b more (a beat later), each counting.
-        let shown = 0;
         function addDuck(extra) {
-          const d = api.el("span", { class: "pond__actor pop" + (extra ? " pond__actor--extra" : ""), aria: { hidden: "true" }, text: r.actor.emoji });
-          pond.appendChild(d); shown += 1;
+          const t = window.JoshToys.toy("actors", () => r.actor.emoji);
+          t.show(r.actor.pic[0]); crew.push(t);
+          pond.appendChild(api.el("span", { class: "pond__actor pop" + (extra ? " pond__actor--extra" : ""), aria: { hidden: "true" } }, [t.el]));
         }
         for (let i = 0; i < r.a; i++) addDuck(false);
         api.later(() => { for (let i = 0; i < r.b; i++) addDuck(true); }, 650);
@@ -1641,9 +1656,10 @@
           const b = api.el("button", { class: "choice choice--num tap", type: "button", text: String(ch.n), dataset: ch.correct ? { correct: "1" } : {}, aria: { label: String(ch.n) } });
           b.addEventListener("click", () => {
             if (!ch.correct) { api.tryAgain(b); return; }
-            [...pond.children].forEach((el, i) => api.later(() => { el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); api.say(String(i + 1)); }, i * 200));
+            const all = crew; // counted one by one, and the next story waits until the last of them has been
+            all.forEach((t, i) => api.later(() => { const el = t.el.parentNode; el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); t.show(r.actor.pic[1]); api.say(String(i + 1)); }, i * 200));
             round += 1;
-            if (round >= ROUNDS) api.win({ say: "Yes! " + r.a + " and " + r.b + " make " + r.total + "!" }); else { api.roundWin({ say: r.a + " and " + r.b + " make " + r.total + "!" }); api.nextRound(newRound, 900); }
+            if (round >= ROUNDS) api.win({ say: "Yes! " + r.a + " and " + r.b + " make " + r.total + "!" }); else { api.roundWin({ say: r.a + " and " + r.b + " make " + r.total + "!" }); api.nextRound(newRound, 700 + r.total * 200); }
           });
           chips.appendChild(b);
         });
@@ -1663,10 +1679,13 @@
       const L = window.JoshLogic;
       const THINGS = api.C.TALL_THINGS || [];
       const ROUNDS = 3;
-      let round = 0, last = -1, n = 0, stacked = 0;
+      let round = 0, last = -1, n = 0, stacked = 0, name = "";
+      // Every picture on the sheet is exactly as tall as the next, so --n (how
+      // many blocks) makes the giraffe just as high as the blocks that measure it.
+      const pic = window.JoshToys.toy("talls", (f) => (THINGS[f] || {}).emoji || "");
       const measure = api.el("div", { class: "tall__measure" });
       const col = api.el("div", { class: "tall__col" });
-      const thing = api.el("div", { class: "tall__thing", aria: { hidden: "true" } });
+      const thing = api.el("div", { class: "tall__thing", aria: { hidden: "true" } }, [pic.el]);
       measure.append(col, thing);
       const addBtn = api.el("button", { class: "btn-big tall__add", type: "button" }, ["➕ Add a block"]);
       api.stage.append(measure, addBtn);
@@ -1675,22 +1694,27 @@
         col.innerHTML = "";
         // ghost slots show the target height (control of error is visual)
         for (let i = 0; i < n; i++) col.appendChild(api.el("span", { class: "tall__slot" }));
-        thing.textContent = r.thing.emoji;
-        thing.style.fontSize = (34 + n * 8) + "px";
+        name = r.thing.name; pic.show(THINGS.indexOf(r.thing));
+        measure.style.setProperty("--n", n);
         addBtn.dataset.correct = "1"; addBtn.disabled = false;
         api.setPrompt("Stack blocks to measure the " + r.thing.name + "!", ["📏", "🧱", "👆"], "How many blocks tall is the " + r.thing.name + "? Stack them up!");
         api.speak();
       }
       addBtn.addEventListener("click", () => {
         if (stacked >= n) return;
-        const slot = col.children[n - 1 - stacked];
-        if (slot) { slot.classList.add("tall__slot--on", "pop"); }
+        const slot = col.children[stacked]; // the column is drawn bottom up, so the first block goes on the ground
+        if (slot) {
+          const block = window.JoshToys.toy("cube", () => "");
+          block.show(stacked); slot.appendChild(block.el);
+          slot.style.zIndex = stacked + 1; // a block sits on the bumps of the one below
+          slot.classList.add("tall__slot--on", "pop");
+        }
         stacked += 1;
         api.say(String(stacked));
         if (stacked >= n) {
           delete addBtn.dataset.correct; addBtn.disabled = true;
           measure.classList.add("tall__measure--done");
-          api.say("The " + THINGS.find((t) => t.emoji === thing.textContent).name + " is " + stacked + " blocks tall!");
+          api.say("The " + name + " is " + stacked + " blocks tall!");
           round += 1;
           if (round >= ROUNDS) { api.win({ say: "You measured them all!", after: 300 }); return; }
           api.roundWin();
