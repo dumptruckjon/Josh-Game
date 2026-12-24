@@ -255,6 +255,12 @@
   };
   const BIG = { lands: 360, seek: 260, cards: 240 }; // a bigger door wants a bigger picture
   for (const k in TILES) SHEETS["tl-" + k] = { w: BIG[k] || 200, h: BIG[k] || 200, n: TILES[k].length, cols: 6 };
+  // Seek & Find's (tools/seek-sheets.py): a sheet of things for each of its pictures, the
+  // people, and the album. scripts/seek-pics.js says how big each is and where things are on it.
+  let sk = global.SeekPics;
+  try { if (!sk && typeof module !== "undefined" && module.exports) sk = require("./seek-pics.js"); } catch (e) { /* being made */ }
+  for (const id in (sk || {}).SHAPE) { const [w, cols, rows] = sk.SHAPE[id]; SHEETS["sk-" + id] = { w, h: w, n: cols * rows, cols }; }
+  if (sk && sk.SIZE) SHEETS["sk-set"] = { w: sk.SIZE[0], h: sk.SIZE[1], n: 1, cols: 1 };
   const PLACES = ["site", "garden", "glade", "wash", "party", "city", "kitchen", "street", "yard", "plot", "show", "playroom", "night",
     "count", "read", "puzzle", "woods", "lab", "fair", "sea", "lounge", "teahouse", "gametable", "bedroom"];
   // A game with no scene of its own stands in its shelf's room (framework.js).
@@ -549,6 +555,14 @@
       '<span class="cover__new' + (fill ? " cover__new--b" : "") + '" style="' + up + "background-size:" + s.cols * 100 + "% " + rows * 100 +
       "%;background-position:" + part(k % s.cols, s.cols) + " " + part(Math.floor(k / s.cols), rows) + '"></span></span>';
   }
+  // The same for a sheet whose pictures are not all one size: the piece w by h at x, y of
+  // a sheet W by H, all in one measure (Seek & Find: scripts/seek-pics.js says where).
+  function cutout(id, [x, y, w, h], [W, H], old) {
+    load(id, (ok) => { if (ok) arrived(id); });
+    const at = (i, n, m) => (n > m ? +(i / (n - m) * 100).toFixed(3) : 0) + "%";
+    return '<span class="cover cover--fill cover--' + id + '"' + (h === w ? "" : ' style="padding-top:' + (h / w * 100).toFixed(2) + '%"') + '><span class="cover__old">' + old +
+      '</span><span class="cover__new" style="background-size:' + +(W / w * 100).toFixed(3) + "% " + +(H / h * 100).toFixed(3) + "%;background-position:" + at(x, W, w) + " " + at(y, H, h) + '"></span></span>';
+  }
   // The same for a mark that is already on the page.
   function dress(mark, id, k) {
     if (!mark || !SHEETS[id]) return;
@@ -688,5 +702,5 @@
   // which sheet an address on the page is ("url(blob:…)" -> "th-animals")
   const sheetOf = (url) => Object.keys(LOADED).find((id) => LOADED[id].url && String(url).indexOf(LOADED[id].url) >= 0) || "";
 
-  global.JoshToys = Object.assign(api, { toy, crate, wagon, letterBalloon, units, numBlock, isoStack, place, load, cover, dress, wear, marks, things, thingOf, sheetOf, cut, PATIENCE_MS });
+  global.JoshToys = Object.assign(api, { toy, crate, wagon, letterBalloon, units, numBlock, isoStack, place, load, cover, cutout, dress, wear, marks, things, thingOf, sheetOf, cut, PATIENCE_MS });
 })(typeof window !== "undefined" ? window : globalThis);

@@ -61,7 +61,9 @@ test("🧸 the pictures that ship are exactly the ones the page knows, and each 
   // (19 with the 460 things he taps on, in ten sheets and a small one)
   // (23 with everything on Word Cards' cards and everything Gobble can eat: seven
   //  more sheets. They come down once, behind the page, and are then his to keep.)
-  assert.ok(total < 23e6, "all of them together stay light (" + Math.round(total / 1e5) / 10 + "MB)");
+  // (28 with Seek & Find's: a sheet for each of its eighteen pictures, the people, the
+  //  furniture and the album — and 2MB of drawn emoji gone from its scripts)
+  assert.ok(total < 28e6, "all of them together stay light (" + Math.round(total / 1e5) / 10 + "MB)");
 });
 
 test("🧸 the page's table and the tool that draws the sheets agree, frame for frame", () => {
@@ -85,7 +87,7 @@ test("🧸 the page's table and the tool that draws the sheets agree, frame for 
   for (const k of keys("HEROES").concat(keys("PUPS"), keys("NUMS").map((n) => "num" + n), [...bud.matchAll(/^_reg\("(\w+)", \w+\)$/gm)].map((m) => m[1]))) add(k, 2); // (the star, 华丽's panda)
   for (const m of bud.matchAll(/^@A\.toy\((\d+), (\d+), (\d+), (\d+)\)\ndef t_(\w+)/gm)) seen[m[5]] = { w: +m[1], h: +m[2], n: +m[3], cols: +m[4] };
   // (the shelves' own pictures are put together by tools/tile-sheets.py; the next test is theirs)
-  const drawn = Object.fromEntries(Object.entries(T.SHEETS).filter(([id]) => !id.startsWith("tl-") && !T.THINGS[id] && id !== "th-small")); // …and so are the things he taps on
+  const drawn = Object.fromEntries(Object.entries(T.SHEETS).filter(([id]) => !/^(tl|sk)-/.test(id) && !T.THINGS[id] && id !== "th-small")); // …and so are the things he taps on, and Seek & Find's (seek-logic.test.js)
   assert.deepEqual(seen, drawn, "the same toys, the same frames");
   assert.deepEqual([...py.matchAll(/^@place\ndef p_(\w+)/gm)].map((m) => m[1]).sort(), T.PLACES.slice().sort(), "the same places");
 });
@@ -107,7 +109,7 @@ test("🧸 every toy and place is used by a game, every one a game asks for exis
   // …named by a file that really asks for pictures (Gobble Hole has a "cottage" of its own)
   const wear = fs.readdirSync(path.join(ROOT, "scripts")).filter((f) => f.endsWith(".js") && f !== "toys.js").map((f) => strip(read("scripts/" + f))).filter((t) => /JoshToys|api\.pic|\bcover\(|\bpic: "bud-/.test(t)).join("\n") +
     [...strip(read("scripts/toys.js")).matchAll(/\btoy\("([\w-]+)"/g)].map((m) => m[0].slice(4)).join("\n"); // …or built there, for several games (a crate, a balloon with a letter)
-  for (const id of Object.keys(T.SHEETS).filter((s) => !s.startsWith("tl-") && !T.THINGS[s] && s !== "th-small")) assert.ok(new RegExp('"' + id + '"').test(wear) || css.includes("url(\"../" + T.srcOf(id) + "?v=__BUILD__\")"), "no game uses the toy " + id);
+  for (const id of Object.keys(T.SHEETS).filter((s) => !/^(tl|sk)-/.test(s) && !T.THINGS[s] && s !== "th-small")) assert.ok(new RegExp('"' + id + '"').test(wear) || css.includes("url(\"../" + T.srcOf(id) + "?v=__BUILD__\")"), "no game uses the toy " + id);
   for (const id of T.PLACES) assert.ok(places.includes(id), "no game stands in the place " + id);
   const list = Object.keys(require("../scripts/pics.js")).filter((u) => /\/toys\//.test(u));
   assert.deepEqual(list.sort(), Object.keys(T.SHEETS).concat(T.PLACES).map((id) => T.srcOf(id)).sort(), "the phone stores every one");

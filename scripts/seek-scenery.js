@@ -8,6 +8,10 @@
 // look (a darker edge, a lighter top), and the engine scatters small DETAIL
 // (pebbles, flowers, grass) over what is left bare.
 //
+// A piece we have a model of (tools/seek-set.py: a bench, a lamp, a house, a stall, the
+// reef) says so on its drawing, `data-set` its name and `data-at` where its picture
+// stands; the page lays the picture there and the drawing steps aside (seek-main.js).
+//
 // Pure: no DOM, no Math.random (the seeded rng is handed in), dual export, so
 // node renders every place and the tests can read what a place declares.
 
@@ -15,7 +19,7 @@
   "use strict";
 
   const f = (n) => Math.round(n * 10) / 10;
-  const EDGE = "rgba(40,30,20,.28)";
+  const EDGE = "rgba(40,30,20,.16)";
   // one shape with the shared outline
   const shape = (tag, attrs, fill, edge, w) =>
     "<" + tag + " " + attrs + ' fill="' + fill + '"' + (edge === false ? "" : ' stroke="' + (edge || EDGE) + '" stroke-width="' + (w || 2) + '" stroke-linejoin="round"') + "/>";
@@ -25,6 +29,10 @@
   const poly = (pts, c, edge) => shape("polygon", 'points="' + pts.map((p) => f(p[0]) + "," + f(p[1])).join(" ") + '"', c, edge);
   const line = (x1, y1, x2, y2, c, w, cap) => '<line x1="' + f(x1) + '" y1="' + f(y1) + '" x2="' + f(x2) + '" y2="' + f(y2) + '" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="' + (cap || "round") + '"/>';
   const stroke = (d, c, w, extra) => '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"' + (extra || "") + "/>";
+
+  // This drawing has a picture: `name`, standing with the middle of its foot at x, y, and
+  // `w` wide or `h` tall (0: whatever its own shape makes it).
+  const model = (name, x, y, w, h, svg) => '<g data-set="' + name + '" data-at="' + [x, y, w, h].map(f).join(" ") + '">' + svg + "</g>";
 
   // ---- The set pieces ---------------------------------------------------------
   // Each takes the place's arguments and the seeded rng.
@@ -55,32 +63,33 @@
       }
       return s;
     },
-    // a paved path along a curve: kerb, paving, a joint line down the middle
+    // a path along a curve: its shade, a kerb, and the light down its middle
     walk(a) {
       const [d, w, c] = a;
-      return stroke(d, "#9b8a6e", w + 10) + stroke(d, c || "#e9dbb6", w) +
-        stroke(d, "rgba(120,100,70,.35)", 2, ' stroke-dasharray="14 10"');
+      return stroke(d, "rgba(60,45,20,.13)", w + 12, ' transform="translate(2 6)"') + stroke(d, "#cdb88c", w + 9) + stroke(d, c || "#e9dbb6", w) + stroke(d, "rgba(255,255,255,.22)", w * 0.56, ' transform="translate(-2 -2)"');
     },
     // a road: kerbs, asphalt, lane dashes, and a zebra crossing
     road(a) {
       const [y, h, zx, n0] = a, n = n0 || 2;
-      let s = rect(-10, y - 8, 560, h + 16, "#c9c3b6", 0, false) + rect(-10, y, 560, h, "#5d6470", 0, false);
+      let s = rect(-10, y - 9, 560, h + 18, "#b9b2a4", 0, false) + rect(-10, y - 9, 560, 6, "#e4dfd3", 0, false) + rect(-10, y + h, 560, 6, "#e4dfd3", 0, false) + rect(-10, y, 560, h, "#626977", 0, false) + rect(-10, y, 560, 7, "rgba(0,0,0,.12)", 0, false);
       for (let k = 1; k < n; k++) for (let x = 10; x < 540; x += 70) s += rect(x, y + (h * k) / n - 3, 36, 6, "#f4f1e6", 2, false);
-      if (zx != null) for (let i = 0; i < 6; i++) s += rect(zx, y + 8 + i * ((h - 16) / 6), 70, (h - 16) / 12, "#f4f1e6", 0, false);
+      if (zx != null) for (let i = 0, m = Math.round((h - 12) / 30); i < m; i++) s += rect(zx, y + 13 + i * ((h - 12) / m), 70, 15, "#f4f1e6", 2, false);
       return s;
     },
     // railway: ballast, sleepers, two rails
     rails(a) {
       const [y, h] = a;
       let s = rect(-10, y, 560, h, "#8a7f72", 0, false);
-      for (let x = 0; x < 560; x += 22) s += rect(x, y + 8, 12, h - 16, "#6b4a32", 2, false);
-      s += rect(-10, y + h * 0.28, 560, 6, "#c7ccd4", 0, "#5b616b") + rect(-10, y + h * 0.66, 560, 6, "#c7ccd4", 0, "#5b616b");
+      for (let x = 0; x < 560; x += 22) s += rect(x, y + 8, 12, h - 16, "#7a573c", 3, false) + rect(x, y + 8, 12, 4, "rgba(255,255,255,.22)", 2, false);
+      for (const t of [0.28, 0.66]) s += rect(-10, y + h * t + 3, 560, 6, "rgba(0,0,0,.28)", 0, false) + rect(-10, y + h * t - 1, 560, 7, "#aeb6c4", 0, false) + rect(-10, y + h * t - 1, 560, 2.6, "#eef2f8", 0, false);
       return s;
     },
     // a pond: sandy rim, deep and shallow water, ripples, reeds, lily pads
     pond(a, r) {
       const [cx, cy, rx, ry] = a;
-      let s = ell(cx, cy, rx + 14, ry + 12, "#d9c58f") + ell(cx, cy, rx, ry, "#4fa8d8") + ell(cx, cy - 6, rx * 0.86, ry * 0.8, "#6fc0ea", false);
+      // (a bank in the light, wet sand in its shade, and water that gets paler toward the middle)
+      let s = ell(cx, cy + 5, rx + 17, ry + 15, "rgba(60,45,20,.12)", false) + ell(cx, cy, rx + 15, ry + 13, "#efdcaa", false) + ell(cx, cy + 1, rx + 5, ry + 4, "#cbb27e", false);
+      [[1, "#3c97d0"], [0.95, "#48a5da"], [0.86, "#58b4e5"], [0.72, "#6cc2ee"], [0.52, "#82cff5"]].forEach(([k, c]) => { s += ell(cx, cy + 6 * (1 - k), rx * k, ry * k, c, false); });
       for (let i = 0; i < 12; i++) {
         const t = r() * Math.PI * 2, d = r() * 0.7;
         const px = cx + Math.cos(t) * rx * d, py = cy + Math.sin(t) * ry * d;
@@ -88,7 +97,7 @@
       }
       for (let i = 0; i < 8; i++) {
         const t = r() * Math.PI * 2, px = cx + Math.cos(t) * rx * (0.55 + r() * 0.3), py = cy + Math.sin(t) * ry * (0.55 + r() * 0.3);
-        s += shape("path", 'd="M' + f(px) + " " + f(py) + " m-11 0 a11 7 0 1 0 22 0 l-11 0 z" + '"', "#5aa548", "#3d7a2f", 1.5);
+        s += shape("path", 'd="M' + f(px) + " " + f(py) + " m-11 0 a11 7 0 1 0 22 0 l-11 0 z" + '"', "#5cb250", false) + ell(px + 1, py - 1.6, 7, 3, "rgba(255,255,255,.22)", false);
         if (r() < 0.4) s += circ(px + 4, py - 3, 3, "#ffb3d1", false);
       }
       for (let i = 0; i < 14; i++) {
@@ -154,7 +163,11 @@
       const [x1, y, x2, c] = a;
       let s = rect(x1, y - 22, x2 - x1, 5, c || "#f3ead8") + rect(x1, y - 10, x2 - x1, 5, c || "#f3ead8");
       for (let x = x1; x <= x2; x += 24) s += rect(x - 3, y - 30, 6, 30, c || "#f3ead8", 1);
-      return s;
+      // its picture is four pickets that join the next four; the last ones hold the drawing
+      const n = Math.round((x2 - x1) / 96), w = (x2 - x1) / n, one = "fence-" + (FENCES[c] || 0);
+      let out = "";
+      for (let i = 1; i < n; i++) out += model(one, x1 + w * (i - 0.5), y, w, 0, "");
+      return out + model(one, x2 - w / 2, y, w, 0, s);
     },
     // a flower bed: brick border, soil, rows of flowers
     bed(a, r) {
@@ -168,10 +181,11 @@
     },
     blanket(a) {
       const [x, y, w, h, c] = a;
-      let s = rect(x, y, w, h, "#fff", 3, "rgba(0,0,0,.25)");
+      let s = rect(x + 2, y + 5, w, h, "rgba(0,0,0,.16)", 6, false) + rect(x, y, w, h, "#fff", 4, false);
       const n = 6, cw = w / n, ch = h / 4;
       for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2 === 0) s += rect(x + i * cw, y + j * ch, cw, ch, c || "#e85050", 0, false);
-      return s;
+      // (a fold each way, and the light along the top)
+      return s + rect(x + w * 0.5 - 1, y, 3, h, "rgba(0,0,0,.07)", 0, false) + rect(x, y + h * 0.5 - 1, w, 3, "rgba(0,0,0,.07)", 0, false) + rect(x, y, w, 4, "rgba(255,255,255,.45)", 2, false);
     },
     // a building front: wall, windows (some lit, some with flowers), door, roof
     building(a, r) {
@@ -207,14 +221,17 @@
     },
     hills(a) {
       const [y, c, c2] = a;
-      return shape("path", 'd="M -20 ' + (y + 60) + " Q 70 " + (y - 40) + " 170 " + (y + 20) + " T 380 " + (y + 5) + " T 560 " + (y + 10) + " L 560 " + (y + 200) + " L -20 " + (y + 200) + ' Z"', c, false) +
-        shape("path", 'd="M -20 ' + (y + 70) + " Q 120 " + (y + 10) + " 260 " + (y + 50) + " T 560 " + (y + 30) + " L 560 " + (y + 200) + " L -20 " + (y + 200) + ' Z"', c2 || c, false);
+      const back = "M -20 " + (y + 60) + " Q 70 " + (y - 40) + " 170 " + (y + 20) + " T 380 " + (y + 5) + " T 560 " + (y + 10) + " L 560 " + (y + 200) + " L -20 " + (y + 200) + " Z";
+      const near = "M -20 " + (y + 70) + " Q 120 " + (y + 10) + " 260 " + (y + 50) + " T 560 " + (y + 30) + " L 560 " + (y + 200) + " L -20 " + (y + 200) + " Z";
+      // each with the light along its top
+      return [[back, c], [near, c2 || c]].map(([d, k]) => shape("path", 'd="' + d + '"', k, false) + shape("path", 'd="' + d + '"', "rgba(255,255,255,.26)", false) + shape("path", 'd="' + d + '" transform="translate(0 7)"', k, false)).join("");
     },
     mountains(a) {
       const [y, c, snow] = a;
       let s = "";
       [[-40, 140], [90, 190], [230, 150], [360, 200], [490, 160]].forEach(([x, h]) => {
-        s += poly([[x - 90, y], [x, y - h], [x + 90, y]], c, false);
+        // the side in the light, and the side that is not
+        s += poly([[x - 90, y], [x, y - h], [x + 90, y]], c, false) + poly([[x - 90, y], [x, y - h], [x - 14, y - h * 0.5], [x - 30, y]], "rgba(255,255,255,.2)", false) + poly([[x + 90, y], [x, y - h], [x + 16, y - h * 0.55], [x + 6, y - h * 0.3], [x + 30, y]], "rgba(20,30,60,.12)", false);
         if (snow) s += poly([[x - 26, y - h + 58], [x, y - h], [x + 26, y - h + 58], [x + 10, y - h + 48], [x, y - h + 60], [x - 12, y - h + 48]], snow, false);
       });
       return s;
@@ -239,16 +256,16 @@
     },
     sandpit(a, r) {
       const [x, y, w, h] = a;
-      let s = rect(x - 6, y - 6, w + 12, h + 12, "#b0743f", 6, "#6e4423") + rect(x, y, w, h, "#f0d98f", 4, false);
+      let s = rect(x - 5, y, w + 12, h + 12, "rgba(0,0,0,.15)", 8, false) + rect(x - 7, y - 7, w + 14, h + 14, "#b0743f", 7, false) + rect(x - 7, y - 7, w + 14, 4, "rgba(255,255,255,.3)", 2, false) + rect(x, y, w, h, "#f0d98f", 4, false) + rect(x, y, w, 6, "rgba(90,60,20,.2)", 3, false);
       for (let i = 0; i < 14; i++) s += circ(x + r() * w, y + r() * h, 1.6, "#d6b866", false);
       return s;
     },
     // a wooden bridge or jetty (planks)
     bridge(a) {
       const [x, y, w, h] = a;
-      let s = rect(x, y, w, h, "#b0743f", 2, "#6e4423");
-      for (let xx = x + 10; xx < x + w; xx += 12) s += line(xx, y, xx, y + h, "#6e4423", 1.4);
-      return s + rect(x, y - 6, w, 5, "#8a5a36", 1, false) + rect(x, y + h + 1, w, 5, "#8a5a36", 1, false);
+      let s = rect(x + 2, y + 8, w, h, "rgba(0,0,0,.18)", 4, false) + rect(x, y, w, h, "#8a5a36", 3, false);
+      for (let xx = x; xx < x + w - 2; xx += 12) s += rect(xx + 0.7, y, Math.min(10.6, x + w - xx - 0.7), h, "#bd8049", 2, false) + rect(xx + 1.4, y, 2.6, h, "rgba(255,255,255,.22)", 1, false);
+      return s + rect(x, y - 6, w, 7, "#a06a40", 3, false) + rect(x, y - 6, w, 2.4, "rgba(255,255,255,.3)", 1, false) + rect(x, y + h, w, 7, "#a06a40", 3, false) + rect(x, y + h, w, 2.4, "rgba(255,255,255,.3)", 1, false);
     },
     tent(a) {
       const [x, y, c] = a;
@@ -260,7 +277,7 @@
       let s = "";
       for (let i = 0; i < Math.round((w * h) / 1600); i++) {
         const px = x + r() * w, py = y + r() * h, k = 0.6 + r();
-        s += ell(px, py, 12 * k, 8 * k, c || "#9a9488", "rgba(0,0,0,.3)") + ell(px - 3 * k, py - 3 * k, 5 * k, 2.4 * k, "rgba(255,255,255,.3)", false);
+        s += model("rock-" + (ROCKS[c] || 0), px, py + 8 * k, 34 * k, 0, ell(px, py, 12 * k, 8 * k, c || "#9a9488", "rgba(0,0,0,.3)") + ell(px - 3 * k, py - 3 * k, 5 * k, 2.4 * k, "rgba(255,255,255,.3)", false));
       }
       return s;
     },
@@ -269,7 +286,7 @@
       let s = "";
       for (let i = 0; i < (n0 || 6); i++) {
         const px = x + r() * w, h = 40 + r() * 50;
-        s += stroke("M " + f(px) + " " + y + " q -12 " + f(-h / 3) + " 0 " + f(-h / 1.6) + " t 0 " + f(-h / 2.4), r() < 0.5 ? "#3f9e57" : "#5bbf6a", 6);
+        s += model("seaweed", px, y, 0, h * 1.05, stroke("M " + f(px) + " " + y + " q -12 " + f(-h / 3) + " 0 " + f(-h / 1.6) + " t 0 " + f(-h / 2.4), r() < 0.5 ? "#3f9e57" : "#5bbf6a", 6));
       }
       return s;
     },
@@ -288,15 +305,19 @@
     // a fluffy snow drift
     drift(a) {
       const [x, y, w] = a;
-      return shape("path", 'd="M ' + x + " " + y + " q " + w * 0.25 + " -30 " + w * 0.5 + " -10 t " + w * 0.5 + " 0 L " + (x + w) + " " + (y + 10) + " L " + x + " " + (y + 10) + ' Z"', "#ffffff", "#cfe0ee");
+      const d = "M " + x + " " + (y + 10) + " Q " + (x + w * 0.02) + " " + (y - 2) + " " + (x + w * 0.16) + " " + (y - 8) + " Q " + (x + w * 0.34) + " " + (y - 26) + " " + (x + w * 0.52) + " " + (y - 10) + " Q " + (x + w * 0.74) + " " + (y - 20) + " " + (x + w * 0.88) + " " + (y - 2) + " Q " + (x + w * 0.99) + " " + (y + 2) + " " + (x + w) + " " + (y + 10) + " Z";
+      return ell(x + w / 2, y + 12, w * 0.52, 8, "rgba(120,150,190,.28)", false) + shape("path", 'd="' + d + '"', "#dfeaf5", false) + shape("path", 'd="' + d + '" transform="translate(-2 -4)"', "#ffffff", false);
     },
     // a wall of stone blocks (castles, platforms)
     wall(a, r) {
       const [x, y, w, h, c] = a;
-      let s = rect(x, y, w, h, c || "#b8b0a2", 0, "#7c7468");
+      let s = rect(x, y + 3, w, h, "rgba(0,0,0,.18)", 0, false) + rect(x, y, w, h, c || "#b8b0a2", 0, false) + rect(x, y, w, h, "rgba(50,35,20,.3)", 0, false);
       for (let yy = y; yy < y + h; yy += 18) {
         const off = ((yy - y) / 18) % 2 ? 0 : 18;
-        for (let xx = x - off; xx < x + w; xx += 36) s += rect(Math.max(x, xx), yy, Math.min(36, x + w - Math.max(x, xx)), 18, "rgba(0,0,0," + (0.03 + r() * 0.06) + ")", 0, "rgba(0,0,0,.18)");
+        for (let xx = x - off; xx < x + w; xx += 36) {
+          const bx = Math.max(x, xx) + 1, bw = Math.min(36, x + w - Math.max(x, xx)) - 2;
+          if (bw > 2) s += rect(bx, yy + 1, bw, 16, c || "#b8b0a2", 3, false) + rect(bx, yy + 1, bw, 16, "rgba(255,255,255," + f(r() * 0.2 * 10) / 10 + ")", 3, false) + rect(bx + 2, yy + 2, Math.max(0, bw - 4), 3, "rgba(255,255,255,.3)", 1.5, false);
+        }
       }
       return s;
     },
@@ -305,19 +326,19 @@
       const [x, y, w, h, c, c2, step] = a;
       let s = rect(x, y, w, h, c, 0, false);
       const k = step || 40;
-      for (let yy = y; yy < y + h; yy += k) for (let xx = x + (((yy - y) / k) % 2 ? k / 2 : 0); xx < x + w; xx += k) s += rect(xx, yy, k, k, c2, 0, "rgba(0,0,0,.08)");
+      for (let yy = y; yy < y + h; yy += k) for (let xx = x + (((yy - y) / k) % 2 ? k / 2 : 0); xx < x + w; xx += k) s += rect(xx, yy, k, k, c2, 0, "rgba(0,0,0,.05)");
       return s;
     },
     // a rug with a border
     rug(a) {
       const [x, y, w, h, c, c2] = a;
-      return rect(x, y, w, h, c, 10, "rgba(0,0,0,.2)") + rect(x + 10, y + 10, w - 20, h - 20, "none", 6, c2 || "rgba(255,255,255,.6)") + rect(x + 20, y + 20, w - 40, h - 40, "none", 4, c2 || "rgba(255,255,255,.4)");
+      return rect(x + 2, y + 6, w, h, "rgba(0,0,0,.14)", 12, false) + rect(x, y, w, h, c, 10, false) + rect(x + 10, y + 10, w - 20, h - 20, "none", 6, c2 || "rgba(255,255,255,.6)") + rect(x + 20, y + 20, w - 40, h - 40, "none", 4, c2 || "rgba(255,255,255,.4)");
     },
     // a shelf with books / jars
     shelf(a, r) {
       const [x, y, w] = a;
-      let s = rect(x, y - 6, w, 8, "#8a5a36", 1, "#5e3b22");
-      for (let xx = x + 4; xx < x + w - 10;) { const bw = 7 + r() * 8, bh = 22 + r() * 16; s += rect(xx, y - 6 - bh, bw, bh, ["#e85050", "#3f7dd8", "#ffcc33", "#4bb36a", "#b07aff"][Math.floor(r() * 5)], 1, "rgba(0,0,0,.3)"); xx += bw + 1; }
+      let s = rect(x + 2, y + 1, w, 6, "rgba(0,0,0,.14)", 2, false) + rect(x, y - 6, w, 8, "#a06a40", 3, false) + rect(x, y - 6, w, 2.4, "rgba(255,255,255,.3)", 1, false);
+      for (let xx = x + 4; xx < x + w - 10;) { const bw = 7 + r() * 8, bh = 22 + r() * 16; s += rect(xx, y - 6 - bh, bw, bh, ["#e85050", "#3f7dd8", "#ffcc33", "#4bb36a", "#b07aff"][Math.floor(r() * 5)], 2, false) + rect(xx + 1, y - 5 - bh, 2, bh - 2, "rgba(255,255,255,.35)", 1, false) + rect(xx, y - bh, bw, 3, "rgba(255,255,255,.55)", 0, false); xx += bw + 1; }
       return s;
     },
     // stars and planets for the night or space sky
@@ -333,7 +354,7 @@
     craters(a, r) {
       const [x, y, w, h, n] = a;
       let s = "";
-      for (let i = 0; i < n; i++) { const px = x + r() * w, py = y + r() * h, k = 0.5 + r() * 1.3; s += ell(px, py, 22 * k, 9 * k, "#9aa0b4", "#6b728a") + ell(px, py + 2 * k, 16 * k, 5 * k, "#878ca2", false); }
+      for (let i = 0; i < n; i++) { const px = x + r() * w, py = y + r() * h, k = 0.5 + r() * 1.3; s += ell(px, py + 1.4 * k, 23 * k, 9.6 * k, "rgba(255,255,255,.4)", false) + ell(px, py, 22 * k, 9 * k, "#8f95ab", false) + ell(px, py + 2.4 * k, 18 * k, 6 * k, "#a3a9bd", false); }
       return s;
     },
     // ---- under the sea ----
@@ -356,11 +377,12 @@
         let d = "M " + f(px) + " " + f(y);
         const seg = 6;
         for (let k = 1; k <= seg; k++) d += " Q " + f(px + (k % 2 ? 16 : -16)) + " " + f(y - (hh * (k - 0.5)) / seg) + " " + f(px) + " " + f(y - (hh * k) / seg);
-        s += stroke(d, "#245f36", 9) + stroke(d, c, 6);
+        let leaves = "";
         for (let k = 1; k < seg; k++) {
           const ly = y - (hh * k) / seg, side = k % 2 ? 1 : -1;
-          s += ell(px + side * 12, ly, 12, 5, c, "#245f36");
+          leaves += ell(px + side * 12, ly, 12, 5, c, "#245f36");
         }
+        s += model("kelp-" + (c === "#2f8a4a" ? 1 : 0), px, y, 0, hh, stroke(d, "#245f36", 9) + stroke(d, c, 6) + leaves);
       }
       return s;
     },
@@ -431,14 +453,40 @@
     },
   };
 
+  // Which picture a whole piece has, and where: [name, x, y, w, h] as `model` takes them.
+  const ROCKS = { "#c2a674": 1, "#9a8a6e": 1, "#a79f90": 1, "#d5e3ee": 2, "#7f879d": 3, "#7f8a8c": 3 };
+  const FENCES = { "#8a5a36": 1, "#ff8c3a": 2 };
+  const STALLS = ["#ff7a7a", "#ffcf4a", "#7ac7ff", "#4bb36a", "#ff7ab0", "#c27aff"];
+  const HOMES = ["#f2c9a0", "#cfe0f0", "#f6e3a8", "#e0c9e8", "#c9e8cf"]; // the five houses, by their walls
+  const SET = {
+    bench: (x, y) => ["bench", x, y + 14, 66, 0],
+    lamp: (x, y) => ["lamp", x, y + 3, 0, 88],
+    bin: (x, y) => ["bin", x, y + 3, 28, 0],
+    bush: (x, y, k = 1) => ["bush", x, y + 17 * k, 66 * k, 0],
+    tree: (x, y, k = 1) => ["tree", x, y + 6 * k, 98 * k, 0],
+    cloud: (x, y, k = 1) => ["cloud", x + 21 * k, y + 18 * k, 82 * k, 0],
+    slide: (x, y) => ["slide", x + 12, y + 3, 104, 0],
+    swings: (x, y) => ["swings", x, y + 3, 110, 0],
+    tent: (x, y) => ["tent", x, y + 5, 146, 0],
+    hedge: (x, y, w, h) => ["hedge", x + w / 2, y + h + 5, w + 8, 0],
+    bed: (x, y, w, h) => ["bed-" + (w > h * 3 ? 1 : 0), x + w / 2, y + h + 8, w + 14, h + 14],
+    building: (x, y, w, h, c) => (HOMES.indexOf(c) < 0 ? null : ["building-" + HOMES.indexOf(c), x + w / 2, y + h + 3, w + (/f2|f6|c9e8/.test(c) ? 15 : 10), 0]),
+    reef: (x, y, w) => ["reef-" + (x > 0 ? 1 : 0), x + w / 2, y + 12, w * 1.08, 0],
+    wreck: (x, y, k = 1) => ["wreck", x - 6 * k, y + 8 * k, 250 * k, 0],
+    marketstall: (x, y, w, c) => ["stall-" + Math.max(0, STALLS.indexOf(c)), x + w / 2, y + 2, w * 1.054, 0],
+  };
+  // …and the airport's long front, which is three pictures side by side
+  const thirds = ([x, y, w, h], svg) => [0, 1, 2].map((i) => model("terminal", x + (w / 3) * (i + 0.5), y + h + 2, w / 3, h + 12, i < 2 ? "" : svg)).join("");
+
   // The old flat shapes still work (rect, ellipse, path), so a place can mix.
   function draw(g, r) {
     const k = g[0], a = g.slice(1);
     if (k === "rect") return rect(a[0], a[1], a[2], a[3], a[4], 0, false);
     if (k === "ellipse") return ell(a[0], a[1], a[2], a[3], a[4], false);
     if (k === "path") return stroke(a[0], a[1], a[2]);
-    if (P[k]) return P[k](a, r);
-    return "";
+    if (!P[k]) return "";
+    const svg = P[k](a, r), at = SET[k] && SET[k](...a);
+    return at ? model(...at, svg) : k === "building" ? thirds(a, svg) : svg;
   }
 
   const SeekScenery = { draw, kinds: Object.keys(P).concat(["rect", "ellipse", "path"]) };

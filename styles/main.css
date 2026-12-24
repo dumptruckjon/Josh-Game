@@ -5294,7 +5294,7 @@ body.seek-mode { background: linear-gradient(165deg, #dcf7e2 0%, #f4fff0 55%, #f
 .seek-door:active { transform: scale(0.97); }
 .seek-door__pic { width: clamp(84px, 26vw, 116px); height: clamp(84px, 26vw, 116px); display: grid; place-items: center; }
 .seek-door__pic .cover, .seek-extra__pic .cover { width: 100%; height: 100%; }
-.seek-door__old { width: 84px; height: 84px; display: block; }
+.seek-door__pic .cover__old { font-size: 72px; }
 .seek-door__label { font-size: clamp(0.95rem, 4.6vw, 1.2rem); font-weight: 800; color: #1d5e33; text-align: center; }
 .seek-door__stars { position: absolute; top: 8px; right: 10px; font-weight: 800; color: #5b4300; font-size: 0.95rem; }
 /* a dark gold ring (#b26a00, the buddy chooser's): a pale gold one was 1.30:1
@@ -5304,7 +5304,7 @@ body.seek-mode { background: linear-gradient(165deg, #dcf7e2 0%, #f4fff0 55%, #f
   .seek-doors { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .seek-door { min-height: 240px; }
   .seek-door__pic { width: 140px; height: 140px; }
-  .seek-door__old { width: 140px; height: 140px; }
+  .seek-door__pic .cover__old { font-size: 116px; }
   .seek-door__label { font-size: 1.35rem; }
 }
 
@@ -5361,6 +5361,15 @@ body.in-game .screen.seek-play { flex: 1 1 auto; display: flex; flex-direction: 
   pointer-events: none;
 }
 .seek-it__pic { position: relative; display: block; width: 100%; height: auto; }
+/* a thing: its square off a sheet (JoshToys.cutout), and the emoji it is until that comes */
+.seek-pic > .cover:not(.cover--fill) { width: 100%; height: 100%; }
+.seek-pic .cover__old > svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.seek-wait .seek-pic .cover__old { opacity: 0; }
+/* the furniture of the ground: a picture each, where its drawing stands */
+.seek-set { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
+.seek-set__it { position: absolute; }
+.seek-set__it > .cover { width: 100%; height: 100%; padding-top: 0 !important; }
+.covers-sk-set .seek-ground [data-set] { display: none; }
 /* His buddy's picture keeps room around him for raised arms, so among the crowd
    he is drawn a little bigger: as much of him peeks out as the picture promises. */
 .seek-it__buddy .cover__new { transform: scale(1.18); transform-origin: 50% 90%; }
@@ -5445,13 +5454,16 @@ body.in-game .screen.seek-play { flex: 1 1 auto; display: flex; flex-direction: 
   background: #ffffff;
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.14);
 }
-.seek-card__pic { width: 56px; height: 56px; display: block; }
+.seek-card__pic { width: 62px; height: 62px; display: block; }
 .seek-card__buddy { position: relative; }
 .seek-card__buddy svg { width: 100%; height: 100%; display: block; }
 .seek-card__count {
   position: absolute;
-  left: 6px;
+  left: 4px;
   bottom: 4px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.92); /* the picture is behind it */
   font-weight: 900;
   font-size: 0.95rem;
   color: #12507a;
@@ -5625,7 +5637,7 @@ body.in-game .screen.seek-play { flex: 1 1 auto; display: flex; flex-direction: 
   border-radius: 18px;
   background: #f1f4f1;
 }
-.seek-sticker__pic { width: 60px; height: 60px; display: block; opacity: 0.22; }
+.seek-sticker__pic { width: 64px; height: 64px; display: block; opacity: 0.32; }
 .seek-sticker--got { background: #fff6cf; box-shadow: 0 0 0 3px #b26a00; }
 .seek-sticker--got .seek-sticker__pic { opacity: 1; }
 .seek-sticker--pop .seek-sticker__pic { animation: seekPop 0.5s ease; }

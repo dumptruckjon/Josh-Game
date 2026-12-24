@@ -52,7 +52,7 @@ const CORE = [
   "./scripts/seek-data.js",
   "./scripts/seek-scenery.js",
   "./scripts/seek-logic.js",
-  "./scripts/seek-art.js",
+  "./scripts/seek-pics.js",
   "./scripts/seek-main.js",
   "./scripts/color-logic.js",
   "./scripts/color-data.js",

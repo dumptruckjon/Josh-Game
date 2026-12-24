@@ -7157,9 +7157,6 @@ test("tools: every research tool still RUNS against today's data", () => {
     "pic-stamp.js": { args: ["--check"], env: {}, must: /[1-9]\d* pictures, 0 changed/ },
     "map-gen.js": { args: [], env: {}, must: /[1-9]\d* maps · [1-9]\d* places, all pinned/ },
     "hole-fuzz.js": { args: ["toyroom"], env: { SEEDS: "1", SECS: "10" }, must: /toyroom: [1-9]\d* spots checked, 0 stuck/ },
-    // 🔍 Seek & Find's art bundler: with no source folder it CHECKS the
-    // shipped seek-art.js (every picture a place can draw is a whole svg).
-    "seek-art.js": { args: [], env: {}, must: /[1-9]\d* pictures, all present/ },
     // 🔧 the CI failure classifier: with no log it self-checks every signature
     // against the real log it was written for.
     "ci-triage.js": { args: [], env: {}, must: /[1-9]\d* signatures, [1-9]\d* fixtures, all classified/ },

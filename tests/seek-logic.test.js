@@ -6,7 +6,7 @@ const fs = require("fs");
 const path = require("path");
 const D = require("../scripts/seek-data.js");
 const L = require("../scripts/seek-logic.js");
-const ART = require("../scripts/seek-art.js");
+const P = require("../scripts/seek-pics.js");
 
 const SEEDS = Array.from({ length: 16 }, (_, i) => i * 7919 + 3);
 const LEVELS = D.LEVELS.map((_, i) => i);
@@ -54,6 +54,12 @@ test("a place never holds two kinds a child would call by the same word (so a sp
       seen.set(w, k);
     }
   }
+});
+
+test("writing and clock faces are never shown backwards, and other things do turn round", () => {
+  let read = 0, turned = 0;
+  each((p, level, seed, o) => { for (const it of o.items) { if (it.kind === "buddy") continue; if (D.KINDS[it.kind].reads) { read++; assert.equal(it.flip, false, p.id + ": the " + it.kind + " reads backwards"); } else if (it.flip) turned++; } });
+  assert.ok(read > 50 && turned > 1000, read + " to read, " + turned + " turned round");
 });
 
 test("FAIR: each find is in the picture exactly as often as the list says, nothing else of its group is, and the buddy is there once", () => {
@@ -305,16 +311,68 @@ test("a finger a little off still gets what he is after: a tap on the buddy (or 
   assert.ok(miss / tot < 0.02, "an 8px-off tap misses what he aimed at " + (miss / tot * 100).toFixed(1) + "% of the time");
 });
 
-test("the pictures: exactly the ones a place can draw, all in seek-art.js, each a whole SVG, with the Noto licence shipped beside them", () => {
-  const names = L.artNames();
-  assert.deepEqual(Object.keys(ART).sort(), names, "seek-art.js holds exactly the pictures the places draw (re-run tools/seek-art.js)");
-  for (const n of names) assert.match(ART[n], /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 \d+ \d+">[\s\S]+<\/svg>$/, n + " is a whole svg");
-  assert.ok(names.includes(D.LOGO), "the world's logo is drawn too");
-  const lic = fs.readFileSync(path.join(__dirname, "..", "NOTO-LICENSE.txt"), "utf8");
-  assert.match(lic, /Apache License\s+Version 2\.0/, "the Apache 2.0 licence text ships with the art");
-  const head = fs.readFileSync(path.join(__dirname, "..", "scripts", "seek-art.js"), "utf8").slice(0, 600);
-  assert.match(head, /Apache License, Version 2\.0/, "…and the art file names it");
-  assert.match(head, /Google/, "…and its author");
+test("the pictures: every place's sheet holds exactly the things its pictures can show, each in a square of its own, and the album every sticker", () => {
+  const tool = fs.readFileSync(path.join(__dirname, "..", "tools", "seek-people.py"), "utf8");
+  const list = (n) => [...new RegExp("^" + n + " = \\[([\\s\\S]*?)\\]$", "m").exec(tool)[1].matchAll(/\("(\w+)", /g)].map((m) => m[1]);
+  // the people: one sheet, in the order the tool draws them; a crowd's by shirt, anybody else's by skin tone
+  const people = list("CROWD").concat(list("SELF"), list("HATS")), first = {};
+  let n = 0;
+  for (const k of people) { first[k] = n; n += L.inCrowd(k) ? L.SHIRTS : D.TONES.length; }
+  assert.deepEqual(P.FOLK, first, "where each person's pictures start");
+  assert.deepEqual(people.slice().sort(), Object.keys(D.KINDS).filter((k) => D.KINDS[k].tone).sort(), "everybody with a skin tone is drawn");
+  assert.ok(n <= P.SHAPE.folk[1] * P.SHAPE.folk[2] && n > P.SHAPE.folk[1] * (P.SHAPE.folk[2] - 1), "…and fits the sheet");
+  assert.deepEqual(Object.keys(P.AT), D.PLACES.map((p) => p.id), "a sheet a place");
+  for (const p of D.PLACES) {
+    const mine = L.kindsIn(p.id), at = P.AT[p.id], [, cols, rows] = P.SHAPE[p.id], taken = new Set();
+    assert.deepEqual(Object.keys(at).sort(), mine.filter((k) => !(k in P.FOLK)), p.id + ": exactly the things it can show (run tools/seek-sheets.py)");
+    for (const k in at) {
+      const [x, y, m] = at[k];
+      assert.equal(m, D.KINDS[k].size >= 138 ? 2 : 1, p.id + ": " + k + " has the dots it is drawn at");
+      assert.ok(x >= 0 && y >= 0 && x + m <= cols && y + m <= rows, p.id + ": " + k + " is on the sheet");
+      for (let i = 0; i < m; i++) for (let j = 0; j < m; j++) { const c = (x + i) + "," + (y + j); assert.ok(!taken.has(c), p.id + ": " + k + " shares a square"); taken.add(c); }
+    }
+    const emoji = mine.map((k) => D.KINDS[k].art);
+    assert.equal(new Set(emoji).size, emoji.length, p.id + ": no two things stand in as the same emoji");
+    // …whatever the level and the picture
+    for (let level = 0; level < D.LEVELS.length; level++) for (let seed = 1; seed <= 6; seed++) {
+      for (const it of L.layout(p.id, { seed, level }).items) if (it.role !== "buddy") assert.ok(mine.includes(it.kind), p.id + ": " + it.kind + " is on its sheet");
+    }
+  }
+  assert.deepEqual(P.ALBUM, L.albumKinds(), "the album's stickers, in its own order");
+  assert.ok(P.ALBUM.length <= P.SHAPE.album[1] * P.SHAPE.album[2], "…and they fit");
+});
+
+test("the furniture: every bench, house and stall of the ground has a picture of its own, standing where its drawing does", () => {
+  const used = {}, tool = fs.readFileSync(path.join(__dirname, "..", "tools", "seek-set.py"), "utf8");
+  for (const p of D.PLACES) for (let seed = 1; seed <= 5; seed++) {
+    const svg = L.groundSvg(p.id, seed);
+    for (const m of svg.matchAll(/<g data-set="([^"]*)" data-at="([^"]*)">/g)) {
+      const [x, y, w, h] = m[2].split(" ").map(Number), pic = P.SET[m[1]];
+      assert.ok(pic, p.id + ": no picture of a " + m[1] + " (run tools/seek-sheets.py)");
+      assert.ok([x, y, w, h].every(Number.isFinite) && (w > 0 || h > 0), p.id + ": " + m[0]);
+      const wide = w || h * pic[2] / pic[3], tall = h || wide * pic[3] / pic[2];
+      assert.ok(x > -60 && x < D.W + 60 && y > 0 && y - tall < p.h, p.id + ": the " + m[1] + " is in the picture");
+      // a picture that is told both its sides is not pulled out of shape
+      if (w && h) assert.ok(Math.abs(Math.log(wide / tall / (pic[2] / pic[3]))) < 0.35, p.id + ": the " + m[1] + " keeps its shape");
+      used[m[1]] = true;
+    }
+    // every kind of piece we have a model of is told apart from the drawn ones
+    for (const g of p.ground) if (["bench", "lamp", "bush", "tree", "bed", "building", "marketstall", "rocks", "fence", "kelp", "reef"].includes(g[0])) assert.ok(svg.includes("data-set="), p.id + ": its " + g[0]);
+  }
+  assert.deepEqual(Object.keys(P.SET).sort(), Object.keys(used).sort(), "nothing on the sheet that no picture uses");
+  const order = [.../^ORDER = \{([\s\S]*?)^\}/m.exec(tool)[1].matchAll(/: "([^"]+)"/g)].flatMap((m) => m[1].split(" "));
+  assert.deepEqual(order.slice().sort(), Object.keys(P.SET).sort(), "the tool draws exactly these");
+  const all = Object.entries(P.SET);
+  all.forEach(([a, [x, y, w, h]], i) => {
+    assert.ok(x >= 0 && y >= 0 && x + w <= P.SIZE[0] && y + h <= P.SIZE[1], a + " is on the sheet");
+    all.slice(i + 1).forEach(([b, r]) => assert.ok(x + w <= r[0] || r[0] + r[2] <= x || y + h <= r[1] || r[1] + r[3] <= y, a + " and " + b + " share dots"));
+  });
+  // the five houses: the tool's own list is the town's
+  const homes = [.../^HOMES = \((.*)\)$/m.exec(tool)[1].matchAll(/\((\d+), (\d+), "(#\w+)", "(#\w+)", (True|False)\)/g)].map((m) => [+m[1], +m[2], m[3], m[4], m[5] === "True"]);
+  const town = L.placeOf("town").ground.filter((g) => g[0] === "building").map((g) => [g[3], g[4], g[5], g[6], g[7] === "peak"]);
+  assert.deepEqual(homes, town, "the houses are the ones the town asks for");
+  const stalls = new Set(D.PLACES.flatMap((p) => p.ground.filter((g) => g[0] === "marketstall").map((g) => g[4]))), awnings = /^COLOURS = \((.*)\)$/m.exec(tool)[1].match(/#\w+/g);
+  for (const c of stalls) assert.ok(awnings.includes(c), "a stall's awning is " + c);
 });
 
 test("the ground: one flat svg per picture — no ids, no filters, no gradients (nothing to collide with another svg on the page) — and every mark kind a place uses is drawn", () => {
@@ -371,21 +429,36 @@ test("things stand IN the world: what lives on a road, rails or a runway stands 
     }
   }
   assert.ok(laned >= 50, "lanes are really used (" + laned + ")");
+  // a street's buildings all stand on its line: Busy Town's shops used to float in front of the houses
+  let built = 0;
+  for (const p of D.PLACES) for (const z of p.zones.filter((q) => q.street)) for (const seed of SEEDS.slice(0, 4)) {
+    const items = L.layout(p.id, { seed, level: 1 }).items;
+    for (const k of z.props) {
+      const it = items.find((q) => q.kind === k && q.role === "prop");
+      assert.ok(Math.abs(it.y + it.size / 2 - z.street) < 0.01, p.id + ": the " + k + " stands on the street, not above it");
+      built++;
+    }
+  }
+  assert.ok(built >= 20, "streets are really used (" + built + ")");
 });
 
-test("a crowd wears every colour: a person's orange clothes are recoloured to one of the shirts, skin and hair never touched", () => {
-  const ART = require("../scripts/seek-art.js");
-  const svg = ART["person-walking-medium-skin-tone"];
-  assert.equal(L.recolor(svg, 0), svg, "shirt 0 is Noto's own orange");
-  const blue = L.recolor(svg, 2);
-  assert.notEqual(blue, svg, "another shirt changes the picture");
-  assert.ok(!/#ed6d23/i.test(blue), "the orange shirt is gone");
-  for (const skin of ["#ba8d68", "#a47b62", "#6d4c41"]) assert.ok(blue.indexOf(skin) >= 0, "skin and hair " + skin + " stay");
+test("a crowd wears every colour: a shirt has a picture of its own, on a skin tone that goes round with it", () => {
+  for (const kind of D.CLUES.colourKinds) for (let sh = 0; sh < L.SHIRTS; sh++) {
+    const a = L.personAs(kind, 0, sh);
+    assert.ok(a.includes(D.TONES[sh % 3]) && a.endsWith("~" + sh), kind + " " + a);
+    assert.equal(L.variantOf(kind, a), sh, "the picture is the shirt's");
+    assert.ok(!L.artBase(a).includes("~"), "…and the emoji has no shirt in it");
+  }
+  D.TONES.forEach((t, i) => { const a = L.personAs("cook", i, 5); assert.ok(a.includes(t) && !a.includes("~")); assert.equal(L.variantOf("cook", a), i, "anybody else's picture is their skin tone's"); });
   // a real picture's people wear several shirts
   const o = L.layout("park", { seed: 11, level: 2 });
-  const shirts = new Set(o.items.filter((it) => (D.KINDS[it.kind] || {}).tone).map((it) => (it.art.split("~")[1] || "0")));
+  const shirts = new Set(o.items.filter((it) => L.inCrowd(it.kind)).map((it) => L.variantOf(it.kind, it.art)));
   assert.ok(shirts.size >= 4, "a crowd in several colours (" + [...shirts].join(",") + ")");
-  for (const it of o.items) if (it.role !== "buddy") assert.ok(ART[L.artBase(it.art)], it.art + " has a picture");
+  // the shirt a clue names is the color its card shows (tools/seek-people.py paints them)
+  const paint = /^SHIRTS = \((.*)\)$/m.exec(fs.readFileSync(path.join(__dirname, "..", "tools", "seek-people.py"), "utf8"))[1].match(/#\w{6}/g);
+  assert.equal(paint.length, L.SHIRTS);
+  const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  for (const sh in D.CLUES.swatch) assert.ok(Math.hypot(...rgb(paint[sh]).map((v, i) => v - rgb(D.CLUES.swatch[sh])[i])) < 60, D.CLUES.colours[sh] + ": the shirt and the card's dot are one color");
 });
 
 test("every line the world says is words, never a picture", () => {

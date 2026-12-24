@@ -5,9 +5,9 @@
 // never registered in JoshFramework, so Josh's Sticker Book stays his 200+.
 //
 // The picture is DOM, not a canvas: a tall scene in a native scroller (the
-// momentum scroll iOS gives for free), every thing an <img> of its Noto
-// picture placed by percentages, so the same layout fills any width with no
-// resize code. A tap is judged by GEOMETRY (SeekLogic.hitTest over the
+// momentum scroll iOS gives for free), every thing a cut-out of the place's own
+// sheet of pictures (scripts/seek-pics.js) placed by percentages, so the same
+// layout fills any width with no resize code. A tap is judged by GEOMETRY (SeekLogic.hitTest over the
 // things' round bodies, topmost first), never by which box the browser hit —
 // a picture's transparent corner must not steal a tap from what it overlaps.
 //
@@ -19,8 +19,8 @@
 (function (global) {
   "use strict";
   const doc = global.document;
-  const D = global.SeekData, L = global.SeekLogic, ART = global.SeekArt;
-  if (!doc || !D || !L || !ART) return;
+  const D = global.SeekData, L = global.SeekLogic, P = global.SeekPics;
+  if (!doc || !D || !L || !P) return;
   const PLACES = D.PLACES;
   const $ = (id) => doc.getElementById(id);
   const now = () => (global.performance && global.performance.now ? global.performance.now() : Date.now());
@@ -30,6 +30,8 @@
   // engine places things and an old half-found picture would mark the wrong
   // things, so it is dropped (its ⭐ stay).
   const LAYOUT = 3;
+  // one place built again drops only ITS half-found pictures
+  const layoutOf = (id) => LAYOUT + ((L.placeOf(id) || {}).rebuilt || 0) / 10;
   const ECHO_MS = 350;       // the second tap of a double tap
   const HINT_AFTER_MS = 20000; // a list card shows WHERE only after he has looked this long
   const TOL_PX = 22;         // a finger just beside a small picture still gets it
@@ -51,9 +53,9 @@
     if (raw.runs && typeof raw.runs === "object") {
       for (const id of Object.keys(raw.runs)) {
         const r = raw.runs[id];
-        if (!isPlace(id) || !r || typeof r !== "object" || r.v !== LAYOUT) continue;
+        if (!isPlace(id) || !r || typeof r !== "object" || r.v !== layoutOf(id)) continue;
         if (!Array.isArray(r.found)) continue;
-        s.runs[id] = { v: LAYOUT, seed: nat(r.seed), level: Math.min(D.LEVELS.length - 1, nat(r.level)), found: r.found.filter((n) => Number.isInteger(n) && n >= 0), story: r.story === true, night: r.night === true };
+        s.runs[id] = { v: layoutOf(id), seed: nat(r.seed), level: Math.min(D.LEVELS.length - 1, nat(r.level)), found: r.found.filter((n) => Number.isInteger(n) && n >= 0), story: r.story === true, night: r.night === true };
       }
     }
     // seen: every kind he has found, ever (the album) — a kind this build
@@ -122,22 +124,46 @@
   }
 
   // ---- Pictures ------------------------------------------------------------------
-  const URL_CACHE = {};
-  function picUrl(name) {
-    if (!URL_CACHE[name]) {
-      const [base, shirt] = String(name).split("~");
-      const svg = shirt ? L.recolor(ART[base] || "", +shirt) : ART[base] || "";
-      URL_CACHE[name] = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-    }
-    return URL_CACHE[name];
+  // Every thing is an emoji in the data and a cut-out of a sheet on the page: the
+  // place's own sheet, the people's (sk-folk) or the album's small one. The emoji shows,
+  // in the thing's own room, only if the sheet is late (JoshToys.cutout, which holds a
+  // sheet once however many things wear it). `name` is the layout's: a person's says
+  // which skin tone and shirt.
+  function thing(kind, name, cls, sheet) {
+    const el = doc.createElement("span");
+    el.className = "seek-pic " + (cls || "");
+    el.dataset.art = name;
+    const [id, x, y, m] = where(kind, name, sheet), sh = P.SHAPE[id];
+    const emoji = '<svg viewBox="0 0 100 100"><text x="50" y="50" dy=".36em" font-size="80" text-anchor="middle">' + L.artBase(name) + "</text></svg>";
+    el.innerHTML = global.JoshToys && sh ? global.JoshToys.cutout("sk-" + id, [x, y, m, m], [sh[1], sh[2]], emoji) : emoji;
+    return el;
   }
-  function img(name, cls) {
-    const i = doc.createElement("img");
-    i.className = cls || "";
-    i.src = picUrl(name);
-    i.alt = "";
-    i.draggable = false;
-    return i;
+  function where(kind, name, sheet) {
+    if (sheet === "album") { const i = P.ALBUM.indexOf(kind), c = P.SHAPE.album[1]; return ["album", i % c, Math.floor(i / c), 1]; }
+    if (P.FOLK[kind] != null) { const i = P.FOLK[kind] + L.variantOf(kind, name), c = P.SHAPE.folk[1]; return ["folk", i % c, Math.floor(i / c), 1]; }
+    const at = (P.AT[sheet] || {})[kind];
+    return at ? [sheet].concat(at) : [""];
+  }
+  // Its sheets come in a moment: until then nothing, rather than a hundred emojis that
+  // turn into something else (and after 0.7s the emojis, so there is always a game).
+  function awaitPics(screen, ids) {
+    const T = global.JoshToys, done = () => screen.classList.remove("seek-wait");
+    if (!T) return;
+    let n = ids.length;
+    screen.classList.add("seek-wait");
+    global.setTimeout(done, T.PATIENCE_MS);
+    ids.forEach((id) => T.load("sk-" + id, () => { n -= 1; if (!n) done(); }));
+  }
+  // …on the sheet of the place he is in
+  const here = (kind, name, cls) => thing(kind, name, cls, run.place.id);
+  // A place's own picture: the one on its door.
+  function placePic(p, cls) {
+    const el = doc.createElement("span");
+    el.className = "seek-pic " + (cls || "");
+    el.setAttribute("aria-hidden", "true");
+    const T = global.JoshToys, old = D.KINDS[p.door].art;
+    if (T) el.innerHTML = T.cover("tl-seek", T.TILES.seek.indexOf("s-" + p.id), old); else el.textContent = old;
+    return el;
   }
   function buddyArt() {
     try { return global.JoshBuddy ? global.JoshBuddy.art() : ""; } catch (e) { return ""; }
@@ -220,7 +246,7 @@
       pic.className = "seek-door__pic";
       pic.dataset.pic = "s-" + p.id; // its own picture (JoshToys.wear, when the page is opened)
       pic.setAttribute("aria-hidden", "true");
-      pic.appendChild(img(D.KINDS[p.door].art, "seek-door__old"));
+      pic.textContent = D.KINDS[p.door].art;
       b.appendChild(pic);
       const lab = doc.createElement("span");
       lab.className = "seek-door__label";
@@ -311,13 +337,8 @@
 
   // Every kind a place's list can ask for, in the place's order (the album).
   function albumKinds(place) { return Object.keys(place.finds); }
-  function allAlbumKinds() {
-    const s = new Set();
-    for (const p of PLACES) for (const k of albumKinds(p)) s.add(k);
-    return [...s];
-  }
   function albumCount() {
-    const all = allAlbumKinds();
+    const all = L.albumKinds();
     return { got: all.filter((k) => save.seen[k] > 0).length, total: all.length };
   }
   function albumLine() {
@@ -325,8 +346,7 @@
     return c.got ? D.SAY.album(c.got, c.total) : D.SAY.albumEmpty;
   }
   function albumArt(kind) {
-    const k = D.KINDS[kind];
-    return k.tone ? k.art + "-medium-skin-tone" : k.art;
+    return D.KINDS[kind].tone ? L.personAs(kind, 1, 1) : D.KINDS[kind].art;
   }
   function paintAlbum() {
     const body = album.querySelector(".seek-albumbody");
@@ -338,7 +358,7 @@
       sec.className = "seek-albumsec";
       const h = doc.createElement("h2");
       h.className = "seek-albumsec__head";
-      h.appendChild(img(D.KINDS[p.door].art, "seek-albumsec__pic"));
+      h.appendChild(placePic(p, "seek-albumsec__pic"));
       const t = doc.createElement("span");
       t.textContent = p.name;
       h.appendChild(t);
@@ -352,7 +372,7 @@
         b.className = "seek-sticker tap" + (got ? " seek-sticker--got" : "");
         b.dataset.kind = kind;
         b.dataset.place = p.id;
-        b.appendChild(img(albumArt(kind), "seek-sticker__pic"));
+        b.appendChild(thing(kind, albumArt(kind), "seek-sticker__pic", "album"));
         b.setAttribute("aria-label", got ? D.KINDS[kind].say : "Not found yet. Look in " + p.name);
         b.addEventListener("click", () => {
           if (save.seen[kind] > 0) { bounce(b, "seek-sticker--pop"); say(D.SAY.sticker(D.KINDS[kind].say)); }
@@ -440,7 +460,7 @@
     // a Night Hunt is its own picture: it never carries on a daytime one
     if (parked && opts && opts.night && !parked.night) parked = null;
     let seed, found = [], story, night;
-    if (parked && parked.v === LAYOUT && parked.level === level) {
+    if (parked && parked.v === layoutOf(place.id) && parked.level === level) {
       seed = parked.seed;
       found = parked.found;
       story = parked.story;
@@ -464,6 +484,7 @@
     };
     save.last = place.id;
     titleEl.textContent = place.name;
+    awaitPics(play, [place.id, "set"].concat(run.items.some((it) => it.kind in P.FOLK) ? "folk" : [])); // (dinosaurs have no people)
     drawScene();
     drawTray();
     for (const i of found) if (run.items[i] && (run.items[i].role === "find" || run.items[i].role === "buddy")) mark(i, true);
@@ -488,8 +509,10 @@
     scene.classList.toggle("seek-scene--dark", !!run.place.dark);
     const g = doc.createElement("div");
     g.className = "seek-ground";
-    g.innerHTML = L.groundSvg(run.place.id, run.seed);
+    const svg = L.groundSvg(run.place.id, run.seed);
+    g.innerHTML = svg;
     scene.appendChild(g);
+    furnish(svg);
     const pct = (v, of) => (v / of) * 100 + "%";
     run.items.forEach((it, i) => {
       const el = doc.createElement("div");
@@ -513,13 +536,32 @@
         b.innerHTML = buddyArt() || "";
         el.appendChild(b);
       } else {
-        const pic = img(it.art, "seek-it__pic");
+        const pic = here(it.kind, it.art, "seek-it__pic");
         if (it.rot || it.flip) pic.style.transform = (it.rot ? "rotate(" + it.rot + "deg)" : "") + (it.flip ? " scaleX(-1)" : "");
         el.appendChild(pic);
       }
       scene.appendChild(el);
       run.els[i] = el;
     });
+  }
+
+  // The furniture of the ground (a bench, a house, a stall) has pictures: each stands where
+  // its drawing says, and the drawings step aside when the sheet is here (main.css).
+  function furnish(svg) {
+    if (!global.JoshToys) return;
+    const row = doc.createElement("div");
+    row.className = "seek-set";
+    let html = "";
+    for (const m of svg.matchAll(/data-set="([\w-]+)" data-at="([^"]+)"/g)) {
+      const at = P.SET[m[1]];
+      let [x, y, w, h] = m[2].split(" ").map(Number);
+      w = w || h * at[2] / at[3];
+      h = h || w * at[3] / at[2];
+      html += '<span class="seek-set__it" style="left:' + ((x - w / 2) / D.W * 100).toFixed(2) + "%;top:" + ((y - h) / run.H * 100).toFixed(3) + "%;width:" + (w / D.W * 100).toFixed(2) + "%;height:" + (h / run.H * 100).toFixed(3) + '%">' +
+        global.JoshToys.cutout("sk-set", at, P.SIZE, "") + "</span>";
+    }
+    row.innerHTML = html;
+    scene.appendChild(row);
   }
 
   function drawTray() {
@@ -537,7 +579,7 @@
         s.innerHTML = buddyArt() || "";
         b.appendChild(s);
       } else {
-        b.appendChild(img(e.art, "seek-card__pic"));
+        b.appendChild(here(e.kind, e.art, "seek-card__pic"));
       }
       if (e.n > 1) {
         const c = doc.createElement("span");
@@ -553,8 +595,9 @@
         if (e.clue.type === "colour") c.style.background = D.CLUES.swatch[e.clue.shirt];
         else {
           const prop = Object.keys(D.KINDS).find((k) => D.KINDS[k].prop && D.KINDS[k].say === e.clue.say);
-          if (prop) c.appendChild(img(D.KINDS[prop].art, "seek-card__cluepic"));
+          if (prop) c.appendChild(here(prop, D.KINDS[prop].art, "seek-card__cluepic"));
           else c.textContent = { bench: "🪑", "lamp post": "💡", "trash can": "🗑️", slide: "🎢", swings: "🎠", bush: "🌳", tree: "🌳", tent: "⛺", blanket: "🧺" }[e.clue.say] || "📍";
+          if (!prop && global.JoshToys) global.JoshToys.things(c, true);
         }
         b.appendChild(c);
       }
@@ -626,7 +669,7 @@
     const sayEl = bubble.querySelector(".seek-bubble__say");
     sayEl.textContent = "";
     if (e.kind === "buddy") { const s2 = doc.createElement("span"); s2.className = "seek-bubble__buddy art-fill"; s2.innerHTML = buddyArt(); sayEl.appendChild(s2); }
-    else sayEl.appendChild(img(e.art, "seek-bubble__pic"));
+    else sayEl.appendChild(here(e.kind, e.art, "seek-bubble__pic"));
     bubble.setAttribute("aria-label", run.friend + " asks: find " + nameOf(e));
   }
 
@@ -782,7 +825,7 @@
 
   // Shake a tree and something flies out of it: a bird, a butterfly, a bat —
   // never anything of a group the list asks for (it would be a second one).
-  const FLIERS = ["bird", "butterfly", "bat", "honeybee"];
+  const FLIERS = L.FLIERS;
   const TREEISH = ["tree", "pine", "palm", "plant", "web", "coral"];
   function flyOut(i) {
     try {
@@ -791,7 +834,7 @@
       const want = new Set(run.list.map((e) => L.groupOf(e.kind)));
       const kind = FLIERS.find((k) => !want.has(L.groupOf(k)));
       if (!kind) return;
-      const f = img(D.KINDS[kind].art, "seek-flyout");
+      const f = here(kind, D.KINDS[kind].art, "seek-flyout");
       f.setAttribute("aria-hidden", "true");
       f.style.left = (it.x / D.W) * 100 + "%";
       f.style.top = ((it.y - it.size * 0.3) / run.H) * 100 + "%";
@@ -811,7 +854,7 @@
       const a = el.getBoundingClientRect(), b = card.getBoundingClientRect();
       if (!a.width || !b.width) return;
       let f;
-      if (src && src.tagName === "IMG") { f = doc.createElement("img"); f.src = src.src; f.alt = ""; f.className = "seek-fly"; }
+      if (src && src.dataset.art) { f = src.cloneNode(true); f.className = "seek-pic seek-fly"; }
       else { f = doc.createElement("span"); f.className = "seek-fly art-fill"; f.innerHTML = buddyArt(); }
       f.setAttribute("aria-hidden", "true");
       const size = Math.min(a.width, 120);
@@ -883,13 +926,13 @@
     f.textContent = "";
     for (const e of run.list) {
       if (e.kind === "buddy") continue;
-      f.appendChild(img(e.art, "seek-win__pic"));
+      f.appendChild(here(e.kind, e.art, "seek-win__pic"));
     }
     const nx = L.placeOf(nextPlace(run.place.id));
     const next = win.querySelector(".seek-next");
     next.textContent = "";
     next.appendChild(doc.createTextNode("▶ "));
-    next.appendChild(img(D.KINDS[nx.door].art, "seek-next__pic"));
+    next.appendChild(placePic(nx, "seek-next__pic"));
     next.setAttribute("aria-label", "Next place: " + nx.name);
     win.hidden = false;
     win.__shownAt = now();
@@ -901,7 +944,7 @@
   function saveRun() {
     if (!run) return;
     if (run.list.every((e) => e.done)) delete save.runs[run.place.id];
-    else save.runs[run.place.id] = { v: LAYOUT, seed: run.seed, level: run.level, found: [...run.found], story: run.story, night: run.night };
+    else save.runs[run.place.id] = { v: layoutOf(run.place.id), seed: run.seed, level: run.level, found: [...run.found], story: run.story, night: run.night };
     persist(run.place.id);
   }
   function leavePlay() {
@@ -941,6 +984,7 @@
         doc.body.classList.add("seek-mode");
         doc.body.classList.remove("in-game");
         if (syncSave()) run = null;
+        awaitPics(album, ["album"]);
         paintAlbum();
         stand(album);
         album.hidden = false;
@@ -1005,13 +1049,8 @@
     flying: () => doc.querySelectorAll(".seek-fly").length,
     beam: () => (run && run.beam ? { ...run.beam } : null),
     surprise: () => surprisePlace(),
-    albumKinds: () => allAlbumKinds(),
+    albumKinds: () => L.albumKinds(),
   };
 
   try { build(); } catch (e) { console.error("Seek & Find: build failed:", e); }
-  // The front door's tile wears the world's magnifying glass.
-  try {
-    const mark = doc.querySelector("#start-seek .start-tile__art");
-    if (mark) { mark.textContent = ""; mark.appendChild(img(D.LOGO, "seek-logo")); }
-  } catch (e) { /* the emoji fallback stays */ }
 })(typeof window !== "undefined" ? window : globalThis);

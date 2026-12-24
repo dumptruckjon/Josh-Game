@@ -35,9 +35,10 @@ and then keep going." Each part shipped on its own.
 | 27 | Gobble Hole: everything he eats, in all 72 places, on the ground, in the meter and on the wall of all he ate (817) | built |
 | 28 | The last plain emojis (signs in words, menus, New Worlds), thick maps, and a picture that comes late moves nothing (822) | built |
 | 29 | An update keeps the pictures that did not change, and the app opens on a weak signal | built |
+| 30 | Seek & Find: everything in its eighteen busy pictures, its lists and its album (251 things, and people in every colour) | built |
 
-**Left alone on purpose:** flags (a flag is a flag), Seek & Find's busy pictures and the
-Color Book's pages (each has a style that works), the fort, and POOPA (Josh's own art).
+**Left alone on purpose:** flags (a flag is a flag), the Color Book's
+pages (line drawings, to be colored), the fort, and POOPA (Josh's own art).
 
 ## 1. What a picture has to do
 
@@ -295,8 +296,7 @@ Part 14, the doors of the other worlds:
   sits on the rug under the lands (where there is room), in his meter and at his party.
 - **Each land stands in a scene of its own** (the street, the sea, the glade, the fair, the
   city, the teahouse), and Gobble's home in the playroom.
-- **Seek & Find** (`tl-seek`): eighteen doors. The pictures INSIDE it stay the Noto art they
-  are made of; the doors belong to the app.
+- **Seek & Find** (`tl-seek`): eighteen doors. (The pictures inside it: part 30.)
 - **The last plain menus**: Seek & Find and its album in the woods, the Color Book in the
   reading room, Puzzles in the puzzle room, New Worlds in the glade, the Sticker Book in the
   playroom. Words that lie on a scene have paper behind them.
@@ -527,6 +527,30 @@ Part 29, an update that does not take his pictures away, and an app that opens i
   but gets three seconds; its scripts are shown from the phone's copy of this build and asked for
   behind it. "Works offline" had only ever been tested with NO signal, and a car has a bad one.
 - **Who is playing fills his phone** (Game Night): bigger faces and doors on a tall phone.
+
+Part 30, Seek & Find's busy pictures (they were flat emoji art, a 2MB script of it):
+
+- **One sheet a place.** A picture shows about thirty kinds of thing, spread over ten of the
+  games' sheets. `tools/seek-sheets.py` cuts them out and puts each place's on a sheet of its own
+  (about 180KB), and `JoshToys.cutout` shows a square of one. The biggest things (a castle, a bus)
+  take four cells, so they are sharp at the size they are drawn.
+- **The people are whole people** (`tools/seek-people.py`): walking, juggling, on a bike, in a
+  wheelchair, each in eight shirts or three skin tones, because a clue can ask for "the runner in
+  blue". A cook, a police officer and a pirate's friends stand up instead of being busts.
+- **An animal in a park has a body.** Thirteen of them (lion, bear, frog, sheep…) are only faces
+  on the games' cards. Among whole people a park of heads looked wrong at once, and only a photo
+  of a whole picture showed it.
+- **The furniture came too** (`tools/seek-set.py`, one sheet, `sk-set`): 37 models for benches, lamps,
+  stalls, tents, shops, rocks and a shipwreck. A 3D duck beside a flat bench looked like a sticker.
+  `seek-scenery.js` still draws each one, and `model()` marks where it stands; the picture is laid
+  exactly there and the drawing hides once the sheet is in. What a clue points at (`anchors`) did
+  not move. Grass, paths, water and roads stay drawn, with softer edges.
+- **Solid pictures show what flat ones hid**: Busy Town's shops floated in front of the houses, and
+  a third of the teachers' boards said "ABC" backwards. A zone can have a `street` its buildings
+  stand on, and a kind that can be read (`reads`) is never turned round.
+- To change a place or a model: `python3 tools/seek-people.py sk-folk sk-new sk-whole sk-big --out
+  /tmp/seek`, `python3 tools/seek-set.py ss-small ss-tall ss-wide --out /tmp/seek`, `python3
+  tools/seek-sheets.py /tmp/seek`, `node tools/pic-stamp.js`.
 
 To add a game: write its line in `tools/tile-sheets.py`, put its id in the same place in
 `TILES` (toys.js), and run `python3 tools/tile-art.py bits --out /tmp/bits` (and

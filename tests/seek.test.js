@@ -86,15 +86,16 @@ test("the front door's Seek & Find door opens it, with a door per place, and �
   await page.locator("#screen-start").waitFor({ state: "visible" });
   const order = await page.evaluate(() => [...document.querySelectorAll(".start-tile")].map((t) => t.id));
   assert.equal(order.indexOf("start-seek"), order.indexOf("start-board") + 1, "Seek & Find comes right after Game Night");
-  assert.equal(await page.locator("#start-seek .start-tile__art img").count(), 1, "the door wears the world's Noto magnifying glass");
+  assert.equal(await page.locator("#start-seek .start-tile__art .cover--front").count(), 1, "the door wears its cover");
   await page.waitForTimeout(400);
   await page.locator("#start-seek").click();
   await page.locator("#screen-seek-home").waitFor({ state: "visible" });
   assert.ok(await page.evaluate(() => document.body.classList.contains("seek-mode")), "the world's theme is on");
   const places = await page.evaluate(() => window.SeekData.PLACES.map((p) => p.id));
   assert.equal(await page.locator(".seek-door").count(), places.length, "one door per place");
-  const imgs = await page.evaluate(() => [...document.querySelectorAll(".seek-door img")].map((i) => i.complete && i.naturalWidth > 0));
-  assert.ok(imgs.length === places.length && imgs.every(Boolean), "every door's picture loads");
+  await page.waitForFunction(() => document.documentElement.classList.contains("covers-tl-seek"));
+  const imgs = await page.evaluate(() => [...document.querySelectorAll(".seek-door__pic .cover__new")].map((i) => getComputedStyle(i).backgroundPosition));
+  assert.ok(imgs.length === places.length && new Set(imgs).size === places.length, "every door wears a picture of its own");
   await page.waitForTimeout(400);
   await page.locator(".seek-exit").click();
   await page.locator("#screen-start").waitFor({ state: "visible" });
@@ -213,6 +214,20 @@ test("leaving mid-picture keeps what he found: the same picture comes back with 
   assert.equal(await page.locator(".seek-it--found").count(), 1, "…marked on the picture");
 });
 
+test("a place that was built again drops ITS old half-found picture (the finds would be other things now), its ⭐ stay, and every other place keeps its own", async () => {
+  const back = await page.evaluate(() => {
+    const D = window.SeekData, again = D.PLACES.find((p) => p.rebuilt), was = JSON.parse(localStorage.getItem("josh-seek-v1"));
+    const run = (v) => ({ v, seed: 5, level: 0, found: [3], story: false, night: false });
+    return { id: again.id, n: again.rebuilt, was: { ...was, stars: { [again.id]: 2, farm: 1 }, runs: { [again.id]: run(3), farm: run(3) } }, now: run(3 + again.rebuilt / 10) };
+  });
+  const boot = async (s) => { await go("#home", "#screen-home"); await page.evaluate((x) => localStorage.setItem("josh-seek-v1", JSON.stringify(x)), s); await page.reload({ waitUntil: "load" }); return page.evaluate(() => window.__SEEK.save()); };
+  const s = await boot(back.was);
+  assert.deepEqual(Object.keys(s.runs), ["farm"], "only the farm's half-found picture is still good");
+  assert.equal(s.stars[back.id], 2, "the ⭐ are his");
+  const t = await boot({ ...back.was, runs: { [back.id]: back.now } });
+  assert.deepEqual(Object.keys(t.runs), [back.id], "one started since is kept");
+});
+
 test("a list card says what to find; only after he has looked a while does it also SHOW where (a quiet hint, never a countdown)", async () => {
   await freshPlace("zoo");
   await page.evaluate(() => { window.__said.length = 0; });
@@ -237,24 +252,68 @@ test("a list card says what to find; only after he has looked a while does it al
   assert.ok(top0 >= 0);
 });
 
-test("every place opens, draws its ground and every picture in it loads", async () => {
+test("every place opens on its own ground, and every thing in it wears ITS picture: the right square of the right sheet, whole, and no two things alike", async () => {
+  await freshPlace("park"); // (on screen, so everything has a size)
   const places = await page.evaluate(() => window.SeekData.PLACES.map((p) => p.id));
+  const bad = [];
   for (const id of places) {
     await page.evaluate((p) => window.__SEEK.start(p, { fresh: true }), id);
-    await page.waitForTimeout(200);
-    const m = await page.evaluate(() => ({
-      ground: !!document.querySelector(".seek-ground svg"),
-      n: document.querySelectorAll(".seek-it").length,
-      broken: [...document.querySelectorAll(".seek-it img, .seek-card img")].filter((i) => !(i.complete && i.naturalWidth > 0)).length,
-      sceneH: document.querySelector(".seek-scene").getBoundingClientRect().height,
-      sceneW: document.querySelector(".seek-scene").getBoundingClientRect().width,
-    }));
+    await page.waitForFunction((p) => { const c = document.documentElement.classList; return c.contains("covers-sk-" + p) && c.contains("covers-sk-set") && !document.querySelector(".seek-wait") && [...document.querySelectorAll(".seek-it .cover__new")].every((e) => getComputedStyle(e).display === "block"); }, id);
+    const m = await page.evaluate(async (place) => {
+      const T = window.JoshToys, P = window.SeekPics, L = window.SeekLogic, out = [], ink = {};
+      const items = window.__SEEK.items();
+      // what a square of a sheet holds: how much of it is drawn on, and a small copy to compare
+      const pixels = (sheet, x, y, n) => {
+        const key = [sheet, x, y].join();
+        if (ink[key]) return ink[key];
+        const w = P.SHAPE[sheet][0], cv = document.createElement("canvas"), c = cv.getContext("2d");
+        cv.width = cv.height = 24;
+        c.drawImage(ink[sheet], x * w, y * w, n * w, n * w, 0, 0, 24, 24);
+        const d = c.getImageData(0, 0, 24, 24).data;
+        let x0 = 24, x1 = -1, y0 = 24, y1 = -1;
+        for (let i = 0; i < 576; i++) if (d[i * 4 + 3] > 60) { x0 = Math.min(x0, i % 24); x1 = Math.max(x1, i % 24); y0 = Math.min(y0, i / 24 | 0); y1 = Math.max(y1, i / 24 | 0); }
+        return (ink[key] = { wide: x1 - x0 + 1, tall: y1 - y0 + 1, d: [...d] });
+      };
+      for (const id of [place, "folk"]) await new Promise((ok, no) => { const im = ink[id] = new Image(); im.onload = ok; im.onerror = () => no(new Error("no sheet " + id)); im.src = T.srcOf("sk-" + id); });
+      const seen = {};
+      for (const el of document.querySelectorAll(".seek-it:not(.seek-it--buddy)")) {
+        const kind = el.dataset.kind, art = items[+el.dataset.i].art, box = el.querySelector(".cover"), pic = box.querySelector(".cover__new"), cs = getComputedStyle(pic);
+        const sheet = kind in P.FOLK ? "folk" : place, [, cols, rows] = P.SHAPE[sheet];
+        const at = sheet === "folk" ? [(P.FOLK[kind] + L.variantOf(kind, art)) % cols, Math.floor((P.FOLK[kind] + L.variantOf(kind, art)) / cols), 1] : P.AT[place][kind];
+        if (cs.display !== "block" || T.sheetOf(cs.backgroundImage) !== "sk-" + sheet) { out.push(kind + ": not wearing " + sheet); continue; }
+        const [bx, by] = cs.backgroundPosition.split(" ").map(parseFloat), [sx] = cs.backgroundSize.split(" ").map(parseFloat), n = Math.round(cols / (sx / 100));
+        const got = [Math.round(bx / 100 * (cols - n)), Math.round(by / 100 * (rows - n)), n];
+        if (got.join() !== at.join()) out.push(kind + ": shows " + got + ", not " + at);
+        const r = pic.getBoundingClientRect(), e = el.getBoundingClientRect();
+        if (Math.abs(r.width / r.height - 1) > 0.02 && !items[+el.dataset.i].rot) out.push(kind + ": squashed " + r.width + "x" + r.height);
+        if (Math.abs(r.width - e.width) > 1 && !items[+el.dataset.i].rot) out.push(kind + ": not its own size");
+        const i = pixels(sheet, ...at);
+        if (Math.max(i.wide, i.tall) < 21) out.push(kind + ": small in its square (" + i.wide + "x" + i.tall + ")");
+        if (!seen[kind]) seen[kind] = i.d;
+      }
+      const names = Object.keys(seen);
+      names.forEach((a, k) => names.slice(k + 1).forEach((b) => { let d = 0; for (let i = 0; i < seen[a].length; i++) d += Math.abs(seen[a][i] - seen[b][i]); if (d / 576 < 40) out.push(a + " and " + b + " look alike (" + Math.round(d / 576) + ")"); }));
+      const box = document.querySelector(".seek-scene").getBoundingClientRect();
+      // the furniture: a picture for every drawing that has one, where the drawing was, and the drawing gone
+      const drawings = [...document.querySelectorAll(".seek-ground [data-set]")], pieces = [...document.querySelectorAll(".seek-set__it")];
+      if (drawings.length !== pieces.length) out.push("furniture: " + pieces.length + " pictures for " + drawings.length + " drawings");
+      drawings.forEach((d, i) => {
+        const name = d.dataset.set, at = P.SET[name], [x, y] = d.dataset.at.split(" ").map(Number), r = pieces[i].getBoundingClientRect(), pic = pieces[i].querySelector(".cover__new"), cs = getComputedStyle(pic), k = box.width / window.SeekData.W;
+        if (getComputedStyle(d).display !== "none") out.push(name + ": its drawing still shows");
+        if (cs.display !== "block" || T.sheetOf(cs.backgroundImage) !== "sk-set") out.push(name + ": no picture");
+        if (Math.abs(r.left + r.width / 2 - box.left - x * k) > 1.5 || Math.abs(r.bottom - box.top - y * k) > 1.5) out.push(name + ": not where it was drawn");
+        if (Math.abs(r.width / r.height / (at[2] / at[3]) - 1) > 0.4) out.push(name + ": squashed");
+        const [px, py] = cs.backgroundPosition.split(" ").map(parseFloat);
+        if (Math.abs(px / 100 * (P.SIZE[0] - at[2]) - at[0]) > 1.5 || Math.abs(py / 100 * (P.SIZE[1] - at[3]) - at[1]) > 1.5) out.push(name + ": shows another piece");
+      });
+      return { out: [...new Set(out)], ground: !!document.querySelector(".seek-ground svg"), n: document.querySelectorAll(".seek-it").length, kinds: names.length, shape: box.height / box.width, want: L.placeOf(place).h / window.SeekData.W };
+    }, id);
     assert.ok(m.ground, id + ": the ground is drawn");
-    assert.ok(m.n > 50, id + ": a busy picture (" + m.n + ")");
-    assert.equal(m.broken, 0, id + ": every picture loads");
-    const P = await page.evaluate((p) => window.SeekData.PLACES.find((x) => x.id === p).h / window.SeekData.W, id);
-    assert.ok(Math.abs(m.sceneH / m.sceneW - P) < 0.01, id + ": the picture keeps its shape (" + (m.sceneH / m.sceneW).toFixed(3) + ")");
+    assert.ok(m.n > 50 && m.kinds > 8, id + ": a busy picture (" + m.n + " things, " + m.kinds + " kinds)");
+    assert.ok(Math.abs(m.shape - m.want) < 0.01, id + ": the picture keeps its shape");
+    bad.push(...m.out.map((o) => id + ": " + o));
   }
+  assert.deepEqual(bad, []);
   assert.equal(pageErrors.length, 0, pageErrors.join(" | "));
 });
 
@@ -319,7 +378,7 @@ test("the fun layer: 🎲 Surprise opens a place he has not finished, a find FLI
   const got = await page.evaluate(() => [...new Set([...document.querySelectorAll(".seek-sticker--got")].map((b) => b.dataset.kind))].sort());
   assert.deepEqual(got, Object.keys(sv.seen).filter((k) => sv.seen[k] > 0).sort(), "a full sticker exactly for each thing found");
   const ghost = page.locator(".seek-sticker:not(.seek-sticker--got)").first();
-  assert.ok(Number(await ghost.locator("img").evaluate((im) => getComputedStyle(im).opacity)) < 0.5, "the rest are ghosts");
+  assert.ok(Number(await ghost.locator(".seek-pic").evaluate((im) => getComputedStyle(im).opacity)) < 0.5, "the rest are ghosts");
   await page.evaluate(() => { window.__said.length = 0; });
   await ghost.click();
   await page.waitForTimeout(200);
@@ -520,7 +579,7 @@ test("a STORY picture: a friend's bubble shows what they lost, the cards after i
   const ui = await page.evaluate(() => ({
     bubble: !document.querySelector(".seek-bubble").hidden && document.querySelector(".seek-bubble").getBoundingClientRect().height >= 75,
     who: !!document.querySelector(".seek-bubble__who svg"),
-    want: !!document.querySelector(".seek-bubble__say img, .seek-bubble__say svg"),
+    want: !!document.querySelector(".seek-bubble__say .seek-pic .cover__new, .seek-bubble__buddy"),
     cards: [...document.querySelectorAll(".seek-card")].map((c) => ({ now: c.classList.contains("seek-card--now"), locked: c.classList.contains("seek-card--locked"), q: getComputedStyle(c.querySelector(".seek-card__q")).display })),
   }));
   assert.ok(ui.bubble && ui.who && ui.want, "the bubble: the friend, and what they want");

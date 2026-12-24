@@ -104,38 +104,26 @@
     return best;
   }
 
-  // A crowd wears every colour: Noto dresses all its people in one orange, so
-  // a person's picture carries a SHIRT ("~n"), and the page recolours that
-  // orange to shirt n (recolor below). Shirt 0 is Noto's own orange.
-  const SHIRTS = [null, 0, 210, 130, 280, 50, 330, 175];
-  function personArt(r, k) {
+  // A crowd wears every colour. A person's picture is their emoji in a skin tone, and one
+  // of the crowd (CLUES.colourKinds: somebody a clue can call "the runner in blue") wears a
+  // SHIRT as well ("~n"). Every shirt was made on one skin tone (tools/seek-people.py), so
+  // the tone goes round with it.
+  const SHIRTS = 8;
+  const inCrowd = (kind) => D.CLUES.colourKinds.indexOf(kind) >= 0;
+  function personAs(kind, tone, sh) {
+    const [first, ...rest] = Array.from(D.KINDS[kind].art), crowd = inCrowd(kind);
+    return first + D.TONES[crowd ? sh % D.TONES.length : tone] + rest.join("") + (crowd ? "~" + sh : "");
+  }
+  function personArt(r, kind) {
+    const k = D.KINDS[kind];
     if (!k.tone) return k.art;
-    const base = k.art + "-" + pick(r, D.TONES) + "-skin-tone";
-    const sh = Math.floor(r() * SHIRTS.length);
-    return sh ? base + "~" + sh : base;
+    const tone = D.TONES.indexOf(pick(r, D.TONES));
+    return personAs(kind, tone, Math.floor(r() * SHIRTS));
   }
-  // The picture a drawn name stands for (its art, without the shirt).
+  // The emoji a drawn name stands for (without the shirt), and which of a person's pictures
+  // it is (a crowd's: the shirt; anybody else's: the skin tone).
   const artBase = (name) => String(name).split("~")[0];
-  // Recolour a person's orange clothes to shirt n's hue. Orange here is a
-  // strongly saturated colour of hue 15-40 (skin and hair are never that
-  // saturated); its lightness is kept, so the folds and shading survive.
-  function recolor(svg, n) {
-    const hue = SHIRTS[n];
-    if (hue == null) return svg;
-    return svg.replace(/#([0-9a-fA-F]{6})\b/g, (m, h) => {
-      const R = parseInt(h.slice(0, 2), 16) / 255, G = parseInt(h.slice(2, 4), 16) / 255, B = parseInt(h.slice(4, 6), 16) / 255;
-      const mx = Math.max(R, G, B), mn = Math.min(R, G, B), l = (mx + mn) / 2, d = mx - mn;
-      if (d === 0) return m;
-      const sat = d / (1 - Math.abs(2 * l - 1));
-      let hh = mx === R ? ((G - B) / d) % 6 : mx === G ? (B - R) / d + 2 : (R - G) / d + 4;
-      hh = (hh * 60 + 360) % 360;
-      if (sat < 0.72 || hh < 12 || hh > 42 || l < 0.3 || l > 0.75) return m;
-      const c = (1 - Math.abs(2 * l - 1)) * Math.min(sat, 0.8), x = c * (1 - Math.abs(((hue / 60) % 2) - 1)), o = l - c / 2;
-      const [r1, g1, b1] = hue < 60 ? [c, x, 0] : hue < 120 ? [x, c, 0] : hue < 180 ? [0, c, x] : hue < 240 ? [0, x, c] : hue < 300 ? [x, 0, c] : [c, 0, x];
-      const to = (v) => ("0" + Math.round((v + o) * 255).toString(16)).slice(-2);
-      return "#" + to(r1) + to(g1) + to(b1);
-    });
-  }
+  const variantOf = (kind, name) => (inCrowd(kind) ? +String(name).split("~")[1] || 0 : Math.max(0, D.TONES.findIndex((t) => String(name).indexOf(t) >= 0)));
 
   // How much of item i shows: the share of points over its body that nothing
   // drawn in front of it (later in the list) covers.
@@ -277,7 +265,7 @@
         let at = bestSpot(r, pick(r, homes), sz, items, H, 16);
         for (let t = 0; t < 12 && blocksBuddy(items, at.x, at.y, sz); t++) at = bestSpot(r, pick(r, homes), sz, items, H, 16);
         const it = add(l.kind, at, i ? "decoy" : "find");
-        it.art = artBase(it.art) + "~" + sh;
+        it.art = personAs(l.kind, 0, sh);
         if (!i) l.art = it.art;
       });
       l.clue = { type: "colour", shirt: shirts[0], word: "in " + C.colours[shirts[0]] };
@@ -390,9 +378,10 @@
     const add = (kind, at, role, artName) => {
       const k = D.KINDS[kind];
       const it = {
-        kind, art: artName || personArt(r, k), x: at.x, y: at.y, size: sizeOf(kind), role,
+        kind, art: artName || personArt(r, kind), x: at.x, y: at.y, size: sizeOf(kind), role,
         rot: k.prop || k.sky ? 0 : Math.round((r() - 0.5) * 16), flip: !k.prop && r() < 0.5,
       };
+      if (k.reads) it.flip = false;   // (writing and clock faces are never shown backwards)
       it.z = bottomOf(it);
       items.push(it);
       return it;
@@ -414,8 +403,9 @@
       ps.forEach((p, i) => {
         const sz = sizeOf(p), slot = D.W / ps.length;
         const x = Math.max(sz / 2, Math.min(D.W - sz / 2, slot * (i + 0.5) + (r() - 0.5) * slot * 0.35));
+        // (a STREET is a line its buildings stand on, so none of them floats)
         const y = Math.max(z.rect[1] + sz * 0.35, Math.min(z.rect[1] + z.rect[3] - sz / 2, z.rect[1] + z.rect[3] * (0.25 + r() * 0.45)));
-        add(p, { x, y }, "prop");
+        add(p, { x, y: z.street ? z.street - sz / 2 : y }, "prop");
       });
     }
     // little scenes the world is set up for (the kite flier at the end of the
@@ -603,15 +593,26 @@
     return best;
   }
 
-  // Every picture name a place can draw (for the art bundle and its test).
-  function artNames() {
-    const s = new Set([D.LOGO]);
-    for (const k of Object.keys(D.KINDS)) {
-      const v = D.KINDS[k];
-      if (v.tone) for (const t of D.TONES) s.add(v.art + "-" + t + "-skin-tone");
-      else s.add(v.art);
-    }
-    return [...s].sort();
+  // Every kind of thing a place's pictures can show, wherever its data names one (its
+  // sheet of pictures holds exactly these: tools/seek-sheets.py). `ground` and `marks` are
+  // drawn, and name shapes of their own.
+  const FLIERS = ["bird", "butterfly", "bat", "honeybee"];   // what a shaken tree lets out
+  function kindsIn(placeId) {
+    const out = new Set(FLIERS);
+    const walk = (v, at) => {
+      if (typeof v === "string") { if (D.KINDS[v] && at !== "id" && at !== "name") out.add(v); }
+      else if (Array.isArray(v)) v.forEach((x) => walk(x, at));
+      else if (v && typeof v === "object") for (const k of Object.keys(v)) if (k !== "ground" && k !== "marks") { if (at === "kinds" && D.KINDS[k]) out.add(k); walk(v[k], k); }
+    };
+    walk(placeOf(placeId), "");
+    return [...out].sort();
+  }
+
+  // Every sticker in the album: what the places' lists can ask for, each once.
+  function albumKinds() {
+    const out = new Set();
+    for (const p of D.PLACES) for (const k of Object.keys(p.finds)) out.add(k);
+    return [...out];
   }
 
   // ---- The ground: everything drawn BEHIND the things ---------------------------
@@ -648,7 +649,7 @@
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + D.W + " " + p.h + '" preserveAspectRatio="none" aria-hidden="true" focusable="false">' + s + "</svg>";
   }
 
-  const SeekLogic = { clueHolds, anchors, atMark, heldBy, FAR, recolor, artBase, SHIRTS, groundSvg, MARK, rng, hash, layout, hitTest, peekThrough, visibleFrac, groupOf, placeOf, levelOf, inZone, artNames, rOf, BODY };
+  const SeekLogic = { clueHolds, anchors, atMark, heldBy, FAR, personAs, variantOf, inCrowd, artBase, SHIRTS, groundSvg, MARK, rng, hash, layout, hitTest, peekThrough, visibleFrac, groupOf, placeOf, levelOf, inZone, kindsIn, albumKinds, FLIERS, rOf, BODY };
   if (typeof module !== "undefined" && module.exports) module.exports = SeekLogic;
   global.SeekLogic = SeekLogic;
 })(typeof window !== "undefined" ? window : globalThis);
