@@ -22,6 +22,9 @@ BITS = ("hand point eyes ear note glass paw sock shoe sandwich map magnet plane 
         "tile-zhong tile-fa tile-dots tile-bamboo tile-wan tile-back scroll lantern koi teapot bowl zither mask steamer abacus brush moon envelope basket money lotus sound mute").split()
 
 
+MAKE = {}           # the models by name, for tools/thing-art.py
+
+
 def models():
     """The small models. Only this half needs Blender."""
     s = importlib.util.spec_from_file_location("cover_art", os.path.join(HERE, "cover-art.py"))
@@ -617,6 +620,7 @@ def models():
                 lantern=lantern, koi=koi, teapot=teapot, bowl=bowl, zither=zither, mask=mask, steamer=steamer, abacus=abacus, brush=brush, moon=moon,
                 envelope=envelope, basket=basket, money=money, lotus=lotus, sound=sound, mute=lambda: sound(True),
                 **{"tile-" + k: (lambda k=k: tile(k)) for k in "zhong fa dots bamboo wan back".split()})
+    MAKE.update(make)
     FLOATS = "eyes ear note glass paw magnet plane leaf pin sound mute piece point lantern moon flags".split()
     STRAIGHT = "scroll piece paw pin eyes note leaf sound mute".split()      # seen flat on: something is drawn on it, or it is a sign
 

@@ -115,14 +115,22 @@
     CONFETTI_COLORS: ["#ff5e7e", "#ffd24d", "#5ec8ff", "#7be08a", "#c77dff", "#ffa64d"],
 
     // ---- "Say hi to the animals" toy ----
+    // In the order of the pictures in tools/toy-art.py's `hello` (toys-logic.test.js): each looks at him, then waves.
     ANIMALS: [
-      { emoji: "🐶", name: "Dog" }, { emoji: "🐱", name: "Cat" },
-      { emoji: "🐰", name: "Bunny" }, { emoji: "🐻", name: "Bear" },
-      { emoji: "🦁", name: "Lion" }, { emoji: "🐸", name: "Frog" },
-      { emoji: "🐷", name: "Pig" }, { emoji: "🐵", name: "Monkey" },
-      { emoji: "🐘", name: "Elephant" }, { emoji: "🦊", name: "Fox" },
-      { emoji: "🐧", name: "Penguin" }, { emoji: "🦄", name: "Unicorn" },
-      { emoji: "🐢", name: "Turtle" }, { emoji: "🐝", name: "Bee" },
+      { emoji: "🐶", name: "Dog", hi: "Woof woof!" },
+      { emoji: "🐱", name: "Cat", hi: "Meow!" },
+      { emoji: "🐰", name: "Bunny", hi: "Boing boing!" },
+      { emoji: "🐻", name: "Bear", hi: "Growl!" },
+      { emoji: "🦁", name: "Lion", hi: "Roar!" },
+      { emoji: "🐸", name: "Frog", hi: "Ribbit!" },
+      { emoji: "🐷", name: "Pig", hi: "Oink oink!" },
+      { emoji: "🐵", name: "Monkey", hi: "Ooh ooh, ah ah!" },
+      { emoji: "🐘", name: "Elephant", hi: "Toot toot!" },
+      { emoji: "🦊", name: "Fox", hi: "Yip yip!" },
+      { emoji: "🐧", name: "Penguin", hi: "Honk honk!" },
+      { emoji: "🦄", name: "Unicorn", hi: "Neigh!" },
+      { emoji: "🐢", name: "Turtle", hi: "Slow and steady!" },
+      { emoji: "🐝", name: "Bee", hi: "Buzz buzz!" },
     ],
 
     // ---- Count & Feed (math [M], counting 1-10) ----

@@ -11259,6 +11259,7 @@ tooling.
 │   ├── tile-art.py             # 🧸 the pictures on the shelves: `bits` renders fifty-five small models (an ear, a magnet, a mahjong tile…), `shelves` puts every tile together through tile-sheets.py
 │   ├── tile-sheets.py          # 🧸 one line a game: which frames of which sheets make its tile, and where; also the round buttons' six pictures. The order is `TILES` in scripts/toys.js, held to it by a test. Gobble Hole's and Seek & Find's doors are here too
 │   ├── hole-art.py             # 🧸 the small models only Gobble Hole's doors needed (a fire truck, the big top, a volcano…) and Word Cards' storybook and sun; tile-sheets.py calls them `hbits`
+│   ├── thing-art.py            # 🍎 the things he taps on, 473 small models on ten sheets (animals, foods, cars, sky, toys, marks, faces, people, signs…), and all of them again small (`th-small`) for the signs over a question: scripts/toys.js shows one wherever a game writes that emoji (`THINGS`, held equal to SHEETS here by a test). Its models come from this file and from tile-art.py and hole-art.py
 │   ├── tile-maps.js            # 🧸 the World maps as plain pictures for tile-sheets.py: `node tools/tile-maps.js DIR`
 │   ├── poopa-art.py            # 💩 cuts Josh's drawings out of photographs of his pages (hand-typed polygons) and draws the junk in the same pencil and crayon, into assets/poopa and scripts/poopa-art.js. The photographs are NOT in the repo and never go in it: `python3 -I tools/poopa-art.py <folder of page photos> --out assets/poopa`
 │   ├── map-gen.js              # 🗺️ builds scripts/map-shapes.js: `node tools/map-gen.js <dir>` where <dir> holds Natural Earth geojson (110m/50m countries, 10m states) and d3-geo; every place is a real [lon, lat] in content.js, a pin sits on its spot or is moved with a line to it
@@ -17514,3 +17515,16 @@ fetched for a screen nobody opened?") found 1.7 of the 2.3MB a game cost. A scre
 start puts its pictures on when it is OPENED (`data-pic` and `wear`), never when it is built. (3)
 The full run found three faults no targeted run had: paint tins 60px wide at 320, a picture 54px
 wide in a row of 66px ones, and 1.3px of room for a finished land's stars.
+
+**THE THINGS HE TAPS ON, THE SIGNS, AND GAME NIGHT (2026-12; PLAN_TOYS.md, parts 23 to 25).** (1)
+**One switch beat 160 edits**: `JoshToys.things(root)` lays a picture over any emoji the page
+writes, now or later, in the emoji's own room, so no game was edited and nothing moved; a test
+takes the pictures off all 260 games and compares every box. (2) **All or nothing in a row.** Half
+a row of pictures beside plain emojis looks worse than none, so a row with one thing we have no
+picture of keeps its emojis, and a law walks the content for any that are missing. (3) **What a
+board CAN show is in its code, not on the screen**: photos of all 44 Game Night boxes looked
+finished, and reading every emoji the boards can write found fourteen without a picture, four of
+them arrows beside four that had one. (4) An emoji inside a drawing (SVG text) needs its picture
+in the drawing too. Its `getBoundingClientRect` is the whole sheet's: measure with the drawing's
+own numbers. (5) A small copy of every picture on ONE sheet costs less than the ten big sheets a
+row of signs would have asked for.

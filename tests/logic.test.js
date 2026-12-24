@@ -803,6 +803,10 @@ test("makeTopView: correct footprint = the true occupancy; distractors differ", 
     const keys = r.choices.map((c) => [...c.occ].sort().join(","));
     assert.equal(new Set(keys).size, r.choices.length, "footprints are distinct");
     r.choices.forEach((c) => assert.ok(c.occ.length >= 2 && c.occ.length <= 3, "2-3 cells"));
+    // …and of different SHAPES: the pile stands on nothing that says where it is, so the same
+    // two blocks slid over by one would be a second right answer
+    const shape = (occ) => { const p = occ.map((q) => [q >> 1, q & 1]), y = Math.min(...p.map((q) => q[0])), x = Math.min(...p.map((q) => q[1])); return p.map((q) => [q[0] - y, q[1] - x].join()).sort().join(" "); };
+    assert.equal(new Set(r.choices.map((c) => shape(c.occ))).size, 3, "no two maps are one shape: " + JSON.stringify(r.choices));
   }
 });
 

@@ -32,10 +32,31 @@
     tramp: { w: 560, h: 260, n: 3, cols: 3 },
     towers: { w: 300, h: 420, n: 5, cols: 5 },
     wagon: { w: 180, h: 200, n: 10, cols: 5 },
+    shop: { w: 660, h: 640, n: 1, cols: 1 },
+    hello: { w: 400, h: 420, n: 28, cols: 7 }, // content.js ANIMALS, two each: looking at him, and waving
     solids: { w: 300, h: 300, n: 4, cols: 4 },
     butterfly: { w: 520, h: 370, n: 5, cols: 3 },
     spider: { w: 190, h: 170, n: 2, cols: 2 },
   };
+  // The things he taps on (tools/thing-art.py): each sheet's pictures, in its order, by
+  // the emoji a game writes. `things` below puts the picture where the emoji is.
+  const THINGS = {
+    "th-animals": "🐶🐱🐰🐻🦁🐸🐷🐵🐘🦊🐧🦄🐢🐝🐼🐭🐮🐴🐔🐤🐑🦆🐟🐠🐳🐋🐙🐌🦋🐛🐞🐍🦉🦇🐦🦖🦕🦘🦙🦒🐪🐅🐆🐨🐊🦎🐿🐡",
+    "th-food": "🍎🍌🍓🍇🍊🍉🍐🍒🥝🥕🧀🍪🍕🍔🌭🍟🍩🍦🍯🥛🥤🍰🧁🍫🥚🍅🥦🍄🌶🍞🥬🌮🍋☕🍵🧈🍲🥩🍳🍭🦴",
+    "th-go": "🚗🚙🚕🚌🚒🚜🚲🚂🚀✈🚁⛵🚤🚢🛶🚚🚓🏎🛷🛴⛴🚐🛸⚓",
+    "th-sky": "⭐🌟🌙☀☁🌈❄💧🔥🌊🌳🌲🌴🌵🌻🌷🌸🌼🌹🍃🍂🍁🌿🌱🪨🌋🏔⛄⚡🌍🌧💨🌰🪵🐚🕸🏖🏜🏝🐣🗻🏙🌅🪐🏠🌑🌕🌞",
+    "th-things": "🎈⚽🏀🧸🎩🧢🧦👟🧤🧣👕👖🧥☂🔑📦📕📗📖🖍🖌🪑🛏🚪🪟🧱🥄🍴🥁🎸🔔🎁🤖👑🕶👓🪁🎲🧲🔧🔨🕯🥫🧊🪀🎀🧽🧼",
+    "th-marks": "🔴🔵🟢🟡🟠🟦🟩🟪🟫⬛🔺🔻❤💙💛💗💖💘⬆⬇➡⬅↔↩❓🚫🛑🏁🚩🚦🚧✨💥🤏🎉👍👎👉👈✋🐾🎵💤🔆🌀🔟💦🌬",
+    "th-wild": "🦥🦔🦬🦌🐻‍❄🦈🕷🦝🐓🐕🐈🐄🐹🐜🦓🦛🦅🦦🦫🐫🐉🦐🪰🦭🐬🦏🦜🦣🫐🍀🥟🧇",
+    "th-more": "🪙🕐🔩⚙📎🧷🔋📐🖊⌚🌡🧯🩺📚🎨🧶💎🥾🩲🌂🕳🪥🧩🍽🧻✏🧺🎭🎽🥢🧧🏮🀄🎃🎄🎋🌤⛅🌌🏕🥥🏰🏛🗽🗼🌉🎠🎪🏫🪆🔤🦷👣💭♻💡",
+    "th-people": "😀😊😢😠😲🥶😴🤕🤔🤗🙈👁👂👃👄👅🦵👀🧒👦🧑👩👨🧓👶🏃🚶🧍🏊🏄🛌👸🤠💂💃🦸👩‍🚒👨‍🍳🧑‍⚕🧑‍🌾🧑‍🎨🧑‍🏫🤲🤝🙅👋🩹👆",
+    "th-signs": "🔒📄🥅🎂🐐🦀🐖🥨🌽🥪🔢🛍🕓😋⚖📏📊🔼🃏🔀🕵🔁🔲🖼🪞🛤🧐🔍🛣🔗🔊🔚🅰🧠✌🌗🗺🔷🛁💞🙋🌦🧑‍💼😌〰🏗📅🎶🎹💌🗣😆🎆😜🧮⭕🎯👯✅📜🈳📝💰💴➖➕💮☄🌾⛏🎣😮❔↖↗↘↙👏🏆❌",
+  };
+  const each = (s) => s.match(/.(?:\u200D.)*/gu);        // a polar bear is three characters, and one picture
+  for (const id in THINGS) SHEETS[id] = { w: 280, h: 280, n: each(THINGS[id]).length, cols: 8 };
+  // …and every one of them again, small, on ONE sheet: the row of signs over a question
+  // may name any thing at all, and must not bring ten big sheets with it.
+  SHEETS["th-small"] = { w: 84, h: 84, n: Object.keys(THINGS).reduce((n, id) => n + SHEETS[id].n, 0), cols: 24 };
   // New Worlds (tools/town-art.py): the machines, the kitchen, the street, the garden, the trains.
   Object.assign(SHEETS, {
     digger: { w: 680, h: 540, n: 5, cols: 3 },
@@ -242,7 +263,7 @@
   const BOARDS = ["#ff5958", "#ffba62", "#ffed5f", "#87ee94", "#6cdaff", "#9477f3", "#ff6ab6", "#ff8b62", "#bca299", "#ffffff"]; // the last is the empty one
   const WAGON_INK = "#1e1636";
 
-  const api = { SHEETS, PLACES, ROOMS, TILES, srcOf, dated, WAGONS, BOARDS, WAGON_INK };
+  const api = { SHEETS, THINGS, PLACES, ROOMS, TILES, srcOf, dated, WAGONS, BOARDS, WAGON_INK };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
   const doc = global.document;
 
@@ -452,7 +473,8 @@
     if (root.classList.contains("covers-" + id)) return;
     root.classList.add("covers-" + id);
     const st = doc.createElement("style");
-    st.textContent = ".cover--" + id + " > .cover__old { display: none; } .cover--" + id + " > .cover__new { display: block; }";
+    st.textContent = ".cover--" + id + " > .cover__old { display: none; } .cover--" + id + " > .cover__new { display: block; } " +
+      ".thing--" + id + " > .thing__old { opacity: 0; } .thing--" + id + " > .thing__new { display: block; }";
     doc.head.appendChild(st);
   }
 
@@ -508,5 +530,92 @@
     });
   }
 
-  global.JoshToys = Object.assign(api, { toy, crate, wagon, letterBalloon, units, numBlock, isoStack, place, load, cover, dress, wear, marks, PATIENCE_MS });
+  // THE THINGS HE TAPS ON. A game goes on writing an emoji ("🐶"); where this is
+  // turned on, the page shows that thing's picture over it. The emoji keeps its place
+  // and its size, so nothing in a game's layout moves; it is still the words a test or
+  // a screen reader finds, and what he sees if the picture never comes.
+  const ONE = /\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*/gu;
+  const WHERE = {}; // the sheet, the place on it, and the place on the small one
+  let all = 0;
+  for (const id in THINGS) each(THINGS[id]).forEach((e, k) => { WHERE[e] = [id, k, all]; all += 1; });
+  // the same thing, written another way
+  const SAME = { "🖐": "✋", "🔎": "🔍", "☝": "👆", "🗓": "📅", "🔠": "🔤", "🔡": "🔤", "🔄": "🔁", "✍": "✏", "🐲": "🐉", "😄": "😀", "🐥": "🐤" };
+  for (const e in SAME) WHERE[e] = WHERE[SAME[e]];
+  const thingOf = (e) => WHERE[e.replace(/\uFE0F/g, "")];
+  const cell = (e, small) => { const w = thingOf(e); return small ? ["th-small", w[2]] : w; };
+  function thing(e, small) {
+    const [id, k] = cell(e, small), s = SHEETS[id], el = span("thing thing--" + id), old = span("thing__old", e), pic = span("thing__new");
+    const part = (i, n) => (n > 1 ? +(i / (n - 1) * 100).toFixed(3) : 0) + "%", rows = Math.ceil(s.n / s.cols);
+    el.dataset.thing = e.replace(/\uFE0F/g, "");
+    pic.setAttribute("aria-hidden", "true");
+    pic.style.backgroundImage = "url(" + srcOf(id) + ")";
+    pic.style.backgroundSize = s.cols * 100 + "% " + rows * 100 + "%";
+    pic.style.backgroundPosition = part(k % s.cols, s.cols) + " " + part(Math.floor(k / s.cols), rows);
+    el.append(old, pic);
+    // not here yet: a moment of nothing rather than one drawing turning into another
+    const root = doc.documentElement;
+    if (!root.classList.contains("covers-" + id)) {
+      const show = () => el.classList.remove("thing--wait");
+      el.classList.add("thing--wait");
+      global.setTimeout(show, PATIENCE_MS);
+      load(id, (ok) => { if (ok) arrived(id); show(); });
+    }
+    return el;
+  }
+  // One piece of text: all of it things we have a picture of, or it is left as it is
+  // (words, and a row where one would be a picture and its neighbour an emoji).
+  // A row of signs may also hold the letter or the number he is after, or a flag.
+  const SIGN = /^(?:[A-Z0-9]\uFE0F?\u20E3?|[\u{1F1E6}-\u{1F1FF}]{2})$/u;
+  function picture(node, small) {
+    const t = node.data, up = node.parentElement;
+    if (!up || !ONE.test(t)) { ONE.lastIndex = 0; return; }
+    ONE.lastIndex = 0;
+    if (up.closest(".thing, .pic, .cover")) return;
+    const found = t.match(ONE), rest = t.replace(ONE, "").trim();
+    if (!found.every(thingOf)) return;
+    if (up.namespaceURI === SVG) { if (!rest && found.length === 1 && up.tagName === "text" && up.getAttribute("text-anchor") === "middle") drawn(up, found[0]); return; }
+    if (rest && !(small && SIGN.test(rest))) return;
+    if (found.length === 1 && !rest) { node.replaceWith(thing(found[0], small)); return; }
+    const row = span("things");
+    let at = 0;
+    t.replace(ONE, (e, i) => { if (i > at) row.append(t.slice(at, i)); row.append(thing(e, small)); at = i + e.length; });
+    if (at < t.length) row.append(t.slice(at));
+    node.replaceWith(row);
+  }
+  // An emoji written inside a drawing (a square of the farm): the picture lies over it there.
+  const SVG = "http://www.w3.org/2000/svg";
+  function drawn(text, e) {
+    if (text.dataset.thing) return;
+    text.dataset.thing = e.replace(/\uFE0F/g, "");
+    const [id, k] = thingOf(e), s = SHEETS[id], n = (a) => Number(text.getAttribute(a)), size = n("font-size") * 1.26;
+    load(id, (ok) => {
+      if (!ok || !text.parentNode) return;
+      const box = doc.createElementNS(SVG, "svg"), img = doc.createElementNS(SVG, "image");
+      const put = (el, o) => { for (const a in o) el.setAttribute(a, o[a]); };
+      put(box, { class: "thing__svg", x: n("x") - size / 2, y: n("y") - n("font-size") * 0.36 - size / 2, width: size, height: size, viewBox: [k % s.cols * s.w, Math.floor(k / s.cols) * s.h, s.w, s.h].join(" "), "aria-hidden": "true" });
+      put(img, { href: srcOf(id), width: s.cols * s.w, height: Math.ceil(s.n / s.cols) * s.h });
+      box.append(img); text.after(box); text.style.opacity = 0;
+    });
+  }
+  function pictures(root, small) {
+    if (root.nodeType === 3) { picture(root, small); return; }
+    if (root.nodeType !== 1) return;
+    const w = doc.createTreeWalker(root, 4), found = [];
+    while (w.nextNode()) found.push(w.currentNode);
+    found.forEach((n) => picture(n, small));
+  }
+  // Everything under `root`, now and from now on: a round rebuilt, a word changed.
+  function things(root, small) {
+    if (!root || root.__things) return;
+    root.__things = new MutationObserver((list) => {
+      for (const m of list) {
+        if (m.type === "characterData") picture(m.target, small);
+        else m.addedNodes.forEach((n) => { if (n.isConnected) pictures(n, small); });
+      }
+    });
+    root.__things.observe(root, { childList: true, subtree: true, characterData: true });
+    pictures(root, small);
+  }
+
+  global.JoshToys = Object.assign(api, { toy, crate, wagon, letterBalloon, units, numBlock, isoStack, place, load, cover, dress, wear, marks, things, thingOf, PATIENCE_MS });
 })(typeof window !== "undefined" ? window : globalThis);

@@ -1,6 +1,6 @@
 # 🧸 Real pictures in Josh's games
 
-**Status: BUILT (2026-12), twenty-two parts.** The owner, after Puzzle World's art: "Now that
+**Status: BUILT (2026-12), twenty-five parts.** The owner, after Puzzle World's art: "Now that
 we have the new art engine what else can/should we improve?", then "Yes. Do those
 and then keep going." Each part shipped on its own.
 
@@ -28,9 +28,11 @@ and then keep going." Each part shipped on its own.
 | 20 | what a photo of all 260 winning screens showed: Splat Studio is real paint, his friends' faces in Listen & Answer, the countdowns end at zero, her prices stay on one line | built |
 | 21 | Word Cards' pictures big, on white stickers and storybook pages; Game Night's orchard, trains and ivory dominoes | built |
 | 22 | pictures at once from the phone's own copy, and only the ones on the page; Game Night's squares are thick tiles | built |
+| 23 | the last flat boards: Penny Shop is a shop, tic-tac-toe a wooden board, the number tray, the cheese and its mouse; fourteen animals that wave back in Hi, Animals! | built |
+| 24 | the things he taps on: 393 animals, foods, cars, toys, faces, shapes and signs, shown in every game wherever it writes the emoji | built |
+| 25 | the signs over every question, and Game Night's cards, squares and boards: the same pictures (473 of them now) | built |
 
-**Left alone on purpose:** the letter, counting and sorting games (a plain picture
-is clearer when the picture IS the question), Seek & Find, Gobble Hole and the
+**Left alone on purpose:** flags (a flag is a flag), Seek & Find, Gobble Hole and the
 Color Book (each has a style that works), and POOPA (Josh's own art).
 
 ## 1. What a picture has to do
@@ -418,6 +420,47 @@ Part 22, pictures that are there at once:
 - **The app's icon** is the same smiling star, a toy at last, and his phone shows a picture while
   the app opens (`tools/icon-art.py`). An icon already on the home screen changes only when the
   app is added again.
+
+Part 23, the last flat boards:
+
+- **Hi, Animals! waves back** (`hello`, two pictures each of the fourteen in content.js). A tap used
+  to swap the picture for another animal, so nobody he said hi to ever answered. Now THAT one waves
+  and makes its own sound, and then the next one comes along.
+- **Penny Shop is a shop** (`shop`): the stall is one picture, and the page stands what he is buying
+  on the counter, hangs the price beside it and lines his pennies up in the row on the front.
+- **Tic-tac-toe is a wooden board** with a well for each piece; Color by Number's tiles are glossy;
+  Build the Number has a wooden tray to build in. All three are drawn by the page.
+- **Which Piece Fits?** is a thick slab of cheese, with Game Night's mouse up on it.
+
+Part 24, the things he taps on (`tools/thing-art.py`, nine sheets, 393 small models):
+
+- **A game goes on writing the emoji.** `JoshToys.things(stage)`, turned on by the framework for
+  every game, puts that thing's picture over it. The emoji keeps its place and its size, so nothing
+  in a game moved, the words a screen reader hears are the same, and it is still what he sees if a
+  picture never comes. 160 games changed and not one of them was edited.
+- **No row mixes the two.** A text with a word in it, or with anything we have no picture of, is
+  left exactly as it is written; and a test walks content.js and fails on an emoji a game deals that
+  has no picture. (The first try covered 209 of them, and a picture of a moon beside three plain
+  hearts looked worse than either.)
+- **To add a thing**: write its model in `tools/thing-art.py`, put its emoji in `SHEETS` there and
+  in `THINGS` in toys.js (a test holds them equal), and run
+  `python3 tools/thing-art.py th-food --out assets/toys` (`--redo 7` draws only the eighth again).
+- White things (an egg, a tooth, a cloud, a soccer ball) are drawn a little blue or tan, because
+  they stand on white cards. Two flat faces in one plane render black: move one by a hair.
+
+Part 25, the signs and Game Night (the tenth sheet, `th-signs`; 473 models in all):
+
+- **The row of signs over a question** wears the pictures too. They are 29px on his phone, so all
+  473 are kept a second time on one small sheet (`th-small`, 84px each): a game fetches that one
+  file for its signs instead of half of each of the ten. A sign that is a letter, a number or a flag
+  stays as it is written. After a thing is drawn again, run
+  `python3 tools/thing-art.py th-small --out assets/toys`.
+- **Game Night's cards and boards** turn them on once, for the play screen. A square of the farm or
+  of the Moon is a drawing (SVG), where a page element cannot stand, so there the picture is laid in
+  the drawing itself, over the emoji's own middle. The one card that must not wear them is a
+  SHADOW card: the shadow is made from the picture too, so it still matches.
+- Reading the code for every emoji a board can write (not only the ones on screen when a test
+  looked) is what found Treasure Dig pointing with four 3D arrows and four flat ones.
 
 To add a game: write its line in `tools/tile-sheets.py`, put its id in the same place in
 `TILES` (toys.js), and run `python3 tools/tile-art.py bits --out /tmp/bits` (and

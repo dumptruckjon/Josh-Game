@@ -11,7 +11,7 @@
 
 const { test, before, after } = require("node:test");
 const assert = require("node:assert");
-const { startServer, launchBrowser, BOARD_MIDTURN } = require("./helpers");
+const { startServer, launchBrowser, BOARD_MIDTURN, decodePng } = require("./helpers");
 const L = require("../scripts/board-logic.js");
 
 let server, browser, context, page, baseURL;
@@ -3823,8 +3823,22 @@ test("§18 F: the boards show the thinking — Higher or Lower's number line (a 
     await untilTap(0);
     await page.locator(".bn-pad--0").click();
     await page.waitForFunction(() => window.__BOARD.state().phase === "give" && !window.__BOARD.busy(), null, { timeout: 8000 });
-    const sp = await page.evaluate(() => { const c = document.querySelector(".bn-card--food"); const f = window.BoardData.FOODS.find((x) => x.id === window.__BOARD.state().food); return { shadow: !!c && c.classList.contains("bn-card--shadow") && getComputedStyle(c).filter.indexOf("brightness(0)") >= 0, clue: f.clue, said: window.__said }; });
+    const sp = await page.evaluate(() => { const c = document.querySelector(".bn-card--food"); const f = window.BoardData.FOODS.find((x) => x.id === window.__BOARD.state().food); return { shadow: !!c && c.classList.contains("bn-card--shadow") && getComputedStyle(c.firstElementChild).filter.indexOf("brightness(0)") >= 0, clue: f.clue, said: window.__said }; });
     assert.ok(sp.shadow, "the food in hand is a SHADOW");
+    // …that he can SEE: a dark shape on a white card. (The filter used to sit on the card,
+    // which went black with it, and every food was the same black square.)
+    await page.waitForFunction(() => document.querySelector(".bn-card--food .thing:not(.thing--wait)"));
+    await page.waitForLoadState("networkidle");
+    const img = decodePng(await page.locator(".bn-pad--0 .bn-card--food").screenshot()), box = { x0: Math.round(img.w * 0.1), x1: Math.round(img.w * 0.9), y0: Math.round(img.h * 0.1), y1: Math.round(img.h * 0.9) };
+    let dark = 0, white = 0, all = 0, colored = 0;
+    for (let y = box.y0; y < box.y1; y += 1) for (let x = box.x0; x < box.x1; x += 1) {
+      const [r, g, b] = img.px(x, y); all += 1;
+      if (Math.max(r, g, b) < 90) dark += 1; else if (Math.min(r, g, b) > 230) white += 1;
+      if (Math.max(r, g, b) - Math.min(r, g, b) > 40) colored += 1;
+    }
+    assert.ok(dark / all > 0.12 && dark / all < 0.75, `a dark shape, not a dark card (${Math.round(dark / all * 100)}% dark)`);
+    assert.ok(white / all > 0.2, `on a white card (${Math.round(white / all * 100)}% white)`);
+    assert.ok(colored / all < 0.02, "and nothing of its color given away");
     assert.ok(sp.said.some((l) => l.indexOf(sp.clue) >= 0), `its clue is said: ${JSON.stringify(sp.said)}`);
     const foods = await page.evaluate(() => window.BoardData.FOODS);
     assert.equal(new Set(foods.map((f) => f.clue)).size, foods.length, "every food its own clue");

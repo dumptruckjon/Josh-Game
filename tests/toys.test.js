@@ -165,6 +165,36 @@ test("🥚 Hatch the Egg: a picture for every tap, all eight babies before any c
   } finally { await page.evaluate(() => { window.JoshAudio.say = window.__say; }); }
 });
 
+test("🐾 Hi, Animals!: the one he taps is the one that waves and is named, then the next one comes; a tap while it waves brings the next at once", async () => {
+  await go(page, "animals");
+  await ready(page);
+  const Q = "#screen-animals ", now_ = () => page.evaluate((q) => { const c = document.querySelector(q + ".animal-card"); return { f: Number(c.querySelector(".pic").dataset.frame), name: c.querySelector(".animal__name").textContent, label: c.getAttribute("aria-label") }; }, Q);
+  const NAMES = await page.evaluate(() => window.JoshContent.ANIMALS.map((a) => a.name)), HI = await page.evaluate(() => window.JoshContent.ANIMALS.map((a) => a.hi));
+  await said(page);
+  const a = await now_();
+  assert.equal(a.f % 2, 0, "it looks at him");
+  assert.equal(a.name, NAMES[a.f / 2], "and wears its own name"); assert.equal(a.label, a.name);
+  // big, all on the screen, and nothing of it under its name
+  const pic = await box(page, Q + ".pic"), plate = await box(page, Q + ".animal__name");
+  assert.ok(pic.h > 280, "the animal is big (" + Math.round(pic.h) + "px)");
+  assert.ok(plate.y > pic.y + pic.h * 0.9 && plate.b < PHONE.height - INSET.bottom, "its name is at its feet, on the screen");
+  await tap(page, Q + ".animal-card");
+  let b = await now_();
+  assert.deepEqual([b.f, b.name], [a.f + 1, a.name], "THIS one waves: it is not swapped for another");
+  assert.ok((await said(page)).includes("Hi, " + a.name + "! " + HI[a.f / 2]), "and it says hi in its own way");
+  await page.waitForFunction(([q, f]) => Number(document.querySelector(q + ".pic").dataset.frame) !== f, [Q, b.f], { timeout: 4000 });
+  const c = await now_();
+  assert.equal(c.f % 2, 0, "the next one comes and looks at him"); assert.notEqual(c.name, a.name, "and it is somebody else");
+  // two quick hellos: each is answered, by two different animals
+  await tap(page, Q + ".animal-card"); await tap(page, Q + ".animal-card");
+  const d = await now_();
+  assert.equal(d.f % 2, 1, "the second tap is answered by a wave"); assert.notEqual(d.name, c.name, "from the next one");
+  await page.waitForTimeout(1250); // the first wave's end is long past, the second one's is not
+  assert.equal((await now_()).name, d.name, "the first one's ending never cut the second short");
+  await tap(page, Q + ".animal-card");
+  await page.waitForFunction(() => document.getElementById("screen-animals").dataset.won, null, { timeout: 4000 });
+});
+
 test("🐶 Puppy Love: a pat wags, the soap is a bath, the bone is in its mouth, it sits again, and best friends wave", async () => {
   await go(page, "puppy-love");
   await ready(page);
@@ -366,7 +396,7 @@ test("🧸 less motion: the lever goes straight to the heap, and nothing rolls, 
 test("🧸 on his phone each toy is big, stands clear of the words and the buttons, nothing scrolls, and the scene reaches every edge", async () => {
   const games = [["dump-truck", ".truck__rig", 380], ["hatch-egg", ".egg", 330], ["puppy-love", ".puppy__pup", 300],
     ["car-wash", ".cw__car", 380], ["dino-dig", ".dig__pit", 300], ["birthday-cake", ".cake__cake", 330], ["balloon", ".balloon__sky", 300], ["silly-face", ".silly2__stage", 340],
-    ["plant-care", ".plant__pot", 240], ["buddy-bounce", ".bounce__stage", 300], ["count-feed", ".feed__eater", 220]];
+    ["plant-care", ".plant__pot", 240], ["buddy-bounce", ".bounce__stage", 300], ["count-feed", ".feed__eater", 220], ["animals", ".animal__pic", 220]];
   // every game that stands in a place is in the list
   const used = await page.evaluate(() => [...document.querySelectorAll(".screen.game .place")].map((e) => e.closest(".screen").dataset.id));
   assert.deepEqual(used.filter((id) => id !== "web-swing" && !games.some((g) => g[0] === id)), [], "a picture game this test does not measure");
@@ -1697,6 +1727,12 @@ test("🪙 the money: the coins in the piggy add up to its number, a penny and a
   const price = Number((await page.locator("#screen-coin-shop .coin__price").textContent()).replace(/\D/g, ""));
   for (let k = 1; k <= price; k++) {
     await tap(page, "#screen-coin-shop .coin__penny[data-correct]");
+    if (k === 1) await drawn(page, "coin-shop");
+    const at = await page.evaluate(() => { const r = (s) => document.querySelector("#screen-coin-shop " + s).getBoundingClientRect(), S = r(".coin__shop"), up = (y) => (y - S.top) / S.height, g = r(".coin__sticker"), t = r(".coin__price"); return { stands: up(g.bottom), under: up(g.top), left: (g.left - S.left) / S.width, right: (g.right - S.left) / S.width, tag: [(t.left - S.left) / S.width, (t.right - S.left) / S.width, up(t.top), up(t.bottom)], coins: [...document.querySelectorAll("#screen-coin-shop .coin__slot .cent")].map((c) => { const q = c.getBoundingClientRect(); return [(q.left - S.left) / S.width, (q.right - S.left) / S.width, up(q.top), up(q.bottom)]; }) }; });
+    // the picture's own places: the awning ends at 31% and the counter's top runs from 67% to 73%; the row on the front is 14% to 86% across, 76% to 92.5% down
+    assert.ok(at.stands > 0.67 && at.stands < 0.74 && at.under > 0.29 && at.left > 0.24 && at.right < 0.76, "what he is buying stands on the counter, under the awning, clear of the flower and the bell: " + JSON.stringify(at));
+    assert.ok(at.tag[0] > 0.6 && at.tag[1] < 0.92 && at.tag[2] > 0.3 && at.tag[3] < 0.62, "its price hangs beside it: " + at.tag);
+    for (const c of at.coins) assert.ok(c[0] > 0.135 && c[1] < 0.865 && c[2] > 0.755 && c[3] < 0.93, "every place for a penny is in the row on the front: " + c);
     assert.deepEqual(await page.evaluate(() => { const s = [...document.querySelectorAll("#screen-coin-shop .coin__slot .cent")]; return [s.filter((c) => c.classList.contains("cent--penny")).length, s.length]; }), [k, price], "a penny in a ring for each he pays");
   }
   assert.equal(await page.evaluate(async () => (await fetch("assets/toys/coins.webp")).status), 200);
@@ -1929,6 +1965,12 @@ test("🧩 a shape puzzle is read off the picture: the toy's shadow, and the hol
   }, pairs);
   for (const [id, asked, answer] of [["shadow-match", ".shape--target", ".choice"], ["piece-fit", ".pf__hole", ".pf__piece"]]) {
     await go(page, id);
+    if (id === "piece-fit") { // the mouse is up on its cheese, clear of the hole it nibbled and of the pieces
+      await drawn(page, id);
+      const Q = "#screen-piece-fit ", mouse = await box(page, Q + ".pf__mouse .pic"), cheese = await box(page, Q + ".pf__card"), hole = await box(page, Q + ".pf__hole");
+      assert.equal(await frame(page, Q + ".pf__mouse"), 2, "a mouse");
+      assert.ok(mouse.w > 60 && mouse.x > hole.r && mouse.r <= cheese.r && mouse.y >= cheese.y && mouse.b <= cheese.b + 2, "on the cheese, beside the hole");
+    }
     for (let k = 0; k < 3; k++) {
       await page.waitForFunction((q) => document.querySelector(q + " [data-correct] svg"), "#screen-" + id);
       const v = await page.evaluate(([i, t, c]) => { const s = document.getElementById("screen-" + i); return { t: s.querySelector(t + " svg").outerHTML, c: [...s.querySelectorAll(c + ".choice, " + c + ".tap")].map((b) => [b.dataset.correct === "1", b.querySelector("svg").outerHTML]) }; }, [id, asked, answer]);
@@ -3174,3 +3216,152 @@ test("🗺️ the animals' homes are the real continents: each piece is its own 
 });
 
 test("🧸 no page errors the whole way through", () => { assert.deepEqual(pageErrors, []); });
+
+// ---- 🍎 the things he taps on (JoshToys.things, tools/thing-art.py)
+test("🍎 in EVERY game the emoji he taps on is a picture, no row mixes a picture with a plain emoji, and not one thing on the board moved to make room for it", async () => {
+  const { c, p } = await open({ reducedMotion: "reduce", serviceWorkers: "block" });
+  try {
+    await p.goto(baseURL, { waitUntil: "load" });
+    const ids = await p.evaluate(() => window.JoshGames.map((g) => g.id));
+    assert.ok(ids.length >= 260, "fixture: every game");
+    const bare = {}, moved = [], signs = []; let things = 0, games = 0, small = 0;
+    for (const id of ids) {
+      await p.evaluate((h) => { window.JoshFramework.pace = 0.05; location.hash = "#" + h; }, id);
+      await p.waitForTimeout(25);
+      const r = await p.evaluate(async (g) => {
+        const s = document.getElementById("screen-" + g), stage = s.querySelector(".game__stage"), gap = (ms) => new Promise((ok) => setTimeout(ok, ms));
+        const ONE = /\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*|[\u{1F1E6}-\u{1F1FF}]{2}/gu;
+        const look = () => { // every piece of text that is emoji and nothing else, still plain
+          const out = [], w = document.createTreeWalker(stage, 4);
+          while (w.nextNode()) { const n = w.currentNode, up = n.parentElement; if (!n.data.trim() || n.data.replace(ONE, "").trim() || up.closest(".thing, .pic, .cover, svg") || !up.getClientRects().length) continue; out.push(n.data.trim()); }
+          return out;
+        };
+        const plain = new Set(look());
+        for (let k = 0; k < 2 && !s.dataset.won; k++) { const t = s.querySelector("[data-correct]") || s.querySelector("[data-toy]"); if (t) t.click(); await gap(35); look().forEach((e) => plain.add(e)); }
+        // take the pictures away again: the emoji alone must take exactly the room they did
+        const rects = () => [...stage.querySelectorAll("*")].filter((e) => !e.closest(".thing, .things, .cover, .pic, svg")).map((e) => { const q = e.getBoundingClientRect(); return [e, q.left, q.top, q.width, q.height]; });
+        const n = stage.querySelectorAll(".thing").length, a = rects();
+        stage.__things.disconnect();
+        stage.querySelectorAll(".thing").forEach((t) => t.replaceWith(t.querySelector(".thing__old").textContent));
+        const b = rects(), off = b.length === a.length ? a.map((x, i) => (x.slice(1).some((v, k) => Math.abs(v - b[i][k + 1]) > 0.6) ? x[0].className + " " + x.slice(1).map(Math.round) + " > " + b[i].slice(1).map(Math.round) : 0)).filter(Boolean) : ["the board changed while it was measured"];
+        // the row of signs over the question: a picture each, all off the one small sheet
+        const row = s.querySelector(".game__icons"), left = row.cloneNode(true), sign = [...row.querySelectorAll(".thing")];
+        left.querySelectorAll(".thing").forEach((x) => x.remove());
+        return { plain: [...plain], n, off, sign: sign.length, keys: /\u20E3/.test(left.textContent), // (1️⃣ 2️⃣ 3️⃣ is a row of its own)
+           all: sign.every((x) => x.classList.contains("thing--th-small")), rest: left.textContent.replace(/[\u{1F1E6}-\u{1F1FF}]{2}|[A-Z0-9]\uFE0F?\u20E3?/gu, "").trim() };
+      }, id);
+      if (r.rest || !(r.sign || r.keys) || !r.all) signs.push(id + ": " + r.sign + " signs, " + JSON.stringify(r.rest));
+      small += r.sign;
+      r.plain.forEach((e) => { (bare[e] = bare[e] || []).push(id); });
+      if (r.off.length) moved.push(id + ": " + r.off.slice(0, 2).join("; "));
+      if (r.n) games += 1;
+      things += r.n;
+    }
+    assert.ok(games > 120 && things > 450, "fixture: the pictures were on (" + things + " in " + games + " games)");
+    assert.deepEqual(signs, [], "the signs over the question are pictures too (a letter, a number or a flag is itself)");
+    assert.ok(small > 700, "fixture: the signs were found (" + small + ")");
+    assert.deepEqual(moved, [], "a picture lies over its emoji and takes no room of its own");
+    // a flag is a flag; the rest are signs (a plus between two piles, a ▶ on a button, a star not won yet), and his grandma's moons and teapot
+    const left = Object.entries(bare).filter(([e]) => !/^[\u{1F1E6}-\u{1F1FF}]{2}$/u.test(e) && !["▶️", "▶️ 👀", "▫️", "🌒", "🌓", "🌔", "🫖"].includes(e));
+    assert.deepEqual(left, [], "a plain emoji he can see beside the pictures");
+  } finally { await c.close(); }
+});
+
+test("🍎 a thing is the RIGHT picture and it is painted; it follows when a game changes the word; words are left alone; and the day a sheet never comes, the emoji is there", async () => {
+  const { c, p } = await open({ reducedMotion: "reduce", serviceWorkers: "block" });
+  try {
+    await p.goto(baseURL, { waitUntil: "load" });
+    await go(p, "first-sound");
+    const put = (t) => p.evaluate(async (text) => { const s = document.querySelector("#screen-first-sound .game__stage"); s.innerHTML = "<div id='bench' style='font-size:80px;background:#fff;width:300px;text-align:center'></div>"; document.getElementById("bench").textContent = text; await new Promise((ok) => setTimeout(ok, 0)); }, t);
+    const see = () => p.evaluate(() => [...document.querySelectorAll("#bench .thing")].map((t) => { const n = t.querySelector(".thing__new"), st = getComputedStyle(n); return { e: t.dataset.thing, on: st.display !== "none", old: getComputedStyle(t.querySelector(".thing__old")).opacity, file: (/th-\w+/.exec(st.backgroundImage) || [""])[0], at: st.backgroundPosition, w: Math.round(n.getBoundingClientRect().width) }; }));
+    const arrived = () => p.waitForFunction(() => [...document.querySelectorAll("#bench .thing__new")].every((n) => getComputedStyle(n).display !== "none"), null, { timeout: 5000 });
+    // …each one is the cell of the sheet where the tool drew it
+    await put("🐶"); await arrived();
+    assert.deepEqual(await see(), [{ e: "🐶", on: true, old: "0", file: "th-animals", at: "0% 0%", w: 101 }]);
+    await put("🐻‍❄️"); await arrived();
+    const bear = (await see())[0];
+    assert.deepEqual([bear.e, bear.file, bear.at], ["🐻‍❄", "th-wild", "57.143% 0%"], "a polar bear is three characters and ONE picture, the fifth of its sheet");
+    // …painted: the dog's own tan is on the paper, and so is a green frog in his place
+    const ink = async (rgb) => { const b = await p.locator("#bench").boundingBox(); const d = decodePng(await p.screenshot({ clip: { x: b.x + 90, y: b.y, width: 120, height: b.height } })); let n = 0; for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) { const q = d.px(x, y); if (rgb.every((v, k) => Math.abs(v - q[k]) < 46)) n += 1; } return n; };
+    await put("🐶"); await arrived(); await p.waitForTimeout(60);
+    const tan = await ink([240, 200, 140]);
+    await p.evaluate(() => { document.getElementById("bench").textContent = "🐸"; }); // a game changes its mind
+    await p.waitForTimeout(60);
+    const [tan2, green] = [await ink([240, 200, 140]), await ink([112, 215, 120])];
+    assert.equal((await see())[0].e, "🐸");
+    assert.ok(tan > 300 && tan2 < tan / 4 && green > 300, "the dog, then the frog: " + [tan, tan2, green]);
+    // …a row of three is three pictures, with the same words for a screen reader
+    await put("🍎🍌 🍓"); await arrived();
+    assert.deepEqual((await see()).map((t) => t.e), ["🍎", "🍌", "🍓"]);
+    assert.equal(await p.evaluate(() => document.getElementById("bench").innerText.replace(/\s/g, "")), "🍎🍌🍓");
+    // …words, and a row with something we have no picture of, are left exactly as written
+    for (const t of ["Hop! 🐸", "🐸🦩", "3", "🇺🇸"]) { await put(t); assert.deepEqual([await see(), await p.evaluate(() => document.getElementById("bench").innerHTML)], [[], t]); }
+    // …a screen reader hears the thing once
+    await put("🐸");
+    assert.equal(await p.evaluate(() => document.querySelector("#bench .thing__new").getAttribute("aria-hidden")), "true");
+  } finally { await c.close(); }
+  // the sheet that never comes: a moment of nothing, and then the emoji
+  const lost = await open({ reducedMotion: "reduce", serviceWorkers: "block" });
+  try {
+    await lost.c.route(/toys\/th-/, (r) => r.abort());
+    await lost.p.goto(baseURL, { waitUntil: "load" });
+    await go(lost.p, "rhyme");
+    await lost.p.waitForFunction(() => document.querySelectorAll("#screen-rhyme .choice .thing").length === 3 && !document.querySelector("#screen-rhyme .thing--wait"), null, { timeout: 5000 });
+    const v = await lost.p.evaluate(() => [...document.querySelectorAll("#screen-rhyme .choice .thing")].map((t) => [getComputedStyle(t.querySelector(".thing__old")).opacity, getComputedStyle(t.querySelector(".thing__new")).display]));
+    assert.deepEqual(v, [["1", "none"], ["1", "none"], ["1", "none"]], "the emoji he always had");
+  } finally { await lost.c.close(); }
+});
+
+test("🎲 Game Night's cards and squares are the same pictures: no plain emoji on any board, nothing moved for them, and the farm's animals stand in the drawing where their emojis are", async () => {
+  const { c, p } = await open({ reducedMotion: "reduce", serviceWorkers: "block" });
+  try {
+    await p.goto(baseURL, { waitUntil: "load" });
+    const ids = await p.evaluate(() => window.BoardData.BOXES.map((b) => b.id));
+    assert.ok(ids.length >= 40, "fixture: every box");
+    await p.evaluate(() => Promise.all(Object.keys(window.JoshToys.THINGS).map((id) => new Promise((ok) => window.JoshToys.load(id, ok))))); // the pictures are here
+    const bare = {}, moved = []; let n = 0, inked = 0;
+    for (const id of ids) {
+      await p.evaluate((b) => { window.__BOARD.reset({ introSeen: true }); window.__BOARD.start(b, "river", true, 5, 0, true); }, id);
+      await p.waitForFunction(() => { const s = document.getElementById("screen-board-play"); return s && !s.hidden; });
+      await p.waitForLoadState("networkidle");
+      const r = await p.evaluate(async () => {
+        const s = document.getElementById("screen-board-play"), gap = (ms) => new Promise((ok) => setTimeout(ok, ms));
+        const ONE = /\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*/gu, plain = new Set();
+        let inked = 0;
+        const look = () => {
+          const w = document.createTreeWalker(s, 4);
+          while (w.nextNode()) {
+            const t = w.currentNode, up = t.parentElement;
+            if (up.classList.contains("bn-dom__arrow")) continue; // the little ◀️ ▶️ on a domino's end
+            if (!t.data.trim() || t.data.replace(ONE, "").trim() || up.closest(".thing, .pic, .cover") || !up.getClientRects().length) continue;
+            const pic = up.nextElementSibling; // in a drawing the picture is the next thing, over the emoji's own middle
+            if (up.namespaceURI !== document.documentElement.namespaceURI && pic && pic.classList.contains("thing__svg")) {
+              const a = up.getBBox(), at = (k) => Number(pic.getAttribute(k)); inked += 1; // (the drawing's own units: a rect would be the whole sheet's)
+              if (Math.abs(a.x + a.width / 2 - at("x") - at("width") / 2) > 2 || Math.abs(a.y + a.height / 2 - at("y") - at("height") / 2) > a.height * 0.2 || getComputedStyle(up).opacity !== "0") plain.add(t.data + " is not under its picture");
+              continue;
+            }
+            plain.add(t.data.trim());
+          }
+        };
+        await gap(80); look();
+        const hit = s.querySelector("button.bn-pad--on:not([disabled]), .bn-field button:not([disabled])");
+        if (hit) hit.click();
+        await gap(500); look();
+        const rects = () => [...s.querySelectorAll(".bn-field *, .bn-pad *")].filter((e) => !e.closest(".thing, .things, .cover, .pic, svg")).map((e) => { const q = e.getBoundingClientRect(); return [e, q.left, q.top, q.width, q.height]; });
+        const n = s.querySelectorAll(".thing").length, a = rects(), was = [...s.querySelectorAll(".thing")].map((t) => [t, t.nextSibling, t.parentNode]);
+        s.__things.disconnect(); // (put back below: this screen lives on)
+        const texts = was.map(([t]) => { const x = document.createTextNode(t.querySelector(".thing__old").textContent); t.replaceWith(x); return x; });
+        const b = rects(), off = b.length === a.length ? a.map((x, i) => (x.slice(1).some((v, k) => Math.abs(v - b[i][k + 1]) > 0.6) ? x[0].className + " " + x.slice(1).map(Math.round) + " > " + b[i].slice(1).map(Math.round) : 0)).filter(Boolean) : ["the board changed while it was measured"];
+        texts.forEach((x, i) => x.replaceWith(was[i][0]));
+        s.__things = null; window.JoshToys.things(s);
+        return { plain: [...plain], n, inked, off };
+      });
+      r.plain.forEach((e) => { (bare[e] = bare[e] || []).push(id); });
+      if (r.off.length) moved.push(id + ": " + r.off.slice(0, 2).join("; "));
+      n += r.n; inked += r.inked;
+    }
+    assert.ok(n > 200 && inked > 60, "fixture: pictures were found (" + n + " on cards, " + inked + " in drawings)");
+    assert.deepEqual(bare, {}, "a plain emoji on a board");
+    assert.deepEqual(moved, [], "a picture took room of its own");
+  } finally { await c.close(); }
+});

@@ -3114,6 +3114,7 @@ test("📱 Josh's iPhone 17 Pro: every page of every Poopa book, the brushing, t
     }, [label, IP17.top, IP17.bottom, IP17.h]);
     await p.evaluate(() => { location.hash = "#poopa-play"; });
     await p.locator("#screen-poopa-play").waitFor({ state: "visible" });
+    await p.waitForFunction(() => window.__POOPA.stage().view.k > 1, null, { timeout: 8000 }); // his page takes its size with its first frame: online, on a busy machine, this looked before that
     const shape = await p.evaluate(() => [window.PoopaData.BOOKS.length, window.PoopaData.PAGES.length]);
     assert.deepEqual(shape, [8, 4], "eight books of four pages");
     for (let b = 1; b <= shape[0]; b++) for (let g = 0; g < shape[1]; g++) {

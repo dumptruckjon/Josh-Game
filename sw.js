@@ -91,7 +91,7 @@ const PICTURES = ["puppy", "truck", "rocket", "dino", "sea", "train", "balloons"
   .flatMap((id) => ["./assets/puzzles/" + id + "-s.jpg", "./assets/puzzles/" + id + ".jpg"])
   .concat(["small", "text", "big"].map((id) => "./assets/poopa/" + id + ".webp"))
   .concat(["truck", "rocks", "pup-gold", "pup-spot", "pup-grey", "egg", "car-red", "car-blue", "cake", "finds", "sand", "balloon", "pump",
-    "silly-face", "silly-hat", "silly-specs", "eaters", "flower", "tramp", "towers", "wagon", "solids", "butterfly", "spider",
+    "silly-face", "silly-hat", "silly-specs", "eaters", "flower", "tramp", "towers", "wagon", "shop", "hello", "solids", "butterfly", "spider",
     "mahjong", "hlbeat", "lanterns", "masks", "lotus", "koipond", "pondlife", "guzheng", "teaset", "zodiac", "dishes", "hlthings", "festivals", "hlstall",
     "digger", "hole", "roadwork", "roadbit", "blocks", "crane", "mixer", "mixstuff", "path", "foods", "vessel", "dish", "houses", "mailvan", "parcel",
     "bed", "gtools", "carrot", "appletree", "apple", "gbasket", "flutter", "track", "trains", "stops",
@@ -103,6 +103,7 @@ const PICTURES = ["puppy", "truck", "rocket", "dino", "sea", "train", "balloons"
     "robot", "croc", "drum", "pond", "actors", "lily", "seesaw", "bells", "bugs", "baddies", "landform", "die", "homes", "bush", "cube", "talls", "kart", "house", "crayon", "dotpics",
     "crates", "hunt", "lamp", "units", "chips", "crawl", "skybits", "isocube", "families",
     "gntiles", "gnbowl", "gnlog", "gnjar", "gncookie", "gnsnow", "gnmaze", "gndie", "orchard",
+    "th-animals", "th-food", "th-go", "th-sky", "th-things", "th-marks", "th-wild", "th-more", "th-people", "th-signs", "th-small",
     "front", "hub", "games", "home",
     "bud-raegar", "bud-river", "bud-viraj", "bud-asher", "bud-josh", "bud-red", "bud-pink", "bud-blue", "bud-gold", "bud-spots", "bud-rose",
     "bud-num3", "bud-num5", "bud-num7", "bud-star", "bud-panda", "family"].map((id) => "./assets/toys/" + id + ".webp"))

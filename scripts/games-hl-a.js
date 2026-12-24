@@ -115,7 +115,7 @@
       const deck = api.shuffle([...picks, ...picks]);
       let open = null, matched = 0, lock = false;
       const cards = [];
-      api.setPrompt("翻两张一样的牌！", ["🎴", "🧠", "✌️"]);
+      api.setPrompt("翻两张一样的牌！", ["🀄", "🧠", "✌️"]);
       const grid = api.el("div", { class: "hl-grid4" });
       api.stage.append(grid);
       function syncFlags() {

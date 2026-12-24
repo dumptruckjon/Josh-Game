@@ -671,17 +671,22 @@
     // always fully visible, so every round is unambiguously solvable.
     const cells = occ.map((idx) => ({ r: idx >> 1, c: idx & 1, h: 1 }));
     const key = (arr) => [0, 1, 2, 3].map((i) => (arr.includes(i) ? "1" : "0")).join("");
-    const correctKey = key(occ);
-    // Enumerate all size-2..3 occupancy patterns, keep two distinct distractors.
+    // Two maps that are one shape, only slid over, are both right: the pile he sees
+    // stands on nothing that says where it is.
+    const shape = (arr) => {
+      const r0 = Math.min(...arr.map((i) => i >> 1)), c0 = Math.min(...arr.map((i) => i & 1));
+      return key(arr.map((i) => ((i >> 1) - r0) * 2 + (i & 1) - c0));
+    };
+    // Enumerate all size-2..3 occupancy patterns, keep two distractors of other shapes.
     const subsets = [];
     for (let mask = 1; mask < 16; mask++) {
       const s = [0, 1, 2, 3].filter((i) => mask & (1 << i));
       if (s.length >= 2 && s.length <= 3) subsets.push(s);
     }
-    const seen = new Set([correctKey]);
+    const seen = new Set([shape(occ)]);
     const distractors = [];
     for (const s of shuffle(subsets, rng)) {
-      const kk = key(s);
+      const kk = shape(s);
       if (!seen.has(kk)) { seen.add(kk); distractors.push(s); }
       if (distractors.length >= 2) break;
     }

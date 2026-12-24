@@ -2317,7 +2317,6 @@ test("guardrail: no NEW flex+gap rule may space tappable children (iOS 14.2 has 
     ".add__pile",
     ".add__scene",
     ".af__scene",
-    ".animal-card",
     ".at__train",
     ".bal__beam",
     ".bal__pan",
@@ -2507,9 +2506,14 @@ test("guardrail: a PICTURE emoji must carry VS16 (text-default ones render monoc
   // Exactly the "a stylesheet-scoped guardrail only guards that stylesheet"
   // lesson, one directory over. A scan's FILE LIST is part of the scan.
   const files = [...PAGES, ...SCRIPTS];
+  // toys.js's two look-up tables (which emoji has which picture) are names to
+  // match, written without the U+FE0F every page's own emoji is matched without.
+  // Nothing on a page is ever written from them: a picture carries the page's own.
+  const tables = /const (?:THINGS|SAME) = \{[^}]*\};/g, src = (f) => (f === "scripts/toys.js" ? strip(read(f)).replace(tables, "") : strip(read(f)));
+  assert.equal((strip(read("scripts/toys.js")).match(tables) || []).length, 2, "fixture: the two tables were found");
   const bad = [];
   for (const f of files) {
-    const cps = Array.from(strip(read(f)));
+    const cps = Array.from(src(f));
     for (let i = 0; i < cps.length; i++) {
       const cp = cps[i].codePointAt(0);
       if (!TEXT_DEFAULT.has(cp) || UI_GLYPHS.has(cp)) continue;
@@ -7660,7 +7664,9 @@ test("no spoken line STAMMERS: a doubled word is a sound word or a typo", () => 
   walk(content, "content");
   assert.ok(lines.length >= 2000, `fixture: only ${lines.length} lines walked — the scan went blind`);
   const used = new Set(), stammers = [];
+  assert.ok(lines.filter(([p]) => /^content\.ANIMALS\[\d+\]\.hi$/.test(p)).length >= 10, "fixture: the animals' own hellos");
   for (const [p, s] of lines) {
+    if (/^content\.ANIMALS\[\d+\]\.hi$/.test(p)) continue; // "Woof woof!" is what a dog says
     for (const m of s.matchAll(/\b([A-Za-z]+) \1\b/gi)) {
       const w = m[1].toLowerCase();
       if (SOUNDS.includes(w)) used.add(w); else stammers.push(p + ": " + JSON.stringify(s));

@@ -340,25 +340,32 @@
       const ROUNDS = 4;
       let round = 0, price = 0, paid = 0;
 
-      const shop = api.el("div", { class: "coin__shop" });
+      // the stall: what he is buying stands on the counter, its price hangs beside it, and
+      // his pennies go into the row on the front (scripts/toys.js `shop`)
+      const stall = window.JoshToys.toy("shop", () => '<span class="coin__stall"></span>');
+      const goods = api.el("div", { class: "coin__goods" });
       const jar = api.el("div", { class: "coin__jar" });
+      const shop = api.el("div", { class: "coin__shop" }, [stall.el, goods, jar]);
       const pile = api.el("div", { class: "coin__pile" });
       const nextBtn = api.el("button", { class: "btn-big", type: "button", hidden: "" }, ["Next ▶"]);
-      api.stage.append(shop, jar, pile, nextBtn);
+      api.stage.append(shop, pile, nextBtn);
 
       function newRound() {
         price = api.randInt(1, 5);
         paid = 0;
         const sticker = api.randItem(C.STICKERS);
-        shop.innerHTML = "";
-        shop.append(
-          api.el("div", { class: "coin__sticker coin__sticker--ghost", text: sticker }),
+        goods.innerHTML = "";
+        goods.append(
+          api.el("div", { class: "coin__sticker", text: sticker }),
           api.el("div", { class: "coin__price", text: price + "¢" })
         );
+        goods.classList.remove("coin__goods--sold");
         jar.innerHTML = "";
         for (let i = 0; i < price; i++) jar.appendChild(api.el("span", { class: "coin__slot", html: '<span class="cent cent--gone"></span>' }));
         pile.innerHTML = "";
         pile.hidden = false;
+        pile.classList.toggle("coin__pile--five", price === 5);
+        shop.classList.toggle("coin__shop--five", price === 5); // two rows of pennies: the stall makes room
         for (let i = 0; i < price; i++) {
           const penny = api.el("button", {
             class: "coin__penny tap", type: "button", html: window.JoshArt.pic.cent(1),
@@ -374,8 +381,7 @@
             paid += 1;
             api.say(paid + (paid === 1 ? " cent" : " cents"));
             if (paid === price) {
-              const st = shop.querySelector(".coin__sticker");
-              if (st) st.classList.remove("coin__sticker--ghost");
+              goods.classList.add("coin__goods--sold"); // it is his: it hops, and its price tag is gone
               round += 1;
               if (round >= ROUNDS) api.win({ say: "You bought them all!" });
               else { api.roundWin(); pile.hidden = true; nextBtn.hidden = false; nextBtn.dataset.correct = "1"; } // every penny is in the jar now: Next takes their place

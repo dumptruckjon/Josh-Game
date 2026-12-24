@@ -502,6 +502,7 @@
       screen.querySelectorAll(".win-hero").forEach((n) => n.remove());
       screen.classList.remove("has-pop");
       stage.innerHTML = "";
+      if (global.JoshToys && global.JoshToys.things) { global.JoshToys.things(stage); global.JoshToys.things(iconsEl, true); } // the emojis he taps on wear their pictures, and so do the signs over the question
       try { def.start(api); } catch (e) { console.error("Josh: game '" + def.id + "' failed:", e); }
       // No scene of its own? Then it stands in its shelf's room.
       const T = global.JoshToys, home = T && T.ROOMS && T.ROOMS[def.hl ? "hl" : def.cat];

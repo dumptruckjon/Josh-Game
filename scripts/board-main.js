@@ -256,6 +256,7 @@
     });
     shelf.querySelector(".bn-zh").addEventListener("click", () => { save.zh = !save.zh; persist(); paintShelf(); });
     shelf.querySelector(".bn-tablemode").addEventListener("click", () => { save.table = !save.table; persist(); paintShelf(); });
+    if (global.JoshToys && global.JoshToys.things) global.JoshToys.things(shelf, true); // a box's 🏆 3
 
     who = section("screen-board-who", "bn-who",
       bar("bn-whoback", "Back to the games", "🏠", "") +
@@ -402,6 +403,7 @@
         '<button class="bn-pad bn-pad--1" type="button" data-seat="1"><span class="bn-pad__face" aria-hidden="true"></span><span class="bn-pad__act" aria-hidden="true"></span><span class="bn-pad__stars" aria-hidden="true"></span><span class="bn-pad__help" aria-hidden="true" hidden></span><span class="bn-pad__cheer" aria-hidden="true" hidden>🎉</span><span class="bn-pad__idea" aria-hidden="true" hidden>💡</span></button>' +
       "</div>" +
       '<div class="bn-hand" aria-hidden="true" hidden>👆</div>');
+    if (global.JoshToys && global.JoshToys.things) global.JoshToys.things(play); // the cards' and the squares' emojis wear their pictures
     boardEl = play.querySelector(".bn-board");
     svgWrap = play.querySelector(".bn-svgwrap");
     tokens = [...play.querySelectorAll(".bn-token")];
@@ -3297,7 +3299,7 @@
         // human's hand BOTH pads are answers ("whose is it?"), so both light.
         const giving = st.phase === "give" && game.showTurn === st.turn && !st.seats[st.turn].cpu;
         // (🔦 Shadow Picnic: the food in hand is its SHADOW until it is given)
-        if (active && game.foodShown) act.innerHTML = '<span class="bn-card bn-card--food' + (game.board.clues ? " bn-card--shadow" : "") + '">' + (DATA.food(game.foodShown) || {}).pic + "</span>";
+        if (active && game.foodShown) act.innerHTML = '<span class="bn-card bn-card--food' + (game.board.clues ? " bn-card--shadow" : "") + '"><span class="bn-card__food">' + (DATA.food(game.foodShown) || {}).pic + "</span></span>";
         // …and while he asks "whose is it?", the OTHER pad is that friend's
         // BLANKET (its gingham, in their colour), never the basket: a basket
         // there read as "tap the basket again" on the very tap that means

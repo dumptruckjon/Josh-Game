@@ -589,7 +589,8 @@
       let round = 0, lastName = null, r = null;
       const card = api.el("div", { class: "pf__card", aria: { hidden: "true" } });
       const hole = api.el("span", { class: "pf__hole" });
-      const mouse = api.el("span", { class: "pf__mouse", text: "🐭" });
+      const squeak = window.JoshToys.toy("gnmaze", () => "🐭"); squeak.show(2); // Game Night's mouse, up on its cheese
+      const mouse = api.el("span", { class: "pf__mouse" }, [squeak.el]);
       card.append(hole, mouse);
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(card, chips);

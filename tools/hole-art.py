@@ -16,6 +16,9 @@ BITS = ("teddy tractor ball tub firetruck signal slide volcano cart anchor palm 
         "storybook sunny").split()   # (these two are for Word Cards' menu)
 
 
+MAKE = {}           # the models by name, for tools/thing-art.py
+
+
 def models():
     s = importlib.util.spec_from_file_location("cover_art", os.path.join(HERE, "cover-art.py"))
     C = importlib.util.module_from_spec(s)
@@ -687,6 +690,7 @@ def models():
         cheeks(.7, -.72, 1.4, .15, "#ff9a5a", 0)
 
     make = {k: v for k, v in locals().items() if k in BITS}
+    MAKE.update(make, car=car, face=face)
     assert set(make) == set(BITS), set(BITS) ^ set(make)
     FLOATS = "snowflake candy anchor sunny".split()
 
