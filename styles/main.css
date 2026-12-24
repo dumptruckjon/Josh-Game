@@ -5056,6 +5056,22 @@ button.bn-pickd { cursor: pointer; }
   .bn-die__cue { font-size: 5rem; }
   .bn-card { width: 96px; height: 96px; font-size: 3.6rem; }
 }
+/* A tall phone (his): who is playing fills the table instead of its top half. */
+@media (max-width: 599px) and (min-height: 780px) and (orientation: portrait) {
+  .bn-who .bn-gamepic, .bn-pick .bn-gamepic { font-size: 6.4rem; }
+  .bn-mode { display: grid; min-height: 240px; gap: 16px; }
+  .bn-mode__pic { font-size: 5rem; }
+  .bn-mode__pic .bn-tablet { width: 124px; height: 108px; border-width: 7px; border-radius: 18px; }
+  .bn-tablet > .cover, .bn-tablet > svg { max-width: 92px; }
+  .bn-mode__two { height: 108px; }
+  .bn-mode__label { font-size: 1.15rem; }
+  .bn-who .bn-gamepic .bn-gamepic__night { font-size: 4.4rem; }
+  .bn-person { min-height: 144px; }
+  .bn-person__face { width: 84px; height: 84px; }
+  .bn-people[data-n="4"] .bn-person { display: grid; min-height: 212px; gap: 10px; }
+  .bn-people[data-n="4"] .bn-person__face.bn-tablet { width: 124px; height: 108px; border-width: 7px; border-radius: 18px; }
+  .bn-people[data-n="4"] .bn-person__label { font-size: 1.2rem; }
+}
 /* A short phone: the pads and the doors give way a little, the board keeps
    what is left (still 75px+ targets, still 16px apart). */
 @media (max-height: 700px) {

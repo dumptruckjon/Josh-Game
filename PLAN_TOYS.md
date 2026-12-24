@@ -34,6 +34,7 @@ and then keep going." Each part shipped on its own.
 | 26 | Word Cards: a picture on every flash card, matching tile, lesson, sentence and page of a book, and the ten number blocks (723 now) | built |
 | 27 | Gobble Hole: everything he eats, in all 72 places, on the ground, in the meter and on the wall of all he ate (817) | built |
 | 28 | The last plain emojis (signs in words, menus, New Worlds), thick maps, and a picture that comes late moves nothing (822) | built |
+| 29 | An update keeps the pictures that did not change, and the app opens on a weak signal | built |
 
 **Left alone on purpose:** flags (a flag is a flag), Seek & Find's busy pictures and the
 Color Book's pages (each has a style that works), the fort, and POOPA (Josh's own art).
@@ -514,6 +515,18 @@ Part 28, the last plain emojis, and the wait for a picture:
   `sheetOf(address)` says which sheet an element is showing; tests ask it, never the address.
 - **Words on a scene have their room before the scene comes** (`game--room` when the picture is asked
   for, `game--place` when it is there): the paper's padding used to push a word onto a second line.
+
+Part 29, an update that does not take his pictures away, and an app that opens in the car:
+
+- **Every picture has a stamp of what is in it** (`scripts/pics.js`, written by `node
+  tools/pic-stamp.js`; run it after drawing any picture, a test holds it to the files). The stamp
+  goes in the picture's address, and `sw.js` keeps each picture on a shelf of its own until its stamp
+  changes. Each update used to fetch all 25MB again, and the first look after it was the flat
+  stand-ins. A picture is kept only if its bytes match its stamp, because it is never asked for again.
+- **The app opens on a weak signal**: the page itself is asked for first (an update shows at once)
+  but gets three seconds; its scripts are shown from the phone's copy of this build and asked for
+  behind it. "Works offline" had only ever been tested with NO signal, and a car has a bad one.
+- **Who is playing fills his phone** (Game Night): bigger faces and doors on a tall phone.
 
 To add a game: write its line in `tools/tile-sheets.py`, put its id in the same place in
 `TILES` (toys.js), and run `python3 tools/tile-art.py bits --out /tmp/bits` (and

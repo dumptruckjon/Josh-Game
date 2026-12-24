@@ -338,7 +338,7 @@ test("his pictures: every one the game asks for is there, inside its sheet, and 
     assert.equal(b.toString("latin1", 12, 16), "VP8X", "with a see-through background");
     size[n] = [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
     assert.ok(b.length < 1e6, `${n}.webp is ${Math.round(b.length / 1024)}KB`);
-    assert.ok(read("sw.js").includes('"' + n + '"'), "sw.js stores it");
+    assert.ok(require("../scripts/pics.js")["assets/poopa/" + n + ".webp"], "the phone stores it");
   }
   for (const [k, [n, x, y, w, h]] of Object.entries(ART)) assert.ok(x >= 0 && y >= 0 && w > 8 && h > 8 && x + w <= size[n][0] && y + h <= size[n][1], `${k} is inside ${n}.webp`);
   for (const [k, l] of Object.entries(LOOKS)) assert.ok(Math.abs(l.ar - ART[k][3] / ART[k][4]) < 0.012, `${k}: the engine knows its shape (${l.ar} against ${(ART[k][3] / ART[k][4]).toFixed(4)})`);

@@ -16,6 +16,7 @@ const CORE = [
   "./scripts/effects.js",
   "./scripts/audio.js",
   "./scripts/art.js",
+  "./scripts/pics.js",
   "./scripts/toys.js",
   "./scripts/trace.js",
   "./scripts/stickers.js",
@@ -83,49 +84,56 @@ const CORE = [
   "./assets/icon-512.png",
   "./assets/icon-maskable-512.png",
 ];
-// Puzzle World's pictures (about 3MB), Poopa's drawings and the toys in the
-// games (scripts/toys.js). Stored apart from CORE, one by one and
-// after it: addAll is all-or-nothing, so one picture lost to a bad connection
-// must never cost the app its scripts.
-const PICTURES = ["puppy", "truck", "rocket", "dino", "sea", "train", "balloons", "panda", "castle", "town"]
-  .flatMap((id) => ["./assets/puzzles/" + id + "-s.jpg", "./assets/puzzles/" + id + ".jpg"])
-  .concat(["small", "text", "big"].map((id) => "./assets/poopa/" + id + ".webp"))
-  .concat(["truck", "rocks", "pup-gold", "pup-spot", "pup-grey", "egg", "car-red", "car-blue", "cake", "finds", "sand", "balloon", "pump",
-    "silly-face", "silly-hat", "silly-specs", "eaters", "flower", "tramp", "towers", "wagon", "shop", "hello", "solids", "butterfly", "spider",
-    "mahjong", "hlbeat", "lanterns", "masks", "lotus", "koipond", "pondlife", "guzheng", "teaset", "zodiac", "dishes", "hlthings", "festivals", "hlstall",
-    "digger", "hole", "roadwork", "roadbit", "blocks", "crane", "mixer", "mixstuff", "path", "foods", "vessel", "dish", "houses", "mailvan", "parcel",
-    "bed", "gtools", "carrot", "appletree", "apple", "gbasket", "flutter", "track", "trains", "stops",
-    "tl-numbers", "tl-letters", "tl-thinking", "tl-find", "tl-science", "tl-play", "tl-friends", "tl-world", "tl-huali", "tl-huali-home", "tl-bar", "tl-cards", "tl-seek", "tl-hole-town", "tl-hole-shore", "tl-hole-wild", "tl-hole-crazy", "tl-hole-hero", "tl-hole-lantern", "tl-lands",
-    "band", "run", "shp-house", "shp-car", "shp-rocket", "shp-robot", "shp-tray", "heroes", "pack", "numpals", "liftoff", "fixit",
-    "simon", "cardback", "door", "bubble", "worrybox", "worries", "cottage", "pizza", "plates", "bridge", "scale",
-    "loco", "tank", "curtain", "glass", "piggy", "coins", "puff", "paints", "mixbowl", "chest", "blooms",
-    "roads", "lane", "homecar", "seasons", "spots", "setting", "table", "web", "clock",
-    "robot", "croc", "drum", "pond", "actors", "lily", "seesaw", "bells", "bugs", "baddies", "landform", "die", "homes", "bush", "cube", "talls", "kart", "house", "crayon", "dotpics",
-    "crates", "hunt", "lamp", "units", "chips", "crawl", "skybits", "isocube", "families",
-    "gntiles", "gnbowl", "gnlog", "gnjar", "gncookie", "gnsnow", "gnmaze", "gndie", "orchard",
-    "th-animals", "th-food", "th-go", "th-sky", "th-things", "th-marks", "th-wild", "th-more", "th-people", "th-signs", "th-small",
-    "th-zoo", "th-home", "th-folk", "th-about", "th-extra", "th-out", "th-bits",
-    "front", "hub", "games", "home",
-    "bud-raegar", "bud-river", "bud-viraj", "bud-asher", "bud-josh", "bud-red", "bud-pink", "bud-blue", "bud-gold", "bud-spots", "bud-rose",
-    "bud-num3", "bud-num5", "bud-num7", "bud-star", "bud-panda", "family"].map((id) => "./assets/toys/" + id + ".webp"))
-  .concat(["site", "garden", "glade", "wash", "party", "city", "kitchen", "street", "yard", "plot", "show", "playroom", "night",
-    "count", "read", "puzzle", "woods", "lab", "fair", "sea", "lounge", "teahouse", "gametable", "bedroom"].map((id) => "./assets/toys/" + id + ".jpg"))
-  .concat("./assets/launch.jpg");
+// PICTURES (about 25MB: the toys and scenes in the games, the puzzles, Poopa's drawings,
+// his phone's launch picture). scripts/pics.js names every one with a stamp made from
+// what is IN it, and they live on a shelf of their own that outlasts a build: an update
+// brings the pictures that changed and keeps the rest. They used to be stored again for
+// every build, so the first look after each update was the old flat drawings.
+try { importScripts("./scripts/pics.js?v=" + VERSION); } catch (e) { /* the app still installs; its pictures come as they are asked for */ }
+const PICS = self.JoshPics || {};
+const SHELF = "josh-pictures";
+const home = (path, stamp) => new URL(path, self.registration.scope).href + "?h=" + stamp;
+
+// Onto the shelf only if it IS the picture its stamp says. A stamped picture is never asked
+// for again, so an old copy from a slow server, or a hotel's sign-in page, would stay for ever.
+function keep(shelf, at, stamp, res) {
+  if (!res.ok) return Promise.resolve(false);
+  const type = res.headers.get("content-type") || "application/octet-stream";
+  return res.arrayBuffer().then((body) => crypto.subtle.digest("SHA-256", body).then((d) => {
+    const hex = Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, "0")).join("");
+    if (!hex.startsWith(stamp)) return false;
+    return shelf.put(at, new Response(body, { headers: { "content-type": type } })).then(() => true);
+  }));
+}
+// Apart from CORE, one by one and after it: addAll is all-or-nothing, so one picture lost
+// to a bad connection must never cost the app its scripts.
+const stock = () => caches.open(SHELF).then((shelf) => Promise.all(Object.entries(PICS).map(([path, stamp]) => {
+  const at = home(path, stamp);
+  return shelf.match(at).then((mine) => mine || fetch(at, { cache: "no-cache" }).then((res) => keep(shelf, at, stamp, res))).catch(() => {});
+})));
+// …and the ones this build no longer shows go (while installing: a worker that is still
+// busy activating keeps every request of the page waiting).
+const tidy = () => caches.open(SHELF).then((shelf) => shelf.keys().then((all) => {
+  const now = new Set(Object.entries(PICS).map(([path, stamp]) => home(path, stamp)));
+  return now.size ? Promise.all(all.filter((r) => !now.has(r.url)).map((r) => shelf.delete(r))) : null;
+}));
+
+// A script or a style is stored under the address the page asks for it by (so the next
+// look finds it, and the copy the browser fetched a moment ago serves). Anything else is
+// asked for afresh: this build must never store the last build's page.
+const asShipped = (u) => (/\.(js|css)$/.test(u) ? u + "?v=" + VERSION : new Request(u, { cache: "no-cache" }));
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(CORE).catch(() => {})
-      // "no-cache" asks the server whether the browser's copy is still the right one
-      // (a yes costs nothing): this build must never store the last build's picture.
-      .then(() => Promise.all(PICTURES.map((u) => cache.add(new Request(u, { cache: "no-cache" })).catch(() => {})))))
+    caches.open(CACHE).then((cache) => cache.addAll(CORE.map(asShipped)).catch(() => {})).then(stock).then(tidy).catch(() => {})
   );
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== SHELF).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -137,60 +145,66 @@ self.addEventListener("activate", (event) => {
 // would parse HTML as JS ("Unexpected token '<'", the dead shell).
 const trusted = (res, isNav) => res.ok && (isNav || !/text\/html/i.test(res.headers.get("content-type") || ""));
 
-// PICTURES. The page asks for each one by its own build (`?v=`, JoshToys.dated), and
-// this cache holds that build's pictures, so when the two agree the phone's own copy
-// is the right one: show it AT ONCE and ask the server behind it. Network-first made
-// a picture he already had wait for a weak signal in the car, and after 0.7s the old
-// drawing stood in for it. Any other build (the first visit after a deploy, while the
-// old worker is still here) takes the ordinary road below.
-const ours = (url) => url.origin === self.location.origin && url.searchParams.get("v") === VERSION && /\/assets\/(toys|puzzles|poopa)\//.test(url.pathname);
-function picture(event, url) {
-  const req = event.request, home = url.origin + url.pathname;
-  return caches.open(CACHE).then((cache) => cache.match(home).then((mine) => {
-    const asked = fetch(req).then((res) => {
-      if (trusted(res)) event.waitUntil(cache.put(home, res.clone()).catch(() => {}));
-      return res;
-    });
-    if (!mine) return asked;
-    event.waitUntil(asked.catch(() => {}));
-    return mine;
-  }));
+// A PICTURE. Its address says what is in it (`?h=`, JoshToys.dated; a stylesheet writes
+// its build instead, and the stamp is looked up), so the phone's own copy, if it has one, is
+// the right one: it is shown AT ONCE and nobody is asked. Network-first made a picture he
+// already had wait for a weak signal in the car, and after 0.7s the old drawing stood in.
+const stampOf = (url) => {
+  const path = url.pathname.slice(new URL(self.registration.scope).pathname.length);
+  if (url.origin !== self.location.origin || !/^assets\/(toys|puzzles|poopa)\//.test(path)) return null;
+  const stamp = url.searchParams.get("h") || (url.searchParams.get("v") === VERSION ? PICS[path] : "");
+  return stamp ? { at: home(path, stamp), stamp } : null;
+};
+function picture(event, pic) {
+  return caches.open(SHELF).then((shelf) => shelf.match(pic.at).then((mine) => mine || fetch(event.request).then((res) => {
+    event.waitUntil(keep(shelf, pic.at, pic.stamp, res.clone()).catch(() => {}));
+    return res;
+  })));
 }
+
+// What the phone already has for a request, when the network cannot answer. Try an EXACT
+// hit first (a runtime-cached response, version query and all). If that misses, retry
+// ignoring the ?v=<sha> cache-bust query so the UNVERSIONED precache (CORE lists
+// "./scripts/main.js" while the page requests "…?v=<sha>") still satisfies the request —
+// otherwise every script 404s to the HTML fallback offline and the app boots as a dead
+// shell ("Unexpected token '<'"). Safe because ?v= only busts the cache; the file at a
+// given path is identical across versions, and the network is asked first whenever the
+// device IS online. index.html is the fallback ONLY for navigations — serving HTML for a
+// missed script/image request corrupts it (audit: icons got HTML).
+const fromPhone = (req, isNav) => caches.match(req).then((cached) => cached ||
+  caches.match(req, { ignoreSearch: true }).then((loose) => loose || (isNav ? caches.match("./index.html") : undefined)));
+
+// THIS build's own scripts and styles, by the very address that fetched them before: shown
+// at once, and asked for again behind it. In the car the signal is not gone, it is weak:
+// seventy files each waiting for it kept the app shut for a minute.
+const builtHere = (url) => url.origin === self.location.origin && url.searchParams.get("v") === VERSION && /\.(js|css)$/.test(url.pathname);
+// A page gets the network's answer (a new build shows at once) unless it takes this long.
+const PAGE_WAIT_MS = 3000;
 
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  if (ours(url)) { event.respondWith(picture(event, url)); return; }
+  const pic = stampOf(url);
+  if (pic) { event.respondWith(picture(event, pic)); return; }
   // For page navigations, bypass the HTTP cache so a fresh deploy shows
   // immediately when online (falls back to cache only when offline).
   const isNav = req.mode === "navigate";
   const fetchReq = isNav ? new Request(req, { cache: "no-store" }) : req;
-  event.respondWith(
-    fetch(fetchReq)
-      .then((res) => {
-        if (trusted(res, isNav)) {
-          const copy = res.clone();
-          caches.open(CACHE).then((cache) => cache.put(req, copy)).catch(() => {});
-        }
-        return res;
-      })
-      .catch(() =>
-        // Offline fallback. Try an EXACT cache hit first (a runtime-cached
-        // response, version query and all). If that misses, retry ignoring the
-        // ?v=<sha> cache-bust query so the UNVERSIONED precache (CORE lists
-        // "./scripts/main.js" while the page requests "…?v=<sha>") still
-        // satisfies the request — otherwise every script 404s to the HTML
-        // fallback offline and the app boots as a dead shell ("Unexpected token
-        // '<'"). Safe because ?v= only busts the cache; the file at a given path
-        // is identical across versions, and network-first keeps things fresh
-        // whenever the device IS online. Navigations fall back to index.html.
-        caches.match(req).then((cached) =>
-          cached ||
-          // index.html is the fallback ONLY for navigations — serving HTML for a
-          // missed script/image request corrupts it (audit: icons got HTML).
-          caches.match(req, { ignoreSearch: true }).then((loose) => loose || (isNav ? caches.match("./index.html") : undefined))
-        )
-      )
-  );
+  const asked = fetch(fetchReq).then((res) => {
+    if (trusted(res, isNav)) {
+      const copy = res.clone();
+      event.waitUntil(caches.open(CACHE).then((cache) => cache.put(req, copy)).catch(() => {}));
+    }
+    return res;
+  });
+  const answer = asked.catch(() => fromPhone(req, isNav));
+  if (builtHere(url)) {
+    event.waitUntil(asked.catch(() => {}));
+    event.respondWith(caches.open(CACHE).then((cache) => cache.match(req)).then((mine) => mine || answer));
+  } else if (isNav) {
+    event.waitUntil(asked.catch(() => {}));
+    const late = new Promise((ok) => setTimeout(ok, PAGE_WAIT_MS)).then(() => fromPhone(req, true)).then((mine) => mine || answer);
+    event.respondWith(Promise.race([answer, late]));
+  } else event.respondWith(answer);
 });

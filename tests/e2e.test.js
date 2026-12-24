@@ -2297,7 +2297,8 @@ test("AUDIT: a navigated-away game falls SILENT and stops advancing (api.later +
   // duck-add defers its next round until every animal has been counted, 2.3s at the most, after a correct answer. Hop away
   // inside that window: the hidden screen's timer must be cleared (prompt does
   // not change) and no utterance may be in flight after the route's cancel.
-  await page.evaluate(() => { location.hash = "#duck-add"; });
+  // (At its own pace: this file plays at 0.03 of it, and 70ms is over before we have hopped.)
+  await page.evaluate(() => { window.JoshFramework.pace = 1; location.hash = "#duck-add"; });
   await page.locator("#screen-duck-add").waitFor({ state: "visible", timeout: 15000 });
   await page.waitForTimeout(400);
   const before = await page.evaluate(() => document.querySelector("#screen-duck-add .game__prompt-text, #screen-duck-add .game__prompt")?.textContent || "");
@@ -2306,6 +2307,7 @@ test("AUDIT: a navigated-away game falls SILENT and stops advancing (api.later +
   await page.locator("#screen-home").waitFor({ state: "visible", timeout: 15000 });
   await page.waitForTimeout(2500); // past the deferred newRound
   const after = await page.evaluate(() => document.querySelector("#screen-duck-add .game__prompt-text, #screen-duck-add .game__prompt")?.textContent || "");
+  await page.evaluate(() => { window.JoshFramework.pace = 0.03; });
   assert.equal(after, before, "the hidden game must not advance its round after navigation (timer cleared)");
   const speaking = await page.evaluate(() => !!(window.speechSynthesis && window.speechSynthesis.speaking));
   assert.ok(!speaking, "no utterance may still be speaking after the route cancelled speech");

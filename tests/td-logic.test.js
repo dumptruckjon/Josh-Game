@@ -7153,6 +7153,8 @@ test("tools: every research tool still RUNS against today's data", () => {
     // map-shapes.js (every place pinned, every map still has its outlines).
     // (with nowhere to put them it says which maps it would draw; the drawing needs a browser)
     "tile-maps.js": { args: [], env: {}, must: /[1-9]\d* maps: WA_MAP/ },
+    // the stamps in the pictures' addresses: --check changes nothing, and a stale one fails it
+    "pic-stamp.js": { args: ["--check"], env: {}, must: /[1-9]\d* pictures, 0 changed/ },
     "map-gen.js": { args: [], env: {}, must: /[1-9]\d* maps · [1-9]\d* places, all pinned/ },
     "hole-fuzz.js": { args: ["toyroom"], env: { SEEDS: "1", SECS: "10" }, must: /toyroom: [1-9]\d* spots checked, 0 stuck/ },
     // 🔍 Seek & Find's art bundler: with no source folder it CHECKS the

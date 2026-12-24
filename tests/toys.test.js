@@ -1175,7 +1175,7 @@ test("🧸 a page fetches the pictures it SHOWS and no others: a game never brin
       await p.waitForFunction(() => document.documentElement.className.indexOf("covers-") >= 0);
       await p.waitForLoadState("networkidle");
       assert.deepEqual(Object.keys(others).filter((k) => asked.some((u) => others[k].test(u))).sort(), need, "on " + (hash || "the front door"));
-      assert.ok(asked.length && asked.every((u) => /\?v=.+/.test(u)), "every address carries the build: " + asked.filter((u) => !/\?v=/.test(u)));
+      assert.ok(asked.length && asked.every((u) => /\?(h=[0-9a-f]{12}|v=.+)$/.test(u)), "every address says which picture it is (a stylesheet's, which build): " + asked.filter((u) => !/\?[hv]=/.test(u)));
       if (!hash) assert.ok(!asked.some((u) => /poopa\/big/.test(u)), "his door does not need the big drawings of the game itself");
       if (hash === "#jig-home") assert.equal(await p.evaluate(() => [...document.querySelectorAll(".jig-card__pic img")].filter((i) => i.complete && i.naturalWidth === 360).length), 10, "a picture on every box");
     } finally { await c.close(); }

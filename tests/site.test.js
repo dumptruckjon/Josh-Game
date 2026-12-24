@@ -215,7 +215,7 @@ test("service worker precaches every script + css + index", () => {
   assert.ok(linked.size >= 25, `the page-asset scan must find the links (saw ${linked.size})`);
   // (his phone's launch picture is stored with the PICTURES: CORE is all or nothing,
   // and a picture lost to a bad connection must never cost the app its scripts)
-  const pictures = new Function("return " + /const PICTURES = ([\s\S]*?);\n/.exec(sw)[1])().map((u) => u.replace(/^\.\//, ""));
+  const pictures = Object.keys(require("../scripts/pics.js"));
   for (const u of [...linked, ...PAGES]) {
     assert.ok(core.includes(u) || (/\.jpg$/.test(u) && pictures.includes(u)), `SW CORE is missing ${u} — offline it 404s to the HTML fallback and the app boots as a dead shell`);
   }
@@ -6928,7 +6928,7 @@ test("Word Cards: the stroke data ships with the licence it is used under", () =
   }
 });
 
-test("SHIP: a picture's address carries the build wherever it is written, so a sheet drawn again is never an old one read with new numbers", () => {
+test("SHIP: a picture's address says which picture it is wherever it is written, so a sheet drawn again is never an old one read with new numbers", () => {
   // scripts ask JoshToys.dated(); a stylesheet writes the token itself
   const code = (f) => read(f).replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
   let n = 0;
@@ -6938,6 +6938,21 @@ test("SHIP: a picture's address carries the build wherever it is written, so a s
     const at = code(f).slice(Math.max(0, m.index - 60), m.index);
     assert.ok(/dated\($/.test(at.trimEnd()) || (f === "scripts/toys.js" && /const DIR = $/.test(at)), f + " writes a picture's address without its build: …" + at.slice(-40) + m[0]);
   }
+});
+
+test("SHIP: every picture is stamped with what is in it, so an update fetches only the pictures that changed and nothing old is kept under a new stamp", () => {
+  const P = require("../scripts/pics.js"), S = require("../tools/pic-stamp.js");
+  assert.deepEqual(P, S.stamps(), "scripts/pics.js is out of date: run `node tools/pic-stamp.js`");
+  assert.equal(read("scripts/pics.js"), S.source(P), "…and nobody types in it by hand");
+  assert.ok(Object.keys(P).length > 240 && Object.values(P).every((h) => /^[0-9a-f]{12}$/.test(h)));
+  // both pages know the stamps before toys.js asks for its first picture
+  for (const f of PAGES) assert.match(read(f), /pics\.js\?v=__BUILD__"[^\n]*\n[^\n]*scripts\/toys\.js/, f);
+  // sw.js: one by one and apart from CORE (whose addAll is all or nothing), on a shelf a new build does not clear
+  const sw = read("sw.js").replace(/^\s*\/\/.*$/gm, "");
+  assert.match(sw, /cache\.addAll\(CORE\.map\(asShipped\)\)\.catch\(\(\) => \{\}\)\)\.then\(stock\)\.then\(tidy\)/, "the scripts first, and never lost to a picture");
+  assert.match(sw, /k !== CACHE && k !== SHELF/, "a new build keeps the shelf");
+  assert.ok(!/assets\/(toys|puzzles|poopa)/.test(/const CORE = \[([\s\S]*?)\n\];/.exec(sw)[1]), "no picture in CORE");
+  assert.equal((sw.match(/shelf\.put\(/g) || []).length, 1, "one way onto the shelf: keep(), which checks the picture is the one its stamp says");
 });
 
 test("SHIP: every file that carries __BUILD__ is one the deploy rewrites", () => {

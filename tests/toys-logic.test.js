@@ -109,10 +109,8 @@ test("🧸 every toy and place is used by a game, every one a game asks for exis
     [...strip(read("scripts/toys.js")).matchAll(/\btoy\("([\w-]+)"/g)].map((m) => m[0].slice(4)).join("\n"); // …or built there, for several games (a crate, a balloon with a letter)
   for (const id of Object.keys(T.SHEETS).filter((s) => !s.startsWith("tl-") && !T.THINGS[s] && s !== "th-small")) assert.ok(new RegExp('"' + id + '"').test(wear) || css.includes("url(\"../" + T.srcOf(id) + "?v=__BUILD__\")"), "no game uses the toy " + id);
   for (const id of T.PLACES) assert.ok(places.includes(id), "no game stands in the place " + id);
-  const m = /const PICTURES = ([\s\S]*?);\n/.exec(read("sw.js"));
-  const list = new Function("return " + m[1])().filter((u) => /\/toys\//.test(u));
-  assert.deepEqual(list.sort(), Object.keys(T.SHEETS).concat(T.PLACES).map((id) => "./" + T.srcOf(id)).sort(), "sw.js stores every one");
-  assert.ok(!/assets\/toys/.test(/const CORE = \[([\s\S]*?)\n\];/.exec(read("sw.js"))[1]), "…but not in CORE, whose addAll is all or nothing");
+  const list = Object.keys(require("../scripts/pics.js")).filter((u) => /\/toys\//.test(u));
+  assert.deepEqual(list.sort(), Object.keys(T.SHEETS).concat(T.PLACES).map((id) => T.srcOf(id)).sort(), "the phone stores every one");
 });
 
 test("🧸 every game has a picture of its own on its shelf: drawn in the page's own order, no two alike on a shelf, and each made of things that are there", () => {
@@ -503,6 +501,6 @@ test("🧺 a sheet's web address is used in ONE place, where it is loaded (whate
   const uses = js.split("\n").filter((l) => /srcOf\(/.test(l));
   assert.deepEqual(uses.filter((l) => !/(?:const|function) srcOf|srcOf = |fetch\(srcOf\(id\)\)|img\.src = q\.url = srcOf\(id\)/.test(l)), [], "a picture named by its address again");
   assert.equal(uses.length, 2, "the fetch, and the one for a browser that cannot fetch");
-  const others = fs.readdirSync(path.join(ROOT, "scripts")).filter((f) => f !== "toys.js" && /\.js$/.test(f)).filter((f) => /JoshToys\.srcOf\(|assets\/toys\//.test(strip(read("scripts/" + f))));
+  const others = fs.readdirSync(path.join(ROOT, "scripts")).filter((f) => f !== "toys.js" && f !== "pics.js" && /\.js$/.test(f)).filter((f) => /JoshToys\.srcOf\(|assets\/toys\//.test(strip(read("scripts/" + f))));
   assert.deepEqual(others, [], "a game that names a toy's file itself");
 });

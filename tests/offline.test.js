@@ -74,21 +74,46 @@ test("offline: the app fully boots from the SW cache after one online visit", as
   await reloadOfflineAndAssertBoot("as-cached");
 });
 
-test("offline: boots even PRECACHE-ONLY — the ?v= versioned requests resolve via ignoreSearch", async () => {
+test("offline: boots even when the page asks for another build's addresses — a ?v= the phone does not have resolves via ignoreSearch", async () => {
   if (LIVE) return;
-  // Delete every runtime-cached versioned entry, leaving only the unversioned
-  // CORE precache. This reproduces a true first-offline-open where the SW never
-  // runtime-cached the ?v=<sha> assets; only the ignoreSearch fallback can serve
-  // them. Without the fix the app is a dead shell here.
-  const deleted = await page.evaluate(async () => {
-    const k = await caches.keys(); const c = await caches.open(k[0]); const rs = await c.keys();
-    let d = 0; for (const r of rs) { if (/\?v=/.test(r.url)) { await c.delete(r); d++; } }
-    return d;
+  // The page and the stored scripts can be a build apart (he opens it in the car right
+  // after an update). Move every stored script to another build's address, so only the
+  // ignoreSearch fallback can serve them. Without it the app is a dead shell here.
+  const moved = await page.evaluate(async () => {
+    const c = await caches.open((await caches.keys()).find((k) => k !== "josh-pictures"));
+    let n = 0;
+    for (const r of await c.keys()) if (/\.(js|css)\?v=/.test(r.url)) { const res = await c.match(r); await c.put(r.url.replace(/\?v=.*/, "?v=another"), res); await c.delete(r); n++; }
+    return n;
   });
-  // (deleted may be 0 if the SW didn't runtime-cache versioned URLs — the point is
-  // that only unversioned precache remains, which is the exact scenario we harden.)
-  assert.ok(deleted >= 0);
-  await reloadOfflineAndAssertBoot("precache-only");
+  assert.ok(moved >= 60, "fixture: every script was stored under the address the page asks for it by (" + moved + ")");
+  await reloadOfflineAndAssertBoot("another build's addresses");
+});
+
+test("in the car the signal is weak, not gone: with a server that never answers, the app still opens from the phone, and a page that does answer is never the old one", async () => {
+  if (LIVE) return;
+  await page.reload({ waitUntil: "load" }); // an ordinary look first, with a good signal
+  await page.waitForTimeout(500);
+  const raw = server.listeners("request")[0], held = [];
+  const hold = (req, res) => { held.push(res); };
+  server.removeListener("request", raw); server.on("request", hold);
+  try {
+    const t = Date.now();
+    await page.evaluate(() => { window.__old = 1; location.hash = "#home"; setTimeout(() => location.reload(), 0); }); // (as he opens it: Playwright's own reload would wait for every script twice)
+    await page.waitForFunction(() => !window.__old && window.JoshGames && window.JoshGames.length > 200 && !document.getElementById("screen-home").hidden, null, { timeout: 15000 });
+    const took = Date.now() - t;
+    assert.ok(held.length >= 4, "fixture: they were asked for and nobody answered (" + held.length + ": a browser keeps six lines open)");
+    assert.ok(took > 2500, "fixture: the page was asked for first, and given its three seconds (" + took + "ms)");
+    assert.ok(took < 9000, "it opened in " + took + "ms, not a minute");
+  } finally {
+    held.forEach((r) => r.destroy());
+    server.removeListener("request", hold); server.on("request", raw);
+  }
+  // the page itself comes from the network whenever it answers: an update shows at this look
+  try {
+    setHijack((req) => (req.url === "/" ? { status: 200, type: "text/html", body: asset("index.html").toString().replace("<body", '<body data-new="1"') } : null));
+    await page.reload({ waitUntil: "load" });
+    assert.equal(await page.evaluate(() => document.body.dataset.new), "1", "the new page, at once");
+  } finally { setHijack(null); await page.evaluate(() => { location.hash = ""; }); await page.reload({ waitUntil: "load" }); }
 });
 
 test("offline: every puzzle's picture was stored on the first visit, so a jigsaw he never opened can be built in the car", async () => {
@@ -96,7 +121,7 @@ test("offline: every puzzle's picture was stored on the first visit, so a jigsaw
   const ids = await page.evaluate(() => JigData.PUZZLES.map((p) => p.id));
   assert.equal(ids.length, 10);
   await page.waitForFunction(async (n) => {
-    const c = await caches.open((await caches.keys())[0]);
+    const c = await caches.open("josh-pictures");
     return (await c.keys()).filter((r) => /assets\/puzzles\//.test(r.url)).length >= n;
   }, ids.length * 2, { timeout: 15000 });
   await context.setOffline(true);
@@ -126,7 +151,7 @@ test("offline: every toy and scene in his games was stored on the first visit, s
   const urls = await page.evaluate(() => Object.keys(JoshToys.SHEETS).concat(JoshToys.PLACES).map((id) => JoshToys.srcOf(id)));
   assert.ok(urls.length >= 9);
   await page.waitForFunction(async (n) => {
-    const c = await caches.open((await caches.keys())[0]);
+    const c = await caches.open("josh-pictures");
     return (await c.keys()).filter((r) => /assets\/toys\//.test(r.url)).length >= n;
   }, urls.length, { timeout: 20000 });
   await context.setOffline(true);
@@ -151,7 +176,7 @@ test("offline: every toy and scene in his games was stored on the first visit, s
 test("offline: Poopa opens and plays in the car though he never opened it at home — his drawings were stored on the first visit", async () => {
   if (LIVE) return;
   await page.waitForFunction(async () => {
-    const c = await caches.open((await caches.keys())[0]);
+    const c = await caches.open("josh-pictures");
     return (await c.keys()).filter((r) => /assets\/poopa\//.test(r.url)).length >= 3;
   }, null, { timeout: 15000 });
   await context.setOffline(true);
@@ -177,50 +202,81 @@ test("offline: Poopa opens and plays in the car though he never opened it at hom
   }
 });
 
-test("a picture the phone already has is shown from its own copy, never kept waiting for the network; a newer one is stored behind it for next time; another build's address goes to the network", async () => {
+// …and what the shelf holds, by its address; and what the page is SHOWN when it asks (a picture's size says which it is)
+const shelf = (u) => page.evaluate(async (q) => { const r = await (await caches.open("josh-pictures")).match(q); return r ? (await r.blob()).size : 0; }, u);
+const shown = (u) => page.evaluate(async (q) => { const b = await (await fetch(q)).blob(); try { const i = await createImageBitmap(b); return i.width + "x" + i.height; } catch (e) { return "no picture"; } }, u);
+const asset = (f) => fs.readFileSync(path.join(__dirname, "..", f));
+
+test("a picture the phone already has is shown from its own copy at once and nobody is asked for it; and only the picture an address names is ever kept there", async () => {
   if (LIVE) return;
-  const T = (id) => page.evaluate((k) => JoshToys.srcOf(k), id);
-  // what the page is SHOWN when it asks for this address (its size says which picture)
-  const shown = (u) => page.evaluate(async (q) => { const b = await (await fetch(q)).blob(); const i = await createImageBitmap(b); return i.width + "x" + i.height; }, u);
-  const stored = (u) => page.evaluate(async (q) => { const c = await caches.open((await caches.keys())[0]), r = await c.match(q); return r ? (await r.blob()).size : 0; }, u);
-  const bar = await T("tl-bar"), plain = bar.split("?")[0], other = fs.readFileSync(path.join(__dirname, "..", "assets/toys/piggy.webp"));
-  assert.match(bar, /^assets\/toys\/tl-bar\.webp\?v=.+/, "a picture's address carries the build");
-  await page.waitForFunction(async (q) => !!(await (await caches.open((await caches.keys())[0])).match(q)), plain);
+  const bar = await page.evaluate(() => JoshToys.srcOf("tl-bar")), other = asset("assets/toys/piggy.webp"), size = asset("assets/toys/tl-bar.webp").length;
+  assert.match(bar, /^assets\/toys\/tl-bar\.webp\?h=[0-9a-f]{12}$/, "a picture's address says what is in it");
   assert.ok(await page.evaluate(() => !!navigator.serviceWorker.controller), "fixture: the worker is at work");
-  const was = await shown(bar), size = await stored(plain);
-  let asks = 0;
+  await page.waitForFunction(async (q) => !!(await (await caches.open("josh-pictures")).match(q)), bar);
+  assert.equal(await shelf(bar), size);
+  const was = await shown(bar);
   // the server never answers: a signal too weak to bring a picture
-  const held = [];
-  const raw = server.listeners("request")[0];
-  const hold = (req, res) => { if (/tl-bar\.webp/.test(req.url)) { asks++; held.push(res); } else raw(req, res); };
+  let asks = 0; const held = [], raw = server.listeners("request")[0];
+  const hold = (req, res) => { if (/tl-bar\.webp|cardback/.test(req.url)) { asks++; held.push(res); } else raw(req, res); };
   server.removeListener("request", raw); server.on("request", hold);
   try {
     assert.equal(await Promise.race([shown(bar), new Promise((ok) => setTimeout(() => ok("still waiting"), 4000))]), was, "with the network stuck, his own copy is on the screen");
-    for (let k = 0; k < 40 && !asks; k++) await page.waitForTimeout(50);
-    assert.equal(asks, 1, "and the server is asked behind it");
+    // (a picture the stylesheet wears asks by the build it was written with: the same copy)
+    assert.equal(await Promise.race([shown("assets/toys/cardback.webp?v=__BUILD__"), new Promise((ok) => setTimeout(() => ok("still waiting"), 4000))]), await shown(await page.evaluate(() => JoshToys.srcOf("cardback"))), "and so is the stylesheet's");
+    await page.waitForTimeout(400);
+    assert.equal(asks, 0, "they are the right ones, so nobody is asked");
   } finally {
     held.forEach((r) => r.destroy());
     server.removeListener("request", hold); server.on("request", raw);
   }
+  // gone from the phone (it was full, say), and what comes back is not that picture: a hotel's
+  // sign-in page, then an old copy from a slow server. Neither may stay.
+  const lose = () => page.evaluate(async (q) => { await (await caches.open("josh-pictures")).delete(q); }, bar);
   try {
-    // a sign-in page instead of the picture is never stored over it
-    setHijack((req) => (/tl-bar/.test(req.url) ? { status: 200, type: "text/html", body: "<html>Sign in</html>" } : null));
-    assert.equal(await shown(bar), was); await page.waitForTimeout(300);
-    assert.equal(await stored(plain), size, "a hotel's sign-in page is not a picture");
-    // the server has a newer one: this look is his own copy, the next is the new one
-    setHijack((req) => (/tl-bar/.test(req.url) ? { status: 200, type: "image/webp", body: other } : null));
-    assert.equal(await shown(bar), was, "at once, from the phone");
-    await page.waitForFunction(async ([q, n]) => (await (await (await caches.open((await caches.keys())[0])).match(q)).blob()).size === n, [plain, other.length]);
-    assert.notEqual(await shown(bar), was, "and the new one the next time");
-    // the page of a newer build, while the old worker is still here
-    setHijack((req) => (/drum\.webp\?v=next/.test(req.url) ? { status: 200, type: "image/webp", body: other } : null));
-    const drum = (await T("drum")).split("?")[0];
-    const drumWas = await shown(await T("drum"));
-    assert.notEqual(await shown(drum + "?v=next"), drumWas, "another build's picture comes from the network, never this build's copy");
+    for (const [what, answer] of [["a sign-in page", { status: 200, type: "text/html", body: "<html>Sign in</html>" }], ["another picture", { status: 200, type: "image/webp", body: other }], ["an error", { status: 500, type: "image/webp", body: asset("assets/toys/tl-bar.webp") }]]) {
+      await lose();
+      setHijack((req) => (/tl-bar/.test(req.url) ? answer : null));
+      await shown(bar); await page.waitForTimeout(250);
+      assert.equal(await shelf(bar), 0, what + " is not kept as this picture");
+    }
+  } finally { setHijack(null); }
+  assert.equal(await shown(bar), was, "asked again, the right one comes");
+  await page.waitForFunction(async (q) => !!(await (await caches.open("josh-pictures")).match(q)), bar);
+  assert.equal(await shelf(bar), size, "…and stays");
+});
+
+test("an update of the app fetches only the pictures that changed: the rest stay on the phone, and the old ones go", async () => {
+  if (LIVE) return;
+  const crypto = require("node:crypto"), P = require("../scripts/pics.js"), N = Object.keys(P).length;
+  await page.waitForFunction(async (n) => (await (await caches.open("josh-pictures")).keys()).length === n, N, { timeout: 20000 });
+  // the next build: the drum was drawn again, a picture was added, the piggy bank is gone
+  const drum = "assets/toys/drum.webp", fresh = "assets/toys/brand-new.webp", piggy = "assets/toys/piggy.webp";
+  const next = { ...P, [drum]: null, [fresh]: null }; delete next[piggy];
+  const body = asset("assets/toys/croc.webp"), h = crypto.createHash("sha256").update(body).digest("hex").slice(0, 12);
+  next[drum] = next[fresh] = h;
+  const asked = [], keys = () => page.evaluate(async () => (await (await caches.open("josh-pictures")).keys()).map((r) => new URL(r.url).pathname.slice(1) + new URL(r.url).search));
+  try {
+    setHijack((req) => {
+      const u = req.url.split("?")[0].slice(1);
+      if (/^assets\/(toys|puzzles|poopa)\/|launch/.test(u)) asked.push(u);
+      if (u === "sw.js") return { status: 200, type: "text/javascript", body: asset("sw.js").toString().replaceAll("__BUILD__", "next") };
+      if (u === "scripts/pics.js") return { status: 200, type: "text/javascript", body: "self.JoshPics = " + JSON.stringify(next) + ";" };
+      if (u === drum || u === fresh) return { status: 200, type: "image/webp", body };
+      return null;
+    });
+    await page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); const now = new Promise((ok) => navigator.serviceWorker.addEventListener("controllerchange", ok, { once: true })); await r.update(); await now; });
+    await page.waitForFunction(async (n) => (await (await caches.open("josh-pictures")).keys()).length === n, N, { timeout: 20000 });
+    assert.deepEqual(asked.sort(), [fresh, drum].sort(), "only what changed is fetched");
+    const now = await keys();
+    assert.deepEqual(now.filter((k) => /drum|brand-new|piggy/.test(k)).sort(), [fresh + "?h=" + h, drum + "?h=" + h].sort(), "the old drum and the piggy bank are gone, the new ones are here");
+    const left = () => page.evaluate(() => caches.keys()).then((k) => k.sort().join());
+    for (let k = 0; k < 100 && (await left()) !== "josh-next,josh-pictures"; k++) await page.waitForTimeout(50);
+    assert.equal(await left(), "josh-next,josh-pictures", "the last build's scripts are cleared, its pictures are not");
   } finally {
+    // …and back to this build, for the tests that follow
     setHijack(null);
-    await shown(bar); // the right one goes back behind this look
-    await page.waitForFunction(async ([q, n]) => (await (await (await caches.open((await caches.keys())[0])).match(q)).blob()).size === n, [plain, size]);
+    await page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); const now = new Promise((ok) => navigator.serviceWorker.addEventListener("controllerchange", ok, { once: true })); await r.update(); await now; });
+    await page.waitForFunction(async (n) => (await (await caches.open("josh-pictures")).keys()).length === n && (await caches.keys()).length === 2, N, { timeout: 20000 });
   }
 });
 

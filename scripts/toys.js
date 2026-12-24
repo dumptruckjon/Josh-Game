@@ -259,13 +259,17 @@
     "count", "read", "puzzle", "woods", "lab", "fair", "sea", "lounge", "teahouse", "gametable", "bedroom"];
   // A game with no scene of its own stands in its shelf's room (framework.js).
   const ROOMS = { numbers: "count", letters: "read", thinking: "puzzle", find: "woods", science: "lab", play: "fair", world: "sea", friends: "lounge", hl: "teahouse" };
-  // A picture's address carries this page's own build, as every script's does (the
-  // deploy writes `?v=`). So a sheet drawn again is never an old one read with new
-  // numbers, and sw.js can show the phone's own copy at once (see "pictures" there).
+  // A picture's address carries a stamp of what is IN it (`?h=`, scripts/pics.js). So a
+  // sheet drawn again is never an old one read with new numbers, and one that has not
+  // changed is not fetched again when the app is updated: sw.js shows the phone's own
+  // copy (see "pictures" there). One with no stamp carries the build, as every script does.
   const BUILD = (() => {
     try { return (/[?&]v=([^&]+)/.exec(global.document.currentScript.src) || [])[1] || ""; } catch (e) { return ""; }
   })();
-  const dated = (url) => (BUILD ? url + "?v=" + BUILD : url);
+  const dated = (url) => {
+    const h = (global.JoshPics || {})[url];
+    return h ? url + "?h=" + h : BUILD ? url + "?v=" + BUILD : url;
+  };
   const srcOf = (id) => dated(DIR + id + (SHEETS[id] ? ".webp" : ".jpg"));
 
   // The colors a train can ask for, in the order of the sheet (tools/toy-art.py t_wagon),
