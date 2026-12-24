@@ -666,7 +666,9 @@
     start(api) {
       const ROUNDS = 4;
       let round = 0, lastStart = -1, r = null;
-      const train = api.el("div", { class: "at__train", aria: { hidden: "true" } });
+      const train = api.el("div", { class: "at__train train", aria: { hidden: "true" } });
+      const engine = window.JoshToys.toy("loco", () => "🚂"); // it puffs when the train is whole
+      engine.el.classList.add("train__engine");
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(train, chips);
       api.mascot();
@@ -676,8 +678,8 @@
         lastStart = r.start;
         api.setPrompt("Which letter is missing?", ["🚂", "🔤", "🤔"], "Which letter is missing from the train?");
         api.speak();
-        train.innerHTML = "";
-        train.appendChild(api.el("span", { class: "at__engine", text: "🚂", aria: { hidden: "true" } }));
+        train.innerHTML = ""; engine.show(0);
+        train.appendChild(engine.el);
         r.letters.forEach((ch, i) => {
           train.appendChild(api.el("span", {
             class: "at__car" + (i === r.blankIdx ? " at__car--blank" : ""),
@@ -694,6 +696,7 @@
             if (!ch.correct) { api.tryAgain(b); return; }
             const blank = train.querySelector(".at__car--blank");
             if (blank) { blank.textContent = r.answer; blank.classList.remove("at__car--blank"); blank.classList.add("pop"); }
+            engine.show(1);
             api.say(r.letters.join(", ") + "!"); // the completed train chants its letters
             round += 1;
             if (round >= ROUNDS) api.win({ say: "You know your alphabet order!" });
@@ -711,12 +714,12 @@
     id: "end-sound", icon: "🔚", title: "Ending Sound", skill: "ending sounds [W]",
     start(api) {
       const C = api.C;
-      const ROUNDS = 4; let round = 0, last = -1, r = null;
+      const ROUNDS = 4; let round = 0, asked = [], r = null;
       const pic = api.el("div", { class: "fs__pic", aria: { hidden: "true" } });
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(pic, chips);
       function newRound() {
-        r = L.makeEndSound(C.END_WORDS, undefined, last); last = r.idx;
+        r = L.makeEndSound(C.END_WORDS, undefined, asked); asked.push(r.idx);
         api.setPrompt("What sound does it END with?", ["👂", "🔚", "👉"], "What sound does " + r.word.word + " end with?");
         api.speak();
         pic.textContent = r.word.emoji;
@@ -746,13 +749,13 @@
     id: "vowel-pick", icon: "🅰️", title: "The Missing Middle", skill: "CVC vowels [W]",
     start(api) {
       const C = api.C;
-      const ROUNDS = 4; let round = 0, last = -1, r = null;
+      const ROUNDS = 4; let round = 0, asked = [], r = null;
       const pic = api.el("div", { class: "fs__pic", aria: { hidden: "true" } });
       const wordEl = api.el("div", { class: "vowel__word" });
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(pic, wordEl, chips);
       function newRound() {
-        r = L.makeVowelPick(C.VOWEL_WORDS, undefined, last); last = r.idx;
+        r = L.makeVowelPick(C.VOWEL_WORDS, undefined, asked); asked.push(r.idx);
         api.setPrompt("Which letter is missing?", ["🅰️", "🤔", "👉"], "What sound is in the middle of " + r.word.word + "?");
         api.speak();
         pic.textContent = r.word.emoji;
@@ -827,7 +830,7 @@
       const deck = api.shuffle(picks.flatMap((k) => [{ key: k, face: k }, { key: k, face: k.toLowerCase() }]));
       let first = null, lock = false, matched = 0;
       const cards = [];
-      const grid = api.el("div", { class: "memory-grid" });
+      const grid = api.el("div", { class: "memory-grid memory-grid--abc" });
       api.stage.append(grid);
       api.setPrompt("Flip the big letter and its little twin!", ["🔤", "🧠", "✌️"]);
       api.speak();
@@ -877,14 +880,14 @@
     start(api) {
       const C = api.C;
       const ROUNDS = 4;
-      let round = 0, step = 0, last = -1;
+      let round = 0, step = 0, asked = [];
       const scene = api.el("div", { class: "sb__scene", aria: { hidden: "true" } });
       const line = api.el("div", { class: "sb__line", aria: { hidden: "true" } });
       const tiles = api.el("div", { class: "sb__tiles" });
       api.stage.append(scene, line, tiles);
 
       function newRound() {
-        const r = L.makeSentence(C.BUILD_SENTENCES, undefined, last); last = r.idx;
+        const r = L.makeSentence(C.BUILD_SENTENCES, undefined, asked); asked.push(r.idx);
         step = 0;
         scene.textContent = r.emoji;
         line.innerHTML = "";
@@ -931,11 +934,11 @@
     start(api) {
       const C = api.C;
       const ROUNDS = 4;
-      let round = 0, last = -1;
+      let round = 0, asked = [];
       const choices = api.el("div", { class: "choices choices--3" });
       api.stage.append(choices);
       function newRound() {
-        const r = L.makeSilly(C.SILLY_SCENES, undefined, last); last = r.idx;
+        const r = L.makeSilly(C.SILLY_SCENES, undefined, asked); asked.push(r.idx);
         api.setPrompt(r.scene.say, [r.scene.animal, r.scene.item, "👀"]);
         api.speak();
         choices.innerHTML = "";
@@ -1137,7 +1140,7 @@
       const deck = api.shuffle(picks.flatMap((w) => [{ key: w, face: w }, { key: w, face: w }]));
       let first = null, lock = false, matched = 0;
       const cards = [];
-      const grid = api.el("div", { class: "memory-grid" });
+      const grid = api.el("div", { class: "memory-grid memory-grid--abc" });
       api.stage.append(grid);
       api.setPrompt("Find the matching words!", ["🔤", "🧠", "✌️"]);
       api.speak();
@@ -1186,7 +1189,7 @@
       const r = L.makeRhymePairsDeck(C.RHYME_GROUPS || [], undefined);
       let first = null, lock = false, matched = 0;
       const cards = [];
-      const grid = api.el("div", { class: "memory-grid" });
+      const grid = api.el("div", { class: "memory-grid memory-grid--note" });
       api.stage.append(grid);
       api.setPrompt("Find the two pictures that RHYME!", ["👂", "🃏", "🧦"]);
       api.speak();
@@ -1289,7 +1292,7 @@
       const C = api.C;
       const A = window.JoshAudio || { tone() {}, unlock() {} };
       const ROUNDS = 4;
-      let round = 0, last = -1, playing = false;
+      let round = 0, asked = [], playing = false;
       const pic = api.el("div", { class: "drum__pic", aria: { hidden: "true" } });
       const dots = api.el("div", { class: "drum__dots", aria: { hidden: "true" } });
       const drum = api.el("button", { class: "btn-big drum__play", type: "button" }, ["🥁 Drum it!"]);
@@ -1312,7 +1315,7 @@
         }
       }
       function newRound() {
-        const r = L.makePartsPick(C.SYLLABLE_WORDS, undefined, last); last = r.idx; cur = r;
+        const r = L.makePartsPick(C.SYLLABLE_WORDS, undefined, asked); asked.push(r.idx); cur = r;
         pic.textContent = r.word.emoji;
         dots.innerHTML = "";
         for (let i = 0; i < r.count; i++) dots.appendChild(api.el("span", { class: "drum__dot" }));
@@ -1344,7 +1347,7 @@
       const C = api.C;
       const A = window.JoshAudio || { tone() {}, say() {}, unlock() {} };
       const ROUNDS = 4;
-      let round = 0, last = -1, cur = null, playing = false;
+      let round = 0, asked = [], cur = null, playing = false;
       const robot = api.el("div", { class: "robot__bot", aria: { hidden: "true" }, text: "🤖" });
       const tiles = api.el("div", { class: "robot__tiles", aria: { hidden: "true" } });
       const say = api.el("button", { class: "btn-big robot__play", type: "button" }, ["🤖 Say it!"]);
@@ -1375,7 +1378,7 @@
         });
       }
       function newRound() {
-        const r = L.makeBlendPick(C.CVC_WORDS, undefined, last); last = r.idx; cur = r;
+        const r = L.makeBlendPick(C.CVC_WORDS, undefined, asked); asked.push(r.idx); cur = r;
         playing = false;   // a blend cut short by the new round must not leave ▶ dead
         tiles.innerHTML = "";
         r.word.word.split("").forEach((ch) => tiles.appendChild(api.el("span", { class: "robot__tile", text: ch.toUpperCase() })));
@@ -1410,7 +1413,7 @@
     start(api) {
       const C = api.C;
       const ROUNDS = 4;
-      let round = 0, last = -1;
+      let round = 0, asked = [];
       const parts = api.el("div", { class: "glue__parts", aria: { hidden: "true" } });
       const aEl = api.el("span", { class: "glue__word" });
       const plus = api.el("span", { class: "glue__plus", text: "+" });
@@ -1419,7 +1422,7 @@
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(parts, chips);
       function newRound() {
-        const r = L.makeCompound(C.COMPOUND_WORDS, undefined, last); last = r.idx;
+        const r = L.makeCompound(C.COMPOUND_WORDS, undefined, asked); asked.push(r.idx);
         aEl.textContent = r.a.emoji; bEl.textContent = r.b.emoji;
         parts.classList.remove("glue__parts--join"); void parts.offsetWidth;
         // A sentence starts with a capital, on the caption and in the voice.

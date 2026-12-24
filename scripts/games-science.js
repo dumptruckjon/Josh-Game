@@ -360,23 +360,27 @@
     start(api) {
       const A = window.JoshAudio || { say() {}, isMuted: () => true };
       const ROUNDS = 4;
-      let round = 0, lastIdx = -1, r = null, step = 0;
+      let round = 0, asked = [], r = null, step = 0;
       const bench = api.el("div", { class: "mix__bench" });
-      const bowl = api.el("div", { class: "mix__bowl", aria: { hidden: "true" } });
+      // the tins and the bowl come in every paint there is (toys.js, in this order)
+      const PAINTS = ["red", "yellow", "blue", "white", "orange", "green", "purple", "pink"];
+      const dab = (hex) => '<span class="mix__paint" style="background:' + hex + '"></span>';
+      const tin = (paint) => { const t = window.JoshToys.toy("paints", () => dab(paint.hex)); t.show(PAINTS.indexOf(paint.name)); return t.el; };
+      const inBowl = window.JoshToys.toy("mixbowl", (f) => (f ? dab([].concat(...C.MIXES.map((m) => [m.a, m.b, m.out])).find((x) => x.name === PAINTS[f - 1]).hex) : "🥣"));
+      const bowl = api.el("div", { class: "mix__bowl", aria: { hidden: "true" } }, [inBowl.el]);
       const choices = api.el("div", { class: "choices choices--3 mix__choices", hidden: "" });
       api.stage.append(bench, bowl, choices);
 
       const blip = (f, o) => { try { if (A.tone && A.isMuted && !A.isMuted()) A.tone(f, o); } catch (e) { /* ignore */ } };
 
       function newRound() {
-        r = L.makeColorMix(C.MIXES, undefined, lastIdx);
-        lastIdx = r.idx;
+        r = L.makeColorMix(C.MIXES, undefined, asked);
+        asked.push(r.idx);
         step = 0;
         api.setPrompt("Pour the paints — what will they make?", ["🎨", "💧", "🌈"], "Pour the " + r.mix.a.name + " paint!");
         api.speak();
-        bowl.style.background = "#eceff4";
+        inBowl.show(0);
         bowl.classList.remove("mix__bowl--swirl");
-        bowl.textContent = "";
         choices.hidden = true;
         choices.innerHTML = ""; // last round's chips (the old answer still flagged) go with it
         bench.innerHTML = "";
@@ -387,7 +391,7 @@
           const b = api.el("button", {
             class: "mix__pot tap", type: "button",
             dataset: i === 0 ? { correct: "1" } : {}, aria: { label: pot.name + " paint" },
-          }, [api.el("span", { class: "mix__paint", style: { background: pot.hex }, aria: { hidden: "true" } })]);
+          }, [tin(pot)]);
           b.addEventListener("click", () => {
             if (b.dataset.done || step >= 2) return;
             b.dataset.done = "1"; delete b.dataset.correct;
@@ -395,13 +399,13 @@
             blip(i === 0 ? 392 : 494, { duration: 0.25, gain: 0.2 });
             if (step === 0) {
               step = 1;
-              bowl.style.background = pot.hex; // first color fills the bowl
+              inBowl.show(PAINTS.indexOf(pot.name) + 1); // the first color fills the bowl
               const otherPot = [...bench.querySelectorAll(".mix__pot")].find((p) => !p.dataset.done);
               if (otherPot) otherPot.dataset.correct = "1";
               api.say("Now pour the " + (i === 0 ? r.mix.b.name : r.mix.a.name) + "!");
             } else {
               step = 2;
-              bowl.style.background = r.mix.out.hex; // the mix reveals itself
+              inBowl.show(PAINTS.indexOf(r.mix.out.name) + 1); // the mix reveals itself
               bowl.classList.add("mix__bowl--swirl");
               api.say("Look! What color did we make?");
               choices.hidden = false;
@@ -410,7 +414,7 @@
                 const cb = api.el("button", {
                   class: "choice mix__chip tap", type: "button",
                   dataset: ch.correct ? { correct: "1" } : {}, aria: { label: ch.name },
-                }, [api.el("span", { class: "mix__paint", style: { background: ch.hex }, aria: { hidden: "true" } })]);
+                }, [tin(ch)]);
                 cb.addEventListener("click", () => {
                   if (!ch.correct) { api.tryAgain(cb); return; }
                   cb.classList.add("pop");
@@ -441,11 +445,11 @@
     start(api) {
       const ROUNDS = 5;
       let round = 0, lastItem = null, r = null;
-      const tub = api.el("div", { class: "tub", aria: { hidden: "true" } });
+      const tub = api.el("div", { class: "tub", aria: { hidden: "true" } }, [window.JoshToys.toy("tank", () => "🛁").el]);
       const floater = api.el("span", { class: "tub__item" });
       const water = api.el("div", { class: "tub__water" });
       tub.append(floater, water);
-      const bins = api.el("div", { class: "choices choices--3 tub__choices" });
+      const bins = api.el("div", { class: "choices choices--2 tub__choices" });
       api.stage.append(tub, bins);
 
       function newRound() {
@@ -485,15 +489,15 @@
     skill: "baby animals [M]",
     start(api) {
       const ROUNDS = 4;
-      let round = 0, lastIdx = -1, r = null;
+      let round = 0, asked = [], r = null;
       const babyEl = api.el("div", { class: "mb__baby", aria: { hidden: "true" } });
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(babyEl, chips);
       api.mascot();
 
       function newRound() {
-        r = L.makeMamaBaby(C.MAMA_BABY, undefined, lastIdx);
-        lastIdx = r.idx;
+        r = L.makeMamaBaby(C.MAMA_BABY, undefined, asked);
+        asked.push(r.idx);
         api.setPrompt("Who is the mama?", ["🐣", "👀", "💞"], "I'm a " + r.pair.babyName + "! Where's my mama?");
         api.speak();
         babyEl.textContent = r.pair.baby;
@@ -532,14 +536,14 @@
     skill: "animal sounds [M]",
     start(api) {
       const ROUNDS = 4;
-      let round = 0, lastIdx = -1, r = null;
+      let round = 0, asked = [], r = null;
       const items = (C.ANIMAL_SOUNDS || []).map((s) => ({ q: s.sound, a: s.animal, name: s.name }));
       const bubble = api.el("div", { class: "sound__bubble" });
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(bubble, chips);
       function newRound() {
-        r = L.makePairPick(items, undefined, lastIdx);
-        lastIdx = r.idx;
+        r = L.makePairPick(items, undefined, asked);
+        asked.push(r.idx);
         api.setPrompt("Who says " + r.item.q + "?", ["🔊", "🐾", "👉"]);
         api.speak();
         bubble.textContent = r.item.q;
@@ -576,12 +580,12 @@
     skill: "animal diets [M]",
     start(api) {
       const ROUNDS = 4;
-      let round = 0, last = -1;
+      let round = 0, asked = [];
       const food = api.el("div", { class: "eats__food", aria: { hidden: "true" } });
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(food, chips);
       function newRound() {
-        const r = L.makeWhoEats(C.FOOD_EATERS, undefined, last); last = r.idx;
+        const r = L.makeWhoEats(C.FOOD_EATERS, undefined, asked); asked.push(r.idx);
         food.textContent = r.food.food;
         api.setPrompt("Who eats " + r.food.say + "?", ["🍽️", "🐾", "👉"]);
         api.speak();
@@ -616,16 +620,20 @@
     skill: "body words [M]",
     start(api) {
       const ROUNDS = 5;
-      let round = 0, last = -1;
+      let round = 0, asked = [];
       const parts = C.BODY_PARTS || [];
       const wrap = api.el("div", { class: "body__wrap" });
-      const figSvg = (window.JoshArt && window.JoshArt.friend) ? window.JoshArt.friend((api.friend && api.friend().art) || {}) : "";
-      const fig = api.el("div", { class: "body__fig art-fill", aria: { hidden: "true" }, html: figSvg });
-      wrap.appendChild(fig);
+      // Josh, from his hair to his shoes, and each part does something when it is
+      // touched: a nod, a wave, a tickle, a knee up, a kick (toys.js "simon").
+      const DOES = ["head", "hand", "tummy", "knee", "foot"];
+      const josh = ((api.C.FRIENDS || []).find((f) => f.name === "Josh") || {}).art || {};
+      const fig = window.JoshToys.toy("simon", () => (window.JoshArt ? window.JoshArt.friend(Object.assign({}, josh, { pic: "" })) : ""));
+      fig.el.classList.add("body__fig");
+      wrap.appendChild(fig.el);
       api.stage.append(wrap);
       const zones = parts.map((p) => {
         const b = api.el("button", {
-          class: "body__zone tap", type: "button", text: p.emoji,
+          class: "body__zone tap", type: "button",
           aria: { label: p.label },
         });
         b.style.left = p.x + "%"; b.style.top = p.y + "%";
@@ -634,9 +642,10 @@
         return b;
       });
       function newRound() {
-        const r = L.makePartPick(parts, undefined, last); last = r.correctIdx;
+        const r = L.makePartPick(parts, undefined, asked); asked.push(r.correctIdx);
         api.setPrompt("Simon says: touch the " + r.part.label + "!", [r.part.emoji, "🙋", "👆"]);
         api.speak();
+        fig.show(0);
         zones.forEach((b) => {
           b.classList.remove("body__zone--hit");
           if (b.__key === r.part.key) b.dataset.correct = "1"; else delete b.dataset.correct;
@@ -645,10 +654,11 @@
           b.onclick = () => {
             if (b.__key !== r.part.key) { api.tryAgain(b); return; }
             b.classList.add("body__zone--hit"); delete b.dataset.correct;
+            fig.show(DOES.indexOf(b.__key) + 1);
             api.say("You found your " + r.part.label + "!");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "You know all your body parts!" });
-            else { api.roundWin(); api.nextRound(newRound, 650); }
+            else { api.roundWin(); api.nextRound(newRound, 1000); }
           };
         });
       }
@@ -664,12 +674,12 @@
       id: cfg.id, icon: cfg.icon, title: cfg.title, skill: cfg.skill,
       start(api) {
         const ROUNDS = 4;
-        let round = 0, last = -1, r = null;
+        let round = 0, asked = [], r = null;
         const big = api.el("div", { class: "pick__big", aria: { hidden: "true" } });
         const chips = api.el("div", { class: "choices choices--3" });
         api.stage.append(big, chips);
         function newRound() {
-          r = L.makePairPick(cfg.items, undefined, last); last = r.idx;
+          r = L.makePairPick(cfg.items, undefined, asked); asked.push(r.idx);
           big.textContent = cfg.big(r.item);
           api.setPrompt(cfg.prompt(r.item), cfg.icons(r.item));
           api.speak();
@@ -737,12 +747,12 @@
     skill: "community helpers [M]",
     start(api) {
       const ROUNDS = 4;
-      let round = 0, last = -1;
+      let round = 0, asked = [];
       const tool = api.el("div", { class: "pick__big", aria: { hidden: "true" } });
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(tool, chips);
       function newRound() {
-        const r = L.makeHelperTool(C.HELPER_TOOLS, undefined, last); last = r.idx;
+        const r = L.makeHelperTool(C.HELPER_TOOLS, undefined, asked); asked.push(r.idx);
         tool.textContent = r.item.tool;
         api.setPrompt("Who uses " + r.item.toolName + " at work?", [r.item.tool, "🧑‍💼", "👉"], "Who uses " + r.item.toolName + "?");
         api.speak();
@@ -867,12 +877,12 @@
     id: "food-from", icon: "🥛", title: "Where Does It Come From?", skill: "food origins [M]",
     start(api) {
       const ROUNDS = 4;
-      let round = 0, last = -1;
+      let round = 0, asked = [];
       const foodEl = api.el("div", { class: "sort__item", aria: { hidden: "true" } });
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(foodEl, chips);
       function newRound() {
-        const r = L.makeHelperTool(C.FOOD_FROM, undefined, last); last = r.idx;
+        const r = L.makeHelperTool(C.FOOD_FROM, undefined, asked); asked.push(r.idx);
         foodEl.textContent = r.item.tool; foodEl.classList.remove("pop"); void foodEl.offsetWidth; foodEl.classList.add("pop");
         api.setPrompt("Where does " + r.item.toolName + " come from?", ["🤔", r.item.tool, "👉"]);
         api.speak();

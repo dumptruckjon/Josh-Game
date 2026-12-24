@@ -682,6 +682,7 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
   .game__stage .hl-strings .choice { min-height: 80px; }
   .game__stage .hl-lines .choice, .game__stage .hl-sudoku + .choices .choice { min-height: 112px; }
   .game__stage .cd__nums--many .choice { min-height: 88px; }
+  .game__stage .house__tray .choice { min-height: 104px; }
   .game__stage .tidy__bins .choice, .game__stage .tidy__toys .choice, .game__stage .tp__tray .choice { min-height: 112px; }
   .game__stage .build__block { height: 24px; }
   .game__stage .hello__grid { max-width: 288px; }
@@ -800,13 +801,14 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
 .coin__sticker { font-size: 3.6rem; line-height: 1; transition: opacity 0.25s, transform 0.25s; }
 .coin__sticker--ghost { opacity: 0.16; filter: grayscale(1); transform: scale(0.85); }
 .coin__price { font-size: 1.6rem; font-weight: 800; color: #b8860b; }
-.coin__jar { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; font-size: 1.9rem; min-height: 1.9rem; }
-.coin__slot { width: 1.9rem; text-align: center; }
+.coin__jar { display: flex; flex-wrap: wrap; justify-content: center; font-size: 0.62rem; min-height: 40px; }
+.coin__slot { margin: 0 3px; }
 .coin__pile { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: var(--pad); width: 100%; }
 .coin__penny {
   min-height: var(--tap); border-radius: 18px; background: var(--card);
-  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.12); font-size: 2.2rem;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.12); font-size: 1.05rem;
 }
+.coin__penny .cent { margin: 0 auto; }
 .coin__penny--used { opacity: 0.3; transform: scale(0.85); }
 
 /* ---------- Literacy (first sound, rhyme, build-a-word, sight word) ---------- */
@@ -850,6 +852,17 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
   font-size: 2.8rem; line-height: 1;
 }
+/* Face down it wears the back of a real card (tools/toy-art.py cardback: a star,
+   a letter block or a note), over the old gradient, which shows until it is here. */
+.memory-card:not(.flipped):not(.matched) {
+  background-image: url("../assets/toys/cardback.webp"), linear-gradient(135deg, #8a7bff, #5ec8ff);
+  background-size: 300% auto, 100% 100%; background-position: 0 50%, 0 0; background-repeat: no-repeat;
+}
+.memory-grid--abc .memory-card { font-weight: 800; color: #4a34b8; }
+.memory-grid--abc .memory-card:not(.flipped):not(.matched) { background-position: 50% 50%, 0 0; }
+.memory-grid--note .memory-card:not(.flipped):not(.matched) { background-position: 100% 50%, 0 0; }
+.memory-card.flipped { animation: cardFlip 180ms ease-out; }
+@keyframes cardFlip { from { transform: rotateY(80deg); } to { transform: rotateY(0); } }
 .memory-card.flipped { background: #fff; }
 /* A found pair and your live pick are BOTH face-up showing their emoji, and the
    only thing that told them apart was the fill: white (L=1.000) against this
@@ -913,13 +926,10 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
 .breathe__label { font-size: 1.1rem; font-weight: 700; color: #386850; }
 
 /* ---------- "I Did It!" Certificate ---------- */
-.cert {
-  width: 100%; max-width: 420px; text-align: center;
-  background: #fff; border: 6px dashed #ffd24d; border-radius: 20px; padding: 16px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
-}
+/* his prize: cream paper, a gold border inside the edge */
+.cert { position: relative; width: 100%; max-width: 350px; margin: 0 auto; padding: 20px 16px 16px; text-align: center; border-radius: 22px; background: radial-gradient(circle at 50% 40%, #fffdf4, #fff1cf); box-shadow: inset 0 0 0 6px #ffd24d, inset 0 0 0 9px #fffdf4, inset 0 0 0 11px #e7a92a, 0 10px 26px rgba(120, 80, 10, 0.2); }
 .cert__title { font-size: 1.4rem; font-weight: 900; color: #c2185b; }
-.cert__face { width: 88px; margin: 6px auto 2px; }
+.cert__face { width: 172px; margin: 0 auto -6px; }
 .cert__face svg { width: 100%; height: auto; display: block; }
 .cert__stickers { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; min-height: 3rem; margin-top: 10px; font-size: 2.4rem; }
 .cert__sticker { line-height: 1; }
@@ -943,6 +953,7 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
 .coop__turn { font-size: 1.3rem; font-weight: 800; color: #2b8a5b; text-align: center; }
 .coop__face { display: inline-block; width: 36px; vertical-align: middle; }
 .coop__face svg { width: 100%; height: auto; display: block; }
+.coop__token .coop__face { width: 42px; display: block; }
 /* Two players' buttons SIDE BY SIDE: stacked, the second sat 76px lower, and
    on Josh's iPhone 17 Pro Team Number Tower's ninth block pushed it off the
    bottom of the screen. Side by side, each player also has their own half. */
@@ -987,9 +998,15 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
 .nm__group--friend svg { width: 100%; height: 100%; display: block; }
 
 /* ---------- What Time? ---------- */
-.clock svg { width: min(64vw, 240px); height: min(64vw, 240px); }
+.clock { position: relative; width: min(68vw, 262px); margin: 0 auto; }
+.clock__face { position: absolute; left: 13.1%; top: 21.9%; width: 73.8%; }
+.clock__face svg { display: block; width: 100%; height: auto; }
+.clock__nums { font-size: 12px; font-weight: 800; text-anchor: middle; fill: #26405c; }
+.clock__hand { stroke-linecap: round; transform-origin: 50px 50px; transition: transform 0.45s cubic-bezier(0.3, 1.3, 0.6, 1); }
+.clock__hand--hour { stroke: #e0312f; stroke-width: 6; }
+.clock__hand--min { stroke: #2b6cff; stroke-width: 3.6; }
 /* Digital times must fit a narrow 320px column (e.g. "12:00" is 5 chars). */
-.choice--time { font-size: clamp(1.1rem, 5.5vw, 1.7rem); font-weight: 800; color: #333; }
+.choice--time { font-size: clamp(1.1rem, 7vw, 1.9rem); font-weight: 800; color: #333; }
 
 /* ---------- Build the Number (place value) ---------- */
 .pv__target { font-size: 3.4rem; font-weight: 900; color: #6a4bd6; line-height: 1; }
@@ -1017,20 +1034,22 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
 
 /* ---------- Pop the Bubbles ---------- */
 .bub__field { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--pad); width: 100%; }
-.bub {
-  min-height: 96px; border-radius: 50%;
-  background: radial-gradient(circle at 40% 35%, #dff6ff, #9fd8ff);
-  box-shadow: var(--card-shadow); font-size: clamp(2.4rem, 9.8vw, 3.6rem);
-  transition: opacity 0.2s, transform 0.2s;
-}
-.bub--pop { opacity: 0.4; transform: scale(0.7); }
+.bub { min-height: 96px; border-radius: 50%; background: none; font-size: clamp(2.4rem, 9.8vw, 3.6rem); }
+/* the BUBBLE bobs, inside a button that stands still under his finger */
+.bub .pic { width: 100%; max-width: 128px; margin: 0 auto; transition: opacity 0.35s 0.12s; animation: bubBob 3.4s ease-in-out infinite; animation-delay: var(--drift, 0s); }
+.bub--pop { pointer-events: none; }
+.bub--pop .pic { opacity: 0; }
+@keyframes bubBob { 0%, 100% { transform: translateY(-4px); } 50% { transform: translateY(4px); } }
 
 /* ---------- Peekaboo ---------- */
-.peek__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--pad); width: 100%; }
-.peek { min-height: 100px; border-radius: 18px; background: #ffe6a8; box-shadow: var(--card-shadow); font-size: clamp(2.8rem, 11.4vw, 4.2rem); }
-.peek--open { background: #d7f8de; }
-.peek__art { width: 58px; display: block; margin: 0 auto; }
-.peek__art svg { width: 100%; height: auto; display: block; }
+.peek__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--pad); width: 100%; max-width: 340px; margin: 0 auto; }
+.peek { position: relative; min-height: 100px; border-radius: 18px; background: none; font-size: clamp(2.8rem, 11.4vw, 4.2rem); }
+.peek .pic { width: 100%; }
+/* whoever it is stands IN the doorway */
+.peek__who { position: absolute; left: 31%; right: 16%; top: 20%; bottom: 11%; display: flex; align-items: flex-end; justify-content: center; font-size: clamp(3.2rem, 17vw, 4.8rem); line-height: 1.05; }
+.peek--open .peek__who { animation: peekIn 260ms ease-out; }
+.peek__who svg, .peek__who .cover { width: 100%; }
+@keyframes peekIn { from { transform: translateY(18%); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* ---------- Pump the Balloon ---------- */
 .balloon { line-height: 1; }
@@ -1072,6 +1091,15 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
   .find__field:has(> :nth-child(13)) .find__cell { min-height: 77px; }
   .find__field:has(> :nth-child(13)) .find__cellArt { max-width: 70px; }
 }
+/* A short hunt on a tall phone takes the room there is: two rows of big cards, or three. */
+@media (max-width: 599px) and (min-height: 740px) {
+  .find__cell:first-child:nth-last-child(-n + 9), .find__cell:first-child:nth-last-child(-n + 9) ~ .find__cell { min-height: 100px; font-size: 2.9rem; }
+  .find__cell:first-child:nth-last-child(-n + 6), .find__cell:first-child:nth-last-child(-n + 6) ~ .find__cell { min-height: 124px; font-size: 3.5rem; }
+}
+@media (min-width: 600px) { /* and on a wide screen, where the squares grow with it */
+  .find__cell:first-child:nth-last-child(-n + 9), .find__cell:first-child:nth-last-child(-n + 9) ~ .find__cell { font-size: 5rem; }
+  .find__cell:first-child:nth-last-child(-n + 6), .find__cell:first-child:nth-last-child(-n + 6) ~ .find__cell { font-size: 5.8rem; }
+}
 .find__cell--found { background: #d7f8de; opacity: 0.75; }
 /* Dense static scene (count-the-scene) — spans, not tap targets, so they can be small. */
 /* Child MARGINS, not flex `gap`: Safari 14.0 (Josh's iPad floor) DROPS gap in a
@@ -1096,6 +1124,10 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
   box-shadow: 0 5px 14px rgba(0, 0, 0, 0.12); font-size: 2.6rem; line-height: 1;
 }
 .ttt__cell--set { background: #eef4ff; }
+/* the three in a row that won it */
+.ttt__cell--won { background: #d7f8de; box-shadow: 0 0 0 5px #2c7a3f, var(--card-shadow); }
+.ttt__face { display: inline-block; width: 36px; vertical-align: middle; }
+.ttt__cell .ttt__face { display: block; width: 78%; margin: 0 auto; }
 
 /* ---------- Ten & Some More (ten-frame) ---------- */
 .tenf { display: flex; flex-direction: column; align-items: center; gap: 8px; }
@@ -1273,36 +1305,35 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
 .grow--pop { animation: growPop 260ms ease-out; }
 
 /* ---------- Team Bridge (shared-path co-op) ---------- */
-.bridge {
-  position: relative; display: flex; align-items: center; gap: 4px;
-  background: linear-gradient(180deg,#bfe9ff,#7fc9f5); border-radius: 18px;
-  padding: 14px 6px; margin: 6px 0 12px; overflow: hidden;
-}
-.bridge__hero { font-size: 1.6rem; line-height: 1; flex: none; transition: transform 500ms ease; }
-.bridge__stones { display: flex; flex: 1; min-width: 0; justify-content: space-around; gap: 2px; }
-.bridge__slot {
-  flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; border: 3px dashed rgba(255,255,255,0.8);
-  display: flex; align-items: center; justify-content: center; font-size: 1rem;
-}
-.bridge__slot--on { border-style: solid; border-color: #b98a5e; background: rgba(255,255,255,0.35); }
-.bridge--cross .bridge__hero--l { transform: translateX(30px); }
-.bridge--cross .bridge__hero--r { transform: translateX(-30px); }
+/* The river, a friend on each bank, and a stone more between them every turn. */
+.bridge { position: relative; width: 100%; max-width: 420px; margin: 96px auto 14px; }
+.bridge__hero { position: absolute; bottom: 46%; width: 31%; font-size: 2.6rem; line-height: 1; text-align: center; transition: transform 700ms ease-in-out; }
+.bridge__hero--l { left: 0; }
+.bridge__hero--r { right: 0; }
+.bridge--cross .bridge__hero--l { transform: translate(64%, 14%); }
+.bridge--cross .bridge__hero--r { transform: translate(-64%, 14%); }
 
 /* ---------- Piggy Bank (coin value) ---------- */
 .piggy__tag { text-align: center; font-size: 1.5rem; font-weight: 900; color: #6a4bd6; }
 .piggy__worth { text-align: center; font-size: 1.9rem; font-weight: 900; color: #2b8a5b; margin: 2px 0 6px; }
-.piggy__jar {
-  min-height: 96px; border-radius: 18px; background: #ffeaf2; box-shadow: inset 0 3px 10px rgba(0,0,0,0.08);
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; font-size: 2.6rem; padding: 8px; margin-bottom: 10px;
-}
-.piggy__coin { font-size: 1.4rem; }
+.piggy__jar { margin: 0 auto 4px; width: 196px; }
+.piggy__got { display: flex; flex-wrap: wrap; justify-content: center; min-height: 32px; }
+.piggy__coin { margin: 0 2px; font-size: 0.5rem; }
 .piggy__coins { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--pad); width: 100%; }
 .coin {
   width: 100%; min-width: var(--tap); min-height: var(--tap); border-radius: 20px; font-size: 1.7rem; font-weight: 900;
   box-shadow: 0 5px 14px rgba(0,0,0,0.18); border: 3px solid rgba(0,0,0,0.12);
 }
-.coin--penny { background: radial-gradient(circle at 40% 35%, #e6a06a, #b5702f); color: #4a2a10; }
-.coin--nickel { background: radial-gradient(circle at 40% 35%, #e8ecef, #a7b0b8); color: #33414d; }
+.coin--penny, .coin--nickel { background: var(--card); }
+.coin .cent { margin: 2px auto; font-size: 1.15rem; }
+/* A coin: the metal is a picture (toys.js "coins": a penny, and a bigger silver
+   nickel), the number on it is ink. Its size is its font's: 4em and 4.9em. */
+.cent {
+  display: flex; align-items: center; justify-content: center; width: 4em; height: 4em; border-radius: 50%; font-weight: 900; line-height: 1; color: #4a2509;
+  background: url("../assets/toys/coins.webp") 11.2% 50% / 281% 140.6% no-repeat, radial-gradient(circle at 40% 35%, #e6a06a, #b5702f);
+}
+.cent--nickel { width: 4.9em; height: 4.9em; color: #26323e; background: url("../assets/toys/coins.webp") 93.5% 50% / 235.3% 117.65% no-repeat, radial-gradient(circle at 40% 35%, #e8ecef, #a7b0b8); }
+.cent--gone { background: none; box-shadow: inset 0 0 0 3px rgba(90, 63, 24, 0.22); }
 .coin--off { opacity: 0.4; }
 .pv__pile--off { opacity: 0.4; } /* a pile that would overshoot the target — clearly "not now" */
 
@@ -1364,8 +1395,9 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
 .conj__cell svg { width: 74%; height: 74%; display: block; margin: auto; }
 
 /* ---------- Team Treasure (co-op find) ---------- */
-.tt2__chest { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; font-size: 1.8rem; margin: 4px 0 10px; }
-.tt2__slot { line-height: 1; }
+/* the chest fills up, a jewel a turn */
+.tt2__chest { width: min(42vw, 164px); margin: -6px auto 0; }
+
 
 /* ---------- Thwip! Web Up (web-building) ---------- */
 .thwip { position: relative; width: 100%; padding-top: 6px; }
@@ -1377,8 +1409,11 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
 .thwip__bug--webbed { background: #e8edf6; }
 
 /* ---------- Web Rescue Reveal (occlusion reveal) ---------- */
-.web__cell { background: #2b2f45; color: #cfd6e6; }
-.web__cell--open { background: #eef3fb; }
+.web__cell { background: linear-gradient(160deg, #7d6be0, #5a47bd); padding: 3px; position: relative; }
+.web__friend { position: absolute; left: 0; right: 0; top: 50%; line-height: 1; margin-top: -0.52em; }
+.web__cell--open { background: linear-gradient(160deg, #efeaff, #dcd3fb); }
+.web__cell .pic { max-width: 100px; margin: 0 auto; }
+.web__cell--open .pic { opacity: 0.9; }
 
 /* ---------- Make an Island (landform maker) ---------- */
 .lf__label { text-align: center; font-size: 1.5rem; font-weight: 900; color: #2b6cff; margin-bottom: 8px; }
@@ -1587,29 +1622,26 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
 /* ---------- 🎨 Mix It! Paint Lab ---------- */
 .mix__bench { display: grid; grid-auto-flow: column; gap: 20px; justify-content: center; /* grid, not flex: flex-gap is dropped on iOS 14.2 (audit) */ }
 .mix__pot {
-  width: 96px; height: 96px; border: none; border-radius: 16px 16px 22px 22px; cursor: pointer;
-  background: #f4f7fb; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
-  display: flex; align-items: center; justify-content: center;
+  width: 116px; min-height: 116px; border: none; border-radius: 22px; cursor: pointer; padding: 4px;
+  background: var(--card); box-shadow: var(--card-shadow);
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 .mix__pot:active { transform: scale(0.95); }
 .mix__paint { display: block; width: 56px; height: 56px; border-radius: 50%; box-shadow: inset 0 -6px 10px rgba(0, 0, 0, 0.18); }
 @keyframes mixPour { 0% { transform: rotate(0); } 50% { transform: rotate(-32deg) translateY(6px); } 100% { transform: rotate(0); opacity: 0.45; } }
 .mix__pot--poured { animation: mixPour 0.7s ease-in-out forwards; }
-.mix__bowl {
-  width: 132px; height: 92px; margin: 4px auto 0; border-radius: 0 0 66px 66px;
-  border: 4px solid #d7dfeb; border-top-width: 6px; transition: background 0.5s ease;
-}
+.mix__bowl { width: 172px; margin: 0 auto; }
 @keyframes mixSwirl { 0%, 100% { transform: rotate(0); } 33% { transform: rotate(-5deg); } 66% { transform: rotate(5deg); } }
 .mix__bowl--swirl { animation: mixSwirl 0.7s ease-in-out 2; }
-.mix__chip .mix__paint { width: 48px; height: 48px; }
+.mix__chip { padding: 4px 8px; }
 
 /* ---------- 🛁 Sink or Float? ---------- */
-.tub { position: relative; width: min(320px, 86vw); height: 190px; margin: 0 auto; border-radius: 18px; overflow: hidden; background: #eef6ff; box-shadow: inset 0 0 0 4px #d7e6f5; }
-.tub__water { position: absolute; left: 0; right: 0; bottom: 0; height: 55%; background: linear-gradient(180deg, rgba(94, 200, 255, 0.65), rgba(43, 108, 255, 0.5)); }
-.tub__item { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); font-size: 52px; z-index: 1; transition: top 0.9s ease-in; }
-.tub__item--sink { top: 128px; }   /* down to the bottom of the tub */
-.tub__item--float { top: 64px; }   /* bobs at the waterline */
+.tub { position: relative; width: min(330px, 88vw); margin: 54px auto 0; }
+/* the water is in FRONT of whatever is in it */
+.tub__water { position: absolute; left: 7%; right: 7%; top: 35%; bottom: 23%; z-index: 2; background: linear-gradient(180deg, rgba(120, 208, 255, 0.42), rgba(60, 150, 235, 0.3)); }
+.tub__item { position: absolute; left: 44%; top: -20%; transform: translateX(-50%); font-size: 60px; line-height: 1; z-index: 1; transition: top 0.9s ease-in; }
+.tub__item--sink { top: 55%; }   /* down on the sand */
+.tub__item--float { top: 18%; }  /* bobs at the waterline */
 @keyframes tubBob { 0%, 100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-6px); } }
 .tub__item--float { animation: tubBob 1.6s ease-in-out 2 0.9s; }
 .tub__guess { font-size: clamp(2.4rem, 9.8vw, 3.6rem); }
@@ -1650,10 +1682,21 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
   touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: font-size 0.25s ease, opacity 0.25s ease;
 }
 .qp__box--open .qp__cloud { font-size: 44px; opacity: 0.65; align-items: flex-start; justify-content: flex-end; padding: 4px 10px; }
+.qp__cloud--pic { transition: transform 0.35s ease; }
+.qp__cloud--pic .pic { width: 104%; margin: 0 -2%; flex: none; }
+.qp__box--open .qp__cloud--pic { opacity: 1; padding: 0; align-items: center; justify-content: center; transform: translateY(-66%) scale(0.5); }
 
 /* ---------- 🚂 Alphabet Train ---------- */
 .at__train { display: flex; gap: 8px; align-items: center; justify-content: center; font-weight: 900; }
-.at__engine { font-size: 44px; }
+/* the engine at the head of a train of letters, days or months (toys.js "loco"), and wheels under every car */
+.train .train__engine { width: 84px; flex: none; margin: 0 -4px -10px -6px; }
+.train .at__car, .train .dt__car { position: relative; margin-bottom: 8px; }
+.train .at__car::after, .train .dt__car::after {
+  content: ""; position: absolute; left: 12%; right: 12%; bottom: -10px; height: 12px;
+  background: radial-gradient(circle at 6px 6px, #ffd54a 0 2px, #2d2c38 2.6px 5.6px, transparent 6px) 0 0 / 12px 12px no-repeat, radial-gradient(circle at 6px 6px, #ffd54a 0 2px, #2d2c38 2.6px 5.6px, transparent 6px) 100% 0 / 12px 12px no-repeat;
+}
+.dt__train .train__engine { width: 66px; }
+@media (max-width: 359px) { .train .train__engine { width: 60px; } .dt__train .train__engine { width: 40px; } }
 .at__car {
   min-width: 58px; padding: 12px 8px; border-radius: 12px 12px 6px 6px; text-align: center;
   background: #ffd24d; color: #4a3200; font-size: 1.9rem; box-shadow: 0 4px 0 #d9a93a;
@@ -1735,16 +1778,15 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
 
 /* ---------- 🌈 Season Windows ---------- */
 .sw__item { font-size: clamp(48px, 16vw, 64px); text-align: center; line-height: 1; }
-.sw__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; width: 100%; max-width: 360px; }
+.sw__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; width: 100%; max-width: 400px; }
 .sw__window {
-  min-height: 104px; border: none; border-radius: 18px; cursor: pointer; padding: 8px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.7), 0 4px 10px rgba(0, 0, 0, 0.1);
+  border: none; padding: 0; background: none; cursor: pointer; position: relative; min-height: var(--tap);
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 .sw__window:active { transform: scale(0.96); }
-.sw__icon { font-size: 34px; }
-.sw__collected { min-height: 26px; font-size: 21px; letter-spacing: 2px; }
+
+/* what he has put there stands on the sill */
+.sw__collected { position: absolute; left: 0; right: 0; bottom: 6%; text-align: center; font-size: clamp(1.6rem, 9vw, 2.4rem); line-height: 1; }
 
 /* ---------- Animations (small elements only, never the background) ---------- */
 /* The shared cues COMPOSE onto an element that is centred on its spot by a
@@ -1766,7 +1808,8 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
     animation: none !important;
     transform: var(--center, none) !important;
   }
-  .breathe__star, .coop__token, .balloon, .bub, .bridge__hero, .wi__card, .add__group, .add__plus, .race__token { transition: none !important; }
+  .memory-card.flipped, .bub .pic, .peek--open .peek__who, .house__drop { animation: none !important; }
+  .breathe__star, .coop__token, .balloon, .bub .pic, .bridge__hero, .pizza__pie .pizza__layer, .bal__pan, .wi__card, .add__group, .add__plus, .race__token { transition: none !important; }
   .add__scene--merge .add__group { transform: none !important; }
   .breathe--big, .balloon--float { transform: none !important; }
   .win-hero, .grow--pop, .mascot--cheer, .mascot--wiggle { animation: none !important; transform: none !important; }
@@ -2254,8 +2297,13 @@ body.hl-mode .brand { color: #ffe9b0; }
 }
 
 /* Quiet Garden — soft buds that bloom. */
-.garden__bud { min-height: 96px; font-size: clamp(3rem, 12.3vw, 4.5rem); background: linear-gradient(180deg, #f4fff0, #e2f6df); transition: transform 0.5s ease; }
-.garden__bud--open { transform: scale(1.08); background: linear-gradient(180deg, #fff6fb, #ffe9f3); }
+.garden__bud { min-height: 96px; padding: 0; font-size: clamp(3rem, 12.3vw, 4.5rem); background: none; border-color: transparent; box-shadow: none; transition: transform 0.5s ease; }
+.garden__bud .pic { max-width: 124px; margin: 0 auto; }
+/* three pots, and two in the middle under them */
+.garden { grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: max(0px, calc(60vh - 260px)); /* on the grass, not in the sky */ }
+.garden__bud { grid-column: span 2; }
+.garden__bud:nth-child(4) { grid-column: 2 / span 2; }
+.garden__bud--open { transform: scale(1.06); }
 
 @media (prefers-reduced-motion: reduce) {
   /* keep the bloom + constellation VISIBLE, just not moving */
@@ -2269,10 +2317,9 @@ body.hl-mode .brand { color: #ffe9b0; }
    ============================================================ */
 
 /* Nickel Trade — a big nickel over three penny piles. */
-.nickel__top { text-align: center; font-size: 3rem; margin-bottom: 6px; }
-.nickel__label { display: inline-block; margin-left: 6px; font-size: 1.6rem; font-weight: 900; color: #b8860b; vertical-align: middle; }
+.nickel__top { display: grid; justify-content: center; margin-bottom: 10px; font-size: 1.3rem; }
 .nickel__pile { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 2px; font-size: 1.4rem; padding: 6px; }
-.nickel__coin { font-size: clamp(1.4rem, 5.7vw, 2.1rem); line-height: 1; }
+.nickel__coin { font-size: 0.56rem; margin: 1px; }
 
 /* Double It! — a butterfly with mirrored wings. */
 .double__wings { display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 10px; }
@@ -2419,30 +2466,25 @@ body.hl-mode .brand { color: #ffe9b0; }
 .eats__food { text-align: center; font-size: clamp(3rem, 18vw, 4.4rem); margin: 8px 0 14px; }
 
 /* Simon Says: Touch! — a figure with five big zone buttons (geometry-tested). */
-.body__wrap { position: relative; width: 240px; height: 400px; margin: 6px auto 10px; }
-.body__fig { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center; }
-.body__fig svg { width: 100%; height: 100%; }
+.body__wrap { position: relative; width: 100%; max-width: 330px; margin: 0 auto; }
+/* The part itself is what he touches; the ring only says where a finger counts. */
 .body__zone {
   position: absolute; width: 80px; height: 80px; --center: translate(-50%, -50%); transform: translate(-50%, -50%);
-  border-radius: 50%; border: 3px solid rgba(91, 63, 214, 0.5);
-  background: rgba(255, 255, 255, 0.72); font-size: 2rem; display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+  border-radius: 50%; border: 3px dashed rgba(255, 255, 255, 0.85); background: rgba(255, 255, 255, 0.12);
 }
-.body__zone--hit { background: #fff2c9; border-color: #f0b860; animation: pop 320ms ease-out; }
+.body__zone--hit { background: rgba(255, 226, 120, 0.4); border: 4px solid #ffb52e; animation: pop 320ms ease-out; }
 
 /* Fireworks Show — a night sky that bursts on tap. */
-.fw__sky {
-  width: 100%; min-height: 320px; flex: 1 1 auto; border-radius: 24px; position: relative; overflow: hidden;
-  border: none; background: radial-gradient(120% 90% at 50% 100%, #21306b 0%, #0d1330 70%);
-}
-.fw__burst {
-  position: absolute; width: 26px; height: 26px; border-radius: 50%; transform: translate(-50%, -50%) scale(0.2);
-  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.12); animation: fwBurst 900ms ease-out forwards;
-}
+.fw__sky { width: calc(100% + 32px); margin: 0 -16px; min-height: min(63vh, 552px); position: relative; overflow: hidden; border: none; background: none; }
+/* white words on a night sky */
+.place[data-place="night"] { background: linear-gradient(180deg, #14204f, #4a5a9c); } /* dark from the first moment, before the picture is here */
+@media (orientation: portrait) { .place[data-place="night"] ~ .game__bar .game__title, .place[data-place="night"] ~ * .game__title, .place[data-place="night"] ~ * .game__promptText, .place[data-place="night"] ~ .game__promptText { color: #fff; } } /* on its side there is no scene, so the words stay dark */
+.fw__burst { position: absolute; width: 210px; height: 210px; pointer-events: none; transform: translate(-50%, -50%) scale(0.1); animation: fwBurst 950ms cubic-bezier(0.12, 0.8, 0.3, 1) forwards; }
+.fw__burst svg { display: block; width: 100%; height: 100%; }
 @keyframes fwBurst {
-  0% { transform: translate(-50%, -50%) scale(0.2); opacity: 1; }
-  70% { transform: translate(-50%, -50%) scale(1.5); opacity: 0.9; }
-  100% { transform: translate(-50%, -50%) scale(1.9); opacity: 0; }
+  0% { transform: translate(-50%, -50%) scale(0.1); opacity: 1; }
+  55% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -44%) scale(1.06); opacity: 0; }
 }
 
 /* Silly Face Maker — a stacked hat / face / glasses character. */
@@ -2487,13 +2529,10 @@ body.hl-mode .brand { color: #ffe9b0; }
 .cake__pile.choice--used { visibility: hidden; } /* the last candle is on: now it is the cake's turn */
 .cake__pile { display: block; margin: 12px auto 0; width: 200px; max-width: 80%; font-size: 2.4rem; }
 
-/* Team House Build — the house assembles as pieces are placed. */
-.house__build {
-  display: flex; flex-wrap: wrap-reverse; justify-content: center; align-items: flex-end; gap: 4px;
-  min-height: 120px; width: min(80vw, 300px); margin: 4px auto 10px; padding: 10px;
-  border-radius: 18px; background: rgba(255, 255, 255, 0.5); border: 2px dashed rgba(120, 170, 255, 0.3);
-}
-.house__part { font-size: clamp(2rem, 11vw, 2.8rem); line-height: 1; }
+/* Team House Build — the house goes up on its plot, a piece at a time. */
+.house__build { width: min(66vw, 244px); margin: 0 auto 4px; }
+.house__drop { animation: houseDrop 260ms ease-out; }
+@keyframes houseDrop { 0% { transform: translateY(-10px); } 100% { transform: none; } }
 .house__piece { font-size: clamp(2rem, 11vw, 3.4rem); }
 
 /* Hello Around the World — four friends who wave and greet. */
@@ -2509,15 +2548,16 @@ body.hl-mode .brand { color: #ffe9b0; }
 .hello__friend--wave { animation: helloWave 600ms ease-in-out; transform-origin: 50% 90%; }
 @keyframes helloWave { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-7deg); } 75% { transform: rotate(7deg); } }
 
-/* Team Pizza Party — two plates fill up fairly. */
-.pizza__plates { display: flex; justify-content: center; gap: 20px; margin: 6px 0 10px; }
-.pizza__plate {
-  min-width: 96px; min-height: 70px; border-radius: 999px; padding: 8px;
-  background: radial-gradient(circle, #fff 60%, #ececec 100%); border: 3px solid #d8b26a;
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px; font-size: 1.5rem;
-}
-.pizza__got { line-height: 1; }
-.pizza__slice { font-size: clamp(2rem, 11vw, 3.6rem); }
+/* Team Pizza Party — one pizza, cut in six, and a plate each. */
+.pizza__plates { display: grid; grid-template-columns: repeat(2, minmax(0, 132px)); justify-content: center; gap: 28px; margin: 0; }
+.pizza__plate { position: relative; }
+.pizza__face { display: block; width: 46px; margin: 0 auto -10px; text-align: center; font-size: 1.8rem; }
+.pizza__pie { --r: 35%; cursor: pointer; position: relative; width: 100%; max-width: 316px; margin: 0 auto; } /* --r: how far from the middle a finger lands, so two slices are never too close */
+@media (max-width: 359px) { .pizza__pie { --r: 37%; } }
+.pizza__pie .pizza__layer { position: absolute; top: 0; left: 0; transition: opacity 0.2s, transform 0.2s; }
+.pizza__pie .pizza__layer:first-child { position: relative; }
+.pizza__pie .pizza__layer--gone { opacity: 0; transform: translateY(-14px); }
+.pizza__slice { position: absolute; width: 76px; height: 76px; --center: translate(-50%, -50%); transform: translate(-50%, -50%); border-radius: 50%; background: none; }
 
 /* Grandma's Visit — a warm hunt through Josh's toys. */
 .grandma__grid { max-width: 320px; margin: 6px auto; }
@@ -2526,7 +2566,7 @@ body.hl-mode .brand { color: #ffe9b0; }
 .grandma__pop { text-align: center; font-size: clamp(3rem, 16vw, 4.4rem); margin-top: 8px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .fw__burst { animation: none !important; transform: translate(-50%, -50%) scale(1.4); opacity: 1; }
+  .fw__burst { animation: none !important; transform: translate(-50%, -50%) scale(1); opacity: 1; }
   .hello__friend--wave { animation: none !important; }
   .body__zone--hit, .grandma__cell--found { animation: none !important; }
 }
@@ -2546,15 +2586,27 @@ body.hl-mode .brand { color: #ffe9b0; }
 .mt__choice .mt__abbr { font-size: 1rem; }
 
 /* Set the Table — ghosted outlines + a tray; the shared held state below. */
-.table__outlines { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin: 8px 0 16px; }
-.table__slot {
-  width: 88px; height: 88px; border-radius: 18px; display: flex; align-items: center; justify-content: center;
-  font-size: 2.4rem; background: rgba(255, 255, 255, 0.4); border: 3px dashed rgba(120, 170, 255, 0.5);
-  color: rgba(90, 110, 140, 0.35); filter: grayscale(1); cursor: pointer;
-}
-.table__slot--set { filter: none; color: inherit; background: #fff2c9; border-style: solid; border-color: #f0b860; }
+/* a place at a real table: the mat is a picture, and each thing has its own spot on it */
+.table__outlines { position: relative; width: min(100%, 372px); margin: 0 auto 10px; }
+.table__spots { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
+.table__slot { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 16px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.table__slot .pic { flex: none; }
+/* with something in his hand, every empty place lights up */
+.table__outlines--go .table__slot[data-empty] { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.85); background: rgba(255, 255, 255, 0.14); }
+.table__slot--plate { left: 33%; top: 41%; width: 34%; height: 42%; }
+.table__slot--fork { left: 11%; top: 41%; width: 20.5%; height: 42%; }
+.table__slot--spoon { left: 68.5%; top: 41%; width: 20.5%; height: 42%; }
+.table__slot--cup { left: 64%; top: 14.5%; width: 25%; height: 26%; }
+.table__slot--napkin { left: 11%; top: 14.5%; width: 25%; height: 26%; }
+.table__slot--plate .pic { width: 104%; }
+.table__slot--fork .pic, .table__slot--spoon .pic { width: 176%; }
+.table__slot--cup .pic { width: 172%; }
+.table__slot--napkin .pic { width: 132%; }
 .table__tray { margin-top: 4px; }
-.table__item { font-size: clamp(2rem, 11vw, 3.6rem); }
+.game__stage .table__tray .choice { min-height: 104px; height: 104px; padding: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.table__item .pic { width: 100px; flex: none; }
+.table__item--cup .pic, .table__item--fork .pic, .table__item--spoon .pic { width: 128px; }
+.table__item--napkin .pic { width: 124px; }
 
 /* Shared mechanic-A HELD state (set-table, match-all, and every future
    pick-and-place game) — a lift + glow so the picked item reads as "in hand". */
@@ -2590,9 +2642,9 @@ body.hl-mode .brand { color: #ffe9b0; }
    gets smaller; the nickel keeps its designed ~1.35x. Its own 46/62px never
    rendered once. Display only — aria-hidden spans, not tap targets — so 76 is
    a SIZE here, not the tap floor. */
-.coinmix__coin { width: 76px; height: 76px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 0.95rem; box-shadow: 0 3px 8px rgba(0,0,0,0.18); border: 3px solid rgba(0,0,0,0.12); }
-.coinmix__coin--penny { background: radial-gradient(circle at 38% 32%, #e6a06a, #b3703a); color: #5a2f12; }
-.coinmix__coin--nickel { width: 102px; height: 102px; background: radial-gradient(circle at 38% 32%, #d9dde2, #9aa2ab); color: #333; font-size: 1.15rem; }
+.coinmix__coin { width: 76px; height: 76px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 1.15rem; }
+.coinmix__coin--penny { color: #4a2509; background: url("../assets/toys/coins.webp") 11.2% 50% / 281% 140.6% no-repeat, radial-gradient(circle at 38% 32%, #e6a06a, #b3703a); }
+.coinmix__coin--nickel { width: 102px; height: 102px; color: #26323e; font-size: 1.5rem; background: url("../assets/toys/coins.webp") 93.5% 50% / 235.3% 117.65% no-repeat, radial-gradient(circle at 38% 32%, #d9dde2, #9aa2ab); }
 
 /* First, Second, Third — a queue walking down to the ice-cream stand. */
 .ord__line { display: grid; gap: 16px; max-width: 340px; margin: 6px auto; } /* grid, not flex: flex-gap is dropped on iOS 14.2 (audit) */
@@ -2617,6 +2669,7 @@ body.hl-mode .brand { color: #ffe9b0; }
 /* Fullest Glass — three drawn glasses. */
 .glass__glass { padding: 6px; }
 .glass__glass svg { display: block; }
+.glass__glass .pic { max-width: 92px; margin: 0 auto; }
 
 /* Partner Up — ducks pairing off. */
 .partner__say { text-align: center; font-size: clamp(1.1rem, 5.5vw, 1.5rem); font-weight: 800; color: #2b6cff; margin: 4px 0 10px; min-height: 1.6em; }
@@ -2695,8 +2748,10 @@ body.hl-mode .brand { color: #ffe9b0; }
 .wp__path--go { background: #eafbe8; border-color: #7be08a; }
 
 /* Who's Behind the Curtain? — progressive bottom-up reveal. */
-.curtain__stage { width: 150px; height: 190px; margin: 6px auto 10px; border-radius: 16px 16px 8px 8px; background: linear-gradient(180deg,#7a1f2b,#54121a); display: flex; align-items: flex-end; justify-content: center; overflow: hidden; box-shadow: inset 0 0 0 4px #b8860b; }
-.curtain__who { font-size: 6rem; line-height: 1; transition: -webkit-clip-path 0.25s ease, clip-path 0.25s ease; }
+.curtain__stage { position: relative; width: min(320px, 88vw); margin: 0 auto 4px; }
+.curtain__front { position: absolute; top: 0; left: 0; }
+/* whoever it is stands on the boards, and only as much of them shows as the curtain lets by */
+.curtain__who { position: absolute; left: 0; right: 0; bottom: 20.2%; text-align: center; font-size: 5rem; line-height: 1; transition: -webkit-clip-path 0.25s ease, clip-path 0.25s ease; }
 .curtain__stage--s0 .curtain__who { -webkit-clip-path: inset(100% 0 0 0); clip-path: inset(100% 0 0 0); }
 .curtain__stage--s1 .curtain__who { -webkit-clip-path: inset(68% 0 0 0); clip-path: inset(68% 0 0 0); }
 .curtain__stage--s2 .curtain__who { -webkit-clip-path: inset(42% 0 0 0); clip-path: inset(42% 0 0 0); }
@@ -2716,11 +2771,14 @@ body.hl-mode .brand { color: #ffe9b0; }
 .dress__item--on { background: #eafbe8; border-color: #7be08a; }
 
 /* Treasure Hunt! — the map/chest + four scene spots. */
-.treasure__chest { text-align: center; font-size: clamp(2.6rem, 14vw, 3.6rem); min-height: 3rem; margin: 4px 0 10px; display: flex; align-items: center; justify-content: center; gap: 4px; flex-wrap: wrap; }
-.treasure__shard { font-size: 1.6rem; }
-.treasure__grid { max-width: 320px; margin: 0 auto; }
-.treasure__spot { font-size: clamp(2.2rem, 12vw, 3rem); }
-.treasure__spot--dug { background: #fff2c9; border-color: #f0b860; }
+/* three places for three pieces of the map, and the chest at the end of it */
+.treasure__chest { display: grid; grid-auto-flow: column; grid-auto-columns: 46px; gap: 10px; justify-content: center; margin: 0 0 10px; }
+.treasure__shard { height: 36px; border-radius: 7px; border: 3px dashed #b99a62; }
+.treasure__shard--got { border: none; background: linear-gradient(45deg, transparent 43%, #e0312f 43% 57%, transparent 57%) center / 16px 16px no-repeat, linear-gradient(-45deg, transparent 43%, #e0312f 43% 57%, transparent 57%) center / 16px 16px no-repeat, #ffe9b0; box-shadow: 0 2px 6px rgba(90, 63, 24, 0.35); }
+.treasure__chest--open { grid-auto-columns: 170px; margin: -14px 0 0; }
+.treasure__grid { max-width: 372px; margin: 0 auto; }
+.treasure__spot { padding: 4px; }
+.treasure__spot--dug { background: linear-gradient(180deg, #fffdf2, #fff2c9); border-color: #f0b860; }
 
 @media (prefers-reduced-motion: reduce) {
   .fit__box--open { animation: none !important; }
@@ -2769,11 +2827,17 @@ body.hl-mode .brand { color: #ffe9b0; }
 .song__note--play { animation: pop 360ms ease-out; }
 
 /* Team Balance — a seesaw scale + shared add button. */
-.bal__scale { display: flex; justify-content: center; margin: 44px 0 6px; min-height: 120px; align-items: flex-start; }
-.bal__beam { display: flex; gap: 44px; padding: 0 10px; border-top: 8px solid #b98a5a; border-radius: 6px; transition: transform 0.4s ease; transform-origin: center; }
-.bal__beam--level { box-shadow: 0 4px 14px rgba(120, 220, 140, 0.5); }
-.bal__pan { min-width: 74px; min-height: 74px; display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: center; gap: 2px; padding: 6px; background: rgba(255, 255, 255, 0.35); border-radius: 0 0 40px 40px; border: 2px solid rgba(120, 170, 255, 0.4); }
-.bal__block { font-size: 1.2rem; line-height: 1; }
+/* The post, the beam and two pans are pictures of one size laid over each other
+   (toys.js "scale"); the beam turns on the star and each pan hangs from its end. */
+.bal__scale { position: relative; width: 100%; max-width: 350px; margin: 10px auto; padding-bottom: 32px; overflow: hidden; pointer-events: none; } /* its pictures reach over the button below it */
+.bal__post { transform: translateY(25.6%); }
+.bal__beam { position: absolute; top: 0; left: 0; transition: transform 0.4s ease; transform-origin: 50% 47.2%; }
+.bal__pan { position: absolute; top: 29.8%; left: -30.8%; width: 100%; transition: transform 0.4s ease; }
+.bal__pan--r { left: 30.8%; }
+.bal__dish { transform: scale(0.72); transform-origin: 50% 21.6%; }
+.bal__load { position: absolute; left: 50%; width: 84px; margin-left: -42px; bottom: 47%; display: flex; flex-wrap: wrap-reverse; justify-content: center; }
+.bal__block { position: relative; flex: none; width: 28px; height: 28px; overflow: hidden; }
+.bal__cube { position: absolute; width: 78px; left: -25px; top: -14px; }
 .bal__add { margin: 6px auto 0; display: block; }
 
 /* Copy Me! — three color pads. */
@@ -2784,10 +2848,10 @@ body.hl-mode .brand { color: #ffe9b0; }
 .copy__pad--lit { opacity: 1; box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.9), 0 8px 20px rgba(0, 0, 0, 0.28); }
 
 /* The Worry Box — a box + worry-clouds that tuck away. */
-.worry__box { text-align: center; font-size: clamp(3.4rem, 20vw, 5rem); min-height: 5rem; margin: 6px 0 12px; }
+.worry__box { width: min(78vw, 298px); margin: 0 auto 8px; }
 .worry__box--tip { animation: eggWobble 400ms ease-in-out; }
 .worry__clouds { max-width: 300px; margin: 0 auto; }
-.worry__cloud { font-size: clamp(2.6rem, 14vw, 3.4rem); transition: opacity 0.4s ease, transform 0.4s ease; }
+.worry__cloud { padding: 4px 10px; font-size: clamp(2.6rem, 14vw, 3.4rem); transition: opacity 0.4s ease, transform 0.4s ease; }
 .worry__cloud--gone { opacity: 0; transform: translateY(-40px) scale(0.4); pointer-events: none; }
 
 /* Thank-You Hearts — friend cards that glow + a heart flies up. */
@@ -2900,11 +2964,11 @@ body.hl-mode .brand { color: #ffe9b0; }
 .miss__pic .pic__old { width: 100%; }
 
 /* Drive Home — a road with the car + house, two fork buttons. */
-.drive__road { position: relative; height: 70px; margin: 8px 0 12px; background: linear-gradient(180deg, #d7f0d7, #c2e6c2); border-radius: 16px; }
-.drive__car { position: absolute; bottom: 8px; left: 8%; font-size: 2.4rem; line-height: 1; transition: left 0.35s ease; }
-.drive__home { position: absolute; bottom: 8px; right: 4%; font-size: 2.4rem; line-height: 1; }
-.drive__forks { max-width: 320px; margin: 0 auto; }
-.drive__fork { font-size: clamp(1.8rem, 10vw, 2.6rem); }
+/* his street, with his house at the end, and the car on the road */
+.drive__road { position: relative; width: 100%; max-width: 420px; margin: 0 auto 10px; }
+.drive__car { position: absolute; bottom: 17%; left: 1%; width: 24%; transition: left 0.6s ease-in-out; }
+.drive__forks { max-width: 420px; margin: 0 auto; }
+.drive__fork { padding: 2px; }
 
 /* Shared scene-zone stage (Shape Spy, Hide & Seek) — absolutely-placed >=75px
    zone buttons inside a stated content box. The stage takes an EXPLICIT block

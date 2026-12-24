@@ -171,15 +171,18 @@
       api.stage.append(turnEl, grid);
       const cells = [];
 
-      function update() { turnEl.textContent = marks[turn] + " " + names[turn] + "’s turn!"; }
+      // their marks are their own faces
+      const face = (k) => { const spec = ((api.C.FRIENDS || []).find((f) => f.name === names[k]) || {}).art; return '<span class="ttt__face art-fill" aria-hidden="true">' + (spec && window.JoshArt ? window.JoshArt.friend(spec) : marks[k]) + "</span>"; };
+      function update() { turnEl.innerHTML = face(turn); turnEl.append(" " + names[turn] + "’s turn!"); }
       function place(i) {
         if (over || board[i]) return;
         board[i] = marks[turn];
-        cells[i].textContent = marks[turn];
+        cells[i].innerHTML = face(turn);
+        cells[i].setAttribute("aria-label", names[turn]);
         cells[i].classList.add("ttt__cell--set");
         delete cells[i].dataset.correct;
         const w = L.tttWinner(board);
-        if (w) { over = true; cells.forEach((c) => delete c.dataset.correct); api.win({ say: names[turn] + " got three in a row! Yay!" }); return; }
+        if (w) { over = true; cells.forEach((c) => delete c.dataset.correct); L.tttLine(board).forEach((k) => cells[k].classList.add("ttt__cell--won")); turnEl.innerHTML = face(turn); turnEl.append(" 🎉"); api.win({ say: names[turn] + " got three in a row! Yay!" }); return; }
         if (board.every(Boolean)) { over = true; api.win({ say: "Good game! Play again?" }); return; }
         turn = turn === 0 ? 1 : 0;
         update();
@@ -346,18 +349,20 @@
         field.innerHTML = "";
         r.cells.forEach((cell) => {
           const b = api.el("button", {
-            class: "find__cell web__cell tap", type: "button", text: "🕸️",
+            class: "find__cell web__cell tap", type: "button",
             dataset: cell.correct ? { correct: "1" } : {}, aria: { label: "web" },
           });
+          const web = window.JoshToys.toy("web", (f) => (f ? "" : "🕸️")), inside = api.el("span", { class: "web__friend" });
+          b.append(web.el, inside);
           b.addEventListener("click", () => {
             if (b.dataset.done) return;
-            b.dataset.done = "1"; b.classList.add("web__cell--open");
+            b.dataset.done = "1"; b.classList.add("web__cell--open"); web.show(1); // torn, and whoever was in it is out
             if (cell.correct) {
-              delete b.dataset.correct; b.textContent = cell.friend;
+              delete b.dataset.correct; inside.textContent = cell.friend; inside.classList.add("pop"); b.setAttribute("aria-label", "a friend");
               freed += 1; api.say("Rescued!");
               if (freed >= need) { round += 1; if (round >= ROUNDS) api.win({ say: "You freed all your friends! Hooray!" }); else { api.roundWin(); api.nextRound(newRound); } }
             } else {
-              b.textContent = "✨"; // an empty web — no-fail, just a puff
+              inside.textContent = "✨"; // an empty web — no-fail, just a puff
             }
           });
           field.appendChild(b);
@@ -690,14 +695,14 @@
     skill: "inference / animals [W]",
     start(api) {
       const ROUNDS = 4;
-      let round = 0, lastIdx = -1, r = null;
+      let round = 0, asked = [], r = null;
       const items = (api.C.TRACKS || []).map((t) => ({ q: t.track, a: t.animal, name: t.name }));
       const scene = api.el("div", { class: "tracks__scene art-fill", aria: { hidden: "true" } });
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(scene, chips);
       function newRound() {
-        r = L.makePairPick(items, undefined, lastIdx);
-        lastIdx = r.idx;
+        r = L.makePairPick(items, undefined, asked);
+        asked.push(r.idx);
         api.setPrompt("Who made these tracks?", ["🐾", "🤔", "👉"]);
         api.speak();
         scene.innerHTML = trackSVG(r.item.q);
@@ -733,12 +738,12 @@
     skill: "count & compare in a scene [W]",
     start(api) {
       const ROUNDS = 4;
-      let round = 0, last = -1;
+      let round = 0, asked = [];
       const pond = api.el("div", { class: "more__pond", aria: { hidden: "true" } });
       const choices = api.el("div", { class: "choices choices--2" });
       api.stage.append(pond, choices);
       function newRound() {
-        const r = L.makeSceneCompare(api.C.SCENE_KINDS, undefined, last); last = r.idx;
+        const r = L.makeSceneCompare(api.C.SCENE_KINDS, undefined, asked); asked.push(r.idx);
         // Build a shuffled mix so neither kind is clustered (real counting).
         const mix = [];
         for (let i = 0; i < r.a.n; i++) mix.push(r.a.emoji);
@@ -879,7 +884,7 @@
     id: "category-count", icon: "🦓", title: "Count the Animals", skill: "categorize then count [W]",
     start(api) {
       const L = window.JoshLogic;
-      const ROUNDS = 4; let round = 0, last = -1;
+      const ROUNDS = 4; let round = 0, asked = [];
       // The spoken umbrella term lives in content.js (FIND_CATEGORIES[].name) so a
       // truth test can prove it fits every item (vehicles = "things that go", not
       // "cars and trucks" — a plane/bike are neither). Fallback keeps old ids safe.
@@ -888,7 +893,7 @@
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(scene, chips);
       function newRound() {
-        const r = L.makeCategoryCount(api.C.FIND_CATEGORIES, undefined, last); last = r.idx;
+        const r = L.makeCategoryCount(api.C.FIND_CATEGORIES, undefined, asked); asked.push(r.idx);
         const nm = r.cat.name || CATNAME[r.cat.id] || r.cat.id;
         scene.innerHTML = "";
         r.cells.forEach((c) => scene.appendChild(api.el("span", { class: "catcount__item" }, [c.e])));
@@ -988,19 +993,23 @@
       const L = window.JoshLogic;
       const SPOTS = api.C.TREASURE_SPOTS || [];
       const PREP = api.C.PREPOSITIONS || [];
-      const chest = api.el("div", { class: "treasure__chest", aria: { hidden: "true" } }, ["🗺️"]);
+      const T = window.JoshToys;
+      const chest = api.el("div", { class: "treasure__chest", aria: { hidden: "true" } }, [0, 1, 2].map(() => api.el("span", { class: "treasure__shard" })));
       const grid = api.el("div", { class: "choices choices--4 treasure__grid" });
       api.stage.append(chest, grid);
       let used = [], shards = 0, cur = null;
       const btns = SPOTS.map((s, i) => {
-        const b = api.el("button", { class: "choice treasure__spot tap", type: "button", text: s.emoji, aria: { label: s.name } });
+        const b = api.el("button", { class: "choice treasure__spot tap", type: "button", aria: { label: s.name } });
+        const pic = T.toy("spots", (f) => s.emoji + (f % 5 ? "🧩" : "")); // five of each: nothing yet, then the piece under, on top of, behind or next to it
+        pic.show(i * 5); b.appendChild(pic.el);
         b.addEventListener("click", () => {
           if (!cur || i !== cur.correctIdx || !b.dataset.correct) { api.tryAgain(b); return; }
           delete b.dataset.correct; b.classList.add("treasure__spot--dug");
-          chest.appendChild(api.el("span", { class: "treasure__shard pop", aria: { hidden: "true" } }, ["🧩"]));
+          pic.show(i * 5 + 1 + PREP.indexOf(cur.preposition)); // there it is, just where the words said
+          chest.children[shards].classList.add("treasure__shard--got", "pop");
           used.push(i); shards += 1;
           api.say("You found a piece of the map!");
-          if (shards >= 3) { chest.textContent = "🧰"; chest.classList.add("pop"); api.win({ say: "X marks the spot — you found the treasure!" }); }
+          if (shards >= 3) { const box = T.toy("chest", () => "🧰"); box.show(6); chest.replaceChildren(box.el); chest.classList.add("pop", "treasure__chest--open"); api.win({ say: "X marks the spot — you found the treasure!" }); }
           else nextClue();
         });
         return b;
@@ -1163,7 +1172,7 @@
     start(api) {
       const POOL = api.C.DIG_POOL || [];
       const ROUNDS = 2;
-      let round = 0, last = -1;
+      let round = 0, asked = [];
       // Whoever is buried is really there under the sand (toys.js), so a tail or
       // a trunk shows first and he can start to guess.
       const T = window.JoshToys;
@@ -1180,7 +1189,7 @@
       api.stage.append(site, chips);
       T.place("site", api.stage);
       function newRound() {
-        const r = L.makeCurtainPeek(POOL, undefined, last); last = r.idx;
+        const r = L.makeCurtainPeek(POOL, undefined, asked); asked.push(r.idx);
         let brushed = 0;
         finder.innerHTML = ""; finder.classList.remove("dig__found--up", "pop");
         finder.appendChild(look(r.answer.silhouette));

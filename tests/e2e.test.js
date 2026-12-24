@@ -3386,6 +3386,12 @@ test("CONTRAST: every ACTIVE text run in Josh's and 华丽's worlds clears AA", 
         const layers = []; let n = el;
         while (n && n !== document.documentElement) {
           const cs = getComputedStyle(n);
+          // A scene (toys.js place) lies over the screen's own background. The
+          // night has a dark one under its picture; how words read over every
+          // picture itself is measured as painted, in toys.test.js.
+          const scene = n.classList.contains("screen") && n.querySelector(":scope > .place");
+          const night = scene && scene.getClientRects().length ? (getComputedStyle(scene).backgroundImage.match(/rgba?\([^)]*\)/g) || []).map(px) : [];
+          if (night.length) { layers.push({ grad: night }); n = null; break; }
           if (/gradient/.test(cs.backgroundImage)) {
             const st = (cs.backgroundImage.match(/rgba?\([^)]*\)/g) || []).map(px).filter((c) => c.length >= 3);
             if (st.length) layers.push({ grad: st });
@@ -9234,18 +9240,32 @@ test("⚖️ Team Balance: the tilted scale never rises into the turn label abov
   // The beam tips toward the heavy side, and its RAISED end climbs; at 6° a
   // block a five-block side tipped it 30° and the raised end crossed "Josh's
   // turn — add a block!". Every round's every tilt is walked, largest first.
+  // The beam is a picture with empty sky round it, so what is measured is its
+  // INK, turned as the beam is turned — and that no end is cut off by the box.
   await openGame("team-balance");
+  const ink = await page.evaluate(async () => {
+    const T = window.JoshToys, q = T.SHEETS.scale, img = new Image(); img.src = T.srcOf("scale"); await img.decode();
+    const c = document.createElement("canvas"); c.width = q.w; c.height = q.h; const x = c.getContext("2d");
+    x.drawImage(img, -(1 % q.cols) * q.w, -Math.floor(1 / q.cols) * q.h);
+    const d = x.getImageData(0, 0, q.w, q.h).data; let l = q.w, r = 0, t = q.h, b = 0;
+    for (let i = 3; i < d.length; i += 4) if (d[i] > 150) { const n = (i - 3) / 4, px = n % q.w, py = Math.floor(n / q.w); l = Math.min(l, px); r = Math.max(r, px); t = Math.min(t, py); b = Math.max(b, py); }
+    return { l: l / q.w, r: r / q.w, t: t / q.h, b: b / q.h };
+  });
+  assert.ok(ink.r - ink.l > 0.5 && ink.b - ink.t < 0.5, `fixture: the beam's own ink was found (${JSON.stringify(ink)})`);
   const worst = [];
   for (let r = 0; r < 3; r++) {
     await page.waitForFunction(() => { const s = document.getElementById("screen-team-balance"); return s.dataset.won || s.querySelector(".bal__add[data-correct]"); }, null, { timeout: 5000 });
     if (await page.evaluate(() => !!document.getElementById("screen-team-balance").dataset.won)) break;
     for (let k = 0; k < 8; k++) {
-      const m = await page.evaluate(() => {
-        const s = document.getElementById("screen-team-balance");
-        const t = s.querySelector(".coop__turn").getBoundingClientRect(), b = s.querySelector(".bal__beam").getBoundingClientRect();
+      const m = await page.evaluate((k) => {
+        const s = document.getElementById("screen-team-balance"), beam = s.querySelector(".bal__beam"), cs = getComputedStyle(beam);
+        const t = s.querySelector(".coop__turn").getBoundingClientRect(), box = s.querySelector(".bal__scale").getBoundingClientRect();
         const add = s.querySelector(".bal__add[data-correct]");
-        return { gap: b.top - t.bottom, blocks: s.querySelectorAll(".bal__pan--l .bal__block").length, more: !!add };
-      });
+        const m = new DOMMatrix(cs.transform), [ox, oy] = cs.transformOrigin.split(" ").map(parseFloat), W = beam.offsetWidth, H = beam.offsetHeight;
+        const ys = [[k.l, k.t], [k.r, k.t], [k.l, k.b], [k.r, k.b]].map(([x, y]) => m.transformPoint(new DOMPoint(x * W - ox, y * H - oy)).y + oy);
+        const top = box.top + Math.min(...ys);
+        return { gap: top - t.bottom, inside: Math.min(...ys), blocks: s.querySelectorAll(".bal__pan--l .bal__block").length, more: !!add };
+      }, ink);
       worst.push(m);
       if (!m.more) break;
       await page.evaluate(() => document.querySelector("#screen-team-balance .bal__add").click());
@@ -9254,6 +9274,7 @@ test("⚖️ Team Balance: the tilted scale never rises into the turn label abov
   }
   assert.ok(worst.some((m) => m.blocks >= 3), `fixture: a round with a heavy side was measured (${JSON.stringify(worst)})`);
   for (const m of worst) assert.ok(m.gap >= 4, `the scale's raised end is ${(-m.gap).toFixed(0)}px into the turn label (${JSON.stringify(m)})`);
+  for (const m of worst) assert.ok(m.inside >= 0, `the scale's raised end is cut off (${JSON.stringify(m)})`);
 });
 
 test("🐾 Whose Tracks?: every print is big enough to read — the prints ARE the question", async () => {
@@ -9297,7 +9318,7 @@ test("a right answer is never followed by the SAME question — every game that 
     await p.clock.install();
     await p.goto(baseURL, { waitUntil: "load" });
     const ids = await p.evaluate(() => window.JoshGames.filter((g) => !g.hl).map((g) => g.id));
-    const logs = {};
+    const logs = {}, starts = {};
     for (const id of ids) {
       await p.evaluate((h) => { location.hash = h; }, "#" + id);
       await p.clock.runFor(200);
@@ -9314,6 +9335,7 @@ test("a right answer is never followed by the SAME question — every game that 
         await p.clock.runFor(2500);
       }
       logs[id] = await p.evaluate((id) => document.getElementById("screen-" + id).__freshLog.slice(), id);
+      starts[id] = await p.evaluate((id) => (document.getElementById("screen-" + id).__freshStarts || [0]).slice(), id);
       await p.evaluate(() => { location.hash = "#home"; });
       await p.clock.runFor(100);
     }
@@ -9323,6 +9345,19 @@ test("a right answer is never followed by the SAME question — every game that 
       assert.ok(log.length >= 8, `fixture: ${id} was played for only ${log.length} rounds`);
       for (let k = 1; k < log.length; k++) assert.notEqual(log[k], log[k - 1], `${id} asked "${log[k]}" twice running (${log.join(", ")})`);
     }
+    // …and in one game a question only comes back once he has had all the others:
+    // a key that repeats while a NEW one still turns up later was asked too soon
+    let games = 0;
+    for (const [id, log] of Object.entries(logs)) {
+      starts[id].forEach((from, i) => {
+        const one = log.slice(from, starts[id][i + 1]);
+        if (one.length < 3) return;
+        games += 1;
+        const back = one.findIndex((q, k) => one.indexOf(q) < k), later = one.slice(back + 1).filter((q, k) => back >= 0 && one.indexOf(q) === back + 1 + k);
+        assert.deepEqual(back < 0 ? [] : later, [], `${id} asked "${one[back]}" again while it still had others (${one.join(", ")})`);
+      });
+    }
+    assert.ok(games >= 15, "fixture: whole games were read (" + games + ")");
   } finally { await ctx.close(); }
 });
 

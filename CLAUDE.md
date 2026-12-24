@@ -17351,3 +17351,25 @@ wider font. `REP=8` in the phone-height probe plays a game eight times; one roun
 a sample. And an old test tapped a wrong card in the same moment as a right one: the
 answered board is closed for a beat, so that tap is not a miss. Wait for the next
 question before testing what a wrong tap does to it.
+
+**TWENTY-NINE MORE GAMES REDRAWN, AND WHAT REAL TAPS ON THEM FOUND (2026-12;
+PLAN_TOYS.md, part 7).** (1) **Simon Says had been wrong since it shipped**: its
+rings were laid out for a whole body and drawn over a head-and-shoulders portrait,
+so "touch your knee" rang his shirt. The geometry test proved the rings did not
+collide; nothing asked what was UNDER them. When a tap zone names a thing, test the
+picture there, not only the zones. (2) **An invisible picture ate a button**: the
+scale's pan reaches past its own box and covered "Add a block". Only a test that
+taps the SCREEN could see it; every `el.click()` test was green. A picture that can
+hang over a control takes `pointer-events: none`. (3) **36 of 47 games could ask a
+question again before he had seen them all.** Not twice running (`api.fresh` stopped
+that), but twice in one game. Makers pass `unasked(idx, n, asked)` the whole list of
+what was asked, and a guardrail fails a game that remembers only its last. (4) **A
+picture that fills its frame has its edges faded** by the renderer's `tidy()`, which
+is there to lose a floor's grey haze: the theatre came out blurred all round. Leave
+room, or mark the sheet solid. (5) A firework goes off where his FINGER is
+(`e.clientX`, only when `e.detail` says a finger did it), and the three that win
+Tic-Tac-Toe light up. (6) **A test that photographs a finished board must let it
+stop moving first**: a drum still coming to rest looked like an answer to a tap.
+(7) **What Time? read its own answer aloud** ("What time is it? 3 o'clock"), so with
+the sound on there was nothing to read. A spoken question may name what he is asked
+about, never what he is asked FOR.

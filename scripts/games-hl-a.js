@@ -329,13 +329,13 @@
     skill: "成语",
     start(api) {
       const ROUNDS = 4;
-      let round = 0, lastIdx = -1, r = null;
+      let round = 0, asked = [], r = null;
       const promptEl = api.el("div", { class: "hl-bigline hl-idiom" });
       const chips = api.el("div", { class: "choices choices--3 hl-choices" });
       api.stage.append(promptEl, chips);
       function newRound() {
-        r = L.makeIdiomFill(HL.IDIOMS, undefined, lastIdx);
-        lastIdx = r.idx;
+        r = L.makeIdiomFill(HL.IDIOMS, undefined, asked);
+        asked.push(r.idx);
         api.setPrompt("补全这个成语！", ["✍️", "🤔", "👉"]);
         api.speak();
         promptEl.textContent = r.display;
@@ -367,14 +367,14 @@
     skill: "反义词",
     start(api) {
       const ROUNDS = 4;
-      let round = 0, lastIdx = -1, r = null;
+      let round = 0, asked = [], r = null;
       const items = HL.ANTONYMS.map((p) => ({ q: p.a, a: p.b }));
       const promptEl = api.el("div", { class: "hl-bigchar" });
       const chips = api.el("div", { class: "choices choices--3 hl-choices" });
       api.stage.append(promptEl, chips);
       function newRound() {
-        r = L.makePairPick(items, undefined, lastIdx);
-        lastIdx = r.idx;
+        r = L.makePairPick(items, undefined, asked);
+        asked.push(r.idx);
         api.setPrompt("它的反义词是什么？", ["↔️", "🤔", "👉"], r.item.q + "的反义词是什么？");
         api.speak();
         promptEl.textContent = r.item.q;
@@ -404,13 +404,13 @@
     skill: "量词",
     start(api) {
       const ROUNDS = 4;
-      let round = 0, lastIdx = -1, r = null;
+      let round = 0, asked = [], r = null;
       const promptEl = api.el("div", { class: "hl-bigline" });
       const chips = api.el("div", { class: "choices choices--3 hl-choices" });
       api.stage.append(promptEl, chips);
       function newRound() {
-        r = L.makeMeasureWord(HL.MEASURE_WORDS, undefined, lastIdx);
-        lastIdx = r.idx;
+        r = L.makeMeasureWord(HL.MEASURE_WORDS, undefined, asked);
+        asked.push(r.idx);
         api.setPrompt("一▢" + r.pair.noun + " — 填哪个量词？", ["🔡", "🤔", "👉"], "一什么" + r.pair.noun + "？");
         api.speak();
         promptEl.textContent = "一▢" + r.pair.noun + " " + r.pair.emoji;

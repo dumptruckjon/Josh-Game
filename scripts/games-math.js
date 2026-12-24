@@ -7,6 +7,28 @@
   // ---- Count & Feed (counting 1:1, [M] confidence) ----
   // Feed a hungry friend EXACTLY N snacks: tap each snack, count 1..N aloud, the
   // friend chomps. Control-of-error is concrete — exactly N snacks are present.
+  // An alarm clock (toys.js "clock") with the numbers and the hands drawn on its
+  // empty face. A hand always turns forward, the way a clock does.
+  function clockPic(api, minutes) {
+    let nums = "";
+    for (let h = 1; h <= 12; h++) {
+      const a = (h * 30 - 90) * Math.PI / 180;
+      nums += '<text x="' + (50 + 39.5 * Math.cos(a)).toFixed(1) + '" y="' + (50 + 39.5 * Math.sin(a) + 4.4).toFixed(1) + '">' + h + "</text>";
+    }
+    const face = api.el("div", { class: "clock__face", html: '<svg viewBox="0 0 100 100"><g class="clock__nums">' + nums + "</g>" +
+      (minutes ? '<line class="clock__hand clock__hand--min" x1="50" y1="56" x2="50" y2="19"/>' : "") +
+      '<line class="clock__hand clock__hand--hour" x1="50" y1="55" x2="50" y2="26"/><circle cx="50" cy="50" r="4" fill="#33445a"/></svg>' });
+    const el = api.el("div", { class: "clock", aria: { hidden: "true" } }, [window.JoshToys.toy("clock", () => '<svg viewBox="0 0 520 600"><circle cx="260" cy="323" r="207" fill="#fff" stroke="#33a7f0" stroke-width="24"/></svg>').el, face]);
+    const at = { hour: 0, min: 0 };
+    const turn = (which, deg) => {
+      const hand = face.querySelector(".clock__hand--" + which);
+      if (!hand) return;
+      at[which] += (((deg - at[which]) % 360) + 360) % 360;
+      hand.style.transform = "rotate(" + at[which] + "deg)";
+    };
+    return { el, set(hour, min) { turn("hour", (hour % 12) * 30 + (min || 0) / 2); turn("min", (min || 0) * 6); } };
+  }
+
   F.register({
     id: "count-feed",
     icon: "🍎",
@@ -338,12 +360,12 @@
           api.el("div", { class: "coin__price", text: price + "¢" })
         );
         jar.innerHTML = "";
-        for (let i = 0; i < price; i++) jar.appendChild(api.el("span", { class: "coin__slot", text: "⭕" }));
+        for (let i = 0; i < price; i++) jar.appendChild(api.el("span", { class: "coin__slot", html: '<span class="cent cent--gone"></span>' }));
         pile.innerHTML = "";
         pile.hidden = false;
         for (let i = 0; i < price; i++) {
           const penny = api.el("button", {
-            class: "coin__penny tap", type: "button", text: "🪙",
+            class: "coin__penny tap", type: "button", html: window.JoshArt.pic.cent(1),
             dataset: { correct: "1" }, aria: { label: "penny" },
           });
           penny.addEventListener("click", () => {
@@ -352,7 +374,7 @@
             delete penny.dataset.correct;
             penny.classList.add("coin__penny--used");
             const slot = jar.children[paid];
-            if (slot) slot.textContent = "🪙";
+            if (slot) slot.innerHTML = window.JoshArt.pic.cent(1);
             paid += 1;
             api.say(paid + (paid === 1 ? " cent" : " cents"));
             if (paid === price) {
@@ -493,39 +515,23 @@
       const L = window.JoshLogic;
       const ROUNDS = 5;
       let round = 0;
-      const clock = api.el("div", { class: "clock", aria: { hidden: "true" } });
+      const clock = clockPic(api, true);
       const choices = api.el("div", { class: "choices choices--3" });
-      api.stage.append(clock, choices);
+      api.stage.append(clock.el, choices);
 
-      function draw(hour, min) {
-        min = min || 0;
-        // Hour hand creeps toward the next number at half-past; minute hand points
-        // up (12) at o'clock and down (6) at half-past.
-        const hrad = (((hour % 12) + min / 60) * 30 - 90) * Math.PI / 180;
-        const hx = 50 + 24 * Math.cos(hrad), hy = 50 + 24 * Math.sin(hrad);
-        const mrad = (min * 6 - 90) * Math.PI / 180;
-        const mx = 50 + 34 * Math.cos(mrad), my = 50 + 34 * Math.sin(mrad);
-        let ticks = "";
-        for (let h = 1; h <= 12; h++) {
-          const a = (h * 30 - 90) * Math.PI / 180;
-          const x = 50 + 40 * Math.cos(a), y = 50 + 40 * Math.sin(a);
-          ticks += '<text x="' + x.toFixed(1) + '" y="' + (y + 4).toFixed(1) + '" font-size="9" text-anchor="middle" fill="#33445a">' + h + "</text>";
-        }
-        clock.innerHTML = '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#fff" stroke="#5ec8ff" stroke-width="3"/>' + ticks +
-          '<line x1="50" y1="50" x2="' + mx.toFixed(1) + '" y2="' + my.toFixed(1) + '" stroke="#2b6cff" stroke-width="2.6" stroke-linecap="round"/>' +
-          '<line x1="50" y1="50" x2="' + hx.toFixed(1) + '" y2="' + hy.toFixed(1) + '" stroke="#e23636" stroke-width="4.4" stroke-linecap="round"/><circle cx="50" cy="50" r="3.5" fill="#333"/></svg>';
-      }
+      const draw = (hour, min) => clock.set(hour, min || 0);
       function newRound() {
         // Adaptive: o'clock only until Josh masters it, then add half-past (:30).
         const ramp = api.shouldRamp(2);
         const r = api.fresh(() => L.makeClock(undefined, ramp), (x) => x.hour + ":" + x.min);
         draw(r.hour, r.min);
-        api.setPrompt("What time is it?", ["👀", "🕐", "🔢"], "What time is it?" + " " + (r.min === 30 ? ("half past " + r.hour) : (r.hour + " o'clock")));
+        api.setPrompt("What time is it?", ["👀", "🕐", "🔢"], "What time does the clock say?");
         api.speak();
         choices.innerHTML = "";
         r.choices.forEach((ch) => {
           const b = api.el("button", { class: "choice choice--time tap", type: "button", text: ch.label, dataset: ch.correct ? { correct: "1" } : {}, aria: { label: ch.label } });
-          b.addEventListener("click", () => { if (ch.correct) { round += 1; if (round >= ROUNDS) api.win(); else { api.roundWin(); api.nextRound(newRound); } } else api.tryAgain(b); });
+          const says = r.min === 30 ? "Half past " + r.hour + "!" : r.hour + " o'clock!"; // the time, once he has read it: saying it in the question gave it away
+          b.addEventListener("click", () => { if (ch.correct) { round += 1; if (round >= ROUNDS) api.win({ say: says }); else { api.roundWin({ say: says }); api.nextRound(newRound); } } else api.tryAgain(b); });
           choices.appendChild(b);
         });
       }
@@ -648,24 +654,13 @@
       const ROUNDS = 5;
       let round = 0, target = 0, hand = 12;
       const targetEl = api.el("div", { class: "setclock__target" });
-      const clock = api.el("div", { class: "clock", aria: { hidden: "true" } });
+      const clock = clockPic(api, false);
       const advBtn = api.el("button", { class: "btn-big", type: "button" }, ["Next hour ➡️"]);
       const setBtn = api.el("button", { class: "btn-big setclock__set", type: "button", hidden: "" }, ["Set it! ✓"]);
       const row = api.el("div", { class: "setclock__row" }, [advBtn, setBtn]);
-      api.stage.append(targetEl, clock, row);
+      api.stage.append(targetEl, clock.el, row);
 
-      function draw() {
-        const rad = ((hand % 12) * 30 - 90) * Math.PI / 180;
-        const hx = 50 + 26 * Math.cos(rad), hy = 50 + 26 * Math.sin(rad);
-        let ticks = "";
-        for (let h = 1; h <= 12; h++) {
-          const a = (h * 30 - 90) * Math.PI / 180;
-          const x = 50 + 40 * Math.cos(a), y = 50 + 40 * Math.sin(a);
-          ticks += '<text x="' + x.toFixed(1) + '" y="' + (y + 4).toFixed(1) + '" font-size="9" text-anchor="middle" fill="#33445a">' + h + "</text>";
-        }
-        clock.innerHTML = '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="#fff" stroke="#5ec8ff" stroke-width="3"/>' + ticks +
-          '<line x1="50" y1="50" x2="' + hx.toFixed(1) + '" y2="' + hy.toFixed(1) + '" stroke="#e23636" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="50" r="3.5" fill="#333"/></svg>';
-      }
+      const draw = () => clock.set(hand);
       function updateBtns() {
         // Disable the mover once aligned: a hammer double-tap otherwise advances
         // TWO hours per gesture, and with an odd distance to the target the wrap
@@ -825,9 +820,12 @@
       let round = 0, price = 0, worth = 0;
       const tag = api.el("div", { class: "piggy__tag" });
       const worthEl = api.el("div", { class: "piggy__worth", aria: { live: "polite" } });
-      const jar = api.el("div", { class: "piggy__jar" }, ["🐷"]);
-      const penny = api.el("button", { class: "coin coin--penny tap", type: "button", aria: { label: "one cent penny" } }, ["1¢"]);
-      const nickel = api.el("button", { class: "coin coin--nickel tap", type: "button", aria: { label: "five cent nickel" } }, ["5¢"]);
+      const pig = window.JoshToys.toy("piggy", () => "🐷"); // waits, a coin goes in, full to the top
+      const got = api.el("div", { class: "piggy__got", aria: { hidden: "true" } });
+      const jar = api.el("div", { class: "piggy__jar" }, [pig.el, got]);
+      const cent = window.JoshArt.pic.cent;
+      const penny = api.el("button", { class: "coin coin--penny tap", type: "button", html: cent(1), aria: { label: "one cent penny" } });
+      const nickel = api.el("button", { class: "coin coin--nickel tap", type: "button", html: cent(5), aria: { label: "five cent nickel" } });
       const nextBtn = api.el("button", { class: "btn-big", type: "button", hidden: "" }, ["Next ▶"]);
       const coins = api.el("div", { class: "piggy__coins" }, [penny, nickel]);
       api.stage.append(tag, worthEl, jar, coins, nextBtn);
@@ -851,7 +849,8 @@
         // (Previously the display only updated in the not-yet-full branch, so a
         // finished round was left showing one coin short, e.g. "4¢ / 5¢".)
         worthEl.textContent = worth + "¢ / " + price + "¢";
-        jar.appendChild(api.el("span", { class: "piggy__coin pop", aria: { hidden: "true" } }, [val === 5 ? "🪙" : "🟤"]));
+        got.appendChild(api.el("span", { class: "piggy__coin pop", html: cent(val) }));
+        if (worth >= price) pig.play([1, 2], 320); else pig.play([1, 0], 420);
         api.say(String(worth));
         if (worth >= price) {
           delete penny.dataset.correct; delete nickel.dataset.correct;
@@ -864,7 +863,7 @@
       function newRound() {
         const r = L.makePiggyBank();
         price = r.price; worth = 0;
-        jar.innerHTML = "🐷";
+        got.innerHTML = ""; pig.show(0);
         tag.textContent = "Fill to " + price + "¢";
         api.setPrompt("Fill the piggy to " + price + " cents!", ["👀", "🪙", "🐷"]);
         api.speak();
@@ -1005,7 +1004,8 @@
       let round = 0, lastN = 0, r = null, shown = false;
       const stagebox = api.el("div", { class: "qp__box" });
       const dots = api.el("div", { class: "qp__dots", aria: { hidden: "true" } });
-      const cloud = api.el("button", { class: "qp__cloud tap", type: "button", text: "☁️", aria: { label: "peek" } });
+      const puff = window.JoshToys.toy("puff", () => "☁️"); // asleep over them, then up and peeping too
+      const cloud = api.el("button", { class: "qp__cloud qp__cloud--pic tap", type: "button", aria: { label: "peek" } }, [puff.el]);
       stagebox.append(dots, cloud);
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(stagebox, chips);
@@ -1013,13 +1013,14 @@
       cloud.addEventListener("click", () => {
         shown = !shown;
         stagebox.classList.toggle("qp__box--open", shown);
+        puff.show(shown ? 1 : 0);
         if (shown) api.say("Peek!");
       });
 
       function newRound() {
         r = L.makeQuickPeek(undefined, api.shouldRamp(2) ? 6 : 5, lastN);
         lastN = r.n;
-        shown = false;
+        shown = false; puff.show(0);
         stagebox.classList.remove("qp__box--open");
         api.setPrompt("Peek! How many do you see?", ["☁️", "👀", "🔢"]);
         api.speak();
@@ -1036,7 +1037,7 @@
           }, [String(ch.n)]);
           b.addEventListener("click", () => {
             if (!ch.correct) { api.tryAgain(b); return; }
-            stagebox.classList.add("qp__box--open"); // show the dots as the proof
+            stagebox.classList.add("qp__box--open"); puff.show(1); // show the dots as the proof
             round += 1;
             if (round >= ROUNDS) api.win({ say: r.n + "! You saw it super fast!" });
             else { api.roundWin({ say: r.n + "! Quick eyes!" }); api.nextRound(newRound, 900); }
@@ -1105,7 +1106,7 @@
     start(api) {
       const L = window.JoshLogic;
       const ROUNDS = 4; let round = 0, r = null;
-      const nickel = api.el("div", { class: "nickel__top" }, ["🪙", api.el("span", { class: "nickel__label" }, ["5¢"])]);
+      const nickel = api.el("div", { class: "nickel__top", html: window.JoshArt.pic.cent(5) });
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(nickel, chips);
       function newRound() {
@@ -1118,7 +1119,7 @@
             class: "choice nickel__pile tap", type: "button",
             dataset: p.correct ? { correct: "1" } : {}, aria: { label: p.count + " pennies" },
           });
-          pile.innerHTML = Array.from({ length: p.count }, () => '<span class="nickel__coin">🪙</span>').join("");
+          pile.innerHTML = Array.from({ length: p.count }, () => '<span class="nickel__coin">' + window.JoshArt.pic.cent(1) + "</span>").join("");
           pile.addEventListener("click", () => {
             if (!p.correct) { api.tryAgain(pile); return; }
             pile.classList.add("pop");
@@ -1263,12 +1264,12 @@
     id: "seesaw", icon: "⚖️", title: "Heavy or Light?", skill: "weight compare [P]",
     start(api) {
       const C = api.C; const L = window.JoshLogic;
-      const ROUNDS = 4; let round = 0, lastIdx = -1, r = null;
+      const ROUNDS = 4; let round = 0, asked = [], r = null;
       const beam = api.el("div", { class: "seesaw", aria: { hidden: "true" } });
       const chips = api.el("div", { class: "choices seesaw__choices" });
       api.stage.append(beam, chips);
       function newRound() {
-        r = L.makeSeesaw(C.WEIGHT_PAIRS, undefined, lastIdx); lastIdx = r.idx;
+        r = L.makeSeesaw(C.WEIGHT_PAIRS, undefined, asked); asked.push(r.idx);
         api.setPrompt(r.ask === "heavier" ? "Tap the HEAVIER one!" : "Tap the LIGHTER one!", ["⚖️", r.ask === "heavier" ? "⬇️" : "⬆️", "👉"]);
         api.speak();
         beam.className = "seesaw " + (r.heavyLeft ? "seesaw--left" : "seesaw--right");
@@ -1299,12 +1300,12 @@
     id: "side-count", icon: "🔺", title: "Count the Sides", skill: "geometry / counting [W]",
     start(api) {
       const C = api.C; const L = window.JoshLogic;
-      const ROUNDS = 4; let round = 0, last = -1, r = null;
+      const ROUNDS = 4; let round = 0, asked = [], r = null;
       const shapeEl = api.el("div", { class: "sides__shape", aria: { hidden: "true" } });
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(shapeEl, chips);
       function newRound() {
-        r = L.makeSideCount(C.SIDE_SHAPES, undefined, last); last = r.idx;
+        r = L.makeSideCount(C.SIDE_SHAPES, undefined, asked); asked.push(r.idx);
         api.setPrompt("How many sides?", ["🔺", "🔢", "👉"]);
         api.speak();
         shapeEl.innerHTML = '<svg viewBox="0 0 100 100" fill="#5aa9e6" stroke="#2b6cff" stroke-width="3" role="img" aria-hidden="true">' + r.shape.svg + "</svg>";
@@ -1479,16 +1480,17 @@
       const ROUNDS = 4; let round = 0, lastAsk = null;
       const row = api.el("div", { class: "choices choices--3 glass__row" });
       api.stage.append(row);
-      function glassSVG(fill) {
-        return '<svg viewBox="0 0 60 110" width="100%" height="118" aria-hidden="true"><rect x="10" y="4" width="40" height="100" rx="6" fill="none" stroke="#8fb7d6" stroke-width="3"/><rect x="13" y="' + (104 - fill) + '" width="34" height="' + fill + '" rx="3" fill="#5ec8ff" opacity="0.85"/></svg>';
-      }
+      const LEVELS = [20, 50, 80]; // the picture's three (toys.js "glass"), a little to nearly full
+      const glassSVG = (fill) => '<svg viewBox="0 0 60 110" width="100%" height="118" aria-hidden="true"><rect x="10" y="4" width="40" height="100" rx="6" fill="none" stroke="#8fb7d6" stroke-width="3"/><rect x="13" y="' + (104 - fill) + '" width="34" height="' + (fill - 3) + '" rx="4" fill="#ff9f43"/></svg>';
       function newRound() {
         const r = L.makeGlassPick(undefined, lastAsk); lastAsk = r.ask;
         api.setPrompt(r.ask === "full" ? "Tap the FULLEST glass!" : "Tap the EMPTIEST glass!", ["🥛", "👀", "👉"], r.ask === "full" ? "Which glass is the fullest?" : "Which glass is the emptiest?");
         api.speak();
         row.innerHTML = "";
         r.fills.forEach((f, i) => {
-          const b = api.el("button", { class: "choice glass__glass tap", type: "button", html: glassSVG(f), dataset: i === r.answerIdx ? { correct: "1" } : {}, aria: { label: "glass" } });
+          const pic = window.JoshToys.toy("glass", () => glassSVG(f));
+          pic.show(LEVELS.indexOf(f));
+          const b = api.el("button", { class: "choice glass__glass tap", type: "button", dataset: i === r.answerIdx ? { correct: "1" } : {}, aria: { label: "glass" } }, [pic.el]);
           b.addEventListener("click", () => {
             if (i !== r.answerIdx) { api.tryAgain(b); return; }
             api.say(r.ask === "full" ? "That one is the fullest!" : "That one is the emptiest!");

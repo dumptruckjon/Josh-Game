@@ -94,10 +94,13 @@ const PICTURES = ["puppy", "truck", "rocket", "dino", "sea", "train", "balloons"
     "digger", "hole", "roadwork", "roadbit", "blocks", "crane", "mixer", "mixstuff", "path", "foods", "vessel", "dish", "houses", "mailvan", "parcel",
     "bed", "gtools", "carrot", "appletree", "apple", "gbasket", "flutter", "track", "trains",
     "band", "run", "shp-house", "shp-car", "shp-rocket", "shp-robot", "shp-tray", "heroes", "pack", "numpals", "liftoff", "fixit",
+    "simon", "cardback", "door", "bubble", "worrybox", "worries", "cottage", "pizza", "plates", "bridge", "scale",
+    "loco", "tank", "curtain", "glass", "piggy", "coins", "puff", "paints", "mixbowl", "chest", "blooms",
+    "roads", "lane", "homecar", "seasons", "spots", "setting", "table", "web", "clock",
     "front", "hub", "games", "home",
     "bud-raegar", "bud-river", "bud-viraj", "bud-asher", "bud-josh", "bud-red", "bud-pink", "bud-blue", "bud-gold", "bud-spots", "bud-rose",
     "bud-num3", "bud-num5", "bud-num7", "bud-star"].map((id) => "./assets/toys/" + id + ".webp"))
-  .concat(["site", "garden", "glade", "wash", "party", "city", "kitchen", "street", "yard", "plot", "show", "playroom"].map((id) => "./assets/toys/" + id + ".jpg"));
+  .concat(["site", "garden", "glade", "wash", "party", "city", "kitchen", "street", "yard", "plot", "show", "playroom", "night"].map((id) => "./assets/toys/" + id + ".jpg"));
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();

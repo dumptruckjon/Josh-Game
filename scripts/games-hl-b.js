@@ -318,14 +318,14 @@
     skill: "各地名菜",
     start(api) {
       const ROUNDS = 4;
-      let round = 0, lastIdx = -1, r = null;
+      let round = 0, asked = [], r = null;
       const items = HL.REGIONAL.map((p) => ({ q: p.dish, a: p.city }));
       const dishEl = api.el("div", { class: "hl-bigline" });
       const chips = api.el("div", { class: "choices choices--3 hl-choices" });
       api.stage.append(dishEl, chips);
       function newRound() {
-        r = L.makePairPick(items, undefined, lastIdx);
-        lastIdx = r.idx;
+        r = L.makePairPick(items, undefined, asked);
+        asked.push(r.idx);
         api.setPrompt("「" + r.item.q + "」是哪里的名菜？", ["🥟", "🗺️", "👉"]);
         api.speak();
         dishEl.textContent = r.item.q;

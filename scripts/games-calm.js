@@ -8,16 +8,19 @@
 
   const FRIENDS = C.FRIENDS || [];
   const artOf = (nm) => (FRIENDS.find((f) => f.name === nm) || {}).art;
-  // Co-op turn banner showing the current player's PORTRAIT — so "Josh's turn!"
-  // shows Josh's face and each friend shows theirs. Shared by every co-op game.
-  function coopTurn(turnEl, player, tail) {
-    turnEl.innerHTML = "";
+  // Whose it is, everywhere in a two-player game: that player's own PORTRAIT, on
+  // the turn line, on their button and on their token (the picture, or the drawing).
+  function coopFace(player) {
     const spec = player.art || artOf(player.name);
     const face = document.createElement("span");
     face.className = "coop__face art-fill";
     face.setAttribute("aria-hidden", "true");
     face.innerHTML = (window.JoshArt && window.JoshArt.friend && spec) ? window.JoshArt.friend(spec) : (player.emoji || "");
-    turnEl.append(face, document.createTextNode(" " + player.name + "’s turn" + (tail || "!")));
+    return face;
+  }
+  function coopTurn(turnEl, player, tail) {
+    turnEl.innerHTML = "";
+    turnEl.append(coopFace(player), document.createTextNode(" " + player.name + "’s turn" + (tail || "!")));
   }
 
   // ---- Breathing Star (calm corner / SEL) ----
@@ -64,12 +67,11 @@
     start(api) {
       const NEED = 3;
       let placed = 0;
+      // Josh, head to foot; his arms go up when it is his
+      const me = (cheer) => (window.JoshBuddy && window.JoshBuddy.art ? window.JoshBuddy.art("friend-josh", cheer) : window.JoshArt && artOf("Josh") ? window.JoshArt.friend(artOf("Josh")) : "");
       const cert = api.el("div", { class: "cert" }, [
         api.el("div", { class: "cert__title" }, ["🌟 Great job, Josh! 🌟"]),
-        api.el("div", {
-          class: "cert__face art-fill", aria: { hidden: "true" },
-          html: (window.JoshArt && window.JoshArt.friend && artOf("Josh")) ? window.JoshArt.friend(artOf("Josh")) : "",
-        }),
+        api.el("div", { class: "cert__face art-fill", aria: { hidden: "true" }, html: me(false) }),
       ]);
       const stickers = api.el("div", { class: "cert__stickers" });
       cert.appendChild(stickers);
@@ -96,6 +98,7 @@
         if (finished) return; // don't re-fire the celebration on extra taps
         finished = true;
         delete finishBtn.dataset.correct;
+        cert.querySelector(".cert__face").innerHTML = me(true); cert.classList.add("cert--won"); finishBtn.hidden = true;
         api.win({ say: "You did it, Josh! I'm so proud of you!" });
       });
     },
@@ -190,10 +193,10 @@
       api.stage.append(turnEl, lanes);
 
       const laneEls = players.map((p) => {
-        const token = api.el("span", { class: "coop__token", text: p.emoji });
+        const token = api.el("span", { class: "coop__token" }, [coopFace(p)]);
         const home = api.el("span", { class: "coop__home", text: "🏠" });
         const track = api.el("div", { class: "coop__track" }, [token, home]);
-        const btn = api.el("button", { class: "coop__btn tap", type: "button", aria: { label: p.name + " hop" } }, [p.emoji + " Hop!"]);
+        const btn = api.el("button", { class: "coop__btn tap", type: "button", aria: { label: p.name + " hop" } }, [coopFace(p), " Hop!"]);
         const lane = api.el("div", { class: "coop__lane" }, [track, btn]);
         lanes.appendChild(lane);
         btn.addEventListener("click", () => hop(players.indexOf(p)));
@@ -251,8 +254,8 @@
 
       const turnEl = api.el("div", { class: "coop__turn", aria: { live: "polite" } });
       const tower = api.el("div", { class: "build__tower" });
-      const p0 = api.el("button", { class: "coop__btn tap", type: "button", aria: { label: players[0].name + " add block" } }, [players[0].emoji + " Add block"]);
-      const p1 = api.el("button", { class: "coop__btn tap", type: "button", aria: { label: players[1].name + " add block" } }, [players[1].emoji + " Add block"]);
+      const p0 = api.el("button", { class: "coop__btn tap", type: "button", aria: { label: players[0].name + " add block" } }, [coopFace(players[0]), " Add block"]);
+      const p1 = api.el("button", { class: "coop__btn tap", type: "button", aria: { label: players[1].name + " add block" } }, [coopFace(players[1]), " Add block"]);
       const btns = api.el("div", { class: "coop__lanes coop__pair" }, [p0, p1]);
       api.stage.append(turnEl, tower, btns);
       const laneBtns = [p0, p1];
@@ -302,8 +305,8 @@
       const turnEl = api.el("div", { class: "coop__turn", aria: { live: "polite" } });
       const countEl = api.el("div", { class: "tc__count" }, ["0"]);
       const dots = api.el("div", { class: "tc__dots" });
-      const p0 = api.el("button", { class: "coop__btn tap", type: "button", aria: { label: players[0].name + " add two" } }, [players[0].emoji + " +2"]);
-      const p1 = api.el("button", { class: "coop__btn tap", type: "button", aria: { label: players[1].name + " add two" } }, [players[1].emoji + " +2"]);
+      const p0 = api.el("button", { class: "coop__btn tap", type: "button", aria: { label: players[0].name + " add two" } }, [coopFace(players[0]), " +2"]);
+      const p1 = api.el("button", { class: "coop__btn tap", type: "button", aria: { label: players[1].name + " add two" } }, [coopFace(players[1]), " +2"]);
       const btns = api.el("div", { class: "coop__lanes coop__pair" }, [p0, p1]);
       api.stage.append(turnEl, countEl, dots, btns);
       const laneBtns = [p0, p1];
@@ -355,8 +358,8 @@
       // spoken — a non-reader can watch it drop.
       const numEl = api.el("div", { class: "tc__num", aria: { hidden: "true" }, text: String(START) });
       const gauge = api.el("div", { class: "tc__dots" });
-      const p0 = api.el("button", { class: "coop__btn tap", type: "button", aria: { label: players[0].name + " count down" } }, [players[0].emoji + " Count down"]);
-      const p1 = api.el("button", { class: "coop__btn tap", type: "button", aria: { label: players[1].name + " count down" } }, [players[1].emoji + " Count down"]);
+      const p0 = api.el("button", { class: "coop__btn tap", type: "button", aria: { label: players[0].name + " count down" } }, [coopFace(players[0]), " Count down"]);
+      const p1 = api.el("button", { class: "coop__btn tap", type: "button", aria: { label: players[1].name + " count down" } }, [coopFace(players[1]), " Count down"]);
       const btns = api.el("div", { class: "coop__lanes coop__pair" }, [p0, p1]);
       api.stage.append(turnEl, rocketEl, numEl, gauge, btns);
       const laneBtns = [p0, p1];
@@ -543,10 +546,10 @@
       let turn = 0, found = 0;
 
       const turnEl = api.el("div", { class: "coop__turn", aria: { live: "polite" } });
-      const chest = api.el("div", { class: "tt2__chest" });
+      const gems = window.JoshToys.toy("chest", (f) => "💎".repeat(f) || "🧰"); // one more jewel in it each time
+      const chest = api.el("div", { class: "tt2__chest", aria: { hidden: "true" } }, [gems.el]);
       const field = api.el("div", { class: "find__field" });
       api.stage.append(turnEl, chest, field);
-      for (let i = 0; i < GOAL; i++) chest.appendChild(api.el("span", { class: "tt2__slot" }, ["▫️"]));
 
       function place() {
         coopTurn(turnEl, players[turn], " — find the 💎!");
@@ -563,7 +566,7 @@
           b.addEventListener("click", () => {
             if (!cell.correct) { api.tryAgain(b); return; }
             found += 1;
-            if (chest.children[found - 1]) chest.children[found - 1].textContent = "💎";
+            gems.show(found);
             api.say("Treasure! " + found);
             if (found >= GOAL) { field.innerHTML = ""; api.win({ say: "You filled the treasure chest together! Yay!" }); return; }
             turn = turn === 0 ? 1 : 0;
@@ -572,7 +575,7 @@
           field.appendChild(b);
         });
       }
-      api.setPrompt("Take turns finding the treasure — fill the chest together!", ["🕷️", "🔁", "💎"]);
+      api.setPrompt("Take turns! Fill the chest!", ["🕷️", "🔁", "💎"]);
       api.speak();
       place();
     },
@@ -594,19 +597,17 @@
       let turn = 0, placed = 0;
 
       const turnEl = api.el("div", { class: "coop__turn", aria: { live: "polite" } });
-      const river = api.el("div", { class: "bridge" });
-      const heroL = api.el("span", { class: "bridge__hero bridge__hero--l" }, [players[0].emoji]);
-      const heroR = api.el("span", { class: "bridge__hero bridge__hero--r" }, [players[1].emoji]);
-      const stones = api.el("div", { class: "bridge__stones" });
-      const slots = [];
-      for (let i = 0; i < GOAL; i++) {
-        const s = api.el("span", { class: "bridge__slot" });
-        stones.appendChild(s); slots.push(s);
-      }
-      river.append(heroL, stones, heroR);
+      // Josh on one bank, his friend on the other, and a stone more between them each time.
+      const river = api.el("div", { class: "bridge", aria: { hidden: "true" } });
+      const pic = window.JoshToys.toy("bridge", (f) => "🪨".repeat(f) || "🌊");
+      const who = (p, side, cheer) => {
+        const B = window.JoshBuddy;
+        return api.el("span", { class: "bridge__hero bridge__hero--" + side + " art-fill", html: B && B.art ? B.art("friend-" + p.name.toLowerCase(), cheer) : p.emoji });
+      };
+      river.append(pic.el, who(players[0], "l"), who(players[1], "r"));
 
-      const p0 = api.el("button", { class: "coop__btn tap", type: "button", aria: { label: players[0].name + " place a stone" } }, [players[0].emoji + " Stone"]);
-      const p1 = api.el("button", { class: "coop__btn tap", type: "button", aria: { label: players[1].name + " place a stone" } }, [players[1].emoji + " Stone"]);
+      const p0 = api.el("button", { class: "coop__btn tap", type: "button", aria: { label: players[0].name + " place a stone" } }, [coopFace(players[0]), " Stone"]);
+      const p1 = api.el("button", { class: "coop__btn tap", type: "button", aria: { label: players[1].name + " place a stone" } }, [coopFace(players[1]), " Stone"]);
       const btns = api.el("div", { class: "coop__lanes coop__pair" }, [p0, p1]);
       api.stage.append(turnEl, river, btns);
       const laneBtns = [p0, p1];
@@ -623,13 +624,14 @@
         if (placed >= GOAL) return; // bridge done — a doubled final tap must not index past the stones
         if (i !== turn) { api.tryAgain(laneBtns[i]); return; }
         // Stones fill strictly left→right so the bridge is always continuous.
-        slots[placed].classList.add("bridge__slot--on");
-        slots[placed].textContent = "🪨";
         placed += 1;
+        pic.show(placed);
         api.say(String(placed));
         if (placed >= GOAL) {
           laneBtns.forEach((b) => delete b.dataset.correct);
-          river.classList.add("bridge--cross");
+          river.classList.add("bridge--cross"); // they meet in the middle
+          const up = (sel, p, side) => river.querySelector(sel).replaceChildren(...who(p, side, true).childNodes);
+          up(".bridge__hero--l", players[0], "l"); up(".bridge__hero--r", players[1], "r");
           api.win({ say: "You built the bridge and crossed together! Yay!" });
           return;
         }
@@ -735,15 +737,15 @@
     start(api) {
       const L = window.JoshLogic;
       const ROUNDS = 4;
-      let round = 0, lastIdx = -1, r = null;
+      let round = 0, asked = [], r = null;
       const sceneIcons = api.el("div", { class: "fl__icons", aria: { hidden: "true" } });
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(sceneIcons, chips);
       api.mascot();
 
       function newRound() {
-        r = L.makeFeeling(C.FEELINGS, C.FEELING_STORIES, undefined, lastIdx);
-        lastIdx = r.idx;
+        r = L.makeFeeling(C.FEELINGS, C.FEELING_STORIES, undefined, asked);
+        asked.push(r.idx);
         api.setPrompt("How do they feel?", ["👂", "🤔", "💛"], r.story.say + " How does " + r.story.who + " feel?");
         api.speak();
         sceneIcons.textContent = r.story.icons.join(" ");
@@ -782,15 +784,15 @@
       const L = window.JoshLogic;
       const A = window.JoshAudio || { say() {} };
       const ROUNDS = 4;
-      let round = 0, lastIdx = -1, r = null;
+      let round = 0, asked = [], r = null;
       const sceneIcons = api.el("div", { class: "fl__icons", aria: { hidden: "true" } });
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(sceneIcons, chips);
       api.mascot();
 
       function newRound() {
-        r = L.makeKindness(C.KINDNESS, undefined, lastIdx);
-        lastIdx = r.idx;
+        r = L.makeKindness(C.KINDNESS, undefined, asked);
+        asked.push(r.idx);
         api.setPrompt("What's the KIND thing to do?", ["👂", "💛", "👉"], r.scenario.say + " What's the kind thing to do?");
         api.speak();
         sceneIcons.textContent = r.scenario.icons.join(" ");
@@ -829,7 +831,9 @@
       const L = window.JoshLogic;
       const ROUNDS = 4;
       let round = 0, lastBlank = -1, r = null;
-      const train = api.el("div", { class: "dt__train", aria: { hidden: "true" } });
+      const train = api.el("div", { class: "dt__train train", aria: { hidden: "true" } });
+      const engine = window.JoshToys.toy("loco", () => "🚂"); // it puffs when the week is whole
+      engine.el.classList.add("train__engine");
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(train, chips);
 
@@ -838,7 +842,7 @@
         lastBlank = r.blankIdx;
         api.setPrompt("Which day is missing?", ["📅", "🚂", "🤔"], "Which day is missing? It comes after " + C.DAYS[r.blankIdx - 1].name + "!");
         api.speak();
-        train.innerHTML = "";
+        train.innerHTML = ""; engine.show(0); train.appendChild(engine.el);
         C.DAYS.forEach((d, i) => {
           train.appendChild(api.el("span", {
             class: "dt__car" + (i === r.blankIdx ? " dt__car--blank" : ""),
@@ -857,6 +861,7 @@
             if (!ch.correct) { api.tryAgain(b); api.say("That's " + ch.name + ". Which one is missing?"); return; }
             const blank = train.querySelector(".dt__car--blank");
             if (blank) { blank.textContent = ch.abbr; blank.style.background = ch.color; blank.classList.remove("dt__car--blank"); blank.classList.add("pop"); }
+            engine.show(1);
             api.say(ch.name + "! " + C.DAYS.map((d) => d.name).join(", ") + "!");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "You know the whole week!" });
@@ -932,7 +937,8 @@
     start(api) {
       const A = window.JoshAudio || { tone() {}, unlock() {} };
       const NOTES = [330, 392, 440, 494, 523];
-      const FLOWERS = ["🌷", "🌸", "🌼", "🌺", "🌻"];
+      const FLOWERS = ["🌷", "🌸", "🌼", "🌺", "🌻"]; // the pictures' own order (toys.js "blooms": a bud, then these)
+      window.JoshToys.place("garden", api.stage);
       const pad = api.el("div", { class: "choices choices--3 garden" });
       api.stage.append(pad);
       api.setPrompt("Tap a bud and watch it bloom.", ["🌱", "👆", "😌"]);
@@ -940,16 +946,18 @@
       pad.addEventListener("pointerdown", function warm() { if (A.unlock) A.unlock(); pad.removeEventListener("pointerdown", warm); }, { once: true });
       let bloomed = 0, won = false;
       for (let i = 0; i < 5; i++) {
-        const bud = api.el("button", { class: "choice garden__bud tap", type: "button", dataset: { toy: "1" }, aria: { label: "flower bud" } }, ["🌱"]);
+        const bud = api.el("button", { class: "choice garden__bud tap", type: "button", dataset: { toy: "1" }, aria: { label: "flower bud" } });
+        const pot = window.JoshToys.toy("blooms", (f) => (f ? FLOWERS[f - 1] : "🌱"));
+        bud.appendChild(pot.el);
         let open = false;
         bud.addEventListener("click", () => {
           api.tickPlay();
           if (!open) {
-            open = true; bud.textContent = FLOWERS[i]; bud.classList.add("garden__bud--open");
+            open = true; pot.show(i + 1); bud.classList.add("garden__bud--open");
             if (A.tone) A.tone(NOTES[i], { duration: 0.5 });
             bloomed += 1;
             if (bloomed >= 5 && !won) { won = true; api.win({ say: "What a peaceful garden." }); }
-          } else { open = false; bud.textContent = "🌱"; bud.classList.remove("garden__bud--open"); }
+          } else { open = false; pot.show(0); bud.classList.remove("garden__bud--open"); }
         });
         pad.appendChild(bud);
       }
@@ -971,17 +979,20 @@
       const players = [{ name: "Josh", emoji: "🧒" }, { name: friend.name, emoji: friend.emoji }];
       let turn = 0, step = 0;
       const turnEl = api.el("div", { class: "coop__turn", aria: { live: "polite" } });
-      const house = api.el("div", { class: "house__build", aria: { hidden: "true" } });
-      const tray = api.el("div", { class: "choices choices--3" });
+      // the plot, and the house going up on it a piece at a time (toys.js "cottage")
+      const pic = window.JoshToys.toy("cottage", (f) => steps.slice(0, f).map((st) => st.emoji).reverse().join(" "));
+      const house = api.el("div", { class: "house__build", aria: { hidden: "true" } }, [pic.el]);
+      const tray = api.el("div", { class: "choices choices--3 house__tray" });
       api.stage.append(turnEl, house, tray);
       const trayBtns = steps.map((st, i) => {
         const b = api.el("button", { class: "choice house__piece tap", type: "button", text: st.emoji, aria: { label: "build piece" } });
         b.addEventListener("click", () => {
           if (i !== step) { api.tryAgain(b); return; }
           b.disabled = true; b.classList.add("choice--used"); delete b.dataset.correct;
-          house.appendChild(api.el("span", { class: "house__part pop", aria: { hidden: "true" } }, [st.emoji]));
           api.say("We added " + st.say + "!");
           step += 1;
+          pic.show(step);
+          pic.el.classList.remove("house__drop"); void pic.el.offsetWidth; pic.el.classList.add("house__drop");
           if (step >= steps.length) { api.win({ say: "You built a house together! Home sweet home!" }); return; }
           turn = turn === 0 ? 1 : 0;
           update();
@@ -1048,32 +1059,50 @@
       let turn = 0, left = 6;
       const turnEl = api.el("div", { class: "coop__turn", aria: { live: "polite" } });
       const plates = api.el("div", { class: "pizza__plates", aria: { hidden: "true" } });
-      const plate0 = api.el("div", { class: "pizza__plate" });
-      const plate1 = api.el("div", { class: "pizza__plate" });
-      plates.append(plate0, plate1);
-      const plateEls = [plate0, plate1];
-      const tray = api.el("div", { class: "choices choices--3 pizza__tray" });
-      api.stage.append(turnEl, plates, tray);
-      const slices = [];
+      const T = window.JoshToys, got = [0, 0];
+      const plateEls = players.map((p) => {
+        const pic = T.toy("plates", (f) => "🍕".repeat(f) || "🍽️");
+        const spec = ((api.C.FRIENDS || []).find((f) => f.name === p.name) || {}).art;
+        plates.appendChild(api.el("div", { class: "pizza__plate" }, [
+          api.el("span", { class: "pizza__face art-fill", html: spec && window.JoshArt ? window.JoshArt.friend(spec) : p.emoji }), pic.el]));
+        return pic;
+      });
+      // One pizza, cut in six: a slice is taken off the pizza itself. The board and
+      // each slice are pictures of ONE camera laid over each other, and the button
+      // for a slice sits on that slice.
+      const pie = api.el("div", { class: "pizza__pie" });
+      const layer = (k, old) => { const t = T.toy("pizza", () => old); t.show(k); t.el.classList.add("pizza__layer"); pie.appendChild(t.el); return t.el; };
+      layer(0, "");
+      api.stage.append(turnEl, plates, pie);
+      const slices = [], cuts = [];
+      for (let i = 0; i < 6; i++) cuts.push(layer(i + 1, i ? "" : "🍕"));
       for (let i = 0; i < 6; i++) {
-        const b = api.el("button", { class: "choice pizza__slice tap", type: "button", text: "🍕", aria: { label: "pizza slice" } });
+        const b = api.el("button", { class: "pizza__slice tap", type: "button", aria: { label: "pizza slice" } });
+        const a = (90 - 60 * i) * Math.PI / 180;
+        b.style.left = "calc(50% + var(--r) * " + Math.cos(a).toFixed(4) + ")"; b.style.top = "calc(49% - (var(--r) - 2%) * " + Math.sin(a).toFixed(4) + ")";
         b.addEventListener("click", () => {
           if (b.disabled) return;
-          if (!b.dataset.correct) { api.tryAgain(b); return; }
-          b.disabled = true; b.classList.add("choice--used"); delete b.dataset.correct;
-          plateEls[turn].appendChild(api.el("span", { class: "pizza__got pop", aria: { hidden: "true" } }, ["🍕"]));
+          b.disabled = true; delete b.dataset.correct;
+          cuts[i].classList.add("pizza__layer--gone");
+          got[turn] += 1; plateEls[turn].show(got[turn]);
           api.say(players[turn].name + " gets a slice!");
           left -= 1;
           if (left <= 0) { api.win({ say: "Three slices each — fair and square!" }); return; }
           turn = turn === 0 ? 1 : 0;
           update();
         });
-        slices.push(b); tray.appendChild(b);
+        slices.push(b); pie.appendChild(b);
       }
+      // The buttons have to keep apart, a slice does not: a finger on its tip or
+      // its crust takes it too.
+      pie.addEventListener("click", (e) => {
+        if (e.target.closest(".pizza__slice") || !e.detail) return;
+        const r = pie.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = 0.49 - (e.clientY - r.top) / r.height;
+        if (Math.hypot(x, y) > 0.45) return;
+        slices[(Math.round((90 - Math.atan2(y, x) * 180 / Math.PI) / 60) + 6) % 6].click();
+      });
       function update() {
-        const next = slices.find((s) => !s.disabled);
-        slices.forEach((s) => delete s.dataset.correct);
-        if (next) next.dataset.correct = "1";
+        slices.forEach((s) => { if (!s.disabled) s.dataset.correct = "1"; }); // any slice he likes
         coopTurn(turnEl, players[turn], " — take a slice!");
       }
       api.setPrompt("Take turns — one slice each!", ["🔁", "🍕", "😋"]);
@@ -1135,7 +1164,9 @@
       const MONTHS = api.C.MONTHS || [];
       const ROUNDS = 4;
       let round = 0, lastStart = -1, r = null;
-      const train = api.el("div", { class: "dt__train mt__train", aria: { hidden: "true" } });
+      const train = api.el("div", { class: "dt__train mt__train train", aria: { hidden: "true" } });
+      const engine = window.JoshToys.toy("loco", () => "🚂");
+      engine.el.classList.add("train__engine");
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(train, chips);
       function car(m) { return '<span class="mt__ico">' + m.icon + '</span><span class="mt__abbr">' + m.abbr + "</span>"; }
@@ -1144,7 +1175,7 @@
         lastStart = r.start;
         api.setPrompt("Which month is missing?", ["📅", "🚂", "🤔"]);
         api.speak();
-        train.innerHTML = "";
+        train.innerHTML = ""; engine.show(0); train.appendChild(engine.el);
         r.items.forEach((m, i) => {
           const blank = i === r.blankIdx;
           train.appendChild(api.el("span", {
@@ -1164,6 +1195,7 @@
             if (!ch.correct) { api.tryAgain(b); api.say("That's " + m.name + "."); return; }
             const blank = train.querySelector(".dt__car--blank");
             if (blank) { blank.innerHTML = car(m); blank.style.background = m.tint; blank.classList.remove("dt__car--blank"); blank.classList.add("pop"); }
+            engine.show(1);
             api.say(m.name + "!");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "You know the months of the year!" }); else { api.roundWin(); api.nextRound(newRound); }
@@ -1191,7 +1223,12 @@
       const ALL = api.C.TABLE_ITEMS || [];
       const ROUNDS = 2;
       let round = 0;
-      const outlines = api.el("div", { class: "table__outlines" });
+      // a real place at a real table: the mat, and where each thing goes on it
+      const T = window.JoshToys;
+      const PLACE = { "the plate": "plate", "the cup": "cup", "the fork": "fork", "the spoon": "spoon", "the napkin": "napkin" };
+      const mat = T.toy("table", () => "");
+      const spots = api.el("div", { class: "table__spots" });
+      const outlines = api.el("div", { class: "table__outlines" }, [mat.el, spots]);
       const tray = api.el("div", { class: "choices choices--3 table__tray" });
       api.stage.append(outlines, tray);
 
@@ -1199,13 +1236,16 @@
         const items = ALL.slice(0, round === 0 ? 3 : 5);
         let held = null, placed = 0;
         const slotByName = {};
-        outlines.innerHTML = ""; tray.innerHTML = "";
-        api.shuffle(items.slice()).forEach((it) => {
-          const slot = api.el("div", { class: "table__slot", dataset: { name: it.name, empty: "1" }, aria: { hidden: "true" }, text: it.emoji });
-          outlines.appendChild(slot); slotByName[it.name] = slot;
+        spots.innerHTML = ""; tray.innerHTML = "";
+        const pics = {};
+        const thing = (it, f) => { const t = T.toy("setting", () => it.emoji); t.show(ALL.indexOf(it) + f); return t; }; // the thing, or (5 on) its place on the mat
+        items.forEach((it) => {
+          const pic = pics[it.name] = thing(it, 5);
+          const slot = api.el("div", { class: "table__slot table__slot--" + PLACE[it.name], dataset: { name: it.name, empty: "1" }, aria: { hidden: "true" } }, [pic.el]);
+          spots.appendChild(slot); slotByName[it.name] = slot;
         });
         const trayBtns = api.shuffle(items.slice()).map((it) => {
-          const b = api.el("button", { class: "choice table__item tap", type: "button", dataset: { name: it.name }, aria: { label: it.name }, text: it.emoji });
+          const b = api.el("button", { class: "choice table__item table__item--" + PLACE[it.name] + " tap", type: "button", dataset: { name: it.name }, aria: { label: it.name } }, [thing(it, 0).el]);
           b.addEventListener("click", () => {
             if (b.dataset.placed) return;
             if (held === b) return; // a double-tap keeps holding — never toggles the pick away (hammer-tap safe)
@@ -1217,6 +1257,7 @@
         function reflag() {
           trayBtns.forEach((t) => delete t.dataset.correct);
           Object.values(slotByName).forEach((s) => delete s.dataset.correct);
+          outlines.classList.toggle("table__outlines--go", !!held);
           if (held) { const s = slotByName[held.dataset.name]; if (s && s.dataset.empty) s.dataset.correct = "1"; }
           else trayBtns.forEach((t) => { if (!t.dataset.placed) t.dataset.correct = "1"; });
         }
@@ -1224,7 +1265,8 @@
           slot.addEventListener("click", () => {
             if (!held) return;
             if (slot.dataset.name === held.dataset.name && slot.dataset.empty) {
-              slot.classList.add("table__slot--set", "pop"); delete slot.dataset.empty;
+              slot.classList.add("table__slot--set"); delete slot.dataset.empty;
+              pics[slot.dataset.name].show(ALL.findIndex((x) => x.name === slot.dataset.name));
               held.dataset.placed = "1"; held.classList.remove("held"); held.classList.add("choice--used"); held.disabled = true;
               held = null; placed += 1;
               try { if (A && A.tone && A.isMuted && !A.isMuted()) A.tone(660, { duration: 0.1 }); } catch (e) { /* ignore */ }
@@ -1236,7 +1278,7 @@
             } else api.tryAgain(slot);
           });
         });
-        api.setPrompt("Set the table — tap a thing, then where it goes!", ["🍽️", "👆", "😊"]);
+        api.setPrompt("Tap a thing, then its place!", ["🍽️", "👆", "😊"], "Set the table! Tap a thing, then tap its place.");
         api.speak();
         reflag();
       }
@@ -1250,14 +1292,14 @@
     id: "dress-order", icon: "🧦", title: "What Goes First?", skill: "getting-dressed order [W]",
     start(api) {
       const L = window.JoshLogic;
-      const ROUNDS = 4; let round = 0, last = -1;
+      const ROUNDS = 4; let round = 0, asked = [];
       const friendEl = api.el("div", { class: "dress__friend art-fill", aria: { hidden: "true" } });
       const two = api.el("div", { class: "choices choices--2" });
       api.stage.append(friendEl, two);
       const spec = (api.friend() || {}).art;
       friendEl.innerHTML = (spec && window.JoshArt && window.JoshArt.friend) ? window.JoshArt.friend(spec) : "🧑";
       function newRound() {
-        const r = L.makeDressOrder(api.C.DRESS_ORDER_PAIRS, undefined, last); last = r.idx;
+        const r = L.makeDressOrder(api.C.DRESS_ORDER_PAIRS, undefined, asked); asked.push(r.idx);
         api.setPrompt("Which one goes on FIRST?", ["🧦", "1️⃣", "👉"]);
         api.speak();
         two.innerHTML = "";
@@ -1409,11 +1451,15 @@
       let round = 0, turn = 0, n = 0, right = 0, last = -1;
 
       const turnEl = api.el("div", { class: "coop__turn", aria: { live: "polite" } });
-      const scale = api.el("div", { class: "bal__scale" });
-      const leftPan = api.el("div", { class: "bal__pan bal__pan--l", aria: { hidden: "true" } });
-      const rightPan = api.el("div", { class: "bal__pan bal__pan--r", aria: { hidden: "true" } });
-      const beam = api.el("div", { class: "bal__beam" }, [leftPan, rightPan]);
-      scale.append(beam);
+      // The post, the beam and the two pans are pictures of their own (toys.js
+      // "scale"): the beam tips, and each pan hangs level from its end of it.
+      const T = window.JoshToys;
+      const piece = (k, cls, old) => { const t = T.toy("scale", () => old || ""); t.show(k); t.el.classList.add(cls); return t.el; };
+      const pan = (side) => api.el("div", { class: "bal__pan bal__pan--" + side }, [piece(2, "bal__dish", "🥣"), api.el("div", { class: "bal__load" })]);
+      const leftPan = pan("l"), rightPan = pan("r");
+      const beam = piece(1, "bal__beam", "⚖️");
+      const scale = api.el("div", { class: "bal__scale", aria: { hidden: "true" } }, [piece(0, "bal__post"), beam, leftPan, rightPan]);
+      const block = () => { const b = piece(3, "bal__cube", "🟦"); return api.el("span", { class: "bal__block" }, [b]); };
       const addBtn = api.el("button", { class: "coop__btn tap bal__add", type: "button", aria: { label: "add a block" } }, ["➕ Add a block"]);
       api.stage.append(turnEl, scale, addBtn);
 
@@ -1422,13 +1468,17 @@
         const diff = right - n;
         // 5° a block, never past 18°: at 6° a block a 5-block side tipped the
         // beam 30° and its raised end rose into the turn label above it
-        beam.style.transform = "rotate(" + Math.max(-18, Math.min(18, diff * -5)) + "deg)";
-        beam.classList.toggle("bal__beam--level", diff === 0);
+        const deg = Math.max(-18, Math.min(18, diff * 5)), a = deg * Math.PI / 180;
+        beam.style.transform = "rotate(" + deg + "deg)";
+        // a pan hangs from the end of the beam: 30.8% of the picture's width from its middle
+        [[leftPan, -1], [rightPan, 1]].forEach(([p, s]) => { p.style.transform = "translate(" + (30.8 * s * (Math.cos(a) - 1)) + "%, " + (30.8 * s * Math.sin(a) / 0.714) + "%)"; });
+        scale.classList.toggle("bal__scale--level", diff === 0);
       }
       function newRound() {
         const r = L.makeBalance(undefined, last); n = r.n; last = n; right = 0;
-        leftPan.innerHTML = ""; rightPan.innerHTML = "";
-        for (let i = 0; i < n; i++) leftPan.appendChild(api.el("span", { class: "bal__block" }, ["🟦"]));
+        const load = [leftPan, rightPan].map((p) => p.querySelector(".bal__load"));
+        load.forEach((l) => { l.innerHTML = ""; });
+        for (let i = 0; i < n; i++) load[0].appendChild(block());
         api.setPrompt("Take turns! Add blocks until the scale is even.", ["⚖️", "🔁", "🟦"], "The left side has " + n + ". Make them match!");
         api.speak();
         addBtn.dataset.correct = "1";
@@ -1438,7 +1488,7 @@
       addBtn.addEventListener("click", () => {
         if (right >= n) return;
         right += 1;
-        rightPan.appendChild(api.el("span", { class: "bal__block pop" }, ["🟦"]));
+        const add = block(); add.classList.add("pop"); rightPan.querySelector(".bal__load").appendChild(add);
         api.say(String(right));
         tilt();
         if (right >= n) {
@@ -1516,15 +1566,19 @@
       const A = window.JoshAudio || { tone() {}, unlock() {} };
       const NEED = 4;
       let tucked = 0, won = false;
-      const box = api.el("div", { class: "worry__box", aria: { hidden: "true" } }, ["📦"]);
+      // open, a little fuller each time, and shut with a heart once they are all in
+      const pic = window.JoshToys.toy("worrybox", () => "📦");
+      const box = api.el("div", { class: "worry__box", aria: { hidden: "true" } }, [pic.el]);
       const clouds = api.el("div", { class: "choices choices--2 worry__clouds" });
       api.stage.append(box, clouds);
       clouds.addEventListener("pointerdown", function warm() { if (A.unlock) A.unlock(); clouds.removeEventListener("pointerdown", warm); }, { once: true });
 
       function spawn() {
-        clouds.innerHTML = ""; tucked = 0;
+        clouds.innerHTML = ""; tucked = 0; pic.show(0);
         for (let i = 0; i < NEED; i++) {
-          const b = api.el("button", { class: "choice worry__cloud tap", type: "button", dataset: { toy: "1" }, aria: { label: "worry cloud" } }, ["☁️"]);
+          const b = api.el("button", { class: "choice worry__cloud tap", type: "button", dataset: { toy: "1" }, aria: { label: "worry cloud" } });
+          const cloud = window.JoshToys.toy("worries", () => "☁️");
+          cloud.show(i); b.appendChild(cloud.el);
           b.addEventListener("click", () => {
             if (b.dataset.tucked) return;
             // Consume the cloud: drop data-toy so the every-game harness (which taps
@@ -1536,6 +1590,7 @@
             box.classList.remove("worry__box--tip"); void box.offsetWidth; box.classList.add("worry__box--tip");
             api.say("Put the worry in the box. It can wait there.");
             tucked += 1;
+            if (tucked < NEED) pic.show(tucked); else pic.play([4, 5], 420); // the last one in, and the lid goes down
             if (tucked >= NEED) {
               if (!won) { won = true; api.win({ say: "All packed away. Breathe out. You're safe and calm." }); }
               setTimeout(() => { if (clouds.isConnected) spawn(); }, 900);

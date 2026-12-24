@@ -40,7 +40,7 @@ test("🧸 the pictures that ship are exactly the ones the page knows, and each 
   assert.deepEqual(fs.readdirSync(DIR).sort(), ids.map((i) => i + ".webp").concat(T.PLACES.map((p) => p + ".jpg")).sort(), "nothing missing, nothing left over");
   // tiles that meet edge to edge fill their frames: the tools mark those True
   const SOLID = [...(read("tools/toy-art.py") + read("tools/town-art.py")).matchAll(/^@toy\(\d+, \d+, \d+, \d+, True\)\ndef t_(\w+)/gm)].map((m) => m[1]);
-  assert.deepEqual(SOLID, ["sand", "track"]);
+  assert.deepEqual(SOLID, ["sand", "cardback", "track"]);
   let total = 0;
   for (const id of ids) {
     const s = T.SHEETS[id], f = webp(path.join(DIR, id + ".webp"));
@@ -89,7 +89,10 @@ test("🧸 every toy and place is used by a game, every one a game asks for exis
   assert.ok(asked.length >= 3 && places.length >= 3, "fixture: the games' own calls were found");
   for (const id of asked) assert.ok(T.SHEETS[id], "a game asks for a toy that does not exist: " + id);
   for (const id of places) assert.ok(T.PLACES.includes(id), "a game asks for a place that does not exist: " + id);
-  for (const id of Object.keys(T.SHEETS)) assert.ok(new RegExp('"' + id + '"').test(src), "no game uses the toy " + id);
+  const css = strip(read("styles/main.css")); // the back of a memory card is worn by the stylesheet
+  // …named by a file that really asks for pictures (Gobble Hole has a "cottage" of its own)
+  const wear = fs.readdirSync(path.join(ROOT, "scripts")).filter((f) => f.endsWith(".js") && f !== "toys.js").map((f) => strip(read("scripts/" + f))).filter((t) => /JoshToys|api\.pic|\bcover\(|\bpic: "bud-/.test(t)).join("\n");
+  for (const id of Object.keys(T.SHEETS)) assert.ok(new RegExp('"' + id + '"').test(wear) || css.includes("url(\"../" + T.srcOf(id) + "\")"), "no game uses the toy " + id);
   for (const id of T.PLACES) assert.ok(places.includes(id), "no game stands in the place " + id);
   const m = /const PICTURES = ([\s\S]*?);\n/.exec(read("sw.js"));
   const list = new Function("return " + m[1])().filter((u) => /\/toys\//.test(u));
@@ -152,6 +155,21 @@ test("🧸 a crowd's pictures stand in the game's own order: heroes by color, pu
   const drawn = [...fix.matchAll(/(?:who == \d|else): +# ([\w ]+): ([^\n]+)/g)].map((m) => [OF[m[1]], m[2].replace(/^a hat$/, "hat").split(/, /).map((x) => x.replace(/^(a|an) /, "").replace(/^carrot nose$/, "nose"))]);
   assert.deepEqual(drawn, C.FIXABLE_SCENES.map((s) => [s.name, s.parts.map((p) => p.key)]), "the part that is gone is the part he is asked for");
   assert.equal(T.SHEETS.fixit.n, 4 * C.FIXABLE_SCENES.length, "whole, and without each of its three parts");
+});
+
+test("🧸 the pictures he builds or shares out have a frame for every step: the house, the bridge, the pizza, the worries, six doors, and Josh for every part of him", () => {
+  const C = require(path.join(ROOT, "scripts/content.js")), src = strip(read("scripts/games-calm.js"));
+  assert.equal(T.SHEETS.cottage.n, C.HOUSE_STEPS.length + 1, "the empty plot, then one more thing on it each time");
+  assert.equal(T.SHEETS.bridge.n, Number(/id: "team-bridge"[\s\S]*?const GOAL = (\d+)/.exec(src)[1]) + 1, "the open water, then a stone at a time");
+  assert.equal(T.SHEETS.pizza.n, 7, "the board and six slices");
+  assert.equal(T.SHEETS.plates.n, 4, "none, one, two or three slices on a plate: six shared by two");
+  const need = Number(/id: "worry-box"[\s\S]*?const NEED = (\d+)/.exec(src)[1]);
+  assert.equal(T.SHEETS.worrybox.n, need + 2, "empty, one more worry each time, then shut");
+  assert.equal(T.SHEETS.worries.n, need, "every worry has a face of its own");
+  assert.equal(T.SHEETS.door.n, 12, "six doors, each shut and open");
+  assert.equal(T.SHEETS.simon.n, C.BODY_PARTS.length + 1, "Josh waiting, and what each touch does to him");
+  // the tool draws him in the order the game asks for
+  assert.match(strip(read("scripts/games-science.js")), new RegExp("const DOES = \\[" + C.BODY_PARTS.map((p) => '"' + p.key + '"').join(", ") + "\\]"));
 });
 
 test("🧸 New Worlds: the kitchen's list of foods is the sheet's own order, every tool has its picture, and there is a frame for every flower, block and house", () => {

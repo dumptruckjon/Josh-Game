@@ -808,20 +808,18 @@
       { food: "🌰", say: "the acorn", answer: "🐿️", eaters: ["🐿️"] },
       { food: "🧀", say: "the cheese", answer: "🐭", eaters: ["🐭"] },
     ],
-    // Simon Says: Touch! — five zones on a JoshArt figure. x/y are CENTER
-    // percentages of a 240×400 box; 80px zone buttons. Positions are chosen so
-    // every pair is ≥14px apart at 320px (restated + checked in content.test.js).
-    // hand sits left / tummy right at the same height so the two mid-body zones
-    // never collide (a touch-the-part game — separation matters more than exact
-    // anatomy).
+    // Simon Says: Touch! — five zones, each on that part of the picture of Josh
+    // (tools/buddy-art.py t_simon, one 3:5 picture). x/y are CENTER percentages of
+    // it; 80px zone buttons. The box below is the smallest one (a 320px phone), and
+    // every pair is ≥14px apart in it (restated + checked in content.test.js).
     BODY_PARTS: [
-      { key: "head", label: "head", emoji: "😀", x: 50, y: 12 },
-      { key: "hand", label: "hand", emoji: "✋", x: 23, y: 38 },
-      { key: "tummy", label: "tummy", emoji: "🎽", x: 73, y: 38 },
-      { key: "knee", label: "knee", emoji: "🦵", x: 50, y: 66 },
-      { key: "foot", label: "foot", emoji: "👣", x: 50, y: 90 },
+      { key: "head", label: "head", emoji: "😀", x: 50, y: 27 },
+      { key: "hand", label: "hand", emoji: "✋", x: 14, y: 50.5 },
+      { key: "tummy", label: "tummy", emoji: "🎽", x: 50, y: 51 },
+      { key: "knee", label: "knee", emoji: "🦵", x: 37, y: 73 },
+      { key: "foot", label: "foot", emoji: "👣", x: 67, y: 91.5 },
     ],
-    BODY_FIGURE_BOX: { w: 240, h: 400, dot: 80, minGap: 14 },
+    BODY_FIGURE_BOX: { w: 288, h: 480, dot: 80, minGap: 14 },
     // Team House Build — fixed 6-step build order, each with a spoken line.
     HOUSE_STEPS: [
       { emoji: "🟫", say: "the floor" },
@@ -1196,7 +1194,9 @@
       ] },
     ],
     // Drive Home — what sits on a blocked fork branch (a river / a boulder).
-    FORK_BLOCKERS: ["🌊", "🪨"],
+    // In the order of the pictures (toys.js "roads": two open roads, then these).
+    FORK_BLOCKERS: ["🌊", "🪨", "🌳", "🚧"],
+    FORK_BLOCKER_SAY: { "🌊": "The river is in the way!", "🪨": "Rocks are in the way!", "🌳": "A tree fell on the road!", "🚧": "They are fixing the road!" },
     // Shape Spy — one scene of shape zones (geometry-tested: 80px zones on a
     // 300×340 box, >=14px apart, all inside). Each shape kind appears 3× so every
     // round has 3 targets. `shape` is the target key; the glyph is a picture.

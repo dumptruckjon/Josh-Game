@@ -81,6 +81,37 @@
     numpals: { w: 440, h: 320, n: 10, cols: 5 },
     liftoff: { w: 360, h: 520, n: 3, cols: 3 },
     fixit: { w: 480, h: 480, n: 16, cols: 4 },
+    simon: { w: 480, h: 800, n: 6, cols: 3 },
+    cardback: { w: 420, h: 340, n: 3, cols: 3 }, // worn by CSS (.memory-card), so a card never waits for it
+    door: { w: 320, h: 320, n: 12, cols: 4 },
+    bubble: { w: 260, h: 260, n: 2, cols: 2 },
+    worrybox: { w: 520, h: 440, n: 6, cols: 3 },
+    worries: { w: 300, h: 240, n: 4, cols: 4 },
+    cottage: { w: 600, h: 560, n: 7, cols: 4 },
+    pizza: { w: 560, h: 560, n: 7, cols: 4 },
+    plates: { w: 320, h: 240, n: 4, cols: 4 },
+    bridge: { w: 680, h: 240, n: 7, cols: 3 },
+    scale: { w: 560, h: 400, n: 4, cols: 2 },
+    loco: { w: 340, h: 300, n: 2, cols: 2 },
+    tank: { w: 640, h: 480, n: 1, cols: 1 },
+    curtain: { w: 560, h: 480, n: 5, cols: 3 },
+    glass: { w: 240, h: 330, n: 3, cols: 3 },
+    piggy: { w: 520, h: 440, n: 3, cols: 3 },
+    coins: { w: 220, h: 220, n: 2, cols: 2 }, // worn by CSS (.cent), the number on it is the page's
+    puff: { w: 480, h: 340, n: 2, cols: 2 },
+    paints: { w: 240, h: 250, n: 8, cols: 4 },
+    mixbowl: { w: 480, h: 300, n: 9, cols: 3 },
+    chest: { w: 480, h: 380, n: 7, cols: 4 },
+    blooms: { w: 240, h: 290, n: 6, cols: 6 },
+    roads: { w: 360, h: 440, n: 6, cols: 3 },
+    lane: { w: 760, h: 240, n: 1, cols: 1 },
+    homecar: { w: 260, h: 190, n: 1, cols: 1 },
+    seasons: { w: 360, h: 320, n: 4, cols: 2 },
+    spots: { w: 300, h: 270, n: 20, cols: 5 },
+    setting: { w: 240, h: 240, n: 10, cols: 5 },
+    table: { w: 740, h: 560, n: 1, cols: 1 },
+    web: { w: 260, h: 260, n: 2, cols: 2 },
+    clock: { w: 520, h: 600, n: 1, cols: 1 },
   });
   // Josh's buddies (tools/buddy-art.py), a sheet each, so only the one he picked
   // is fetched: 0 says hello, 1 cheers.
@@ -88,7 +119,7 @@
   for (const b of ["bud-raegar", "bud-river", "bud-viraj", "bud-asher", "bud-josh"]) SHEETS[b] = { w: 540, h: 540, n: 3, cols: 3 };
   for (const b of ["bud-red", "bud-pink", "bud-blue", "bud-gold", "bud-spots", "bud-rose",
     "bud-num3", "bud-num5", "bud-num7", "bud-star"]) SHEETS[b] = { w: 540, h: 540, n: 2, cols: 2 };
-  const PLACES = ["site", "garden", "glade", "wash", "party", "city", "kitchen", "street", "yard", "plot", "show", "playroom"];
+  const PLACES = ["site", "garden", "glade", "wash", "party", "city", "kitchen", "street", "yard", "plot", "show", "playroom", "night"];
   const srcOf = (id) => DIR + id + (SHEETS[id] ? ".webp" : ".jpg");
 
   const api = { SHEETS, PLACES, srcOf };

@@ -769,7 +769,7 @@
   function makeColorMix(mixes, rng, lastIdx) {
     const rnd = rng || Math.random;
     let idx = Math.floor(rnd() * mixes.length);
-    if (mixes.length > 1 && idx === lastIdx) idx = (idx + 1) % mixes.length;
+    idx = unasked(idx, mixes.length, lastIdx);
     const mix = mixes[idx];
     const others = shuffle(mixes.filter((m, i) => i !== idx).map((m) => m.out), rng).slice(0, 2);
     const choices = shuffle([{ ...mix.out, correct: true }, ...others.map((o) => ({ ...o, correct: false }))], rng);
@@ -791,7 +791,7 @@
   function makeMamaBaby(pairs, rng, lastIdx) {
     const rnd = rng || Math.random;
     let idx = Math.floor(rnd() * pairs.length);
-    if (pairs.length > 1 && idx === lastIdx) idx = (idx + 1) % pairs.length;
+    idx = unasked(idx, pairs.length, lastIdx);
     const pair = pairs[idx];
     const others = shuffle(pairs.filter((p, i) => i !== idx), rng).slice(0, 2);
     const choices = shuffle([{ emoji: pair.mama, name: pair.mamaName, correct: true },
@@ -922,7 +922,7 @@
   function makeFeeling(feelings, stories, rng, lastIdx) {
     const rnd = rng || Math.random;
     let idx = Math.floor(rnd() * stories.length);
-    if (stories.length > 1 && idx === lastIdx) idx = (idx + 1) % stories.length;
+    idx = unasked(idx, stories.length, lastIdx);
     const story = stories[idx];
     const correct = feelings.find((f) => f.id === story.feel);
     const others = shuffle(feelings.filter((f) => f.id !== story.feel), rng).slice(0, 2);
@@ -934,7 +934,7 @@
   function makeKindness(scenarios, rng, lastIdx) {
     const rnd = rng || Math.random;
     let idx = Math.floor(rnd() * scenarios.length);
-    if (scenarios.length > 1 && idx === lastIdx) idx = (idx + 1) % scenarios.length;
+    idx = unasked(idx, scenarios.length, lastIdx);
     const scenario = scenarios[idx];
     return { idx, scenario, options: shuffle(scenario.options.slice(), rng) };
   }
@@ -962,7 +962,7 @@
   function makeWeather(weathers, rng, lastIdx) {
     const rnd = rng || Math.random;
     let idx = Math.floor(rnd() * weathers.length);
-    if (weathers.length > 1 && idx === lastIdx) idx = (idx + 1) % weathers.length;
+    idx = unasked(idx, weathers.length, lastIdx);
     const weather = weathers[idx];
     const others = shuffle(weathers.filter((w, i) => i !== idx), rng).slice(0, 2);
     const choices = shuffle([{ emoji: weather.gear, name: weather.gearName, say: weather.gearSay, correct: true },
@@ -1008,7 +1008,7 @@
   function makeIdiomFill(idioms, rng, lastIdx) {
     const rnd = rng || Math.random;
     let idx = Math.floor(rnd() * idioms.length);
-    if (idioms.length > 1 && idx === lastIdx) idx = (idx + 1) % idioms.length;
+    idx = unasked(idx, idioms.length, lastIdx);
     const idiom = idioms[idx];
     const answer = idiom.text[idiom.blank];
     const display = idiom.text.split("").map((ch, i) => (i === idiom.blank ? "▢" : ch)).join("");
@@ -1038,7 +1038,7 @@
   function makeMeasureWord(pairs, rng, lastIdx) {
     const rnd = rng || Math.random;
     let idx = Math.floor(rnd() * pairs.length);
-    if (pairs.length > 1 && idx === lastIdx) idx = (idx + 1) % pairs.length;
+    idx = unasked(idx, pairs.length, lastIdx);
     const pair = pairs[idx];
     // A distractor measure word must be UNIQUELY wrong for this noun. Some nouns
     // legitimately take more than one 量词 (e.g. 鞋 → 双 for a pair but 只 for a
@@ -1059,7 +1059,7 @@
   function makePairPick(items, rng, lastIdx) {
     const rnd = rng || Math.random;
     let idx = Math.floor(rnd() * items.length);
-    if (items.length > 1 && idx === lastIdx) idx = (idx + 1) % items.length;
+    idx = unasked(idx, items.length, lastIdx);
     const item = items[idx];
     // `avoid` (audit): an item may list answers that are ALSO defensible for its
     // prompt (Opposites' big vs a small-looking 🐌; rain also opens sunflowers) —
@@ -1067,6 +1067,18 @@
     const others = shuffle([...new Set(items.filter((p, i) => i !== idx).map((p) => p.a))].filter((a) => a !== item.a && !(item.avoid || []).includes(a)), rng).slice(0, 2);
     const choices = shuffle([{ a: item.a, correct: true }, ...others.map((a) => ({ a, correct: false }))], rng);
     return { idx, item, choices };
+  }
+
+  // EVERY question once before any comes back. `asked` is every one this game has
+  // asked so far, in order (or, as it used to be, only the last one): `idx` is
+  // taken as drawn if it is new, else the next one that is. Once they have all
+  // been asked it starts over, still never with the one he just answered. With
+  // only the last excluded, 36 games asked cat, dog, cat, dog.
+  function unasked(idx, n, asked) {
+    const all = Array.isArray(asked) ? asked : [asked], last = all[all.length - 1];
+    const now = Array.isArray(asked) ? all.slice(all.length - (all.length % n)) : all;
+    for (let k = 0; k < n; k++) { const i = (idx + k) % n; if (!now.includes(i) && (i !== last || n < 2)) return i; }
+    return idx;
   }
 
   // 🗺️ World: one `own` thing among two `far` ones (Washington Wonders, China
@@ -1180,12 +1192,10 @@
 
   // --- Tic-Tac-Toe winner -------------------------------------------------
   const TTT_LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
-  function tttWinner(board) {
-    for (const [a, b, c] of TTT_LINES) {
-      if (board[a] && board[a] === board[b] && board[a] === board[c]) return board[a];
-    }
-    return null;
+  function tttLine(board) { // the three squares that won it, or null
+    return TTT_LINES.find(([a, b, c]) => board[a] && board[a] === board[b] && board[a] === board[c]) || null;
   }
+  function tttWinner(board) { const l = tttLine(board); return l ? board[l[0]] : null; }
 
   // ================= Road to 140 — Wave 2 logic =================
   // A nickel is worth 5 pennies: 3 piles, counts distinct, exactly one === 5.
@@ -1231,7 +1241,7 @@
   function makeSeesaw(pairs, rng, lastIdx) {
     const rnd = rng || Math.random;
     let idx = Math.floor(rnd() * pairs.length);
-    if (pairs.length > 1 && idx === lastIdx) idx = (idx + 1) % pairs.length;
+    idx = unasked(idx, pairs.length, lastIdx);
     const pair = pairs[idx];
     const ask = rnd() < 0.5 ? "heavier" : "lighter";
     const heavyLeft = rnd() < 0.5;
@@ -1245,7 +1255,7 @@
   function makeSideCount(shapes, rng, last) {
     const rnd = rng || Math.random;
     let idx = Math.floor(rnd() * shapes.length);
-    if (shapes.length > 1 && idx === last) idx = (idx + 1) % shapes.length;
+    idx = unasked(idx, shapes.length, last);
     const shape = shapes[idx];
     const sides = shape.sides;
     const opt = new Set([sides]);
@@ -1259,7 +1269,7 @@
   function makeEndSound(words, rng, last) {
     const rnd = rng || Math.random;
     let idx = Math.floor(rnd() * words.length);
-    if (words.length > 1 && idx === last) idx = (idx + 1) % words.length;
+    idx = unasked(idx, words.length, last);
     const w = words[idx];
     const others = shuffle([...new Set(words.filter((x, i) => i !== idx).map((x) => x.letter))].filter((l) => l !== w.letter), rng).slice(0, 2);
     const choices = shuffle([{ letter: w.letter, correct: true }, ...others.map((letter) => ({ letter, correct: false }))], rng);
@@ -1269,7 +1279,7 @@
   function makeVowelPick(words, rng, last) {
     const rnd = rng || Math.random;
     let idx = Math.floor(rnd() * words.length);
-    if (words.length > 1 && idx === last) idx = (idx + 1) % words.length;
+    idx = unasked(idx, words.length, last);
     const w = words[idx];
     const vowelIdx = 1; // CVC middle
     const display = w.word.split("").map((ch, i) => (i === vowelIdx ? "▢" : ch)).join("");
@@ -1331,7 +1341,7 @@
   function makeBlockCount(layouts, rng, last) {
     const rnd = rng || Math.random;
     let idx = Math.floor(rnd() * layouts.length);
-    if (layouts.length > 1 && idx === last) idx = (idx + 1) % layouts.length;
+    idx = unasked(idx, layouts.length, last);
     const cells = layouts[idx];
     const n = cells.length;
     const opt = new Set([n]);
@@ -1345,7 +1355,7 @@
   function makeTurnMatch(shapes, rng, last) {
     const rnd = rng || Math.random;
     let idx = Math.floor(rnd() * shapes.length);
-    if (shapes.length > 1 && idx === last) idx = (idx + 1) % shapes.length;
+    idx = unasked(idx, shapes.length, last);
     const target = shapes[idx];
     const rots = [90, 180, 270];
     const others = shuffle(shapes.filter((s, i) => i !== idx), rng).slice(0, 2);
@@ -1359,7 +1369,7 @@
   function makeSentence(sentences, rng, last) {
     const rnd = rng || Math.random;
     let idx = Math.floor(rnd() * sentences.length);
-    if (sentences.length > 1 && idx === last) idx = (idx + 1) % sentences.length;
+    idx = unasked(idx, sentences.length, last);
     const s = sentences[idx];
     const tiles = shuffle(s.words.map((word, rank) => ({ word, rank })), rng);
     return { idx, words: s.words, emoji: s.emoji, tiles };
@@ -1368,7 +1378,7 @@
   function makeSilly(scenes, rng, last) {
     const rnd = rng || Math.random;
     let idx = Math.floor(rnd() * scenes.length);
-    if (scenes.length > 1 && idx === last) idx = (idx + 1) % scenes.length;
+    idx = unasked(idx, scenes.length, last);
     const scene = scenes[idx];
     const otherAnimals = scenes.filter((s) => s.animal !== scene.animal).map((s) => s.animal);
     const otherItems = scenes.filter((s) => s.item !== scene.item).map((s) => s.item);
@@ -1385,7 +1395,7 @@
   function makeSceneCompare(kinds, rng, last) {
     const rnd = rng || Math.random;
     let idx = Math.floor(rnd() * kinds.length);
-    if (kinds.length > 1 && idx === last) idx = (idx + 1) % kinds.length;
+    idx = unasked(idx, kinds.length, last);
     const kind = kinds[idx];
     const na = 2 + Math.floor(rnd() * 4);
     let nb = 2 + Math.floor(rnd() * 4);
@@ -1412,7 +1422,7 @@
   function makeWhoEats(items, rng, last) {
     const rnd = rng || Math.random;
     let idx = Math.floor(rnd() * items.length);
-    if (items.length > 1 && idx === last) idx = (idx + 1) % items.length;
+    idx = unasked(idx, items.length, last);
     const food = items[idx];
     // Every animal that appears anywhere, minus any that can eat THIS food.
     const eaterSet = new Set(food.eaters);
@@ -1429,7 +1439,7 @@
   function makePartPick(parts, rng, last) {
     const rnd = rng || Math.random;
     let correctIdx = Math.floor(rnd() * parts.length);
-    if (parts.length > 1 && correctIdx === last) correctIdx = (correctIdx + 1) % parts.length;
+    correctIdx = unasked(correctIdx, parts.length, last);
     return { part: parts[correctIdx], correctIdx };
   }
   // ================= Road to 180 — Set 2 logic =================
@@ -1438,7 +1448,7 @@
   function makeHelperTool(items, rng, last) {
     const rnd = rng || Math.random;
     let idx = Math.floor(rnd() * items.length);
-    if (items.length > 1 && idx === last) idx = (idx + 1) % items.length;
+    idx = unasked(idx, items.length, last);
     const item = items[idx];
     const userSet = new Set(item.users);
     const pool = [];
@@ -1514,7 +1524,7 @@
   function makeCategoryCount(cats, rng, last) {
     const rnd = rng || Math.random;
     let idx = Math.floor(rnd() * cats.length);
-    if (cats.length > 1 && idx === last) idx = (idx + 1) % cats.length;
+    idx = unasked(idx, cats.length, last);
     const cat = cats[idx];
     const k = Math.min(2 + Math.floor(rnd() * 4), cat.items.length);
     const members = sample(cat.items, k, rng);
@@ -1536,7 +1546,7 @@
   function makeCopyGrid(patterns, rng, last, cells) {
     const rnd = rng || Math.random;
     let idx = Math.floor(rnd() * patterns.length);
-    if (patterns.length > 1 && idx === last) idx = (idx + 1) % patterns.length;
+    idx = unasked(idx, patterns.length, last);
     let model = patterns[idx].slice();
     // peek-copy passes a cell budget (2|3): trim lit cells to the smallest few.
     if (cells) {
@@ -1553,7 +1563,7 @@
   function makeMirrorHalf(patterns, rng, last, axis) {
     const rnd = rng || Math.random;
     let idx = Math.floor(rnd() * patterns.length);
-    if (patterns.length > 1 && idx === last) idx = (idx + 1) % patterns.length;
+    idx = unasked(idx, patterns.length, last);
     const left = patterns[idx].slice();
     const target = new Array(9);
     for (let r = 0; r < 3; r++) {
@@ -1584,7 +1594,7 @@
   function makeWhichPath(trios, rng, last) {
     const rnd = rng || Math.random;
     let idx = Math.floor(rnd() * trios.length);
-    if (trios.length > 1 && idx === last) idx = (idx + 1) % trios.length;
+    idx = unasked(idx, trios.length, last);
     return { idx, trio: trios[idx], answerIdx: Math.floor(rnd() * trios[idx].length) };
   }
   // Who's Behind the Curtain? — the answer + 2 distractors, each a DISTINCT
@@ -1592,7 +1602,7 @@
   function makeCurtainPeek(pool, rng, last) {
     const rnd = rng || Math.random;
     let idx = Math.floor(rnd() * pool.length);
-    if (pool.length > 1 && idx === last) idx = (idx + 1) % pool.length;
+    idx = unasked(idx, pool.length, last);
     const answer = pool[idx];
     const used = new Set([answer.silhouette]);
     const picked = [];
@@ -1607,7 +1617,7 @@
   function makeDressOrder(pairs, rng, last) {
     const rnd = rng || Math.random;
     let idx = Math.floor(rnd() * pairs.length);
-    if (pairs.length > 1 && idx === last) idx = (idx + 1) % pairs.length;
+    idx = unasked(idx, pairs.length, last);
     const pair = pairs[idx];
     const items = rnd() < 0.5 ? [pair.first, pair.second] : [pair.second, pair.first];
     return { idx, pair, items, firstIdx: items.indexOf(pair.first) };
@@ -1689,7 +1699,7 @@
   function makeCompound(compounds, rng, last) {
     const rnd = rng || Math.random;
     let idx = Math.floor(rnd() * compounds.length);
-    if (compounds.length > 1 && idx === last) idx = (idx + 1) % compounds.length;
+    idx = unasked(idx, compounds.length, last);
     const c = compounds[idx];
     const pool = compounds.filter((o, i) => i !== idx && o.parts.every((p) => !c.parts.includes(p)));
     const distractors = shuffle(pool, rng).slice(0, 2);
@@ -1707,7 +1717,7 @@
   function makeAnalogy(sets, rng, last) {
     const rnd = rng || Math.random;
     let idx = Math.floor(rnd() * sets.length);
-    if (sets.length > 1 && idx === last) idx = (idx + 1) % sets.length;
+    idx = unasked(idx, sets.length, last);
     const s = sets[idx];
     const distractors = shuffle(s.distractors.slice(), rng).slice(0, 2);
     const choices = shuffle(
@@ -1744,7 +1754,7 @@
   function makePartsPick(words, rng, last) {
     const rnd = rng || Math.random;
     let idx = Math.floor(rnd() * words.length);
-    if (words.length > 1 && idx === last) idx = (idx + 1) % words.length;
+    idx = unasked(idx, words.length, last);
     const w = words[idx];
     return { idx, word: w, count: w.parts, choices: numChoices(w.parts, rng) };
   }
@@ -1755,7 +1765,7 @@
   function makeBlendPick(words, rng, last) {
     const rnd = rng || Math.random;
     let idx = Math.floor(rnd() * words.length);
-    if (words.length > 1 && idx === last) idx = (idx + 1) % words.length;
+    idx = unasked(idx, words.length, last);
     const w = words[idx];
     const onset = w.word[0];
     const picked = [], usedOnsets = new Set([onset]);
@@ -1772,7 +1782,7 @@
   function makeMissingPart(scenes, rng, last) {
     const rnd = rng || Math.random;
     let idx = Math.floor(rnd() * scenes.length);
-    if (scenes.length > 1 && idx === last) idx = (idx + 1) % scenes.length;
+    idx = unasked(idx, scenes.length, last);
     const scene = scenes[idx];
     const missing = scene.parts[Math.floor(rnd() * scene.parts.length)];
     const present = shuffle(scene.parts.filter((p) => p.key !== missing.key), rng).slice(0, 2);
@@ -1856,7 +1866,7 @@
     makeSideCount, makeEndSound, makeVowelPick, makeFamilySort,
     makePatternFix, makeMatrix2, makeLeftRight, makeBlockCount, makeTurnMatch,
     makeSentence, makeSilly, makeSceneCompare, makeClueHunt, alphaRun,
-    makeWhoEats, makePartPick, makeHelperTool,
+    makeWhoEats, unasked, makePartPick, makeHelperTool,
     makeCoinMix, makeOrdinal, makeAboutFive, makeGraphPick, makeGlassPick,
     makePartnerUp, makeCategoryCount, makeSizePick,
     makeCopyGrid, makeMirrorHalf, makeFitsInside, makeWhichPath, makeCurtainPeek, makeDressOrder,
@@ -1867,7 +1877,7 @@
     makeShadowMatch, makeOrder, makeSort,
     makeAddition, makeNumberMatch, makeClock, tensOnes,
     makeLetterMatch, makeMissingLetter, makeSpotDifference,
-    makeFindHero, makeCrowd, makeFindCount, tttWinner, TTT_LINES, makeTeen,
+    makeFindHero, makeCrowd, makeFindCount, tttWinner, tttLine, TTT_LINES, makeTeen,
     makeMakeTen, makeBigAdd, makeWordPicture, makeDeduce, makeTwins, makeCategoryHunt, makeSolidMatch,
     makePiggyBank, makeNumberCompare, makeLatinSquare, makeRhymeHunt, makeNumberSequence,
     makeDigraphFinish, makeStoryOrder, makeConjunctionHunt,

@@ -431,6 +431,8 @@ test("tttWinner: detects rows, columns, diagonals; null otherwise", () => {
   assert.equal(L.tttWinner([O, _, X, _, X, _, X, _, O]), X, "anti-diagonal");
   assert.equal(L.tttWinner([X, O, X, O, O, X, X, X, O]), null, "full board, no line");
   assert.equal(L.tttWinner([_, _, _, _, _, _, _, _, _]), null, "empty");
+  assert.deepEqual(L.tttLine([O, _, X, _, X, _, X, _, O]), [2, 4, 6], "and which three it was");
+  assert.equal(L.tttLine([X, O, X, O, O, X, X, X, O]), null);
 });
 
 // ---------- New games (batch): Make Ten, Big Add, Read & Zap, deduction, twins, category, solids ----------
@@ -1542,6 +1544,30 @@ test("makeWhoEats: correct is the food's answer; NO distractor eats the food", (
     assert.equal(new Set(r.choices.map((c) => c.animal)).size, r.choices.length, "choices unique");
     last = r.idx;
   }
+});
+test("unasked: every question once before any comes back, and never the one he just answered", () => {
+  const rng = mulberry32(7);
+  for (const n of [2, 3, 4, 5, 8]) {
+    for (let game = 0; game < 40; game++) {
+      const asked = [];
+      for (let k = 0; k < n * 3; k++) {
+        const i = L.unasked(Math.floor(rng() * n), n, asked);
+        assert.ok(i >= 0 && i < n);
+        assert.notEqual(i, asked[asked.length - 1], "never twice running");
+        asked.push(i);
+      }
+      assert.equal(new Set(asked.slice(0, n)).size, n, "the first " + n + " are all different: " + asked);
+      // the round after that may only be short of ONE (it may not open with the last one asked)
+      assert.ok(new Set(asked.slice(n, 2 * n)).size === n, "and so are the next " + n + ": " + asked);
+    }
+  }
+  // given only the last one (as the older callers do), it is only never that one
+  assert.equal(L.unasked(2, 4, 2), 3); assert.equal(L.unasked(3, 4, 3), 0); assert.equal(L.unasked(1, 4, 3), 1);
+  assert.equal(L.unasked(0, 1, [0]), 0, "one question is all there is");
+  // and a maker given the whole list really uses it: Simon asks for all five parts
+  const seen = [];
+  for (let k = 0; k < content.BODY_PARTS.length; k++) seen.push(L.makePartPick(content.BODY_PARTS, rng, seen.slice()).correctIdx);
+  assert.equal(new Set(seen).size, content.BODY_PARTS.length);
 });
 test("makePartPick: never repeats the last part; correctIdx points at the part", () => {
   const rng = mulberry32(411);

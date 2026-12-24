@@ -17,14 +17,18 @@
       let popped = 0;
       const field = api.el("div", { class: "bub__field" });
       api.stage.append(field);
+      window.JoshToys.place("garden", api.stage);
       api.setPrompt("Pop all the bubbles!", ["👆", "🔵", "🎉"]);
       api.speak();
       for (let i = 0; i < N; i++) {
-        const b = api.el("button", { class: "bub tap", type: "button", dataset: { correct: "1" }, aria: { label: "bubble" } }, ["🔵"]);
+        const b = api.el("button", { class: "bub tap", type: "button", dataset: { correct: "1" }, aria: { label: "bubble" } });
+        const pic = window.JoshToys.toy("bubble", (f) => (f ? "✨" : "🔵"));
+        b.appendChild(pic.el);
+        b.style.setProperty("--drift", (i % 5) * -0.7 + "s"); // each one bobs on its own
         b.addEventListener("click", () => {
           if (b.dataset.done) return;
           b.dataset.done = "1"; delete b.dataset.correct;
-          b.classList.add("bub--pop"); b.textContent = "✨";
+          b.classList.add("bub--pop"); pic.show(1);
           popped += 1;
           api.say(String(popped));
           if (popped === N) api.win({ say: "You popped them all!" });
@@ -59,13 +63,18 @@
       for (let i = 0; i < 6; i++) {
         const who = pool[i % pool.length];
         let open = false;
-        const cell = api.el("button", { class: "peek tap", type: "button", dataset: { toy: "1" }, aria: { label: "peek" } }, ["🚪"]);
+        const cell = api.el("button", { class: "peek tap", type: "button", dataset: { toy: "1" }, aria: { label: "a door" } });
+        const door = window.JoshToys.toy("door", (f) => (f % 2 ? "" : "🚪")); // six colors, each shut and open
+        door.show(i * 2);
+        const inside = api.el("span", { class: "peek__who art-fill", aria: { hidden: "true" } });
+        cell.append(door.el, inside);
         cell.addEventListener("click", () => {
           open = !open;
-          cell.innerHTML = "";
+          door.show(i * 2 + (open ? 1 : 0));
+          inside.innerHTML = "";
+          cell.setAttribute("aria-label", open ? who.name : "a door");
           if (open) {
-            if (who.art) { const s = document.createElement("span"); s.className = "peek__art art-fill"; s.setAttribute("aria-hidden", "true"); s.innerHTML = who.art; cell.appendChild(s); }
-            else cell.textContent = who.emoji;
+            if (who.art) inside.innerHTML = who.art; else inside.textContent = who.emoji;
             cell.classList.add("peek--open");
             api.tickPlay();
             opens += 1;
@@ -73,7 +82,6 @@
             if (opens === 4 && !won) { won = true; api.win({ say: "Peekaboo! You found everyone!" }); }
             else { api.roundWin(); api.say(who.name); }
           } else {
-            cell.textContent = "🚪";
             cell.classList.remove("peek--open");
           }
         });
@@ -435,7 +443,7 @@
     start(api) {
       const L = window.JoshLogic;
       const ROUNDS = 3;
-      let round = 0, lastIdx = -1, r = null;
+      let round = 0, asked = [], r = null;
       const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
       const scene = api.el("div", { class: "dm__scene", aria: { hidden: "true" } });
       const windowEl = api.el("span", { class: "dm__window" });
@@ -446,8 +454,8 @@
       api.stage.append(scene, chips);
 
       function newRound() {
-        r = L.makeWeather(C.WEATHERS, undefined, lastIdx);
-        lastIdx = r.idx;
+        r = L.makeWeather(C.WEATHERS, undefined, asked);
+        asked.push(r.idx);
         const friend = api.friend();
         if (window.JoshArt && window.JoshArt.friend && friend.art) kid.innerHTML = window.JoshArt.friend(friend.art);
         else kid.textContent = friend.emoji;
@@ -496,10 +504,9 @@
 
       const windows = C.SEASONS.map((s, i) => {
         const inner = api.el("span", { class: "sw__collected", aria: { hidden: "true" } });
-        const b = api.el("button", {
-          class: "sw__window tap", type: "button",
-          style: { background: s.tint }, aria: { label: s.name },
-        }, [api.el("span", { class: "sw__icon", text: s.icon, aria: { hidden: "true" } }), inner]);
+        const view = window.JoshToys.toy("seasons", () => s.icon); // that season, through a window
+        view.show(i);
+        const b = api.el("button", { class: "sw__window tap", type: "button", aria: { label: s.name } }, [view.el, inner]);
         b.__inner = inner;
         b.addEventListener("click", () => {
           if (i !== r.seasonIdx) { api.tryAgain(b); return; }
@@ -538,15 +545,25 @@
     skill: "cause→effect / counting [P]",
     start(api) {
       api.setPrompt("Tap the sky for fireworks!", ["👆", "🎆", "✨"]);
+      window.JoshToys.place("night", api.stage); // the town asleep under a big dark sky
       const sky = api.el("button", { class: "fw__sky tap", type: "button", dataset: { toy: "1" }, aria: { label: "night sky" } });
       api.stage.append(sky);
       const COLORS = ["#ffd166", "#ef476f", "#06d6a0", "#4cc9f0", "#f78c6b", "#c77dff"];
+      // One firework: two rings of sparks in two colors, streaks inside, a white heart.
+      const firework = () => {
+        const c = api.shuffle(COLORS.slice()), ring = (n, r, w, col, turn) => Array.from({ length: n }, (_, i) => {
+          const a = ((i + turn) / n) * Math.PI * 2, x = Math.cos(a), y = Math.sin(a), f = (v) => v.toFixed(1);
+          return '<path d="M' + f(x * r * 0.42) + " " + f(y * r * 0.42) + "L" + f(x * r) + " " + f(y * r) + '" stroke="' + col + '" stroke-width="' + w + '"/><circle cx="' + f(x * (r + 3)) + '" cy="' + f(y * (r + 3)) + '" r="' + w + '" fill="' + col + '"/>';
+        }).join("");
+        return '<svg viewBox="-50 -50 100 100" aria-hidden="true"><g fill="none" stroke-linecap="round">' + ring(14, 42, 1.7, c[0], 0) + ring(10, 25, 1.9, c[1], 0.5) + '</g><circle r="4.5" fill="#fffbe6"/></svg>';
+      };
       let bursts = 0, won = false;
-      sky.addEventListener("click", () => {
-        const burst = api.el("span", { class: "fw__burst", aria: { hidden: "true" } });
-        burst.style.left = api.randInt(14, 86) + "%";
-        burst.style.top = api.randInt(10, 68) + "%";
-        burst.style.background = api.randItem(COLORS);
+      sky.addEventListener("click", (e) => {
+        const burst = api.el("span", { class: "fw__burst", aria: { hidden: "true" }, html: firework() });
+        // It goes off where his finger is; a key press picks a spot of its own.
+        const box = sky.getBoundingClientRect(), at = e.detail && e.clientX ? [(e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height] : [api.randInt(20, 80) / 100, api.randInt(14, 60) / 100];
+        burst.style.left = (at[0] * 100).toFixed(1) + "%";
+        burst.style.top = (at[1] * 100).toFixed(1) + "%";
         sky.appendChild(burst);
         setTimeout(() => burst.remove(), 950);
         api.tickPlay();

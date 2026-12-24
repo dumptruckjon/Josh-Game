@@ -345,6 +345,66 @@ def t_numpals(i):
     A.stage((.18, -14.5, 3.0), (.18, 0, 1.62), 118)
     number(i + 1, BLOCKS[i], False, .84)
 
+
+# Simon Says: Josh from his hair to his shoes, so "touch your knee" is his knee.
+# 0 waits; then what each touch does to him: a nod, a wave, a tickle, a knee up, a kick.
+@A.toy(480, 800, 6, 3)
+def t_simon(i):
+    skin, hc, style, shirt = FRIENDS["josh"]
+    A.stage((0, -20, 3.7), (0, 0, 2.86), 112)
+    for o in A.bpy.data.objects:
+        if o.type == "LIGHT" and o.data.type == "SUN":
+            o.rotation_euler = (math.radians(17), 0, math.radians(-30))
+    pants, sock = "#3f62ad", WHT
+    for s in (-1, 1):                               # bare knees, long socks, big shoes
+        knee = i == 4 and s < 0
+        kick = i == 5 and s > 0
+        with at(s * .42, 0, 2.5, rx=62 if knee else 0, ry=-30 if kick else -5 * s):
+            cyl((0, 0, -.22), .33, .62, pants, b=.09)
+            cyl((0, 0, -.78), .2, .8, skin, b=.05)
+            sph((0, -.05, -1.12), (.25, .25, .23), skin)
+            with at(0, 0, -1.16, rx=-70 if knee else 0):
+                cyl((0, 0, -.35), .185, .7, skin, b=.05)
+                cyl((0, 0, -.8), .22, .6, sock, b=.05)
+                tor((0, 0, -.55), .205, .035, "#e23636")
+                sph((s * .02, -.17, -1.14), (.31, .48, .23), "#e23636")
+                box((s * .02, -.17, -1.29), (.58, .94, .1), WHT, .05)
+    with at(0, 0, 1.53 + (.06 if i == 3 else 0)):
+        lathe([(0, .62), (.52, .62), (.7, .84), (.68, 1.24), (.48, 1.7), (.3, 1.86), (0, 1.88)], lambda z: pants if z < .84 else shirt)
+        tor((0, -.01, 1.78), .3, .075, shade(shirt, -.22))
+        star((0, -.7, 1.3), .24, "#ffd23e", .08)
+        if i == 3:                                  # a tickle: both hands on his tummy
+            for s in (-1, 1):
+                tube([(s * .5, -.02, 1.54), (s * 1.02, -.3, 1.2), (s * .56, -.78, .98)], .17, shirt)
+                sph((s * .4, -.84, .98), (.23, .17, .19), skin)
+        else:
+            up = i == 2
+            for s in (-1, 1):                       # his hands out to the sides, open
+                hx, hz = (1.42, 2.0 if up else 1.1) if s < 0 else (1.34, .92)
+                tube([(s * .5, -.02, 1.54), (s * 1.02, -.1, 1.42 if not (up and s < 0) else 1.36), (s * (hx - .1), -.16, hz - .1 if not (up and s < 0) else hz - .2)], .17, shirt)
+                sph((s * hx, -.2, hz), (.25, .2, .25), skin)
+                for k, a in ((-.15, -18), (0, 0), (.15, 18)):
+                    if s < 0:
+                        sph((s * hx + k, -.22, hz + .28), (.07, .07, .14), skin, (0, a, 0))
+                    else:
+                        sph((s * hx + .22, -.22, hz + k), (.14, .07, .07), skin, (0, -a, 0))
+        with at(0, 0, 1.75, ry=11 if i == 1 else 0, rx=0):
+            with at(0, 0, -1.75):
+                sph((0, 0, 2.68), (.97, .88, .92), skin)
+                hair(style, hc)
+                for s in (-1, 1):
+                    sph((s * .97, 0, 2.56), (.14, .16, .2), skin)
+                    if i in (1, 3):                 # eyes shut, happy
+                        tube([(s * .36 - .15, -.86, 2.64), (s * .36, -.9, 2.76), (s * .36 + .15, -.86, 2.64)], .042, INK)
+                    else:
+                        eye((s * .36, -.83, 2.68), .15, white=False)
+                if i in (0, 4):
+                    smile((0, -.87, 2.36), .27, .045, drop=.6)
+                else:
+                    grin((0, -.86, 2.27), .27)
+                cheeks(.6, -.72, 2.4, .13)
+
+
 if __name__ == "__main__":
     if "--list" in sys.argv:
         print(" ".join(A.TOYS))

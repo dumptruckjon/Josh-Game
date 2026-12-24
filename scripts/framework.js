@@ -294,6 +294,7 @@
     // since the last win. A game can read api.shouldRamp() to gently raise
     // difficulty once Josh is clearly mastering it, and it drops back the moment
     // he stumbles — always invisible (no number, no "level up", never a fail).
+    const asked = new Set(); // the questions api.fresh has drawn in this game
     let firstTryStreak = 0, missedSinceWin = false;
 
     const api = {
@@ -322,10 +323,15 @@
       // like the tap did nothing — measured on 20 games, which each drew their
       // next question with no memory of the last. Draws again (a few times)
       // until the key differs; the last key lives on the screen, so it holds
-      // across Again too. The keys are logged on the screen for the tests.
+      // across Again too. And it draws for one he has not had in this game at all
+      // while there is one to find: with only the last excluded, a game asked
+      // cat, dog, cat, dog. The keys are logged on the screen for the tests.
       fresh(make, key) {
-        let r = make();
-        for (let k = 0; k < 24 && screen.__lastFresh !== undefined && key(r) === screen.__lastFresh; k++) r = make();
+        const isLast = (r) => screen.__lastFresh !== undefined && key(r) === screen.__lastFresh;
+        let r = make(), spare = null;
+        for (let k = 0; k < 24 && (isLast(r) || asked.has(key(r))); k++) { if (!spare && !isLast(r)) spare = r; r = make(); }
+        if (isLast(r) || asked.has(key(r))) { asked.clear(); if (spare) r = spare; } // he has had them all: round again
+        asked.add(key(r));
         screen.__lastFresh = key(r);
         (screen.__freshLog = screen.__freshLog || []).push(screen.__lastFresh);
         return r;
@@ -484,6 +490,8 @@
       screen.classList.remove("is-won", "is-tight");
       delete screen.dataset.won;
       firstTryStreak = 0; missedSinceWin = false; // fresh game → fresh difficulty
+      asked.clear();
+      if (screen.__freshLog) (screen.__freshStarts = screen.__freshStarts || [0]).push(screen.__freshLog.length); // where this game begins in the log
       delete screen.dataset.streak;
       againBtn.hidden = true;
       // A win's celebration pop (.win-hero) self-removes after 1700ms; a quick

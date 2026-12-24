@@ -799,14 +799,14 @@
     skill: "concept vocabulary [W]",
     start(api) {
       const ROUNDS = 4;
-      let round = 0, lastIdx = -1, r = null;
+      let round = 0, asked = [], r = null;
       const items = (api.C.OPPOSITE_PAIRS || []).map((p) => ({ q: p.ae, a: p.be, word: p.a, aword: p.b, avoid: p.avoid }));
       const promptEl = api.el("div", { class: "opp__prompt", aria: { hidden: "true" } });
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(promptEl, chips);
       function newRound() {
-        r = L.makePairPick(items, undefined, lastIdx);
-        lastIdx = r.idx;
+        r = L.makePairPick(items, undefined, asked);
+        asked.push(r.idx);
         api.setPrompt("What's the opposite?", ["↔️", "🤔", "👉"], "What is the opposite of " + r.item.word + "?");
         api.speak();
         promptEl.textContent = r.item.q;
@@ -981,7 +981,7 @@
     start(api) {
       const C = api.C;
       const ROUNDS = 4;
-      let round = 0, last = -1;
+      let round = 0, asked = [];
       const scene = api.el("div", { class: "blocks__scene", aria: { hidden: "true" } });
       const choices = api.el("div", { class: "choices choices--3" });
       api.stage.append(scene, choices);
@@ -1005,7 +1005,7 @@
         scene.innerHTML = '<svg viewBox="0 0 180 130">' + svg + "</svg>";
       }
       function newRound() {
-        const r = L.makeBlockCount(C.BLOCK_LAYOUTS, undefined, last); last = r.idx;
+        const r = L.makeBlockCount(C.BLOCK_LAYOUTS, undefined, asked); asked.push(r.idx);
         draw(r.cells);
         api.setPrompt("How many blocks?", ["🧱", "🔢", "👀"]);
         api.speak();
@@ -1039,7 +1039,7 @@
     start(api) {
       const C = api.C;
       const ROUNDS = 4;
-      let round = 0, last = -1;
+      let round = 0, asked = [];
       const target = api.el("div", { class: "turn__target", aria: { hidden: "true" } });
       const choices = api.el("div", { class: "choices choices--3" });
       api.stage.append(target, choices);
@@ -1047,7 +1047,7 @@
         return '<svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true"><g transform="rotate(' + (rot || 0) + ' 50 50)" fill="#5a3fd6">' + shape.svg + "</g></svg>";
       }
       function newRound() {
-        const r = L.makeTurnMatch(C.SHAPES_ASYM, undefined, last); last = r.idx;
+        const r = L.makeTurnMatch(C.SHAPES_ASYM, undefined, asked); asked.push(r.idx);
         target.innerHTML = shapeSVG(r.target, 0);
         api.setPrompt("Which one is the same, just turned?", ["🔄", "🧩", "👀"]);
         api.speak();
@@ -1109,13 +1109,13 @@
   F.register({
     id: "copy-grid", icon: "🖼️", title: "Copy My Picture", skill: "visual copying [W]",
     start(api) {
-      const C = api.C; const ROUNDS = 3; let round = 0, last = -1;
+      const C = api.C; const ROUNDS = 3; let round = 0, asked = [];
       const model = api.el("div", { class: "cg__model", aria: { hidden: "true" } });
       const label = api.el("div", { class: "cg__label" }, ["Copy it below 👇"]);
       const grid = api.el("div", { class: "cg__grid" });
       api.stage.append(model, label, grid);
       function newRound() {
-        const r = L.makeCopyGrid(C.GRID_PATTERNS, undefined, last); last = r.idx;
+        const r = L.makeCopyGrid(C.GRID_PATTERNS, undefined, asked); asked.push(r.idx);
         drawPatternInto(api, model, r.model);
         api.setPrompt("Copy the picture — light up the same squares!", ["🖼️", "👆", "😊"]);
         api.speak();
@@ -1134,13 +1134,13 @@
   F.register({
     id: "mirror-half", icon: "🦋", title: "Finish the Butterfly", skill: "symmetry [P]",
     start(api) {
-      const C = api.C; const ROUNDS = 3; let round = 0, last = -1;
+      const C = api.C; const ROUNDS = 3; let round = 0, asked = [];
       const wing = api.el("div", { class: "cg__model", aria: { hidden: "true" } });
       const fold = api.el("div", { class: "mh__fold", aria: { hidden: "true" } }, ["🦋"]);
       const grid = api.el("div", { class: "cg__grid" });
       api.stage.append(wing, fold, grid);
       function newRound() {
-        const r = L.makeMirrorHalf(C.GRID_PATTERNS, undefined, last, "row"); last = r.idx;
+        const r = L.makeMirrorHalf(C.GRID_PATTERNS, undefined, asked, "row"); asked.push(r.idx);
         drawPatternInto(api, wing, r.left);
         api.setPrompt("Finish the butterfly — make the other half match!", ["🦋", "🪞", "👆"]);
         api.speak();
@@ -1159,14 +1159,14 @@
   F.register({
     id: "peek-copy", icon: "👀", title: "Peek & Copy", skill: "visual memory [W]",
     start(api) {
-      const C = api.C; const ROUNDS = 3; let round = 0, last = -1;
+      const C = api.C; const ROUNDS = 3; let round = 0, asked = [];
       const model = api.el("div", { class: "cg__model pc__model pc__hidden", aria: { hidden: "true" } });
       const cap = api.el("button", { class: "pc__cap tap", type: "button", aria: { label: "peek under the cap" } }, ["🧢 Peek"]);
       const grid = api.el("div", { class: "cg__grid" });
       api.stage.append(model, cap, grid);
       function newRound() {
         const cells = (api.shouldRamp && api.shouldRamp(2)) ? 3 : 2;
-        const r = L.makeCopyGrid(C.GRID_PATTERNS, undefined, last, cells); last = r.idx;
+        const r = L.makeCopyGrid(C.GRID_PATTERNS, undefined, asked, cells); asked.push(r.idx);
         drawPatternInto(api, model, r.model);
         model.classList.add("pc__hidden");
         api.setPrompt("Peek at the picture, then copy it!", ["👀", "🧢", "👆"]);
@@ -1225,7 +1225,7 @@
   F.register({
     id: "which-path", icon: "🛤️", title: "Which Path Leads Home?", skill: "visual continuity [W]",
     start(api) {
-      const C = api.C; const ROUNDS = 3; let round = 0, last = -1;
+      const C = api.C; const ROUNDS = 3; let round = 0, asked = [];
       const paths = api.el("div", { class: "wp__paths" });
       api.stage.append(paths);
       // A road that winds from one side of the card to the other, always whole
@@ -1265,7 +1265,7 @@
         })();
       }
       function newRound() {
-        const r = L.makeWhichPath(C.PATH_TRIOS, undefined, last); last = r.idx;
+        const r = L.makeWhichPath(C.PATH_TRIOS, undefined, asked); asked.push(r.idx);
         api.setPrompt("Which path leads home with no river break?", ["🕷️", "🛤️", "🏠"]);
         api.speak();
         paths.innerHTML = "";
@@ -1294,25 +1294,31 @@
   F.register({
     id: "curtain-peek", icon: "🎭", title: "Who's Behind the Curtain?", skill: "partial-info inference [W]",
     start(api) {
-      const C = api.C; const ROUNDS = 3; let round = 0, last = -1;
-      const theater = api.el("div", { class: "curtain__stage", aria: { hidden: "true" } });
+      const C = api.C; const ROUNDS = 3; let round = 0, asked = [];
+      // the stage, whoever is on it, and the curtain in front of them (toys.js
+      // "curtain": 0-3 going up, 4 the stage behind)
+      const T = window.JoshToys, back = T.toy("curtain", () => ""), front = T.toy("curtain", () => "");
+      back.show(4); front.el.classList.add("curtain__front");
+      const who = api.el("span", { class: "curtain__who" });
+      const theater = api.el("div", { class: "curtain__stage", aria: { hidden: "true" } }, [back.el, who, front.el]);
+      const up = (step) => { theater.className = "curtain__stage curtain__stage--s" + step; front.show(step); };
       const opener = api.el("button", { class: "curtain__open tap", type: "button", aria: { label: "open the curtain a little" } }, ["🎭 Open a little"]);
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(theater, opener, chips);
       function newRound() {
-        const r = L.makeCurtainPeek(C.CURTAIN_POOL, undefined, last); last = r.idx;
+        const r = L.makeCurtainPeek(C.CURTAIN_POOL, undefined, asked); asked.push(r.idx);
         let step = 0;
-        theater.className = "curtain__stage curtain__stage--s0";
-        theater.innerHTML = '<span class="curtain__who" aria-hidden="true">' + r.answer.emoji + '</span>';
+        up(0);
+        who.textContent = r.answer.emoji;
         api.setPrompt("Who's behind the curtain? Peek and guess!", ["🎭", "👀", "🤔"]);
         api.speak();
-        opener.onclick = () => { if (step < 3) { step += 1; theater.className = "curtain__stage curtain__stage--s" + step; if (api.tickPlay) api.tickPlay(); } };
+        opener.onclick = () => { if (step < 3) { step += 1; up(step); if (api.tickPlay) api.tickPlay(); } };
         chips.innerHTML = "";
         r.choices.forEach((ch) => {
           const b = api.el("button", { class: "choice tap", type: "button", text: ch.emoji, dataset: ch.correct ? { correct: "1" } : {}, aria: { label: ch.name } });
           b.addEventListener("click", () => {
             if (!ch.correct) { api.tryAgain(b); return; }
-            theater.className = "curtain__stage curtain__stage--s3";
+            up(3);
             api.say((step <= 1 ? "You knew from just a peek! It's " : "Yes! It's ") + r.answer.name + "!");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "You're a great guesser!" }); else { api.roundWin(); api.nextRound(newRound, 500); }
@@ -1334,7 +1340,7 @@
       const C = api.C;
       const ART = window.JoshArt;
       const ROUNDS = 4;
-      let round = 0, last = -1, cur = null;
+      let round = 0, asked = [], cur = null;
       // The pictures (toys.js "fixit") come four to a thing: whole, then each part gone.
       const shot = window.JoshToys.toy("fixit", () => (ART && ART.fixable && cur ? ART.fixable(cur.scene.name, gone) : ""));
       let gone = null;
@@ -1346,7 +1352,7 @@
         shot.show(C.FIXABLE_SCENES.indexOf(cur.scene) * 4 + (without ? 1 + cur.scene.parts.findIndex((p) => p.key === without) : 0));
       }
       function newRound() {
-        const r = L.makeMissingPart(C.FIXABLE_SCENES, undefined, last); last = r.idx; cur = r;
+        const r = L.makeMissingPart(C.FIXABLE_SCENES, undefined, asked); asked.push(r.idx); cur = r;
         draw(r.missing.key);
         api.setPrompt("Oh no — what's missing from the " + r.scene.label + "?", ["🧐", "🔍", "❓"], "What is missing from the " + r.scene.label + "?");
         api.speak();
@@ -1377,30 +1383,33 @@
       const ROUNDS = 2;
       let round = 0, forkI = 0, run = null, busy = false;
       const road = api.el("div", { class: "drive__road", aria: { hidden: "true" } });
-      const car = api.el("div", { class: "drive__car", aria: { hidden: "true" }, text: "🚗" });
-      const home = api.el("div", { class: "drive__home", aria: { hidden: "true" }, text: "🏠" });
+      const T = window.JoshToys;
+      const car = api.el("div", { class: "drive__car", aria: { hidden: "true" } }, [T.toy("homecar", () => "🚗").el]);
       const forks = api.el("div", { class: "choices choices--2 drive__forks" });
-      road.append(car, home);
+      road.append(T.toy("lane", () => "🏠").el, car); // the street, his house at the end of it
       api.stage.append(road, forks);
       function showFork() {
         const f = run.forks[forkI];
-        car.style.left = (8 + forkI * 28) + "%";
+        car.style.left = (1 + forkI * 23) + "%";
         forks.innerHTML = "";
         ["left", "right"].forEach((side) => {
           const good = side === f.goodSide;
           const b = api.el("button", {
             class: "choice drive__fork tap", type: "button",
             dataset: good ? { correct: "1" } : {}, aria: { label: side + " path" },
-          }, [good ? "🛣️" : (f.blocker + "🛣️")]);
+          });
+          const way = T.toy("roads", () => (good ? "" : f.blocker) + "🛣️"); // each card IS the road: open all the way, or what is on it
+          way.show(good ? api.randInt(0, 1) : 2 + C.FORK_BLOCKERS.indexOf(f.blocker));
+          b.appendChild(way.el);
           b.addEventListener("click", () => {
             if (busy) return;
-            if (!good) { api.tryAgain(b); api.say("That way is blocked! Try the other road."); return; }
+            if (!good) { api.tryAgain(b); api.say(C.FORK_BLOCKER_SAY[f.blocker] + " Try the other road."); return; }
             busy = true; delete b.dataset.correct;
             forkI += 1;
             car.classList.remove("pop"); void car.offsetWidth; car.classList.add("pop");
             api.say("Good road!");
             if (forkI >= run.forks.length) {
-              car.style.left = "82%"; home.classList.add("pop");
+              car.style.left = "70%";
               round += 1;
               if (round >= ROUNDS) { api.win({ say: "You drove all the way home! Beep beep!", after: 300 }); return; }
               api.roundWin();
@@ -1430,7 +1439,7 @@
     start(api) {
       const C = api.C;
       const ROUNDS = 4;
-      let round = 0, last = -1;
+      let round = 0, asked = [];
       const model = api.el("div", { class: "gw__model", aria: { hidden: "true" } });
       const mA = api.el("span", { class: "gw__cell" });
       const mLink = api.el("span", { class: "gw__link", text: "→" });
@@ -1444,7 +1453,7 @@
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(model, ask, chips);
       function newRound() {
-        const r = L.makeAnalogy(C.ANALOGY_SETS, undefined, last); last = r.idx;
+        const r = L.makeAnalogy(C.ANALOGY_SETS, undefined, asked); asked.push(r.idx);
         mA.textContent = r.a.emoji; mB.textContent = r.b.emoji; qC.textContent = r.c.emoji;
         qMark.textContent = "?"; qMark.classList.remove("gw__cell--filled");
         // Keep C the SUBJECT of the relation ("monkey eats what?"), never the

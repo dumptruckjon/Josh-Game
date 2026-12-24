@@ -1655,6 +1655,24 @@ test("guardrail: every aspect-ratio cell has a real height fallback (iOS 14.2 ha
   assert.deepEqual(offenders, [], `aspect-ratio cells with no height fallback (collapse on iOS 14.2): ${offenders.join(" | ")}`);
 });
 
+// A game that remembers only the LAST question asks cat, dog, cat, dog (36 of
+// them did, 2026-12). It keeps the whole list and hands it to the maker, whose one
+// rule is JoshLogic.unasked: every question once before any comes back.
+test("guardrail: a game remembers EVERY question it has asked, never only the last one", () => {
+  const files = fs.readdirSync(path.join(root, "scripts")).filter((f) => /^games-.*\.js$/.test(f));
+  assert.ok(files.length >= 10, "fixture: the games were found");
+  let lists = 0;
+  for (const f of files) {
+    const src = read("scripts/" + f).replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+    assert.deepEqual([...src.matchAll(/\b\w+ = r\.(?:idx|correctIdx)\b.*/g)].map((m) => m[0]), [], f + " keeps only the last question's number: push it on a list, and pass the list");
+    lists += [...src.matchAll(/\basked\.push\(r\.(?:idx|correctIdx)\)/g)].length;
+    // …and a list nothing is ever put on remembers nothing
+    for (const g of src.split("F.register({").slice(1)) if (/\basked = \[\]/.test(g)) assert.match(g, /\basked\.push\(/, f + " " + (g.match(/id: "([^"]+)"/) || [])[1] + " keeps a list of what it asked and never writes on it");
+  }
+  assert.ok(lists >= 35, "fixture: the games that draw from a list keep one (" + lists + ")");
+  assert.doesNotMatch(read("scripts/logic.js"), /=== last\w*\) \w+ = \(\w+ \+ 1\) % \w+\.length/, "and the makers all go through unasked()");
+});
+
 // ---------- Syntax ----------
 test("guardrail: no two STATES of one element are told apart by COLOUR alone", () => {
   // 配对's three tile states were separated by hue on the FILL and nothing else
@@ -1831,13 +1849,12 @@ test("guardrail: no two STATES of one element are told apart by COLOUR alone", (
     });
   };
   // The one channel a stylesheet CANNOT see is CONTENT. These states replace
-  // what is INSIDE the element — Peekaboo swaps the closed door for the friend
-  // behind it, a tic-tac-toe cell gets its X or O, This Goes With That's "?"
+  // what is INSIDE the element — a tic-tac-toe cell gets its X or O, This Goes With That's "?"
   // becomes the answer's picture, and the fort's ▶ CALL relabels itself ⏩ RUSH
   // — so the colour is the backdrop to the cue, not the cue. Named, with the
   // game, rather than guessed at from a line-window heuristic over the scripts;
   // the clause below keeps each honest by requiring it to still exist.
-  const CONTENT_CUE = [".peek--open", ".ttt__cell--set", ".gw__cell--filled", ".td-call--rush"];
+  const CONTENT_CUE = [".ttt__cell--set", ".gw__cell--filled", ".td-call--rush"];
   // A price button is painted affordable-or-not BEFORE it is shown — pinned by
   // td.test.js's "UX: a price is the ENGINE's, and its colour is right on the
   // FIRST paint" — so its bare base never renders, and a pair against it is a
@@ -2297,7 +2314,6 @@ test("guardrail: no NEW flex+gap rule may space tappable children (iOS 14.2 has 
     ".catcount__scene",
     ".cert__stickers",
     ".clue__bar",
-    ".coin__jar",
     ".coin__shop",
     ".coinmix__pile",
     ".conj__clue",
@@ -2332,7 +2348,6 @@ test("guardrail: no NEW flex+gap rule may space tappable children (iOS 14.2 has 
     ".ns__slots",
     ".pattern__row",
     ".pattern__seq",
-    ".piggy__jar",
     ".pizza__plate",
     ".pizza__plates",
     ".pond__scene",
@@ -2360,7 +2375,6 @@ test("guardrail: no NEW flex+gap rule may space tappable children (iOS 14.2 has 
     ".treasure__chest",
     ".truck__bed",
     ".truck__rig",
-    ".tt2__chest",
     ".wh__row",
     ".wi__clues",
     ".word__slots",

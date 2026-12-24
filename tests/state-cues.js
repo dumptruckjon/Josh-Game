@@ -16,11 +16,6 @@ module.exports = {
       "counts the lit ones — and the off dot is its own colour at 18%, so what it looks like " +
       "depends on the stage behind it.",
   },
-  ".body__zone (base) vs --hit": {
-    cue: "transient",
-    why: "a flash on the right answer while the finished round holds still for its beat, when " +
-      "nothing on the board can be tapped; the next question rebuilds it away.",
-  },
   ".td-hud__charge (base) vs .is-buyable": {
     cue: "attribute",
     why: "the unbuyable state is [aria-disabled] at 0.75 opacity with its price in ink — an " +

@@ -113,3 +113,36 @@ And part 6, the rest of New Worlds and the crowds:
 - **The crowds** (`heroes`, `pack`, `numpals`), `liftoff` for the two countdowns, and
   `fixit`: four things, whole and with each of their three parts gone.
 - **A world with few levels gives each a bigger door**, because his phone is tall.
+
+And part 7, the games that still had emoji where the thing itself should be:
+
+- **Built or shared, a step at a time**: the house (`cottage`), the river (`bridge`),
+  the scale (`scale`: post, beam, pan, block), the Worry Box and its clouds, Team
+  Pizza (`pizza`: a board and six slices of one camera, so any slice can go first),
+  the treasure chest, the pots in Quiet Garden.
+- **Simon Says is Josh himself** (`simon`, head to foot, doing something for each
+  part), and the rings sit on that part of the PICTURE. They were laid over a
+  portrait before, so "touch your knee" pointed at his shirt.
+- **Things that hide something**: Peekaboo's six doors (each its own color, shut and
+  open), the curtain (four heights and the stage behind), the cloud in Quick Peek,
+  and one back for each kind of memory card (`cardback`: a star, a letter block, a note).
+- **Things he measures by**: the glasses, the tank (what floats lies half out of the
+  water, what sinks lies on the sand), the paint tins and the bowl, which holds
+  exactly the paint he poured.
+- **Money**: one sheet of two coins (`coins`), worn by CSS as `.cent`; its size is
+  its font's, so a coin in a pile and a coin on a button are one thing. The number is
+  ink on the page. The nickel is bigger and silver in every money game.
+- **Fireworks** burst where his finger is, over a town asleep (`night`). No star or
+  moon stands behind its words: white on white is nothing.
+- **Drive Home**: each card IS its road (`roads`), open all the way to the house or
+  with what is on it; his own car (`homecar`) goes down his street (`lane`).
+- **Season Windows** (`seasons`): four scenes behind four windows, with nothing in one
+  that he has to place, and what he puts there stands on the sill.
+- **Treasure Hunt!** (`spots`): five pictures of each hiding place, so the piece he
+  finds is really under, on top of, behind or next to it.
+- **Set the Table** (`table`, `setting`): a mat with the shape of each thing where it
+  goes at a real table, all drawn by one camera.
+- **The clocks** (`clock`): an alarm clock with an empty face. The page writes the
+  numbers and turns the hands, always forward. The voice used to read the answer out
+  with the question; it says the time after he has.
+- **Web Rescue** (`web`): a web that tears, with the friend in the middle of it.

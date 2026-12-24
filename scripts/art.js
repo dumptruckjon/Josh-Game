@@ -444,6 +444,7 @@
     pup: (p) => over("pack", named("PUPS", (x) => x.name === p.name), pup(p.collar, p.art)),
     number: (n, color) => over("numpals", n >= 1 && n <= 10 ? n - 1 : -1, numberFriend(n, color)),
     star: () => over("bud-star", 0, star("#ffd24d")),
+    cent: (n) => '<span class="cent cent--' + (n === 5 ? "nickel" : "penny") + '">' + n + "¢</span>",
   };
 
   global.JoshArt = { hero, numberFriend, pup, truck, star, rocket, balloon, home, kid, friend, fixable, shade, pic, CROWD };
