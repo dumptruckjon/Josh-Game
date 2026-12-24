@@ -432,25 +432,9 @@
       const choices = api.el("div", { class: "choices choices--3" });
       api.stage.append(scene, choices);
 
-      // One isometric cube with its top-center at (x,y).
-      function cube(x, y) {
-        const w = 16, h2 = 8, fh = 16;
-        const top = (x) + "," + (y) + " " + (x + w) + "," + (y + h2) + " " + x + "," + (y + 2 * h2) + " " + (x - w) + "," + (y + h2);
-        const left = (x - w) + "," + (y + h2) + " " + x + "," + (y + 2 * h2) + " " + x + "," + (y + 2 * h2 + fh) + " " + (x - w) + "," + (y + h2 + fh);
-        const right = (x + w) + "," + (y + h2) + " " + x + "," + (y + 2 * h2) + " " + x + "," + (y + 2 * h2 + fh) + " " + (x + w) + "," + (y + h2 + fh);
-        return '<polygon points="' + left + '" fill="#3f7fd6"/><polygon points="' + right + '" fill="#2b5fa8"/><polygon points="' + top + '" fill="#7db4ff"/>';
-      }
       function drawScene(cells) {
-        const w = 16, h2 = 8, fh = 16;
-        // paint back cells (smaller r+c) first, bottom cube first
-        const sorted = cells.slice().sort((a, b) => (a.r + a.c) - (b.r + b.c));
-        let svg = "";
-        sorted.forEach((cell) => {
-          const bx = 60 + (cell.c - cell.r) * w;
-          const by = 34 + (cell.c + cell.r) * h2;
-          for (let i = 0; i < cell.h; i++) svg += cube(bx, by - i * fh);
-        });
-        scene.innerHTML = '<svg viewBox="0 0 120 120">' + svg + "</svg>";
+        scene.innerHTML = "";
+        scene.append(window.JoshToys.isoStack(cells.map((q) => [q.c, q.r]), 1));
       }
       function footprint(occ) {
         // Lay the 4 map cells out as a DIAMOND that matches the isometric scene's
@@ -988,24 +972,9 @@
       const scene = api.el("div", { class: "blocks__scene", aria: { hidden: "true" } });
       const choices = api.el("div", { class: "choices choices--3" });
       api.stage.append(scene, choices);
-      // One isometric cube with its top-center at (x,y).
-      function cube(x, y) {
-        const w = 18, h2 = 9, fh = 18;
-        const top = x + "," + y + " " + (x + w) + "," + (y + h2) + " " + x + "," + (y + 2 * h2) + " " + (x - w) + "," + (y + h2);
-        const left = (x - w) + "," + (y + h2) + " " + x + "," + (y + 2 * h2) + " " + x + "," + (y + 2 * h2 + fh) + " " + (x - w) + "," + (y + h2 + fh);
-        const right = (x + w) + "," + (y + h2) + " " + x + "," + (y + 2 * h2) + " " + x + "," + (y + 2 * h2 + fh) + " " + (x + w) + "," + (y + h2 + fh);
-        return '<polygon points="' + left + '" fill="#c98a3a"/><polygon points="' + right + '" fill="#a86f28"/><polygon points="' + top + '" fill="#f0b860"/>';
-      }
       function draw(cells) {
-        const w = 18, h2 = 9;
-        const sorted = cells.slice().sort((a, b) => (a[0] + a[1]) - (b[0] + b[1]));
-        let svg = "";
-        sorted.forEach((c) => {
-          const bx = 90 + (c[0] - c[1]) * w;
-          const by = 30 + (c[0] + c[1]) * h2;
-          svg += cube(bx, by);
-        });
-        scene.innerHTML = '<svg viewBox="0 0 180 130">' + svg + "</svg>";
+        scene.innerHTML = "";
+        scene.append(window.JoshToys.isoStack(cells, 0));
       }
       function newRound() {
         const r = L.makeBlockCount(C.BLOCK_LAYOUTS, undefined, asked); asked.push(r.idx);
@@ -1080,15 +1049,18 @@
   // tap on a differing cell lights it to match and unflags; a tap on an
   // already-matching cell is a gentle no-op bump (progress can never be undone —
   // no-fail). Zero flagged → onDone(). Cells only ever move TOWARD the model.
-  function toggleGrid(api, gridEl, model, onDone) {
+  // Every square is a light, and each round has its own color (`k`: 1 gold, 2 red, 3 blue, 4 green).
+  const lamp = (on, k) => { const t = window.JoshToys.toy("lamp", () => ""); t.show(on ? k : 0); return t; };
+  function toggleGrid(api, gridEl, model, onDone, k) {
     gridEl.innerHTML = "";
     let done = false;
     const cells = model.map((want, i) => {
-      const b = api.el("button", { class: "choice tg__cell tap", type: "button", aria: { label: "square " + (i + 1) } });
+      const light = lamp(false, k);
+      const b = api.el("button", { class: "tg__cell tap", type: "button", aria: { label: "square " + (i + 1) } }, [light.el]);
       b.__lit = false; b.__want = want;
       b.addEventListener("click", () => {
         if (b.__lit === b.__want) { api.tryAgain(b); return; } // already right — bump
-        b.__lit = b.__want; b.classList.toggle("tg__cell--on", b.__lit);
+        b.__lit = b.__want; b.classList.toggle("tg__cell--on", b.__lit); light.show(b.__lit ? k : 0);
         refresh();
       });
       gridEl.appendChild(b); return b;
@@ -1103,9 +1075,9 @@
     refresh();
     return cells;
   }
-  function drawPatternInto(api, el, m, cls) {
+  function drawPatternInto(api, el, m, k) {
     el.innerHTML = "";
-    m.forEach((v) => el.appendChild(api.el("span", { class: (cls || "cg__cell") + (v ? " " + (cls || "cg__cell") + "--on" : "") })));
+    m.forEach((v) => el.appendChild(api.el("span", { class: "cg__cell" + (v ? " cg__cell--on" : "") }, [lamp(v, k).el])));
   }
 
   // ---- Copy My Picture (toggle-to-match a model 3×3) ----
@@ -1119,7 +1091,7 @@
       api.stage.append(model, label, grid);
       function newRound() {
         const r = L.makeCopyGrid(C.GRID_PATTERNS, undefined, asked); asked.push(r.idx);
-        drawPatternInto(api, model, r.model);
+        drawPatternInto(api, model, r.model, round % 4 + 1);
         api.setPrompt("Copy the picture — light up the same squares!", ["🖼️", "👆", "😊"]);
         api.speak();
         toggleGrid(api, grid, r.model, () => {
@@ -1127,7 +1099,7 @@
           api.say("You copied it!");
           round += 1;
           if (round >= ROUNDS) api.win({ say: "You're a great copier!" }); else { api.roundWin(); api.nextRound(newRound, 550); }
-        });
+        }, round % 4 + 1);
       }
       newRound();
     },
@@ -1144,7 +1116,7 @@
       api.stage.append(wing, fold, grid);
       function newRound() {
         const r = L.makeMirrorHalf(C.GRID_PATTERNS, undefined, asked, "row"); asked.push(r.idx);
-        drawPatternInto(api, wing, r.left);
+        drawPatternInto(api, wing, r.left, round % 4 + 1);
         api.setPrompt("Finish the butterfly — make the other half match!", ["🦋", "🪞", "👆"]);
         api.speak();
         toggleGrid(api, grid, r.target, () => {
@@ -1152,7 +1124,7 @@
           api.say("A whole butterfly!");
           round += 1;
           if (round >= ROUNDS) api.win({ say: "Beautiful butterflies!" }); else { api.roundWin(); api.nextRound(newRound, 550); }
-        });
+        }, round % 4 + 1);
       }
       newRound();
     },
@@ -1170,7 +1142,7 @@
       function newRound() {
         const cells = (api.shouldRamp && api.shouldRamp(2)) ? 3 : 2;
         const r = L.makeCopyGrid(C.GRID_PATTERNS, undefined, asked, cells); asked.push(r.idx);
-        drawPatternInto(api, model, r.model);
+        drawPatternInto(api, model, r.model, round % 4 + 1);
         model.classList.add("pc__hidden");
         api.setPrompt("Peek at the picture, then copy it!", ["👀", "🧢", "👆"]);
         api.speak();
@@ -1180,7 +1152,7 @@
           api.say("You remembered it!");
           round += 1;
           if (round >= ROUNDS) api.win({ say: "Great memory!" }); else { api.roundWin(); api.nextRound(newRound, 550); }
-        });
+        }, round % 4 + 1);
       }
       newRound();
     },

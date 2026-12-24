@@ -210,6 +210,7 @@
   }
   function paintWorld(w) {
     const g = homes[w.id].querySelector(".town-levels");
+    if (w.place && global.JoshToys) global.JoshToys.place(w.place, g); // its doors stand where its games are played
     g.innerHTML = "";
     // A world may show something above its doors (the garden shows his
     // garden). It is built from what the world reads, so it is fresh each visit.
@@ -287,7 +288,7 @@
     play.className = "screen town-screen game town-play town-play--" + w.id;
     const st = stageEl();
     st.innerHTML = "";
-    if (w.place) global.JoshToys.place(w.place, st);
+    if (w.place && global.JoshToys) global.JoshToys.place(w.place, st);
     else { const was = play.querySelector(":scope > .place"); if (was) was.remove(); }
     const prompt = play.querySelector(".town-prompt");
     prompt.textContent = "";

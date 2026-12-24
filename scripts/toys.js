@@ -130,6 +130,26 @@
     talls: { w: 300, h: 400, n: 4, cols: 4 },
     kart: { w: 260, h: 180, n: 2, cols: 2 },
     house: { w: 200, h: 190, n: 1, cols: 1 },
+    crayon: { w: 300, h: 300, n: 6, cols: 6 },
+    dotpics: { w: 444, h: 624, n: 11, cols: 4 },
+    crates: { w: 340, h: 300, n: 12, cols: 6 },
+    hunt: { w: 240, h: 300, n: 8, cols: 4 },
+    lamp: { w: 200, h: 200, n: 8, cols: 8 },
+    units: { w: 72, h: 440, n: 11, cols: 11 },
+    chips: { w: 150, h: 150, n: 3, cols: 3 },
+    crawl: { w: 150, h: 170, n: 4, cols: 4 },
+    skybits: { w: 220, h: 220, n: 7, cols: 7 },
+    isocube: { w: 240, h: 268, n: 2, cols: 2 },
+    families: { w: 320, h: 300, n: 4, cols: 4 },
+    // Game Night (part 11): the first three are worn by CSS
+    gntiles: { w: 240, h: 240, n: 6, cols: 6 },
+    gnbowl: { w: 360, h: 200, n: 2, cols: 2 },
+    gnlog: { w: 740, h: 160, n: 1, cols: 1 },
+    gnjar: { w: 460, h: 500, n: 1, cols: 1 },
+    gncookie: { w: 200, h: 200, n: 2, cols: 2 },
+    gnsnow: { w: 346, h: 520, n: 7, cols: 7 },
+    gnmaze: { w: 200, h: 200, n: 4, cols: 4 },
+    gndie: { w: 260, h: 260, n: 1, cols: 1 },
   });
   // Josh's buddies (tools/buddy-art.py), a sheet each, so only the one he picked
   // is fetched: 0 says hello, 1 cheers.
@@ -137,10 +157,14 @@
   for (const b of ["bud-raegar", "bud-river", "bud-viraj", "bud-asher", "bud-josh"]) SHEETS[b] = { w: 540, h: 540, n: 3, cols: 3 };
   for (const b of ["bud-red", "bud-pink", "bud-blue", "bud-gold", "bud-spots", "bud-rose",
     "bud-num3", "bud-num5", "bud-num7", "bud-star"]) SHEETS[b] = { w: 540, h: 540, n: 2, cols: 2 };
-  const PLACES = ["site", "garden", "glade", "wash", "party", "city", "kitchen", "street", "yard", "plot", "show", "playroom", "night"];
+  SHEETS.family = { w: 540, h: 540, n: 3, cols: 3 }; // Mom, Dad and Grandma, a portrait each (art.js `family`)
+  const PLACES = ["site", "garden", "glade", "wash", "party", "city", "kitchen", "street", "yard", "plot", "show", "playroom", "night",
+    "count", "read", "puzzle", "woods", "lab", "fair", "sea", "lounge", "teahouse", "gametable"];
+  // A game with no scene of its own stands in its shelf's room (framework.js).
+  const ROOMS = { numbers: "count", letters: "read", thinking: "puzzle", find: "woods", science: "lab", play: "fair", world: "sea", friends: "lounge", hl: "teahouse" };
   const srcOf = (id) => DIR + id + (SHEETS[id] ? ".webp" : ".jpg");
 
-  const api = { SHEETS, PLACES, srcOf };
+  const api = { SHEETS, PLACES, ROOMS, srcOf };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
   const doc = global.document;
 
@@ -230,6 +254,68 @@
     };
   }
 
+  const span = (cls, ...kids) => { const e = doc.createElement("span"); e.className = cls; for (const k of kids) if (k) e.append(k); return e; };
+
+  // A CRATE to sort into: the crate, whatever is dropped in it, then the crate's
+  // own front again, so the thing really goes inside. `sign` is what the white
+  // sign says. A color crate is that color; the rest have their own.
+  const CRATE = { Red: 0, Hot: 0, Fast: 0, Sticks: 0, Blue: 1, Cold: 1, Water: 1, Scales: 1, Sinks: 1, Yellow: 2, Day: 2, Green: 3, Land: 3, Plant: 3, Alive: 3, Slow: 3, Floats: 4, Animal: 4, Fur: 4, Night: 5, Air: 5, Feathers: 5, No: 5, "Not alive": 5 };
+  function crate(label, i, sign) {
+    const k = label in CRATE ? CRATE[label] : [4, 5, 3][i % 3];
+    const back = toy("crates", () => ""), front = toy("crates", () => ""), inside = span("bin__in");
+    back.show(k); front.show(k + 6);
+    const el = span("bin", span("bin__back", back.el), inside, span("bin__front", front.el), span("bin__sign", sign));
+    return {
+      el, color: k,
+      // the thing he sorted flies from where it stood into the crate, and sticks out of the top
+      drop(item) {
+        const a = item.getBoundingClientRect(), b = inside.getBoundingClientRect();
+        const it = span("bin__item"); it.innerHTML = item.innerHTML;
+        it.style.setProperty("--fx", a.left + a.width / 2 - b.left - b.width / 2 + "px");
+        it.style.setProperty("--fy", a.top + a.height / 2 - b.top - b.height / 2 + "px");
+        inside.append(it);
+        item.style.visibility = "hidden";
+        el.classList.add("bin--in");
+      },
+    };
+  }
+
+  // A balloon with a letter or a number on it; pop() bursts it.
+  function letterBalloon(k, text) {
+    const b = toy("hunt", () => "🎈"), t = span("hb__text", text);
+    b.show(k % 4);
+    return { el: span("hb hb--" + (k % 4), b.el, t), pop() { b.show(k % 4 + 4); } };
+  }
+
+  // Ones and tens: a rod for every ten, and the ones standing in a stack beside
+  // them, all cut from one size of cube.
+  function units(tens, ones) {
+    const el = span("units");
+    const add = (f, cls) => { const u = toy("units", () => ""); u.show(f); u.el.classList.add(cls); el.append(u.el); return u; };
+    for (let i = 0; i < tens; i++) add(10, "units__ten");
+    if (ones) add(ones - 1, "units__one");
+    return el;
+  }
+
+  // Blocks seen from their corner, each [column, row] on the floor, the far ones
+  // first so a near one stands in front.
+  function isoStack(cells, k) {
+    const W = 100, H = W * 268 / 240, DX = 47, DY = 23.5; // one block is 94% of its picture wide
+    const at = cells.slice().sort((a, b) => a[0] + a[1] - b[0] - b[1]).map((c) => [(c[0] - c[1]) * DX, (c[0] + c[1]) * DY]);
+    const x0 = Math.min(...at.map((p) => p[0])), y0 = Math.min(...at.map((p) => p[1]));
+    const w = Math.max(...at.map((p) => p[0])) - x0 + W, h = Math.max(...at.map((p) => p[1])) - y0 + H;
+    const el = span("iso"), box = span("iso__box");
+    box.style.paddingTop = (h / w * 100).toFixed(2) + "%";
+    el.style.setProperty("--blocks", (w / W).toFixed(3));
+    for (const [x, y] of at) {
+      const t = toy("isocube", () => "🟧"); t.show(k);
+      t.el.style.cssText = "position:absolute;left:" + ((x - x0) / w * 100).toFixed(2) + "%;top:" + ((y - y0) / h * 100).toFixed(2) + "%;width:" + (W / w * 100).toFixed(2) + "%";
+      box.append(t.el);
+    }
+    el.append(box);
+    return el;
+  }
+
   // The scene behind a game. One per screen, under everything, and it never
   // takes a tap. Without its picture the app's own sky simply stays.
   function place(id, node) {
@@ -291,5 +377,5 @@
     old.forEach((n) => keep.appendChild(n));
   }
 
-  global.JoshToys = Object.assign(api, { toy, place, load, cover, dress, PATIENCE_MS });
+  global.JoshToys = Object.assign(api, { toy, crate, letterBalloon, units, isoStack, place, load, cover, dress, PATIENCE_MS });
 })(typeof window !== "undefined" ? window : globalThis);

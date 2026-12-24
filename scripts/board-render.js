@@ -197,7 +197,7 @@
   }
 
   // ---- Faces --------------------------------------------------------------
-  // A person's face: a JoshArt.friend portrait (content.js FRIENDS) or an emoji.
+  // A person's face: a JoshArt.friend portrait (content.js FRIENDS), one of the family's, or an emoji.
   function faceHTML(person) {
     if (!person) return "";
     if (person.face && global.JoshArt && global.JoshArt.friend) {
@@ -205,7 +205,8 @@
       const spec = (C.FRIENDS || []).find((f) => f.name === person.face);
       if (spec) { try { return global.JoshArt.friend(spec.art || {}); } catch (e) { /* the emoji below */ } }
     }
-    return '<span class="bn-emoji">' + esc(person.emoji || "🙂") + "</span>";
+    const old = '<span class="bn-emoji">' + esc(person.emoji || "🙂") + "</span>";
+    return global.JoshArt && global.JoshArt.family ? global.JoshArt.family(person.say, old) : old;
   }
 
   // ---- Tokens ---------------------------------------------------------------

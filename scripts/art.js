@@ -382,6 +382,13 @@
     const T = global.JoshToys;
     return spec.pic && T && T.cover ? T.cover(spec.pic, 2, svg, true) : svg;
   }
+  // Mom, Dad and Grandma, a portrait each off one sheet (tools/buddy-art.py), over
+  // whatever the page showed before (an emoji). Anyone else is that emoji.
+  const FAMILY = ["Mom", "Dad", "Grandma"];
+  function family(name, old) {
+    const T = global.JoshToys, k = FAMILY.indexOf(name);
+    return k >= 0 && T && T.cover ? T.cover("family", k, old, true) : old;
+  }
 
   // "What's Missing?" scenes — each is a set of named parts drawn from basic
   // shapes. fixable(name, without) draws the whole picture EXCEPT the `without`
@@ -447,6 +454,6 @@
     cent: (n) => '<span class="cent cent--' + (n === 5 ? "nickel" : "penny") + '">' + n + "¢</span>",
   };
 
-  global.JoshArt = { hero, numberFriend, pup, truck, star, rocket, balloon, home, kid, friend, fixable, shade, pic, CROWD };
+  global.JoshArt = { hero, numberFriend, pup, truck, star, rocket, balloon, home, kid, friend, family, fixable, shade, pic, CROWD };
   if (typeof module !== "undefined" && module.exports) module.exports = global.JoshArt;
 })(typeof window !== "undefined" ? window : globalThis);

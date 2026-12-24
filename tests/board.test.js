@@ -2655,8 +2655,9 @@ test("🚪 a whole Shut the Doors against the computer: roll, tap the door that 
     }
     if (!shutSeen && s.seats[s.mover].shut.length) {
       shutSeen = true;
-      const sh = await page.evaluate(() => [...document.querySelectorAll(".bn-doors__grid .bn-door--shut")].map((b) => ({ tag: b.tagName, pips: b.querySelectorAll(".bn-pip").length, bg: getComputedStyle(b).backgroundImage })));
-      assert.ok(sh.length && sh.every((d) => d.tag === "SPAN" && d.pips === 0 && /linear-gradient/.test(d.bg)), `a shut door is a closed WOODEN door, not a button, no dots (${JSON.stringify(sh)})`);
+      const sh = await page.evaluate(() => [...document.querySelectorAll(".bn-doors__grid .bn-door--shut")].map((b) => ({ tag: b.tagName, pips: b.querySelectorAll(".bn-pip").length, bg: getComputedStyle(b).backgroundImage, at: getComputedStyle(b).backgroundPosition })));
+      const openAt = await page.evaluate(() => { const b = document.querySelector(".bn-doors__grid button.bn-door"); return b ? getComputedStyle(b).backgroundPosition : ""; });
+      assert.ok(sh.length && sh.every((d) => d.tag === "SPAN" && d.pips === 0 && /gntiles/.test(d.bg) && d.at.split(",")[0] === "80% 0px" && d.at !== openAt), `a shut door is a closed WOODEN door, not a button, no dots (${JSON.stringify(sh)})`);
     }
     const open = [1, 2, 3, 4, 5, 6].filter((n) => s.seats[s.mover].shut.indexOf(n) < 0);
     const wrong = open.find((n) => !ways.some((w) => w.indexOf(n) >= 0));
@@ -4429,10 +4430,19 @@ test("🃏 a whole Top Card against the computer: his three cards are big button
     } else { leads++; assert.deepEqual(d.table, [null, null], "a fresh trick: the table is clear"); }
     const v = await page.evaluate(() => window.BoardLogic.topBest(window.__BOARD.state()));
     const wins = s.phase === "follow" && v > s.table[1];
+    // the glow is short at the test's quick pace: watch for it from before the tap, or a
+    // busy machine looks too late and misses it
+    await page.evaluate(() => {
+      window.__glowed = false;
+      const see = () => { const sp = document.querySelectorAll(".bn-top__spot")[0]; if (sp && sp.classList.contains("bn-top__spot--win")) window.__glowed = true; };
+      if (window.__glowEye) window.__glowEye.disconnect();
+      window.__glowEye = new MutationObserver(see);
+      window.__glowEye.observe(document.querySelector("#screen-board-play"), { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] });
+    });
     await page.locator('.bn-top__hand button.bn-tc[data-v="' + v + '"]').click();
     if (wins) {
       // the bigger card glows on his side
-      await page.waitForFunction(() => { const sp = document.querySelectorAll(".bn-top__spot")[0]; return sp && sp.classList.contains("bn-top__spot--win"); }, null, { timeout: 5000 });
+      await page.waitForFunction(() => window.__glowed, null, { timeout: 5000 });
       won++;
     }
   }

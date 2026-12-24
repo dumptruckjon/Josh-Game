@@ -93,7 +93,10 @@
   function navScreen(s, onShow) {
     s.__start = function () {};
     s.__started = true;
-    s.__onShow = function () { if (onShow) onShow(); };
+    s.__onShow = function () {
+      if (window.JoshToys && !s.classList.contains("stickers")) window.JoshToys.place(window.JoshToys.ROOMS.hl, s); // her menus stand in her teahouse too (not her book: its stickers are see-through until she wins them)
+      if (onShow) onShow();
+    };
   }
 
   // AUDIT 2026-07: her shell used the SAME 🏠 for two different

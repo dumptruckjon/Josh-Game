@@ -112,59 +112,40 @@
     title: "Follow the Path",
     skill: "lacing / fine-motor [W]",
     start(api) {
-      const ROUNDS = 3;
-      let round = 0, step = 0, dots = [];
-      const stage = api.el("div", { class: "trace__stage" });
-      api.stage.append(stage);
+      const TR = window.JoshTrace, TOY = window.JoshToys;
+      const roads = api.shuffle(C.ROADS.slice());
+      let round = 0;
 
+      // The car drives the road home: along it under his finger, or from stop to stop.
       function newRound() {
-        const path = api.randItem(C.PATHS);
-        step = 0; dots = [];
-        api.setPrompt("Follow the path — green to red!", ["🟢", "👉", "🔴"]);
+        api.setPrompt("Drive the car home!", ["🚗", "〰️", "🏠"], "Drive the car home. Follow the road!");
         api.speak();
-        stage.innerHTML = "";
-
-        const svgNS = "http://www.w3.org/2000/svg";
-        const svg = document.createElementNS(svgNS, "svg");
-        svg.setAttribute("class", "trace__line");
-        svg.setAttribute("viewBox", "0 0 100 100");
-        svg.setAttribute("preserveAspectRatio", "none");
-        const poly = document.createElementNS(svgNS, "polyline");
-        poly.setAttribute("points", path.map((p) => p.x + "," + p.y).join(" "));
-        poly.setAttribute("fill", "none");
-        poly.setAttribute("stroke", "#b7c6d6");
-        poly.setAttribute("stroke-width", "2.5");
-        poly.setAttribute("stroke-dasharray", "5 4");
-        poly.setAttribute("stroke-linecap", "round");
-        svg.appendChild(poly);
-        stage.appendChild(svg);
-
-        path.forEach((p, i) => {
-          const isStart = i === 0, isEnd = i === path.length - 1;
-          const dot = api.el("button", {
-            class: "trace__dot tap" + (isStart ? " trace__dot--start" : "") + (isEnd ? " trace__dot--end" : ""),
-            type: "button", dataset: i === 0 ? { correct: "1" } : {},
-            aria: { label: isStart ? "start" : isEnd ? "finish" : "step " + i },
-          }, [isStart ? "🟢" : isEnd ? "🔴" : String(i + 1)]);
-          dot.style.left = p.x + "%";
-          dot.style.top = p.y + "%";
-          dot.addEventListener("click", () => {
-            if (i === step) {
-              dot.classList.add("trace__dot--done");
-              step += 1;
-              delete dot.dataset.correct;
-              if (step >= path.length) {
-                round += 1;
-                if (round >= ROUNDS) api.win();
-                else { api.roundWin(); api.nextRound(newRound); }
-              } else if (dots[step]) {
-                dots[step].dataset.correct = "1";
-              }
-            } else api.tryAgain(dot);
-          });
-          stage.appendChild(dot);
-          dots.push(dot);
+        api.stage.innerHTML = "";
+        const road = roads[round % roads.length], end = road[road.length - 1];
+        const car = TOY.toy("homecar", () => "🚗");
+        const home = api.el("div", { class: "tr__home", aria: { hidden: "true" } }, [TOY.toy("house", () => "🏠").el]);
+        home.style.left = end[0] + "%"; home.style.top = end[1] + "%";
+        const b = TR.board({
+          strokes: [road], look: "tr--road", tip: car.el,
+          label: (i) => (i === road.length - 1 ? "🏁" : String(i + 1)), quiet: (i) => i === road.length - 1, aria: (i) => (i === road.length - 1 ? "home" : "stop " + (i + 1)),
+          // it is drawn facing right, so it turns round when the road goes left
+          onMove(at, to) { if (to && Math.abs(to[0] - at[0]) > 0.05) car.el.style.setProperty("--way", to[0] < at[0] ? "-1" : "1"); },
+          onDone(ms) {
+            round += 1;
+            home.classList.add("tr__home--in");
+            if (round >= roads.length) { api.win({ say: "You drove home every time!", after: ms + 500 }); return; }
+            api.roundWin({ say: "Home!" });
+            api.nextRound(newRound, ms + 1100);
+          },
         });
+        b.el.insertBefore(home, b.el.querySelector(".tr__edgebox"));
+        // bushes, wherever the road is not
+        TR.clearOf(b.stops, 4).forEach(([x, y]) => {
+          const bush = api.el("div", { class: "tr__bush", aria: { hidden: "true" } }, [TOY.toy("bush", () => "🌳").el]);
+          bush.style.left = x + "%"; bush.style.top = y + "%";
+          b.el.insertBefore(bush, home);
+        });
+        api.stage.append(b.el);
       }
       newRound();
     },
@@ -1141,7 +1122,7 @@
           api.say("You found " + c.say + "!");
           found += 1;
           if (found >= targets.length) {
-            api.stage.appendChild(api.el("div", { class: "grandma__pop pop", aria: { hidden: "true" } }, ["👵🏻"]));
+            api.stage.appendChild(api.el("div", { class: "grandma__pop pop", aria: { hidden: "true" } }, [api.el("span", { class: "grandma__face", html: window.JoshArt && window.JoshArt.family ? window.JoshArt.family("Grandma", "👵🏻") : "👵🏻" })]));
             try { if (A && A.say) A.say("谢谢", { lang: "zh-CN" }); } catch (e) { /* ignore */ }
             api.win({ say: "Thank you, Josh!" });
           }
@@ -1397,6 +1378,7 @@
     start(api) {
       const A = window.JoshAudio || { tone() {}, unlock() {} };
       const NOTES = api.C.TEAM_SONG || [];
+      const BELL = { C: 0, G: 3, A: 4 }; // low notes are big bells, as on the Music Pad
       let friend = api.friend(); if (friend.name === "Josh") friend = api.friend();
       const players = [{ name: "Josh", emoji: "🕷️" }, { name: friend.name, emoji: "🕸️", art: friend.art }];
       let turn = 0, step = 0;
@@ -1407,25 +1389,27 @@
       staff.addEventListener("pointerdown", function warm() { if (A.unlock) A.unlock(); staff.removeEventListener("pointerdown", warm); }, { once: true });
 
       const pads = NOTES.map((note, i) => {
+        const bell = window.JoshToys.toy("bells", () => "🔔"); bell.show(BELL[note.name] * 2);
         const b = api.el("button", {
-          class: "choice song__note tap", type: "button", style: { background: note.color },
-          aria: { label: "note " + (i + 1) }, text: String(i + 1),
-        });
+          class: "song__note tap", type: "button", aria: { label: "note " + (i + 1) },
+        }, [bell.el, api.el("span", { class: "song__num" }, [String(i + 1)])]);
         b.addEventListener("click", () => {
           if (i !== step) { api.tryAgain(b); return; }
           try { if (A.tone) A.tone(note.freq, { duration: 0.4 }); } catch (e) { /* ignore */ }
           b.classList.remove("song__note--play"); void b.offsetWidth; b.classList.add("song__note--play");
+          bell.play([BELL[note.name] * 2 + 1, BELL[note.name] * 2], 420);
           delete b.dataset.correct;
           step += 1;
           if (step >= NOTES.length) {
             // play the whole tune back — staggered so the notes sound in sequence
-            NOTES.forEach((n, k) => { setTimeout(() => api.tone(n.freq, { duration: 0.3 }), k * 340); });
-            api.win({ say: "You played the whole song together! Twinkle twinkle!" });
+            NOTES.forEach((n, k) => { setTimeout(() => { api.tone(n.freq, { duration: 0.3 }); pads[k].__ring(); }, 500 + k * 340); });
+            api.win({ after: 500 + NOTES.length * 340, say: "You played the whole song together! Twinkle twinkle!" });
             return;
           }
           turn = turn === 0 ? 1 : 0;
           flag();
         });
+        b.__ring = () => bell.play([BELL[note.name] * 2 + 1, BELL[note.name] * 2], 300);
         staff.appendChild(b); return b;
       });
       function flag() {
@@ -1521,21 +1505,25 @@
       const players = [{ name: "Josh", emoji: "🕷️", art: (FRIENDS.find((f) => f.name === "Josh") || {}).art }, { name: friend.name, emoji: "🕸️", art: friend.art }];
       let round = 0, leader = 0, target = -1, lastTarget = -1;
 
-      const turnEl = api.el("div", { class: "coop__turn", aria: { live: "polite" } });
+      // both players are on the page the whole time; what changes is their job
+      const who = api.el("div", { class: "copy__who", role: "img" });
+      const jobs = players.map((p) => { const j = api.el("span", { class: "copy__job" }); who.append(api.el("span", { class: "copy__face", aria: { hidden: "true" } }, [coopFace(p), j])); return j; });
       const padRow = api.el("div", { class: "choices choices--3 copy__pads" });
-      api.stage.append(turnEl, padRow);
+      api.stage.append(who, padRow);
 
       const pads = PADS.map((p, i) => {
-        const b = api.el("button", { class: "choice copy__pad tap", type: "button", style: { background: p.color }, aria: { label: p.name }, text: "" });
+        const light = window.JoshToys.toy("lamp", () => ""); light.show(5 + i);
+        const b = api.el("button", { class: "copy__pad tap", type: "button", aria: { label: p.name } }, [light.el]);
+        b.__light = (on) => { b.classList.toggle("copy__pad--lit", on); light.show(on ? 2 + i : 5 + i); };
         b.addEventListener("click", () => {
           if (i !== target) { api.tryAgain(b); return; }
-          b.classList.remove("copy__pad--lit");
+          light.play([5 + i, 2 + i, 5 + i], 180); b.classList.remove("copy__pad--lit");
           delete b.dataset.correct;
           api.say(PADS[i].name + "!");
           round += 1;
           if (round >= ROUNDS) { api.win({ say: "Great copying, team! You did it together!" }); return; }
           leader = leader === 0 ? 1 : 0;
-          api.nextRound(newRound, 500);
+          api.nextRound(newRound, 800);
         });
         padRow.appendChild(b); return b;
       });
@@ -1545,11 +1533,11 @@
         lastTarget = target;
         const follower = leader === 0 ? 1 : 0;
         pads.forEach((b, i) => {
-          b.classList.toggle("copy__pad--lit", i === target);
+          b.__light(i === target);
           if (i === target) b.dataset.correct = "1"; else delete b.dataset.correct;
         });
-        turnEl.innerHTML = "";
-        turnEl.append(document.createTextNode(players[leader].name + " shows — " + players[follower].name + " copies!"));
+        jobs.forEach((j, i) => { j.textContent = i === leader ? "💡" : "👆"; j.parentElement.classList.toggle("copy__face--go", i === follower); });
+        who.setAttribute("aria-label", players[leader].name + " shows, " + players[follower].name + " copies");
         api.setPrompt(players[leader].name + " shows, " + players[follower].name + " copies!", ["🪞", "👀", "👆"], players[leader].name + " shows, " + players[follower].name + " copies!" + " " + (PADS[target].name));
         api.speak();
       }
@@ -1622,8 +1610,8 @@
       api.stage.append(grid);
       cards.forEach((c) => {
         const b = api.el("button", {
-          class: "choice thanks__card tap" + (c.art ? " art-fill" : ""), type: "button", dataset: { toy: "1" }, aria: { label: "thank " + c.name },
-          html: (c.art && window.JoshArt && window.JoshArt.friend) ? window.JoshArt.friend(c.art) : (c.emoji || "🧑"),
+          class: "choice thanks__card tap art-fill", type: "button", dataset: { toy: "1" }, aria: { label: "thank " + c.name },
+          html: (c.art && window.JoshArt && window.JoshArt.friend) ? window.JoshArt.friend(c.art) : window.JoshArt && window.JoshArt.family ? window.JoshArt.family(c.name, c.emoji || "🧑") : (c.emoji || "🧑"),
         });
         b.addEventListener("click", () => {
           api.tickPlay();

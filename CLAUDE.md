@@ -11111,7 +11111,8 @@ tooling.
 │                               #   (once per input event), and the same words twice in a turn are said once — `lineKey` owns
 │                               #   "same words". Nothing else may call speechSynthesis.speak/cancel (the router's nav cancel excepted)
 │   ├── art.js                  # window.JoshArt — original homage SVG (hero/pup/numberFriend/friend/truck/rocket/fixable-scenes/…), lit from the upper LEFT (the fort's own LIGHT) via `lit()` + index.html's shared gradients; NO <defs>, NO <filter>, every ref carries a ` none` fallback
-│   ├── toys.js                 # 🧸 window.JoshToys (dual export) — the ONE owner of the rendered pictures in Josh's games: `toy(id, standIn)` (an element with show(frame) / play(frames, ms)), `place(id, stage)` (the scene behind a game, portrait only), the SHEETS table a test holds to the files and the tool, and the old drawing that stands in after 700ms or a lost picture
+│   ├── toys.js                 # 🧸 window.JoshToys (dual export) — the ONE owner of the rendered pictures in Josh's games: `toy(id, standIn)` (an element with show(frame) / play(frames, ms)), `place(id, stage)` (the scene behind a game, portrait only), `ROOMS` (which room each shelf's games stand in when they have no scene of their own), the SHEETS table a test holds to the files and the tool, and the old drawing that stands in after 700ms or a lost picture
+│   ├── trace.js                # ✏️ window.JoshTrace (the shapes and the finger's rule are a dual export) — the ONE owner of following a line with one finger: Letter Maker, Little Letter Maker, Number Maker, Dot to Dot, ABC Dots and Follow the Path all draw through `board()`. He taps the next dot (the crayon draws there itself) or drags (the line grows under his finger, with a lot of room to wander). A shape is content.js data: STROKES (how every letter and number is written), DOT_PICTURES, ROADS
 │   ├── stickers.js             # window.JoshProgress (THE owner of josh-won-* flags) + window.JoshStickers.artFor (deterministic sticker per game)
 │   ├── buddy.js                # window.JoshBuddy (THE owner of josh-buddy) — pick-a-companion roster + home companion + themed win art
 │   ├── framework.js            # Game registry + screen chrome + shared game API + the TEST CONTRACT;
@@ -11253,7 +11254,7 @@ tooling.
 │   ├── toy-art.py              # 🧸 the pictures in Josh's games: each toy a function of its frame number, built from jig-art.py's blocks and path traced with Blender into one sheet (`/usr/bin/python3.11` with `pip install bpy==4.2.0 pillow`; `--draft` to look, `--only 3,8` for some frames, `--redo 6` to make one again, JOBS and THREADS for how much of the machine)
 │   ├── town-art.py             # 🧸 the pictures in New Worlds (the digger, the kitchen's foods, the street, the garden bed, the trains and their track, the animal band, Shape Builder's blocks, the marble's ramps and bucket, a theatre and a playroom to stand in): the same workshop as toy-art.py, which it imports, with the same options
 │   ├── cover-art.py            # 🧸 the covers: a picture for every world on the front door (Josh and his grandma among them), for each of the New Worlds, for the eleven tiles on his own home and for all 44 Game Night boxes; the same workshop again, and `fit()` fills each frame by measuring the model through the camera
-│   ├── buddy-art.py            # 🧸 his fifteen buddies (five friends, three web heroes, three pups, three number friends, a star): a sheet each, saying hello and cheering, and for the friends a portrait; and the CROWDS, small, one sheet each: the heroes to tell apart by color, all six rescue pups, the number friends 1 to 10; the same workshop again
+│   ├── buddy-art.py            # 🧸 his fifteen buddies (five friends, three web heroes, three pups, three number friends, a star): a sheet each, saying hello and cheering, and for the friends a portrait; his FAMILY (Mom, Dad, Grandma: a portrait each, `JoshArt.family`); and the CROWDS, small, one sheet each: the heroes to tell apart by color, all six rescue pups, the number friends 1 to 10; the same workshop again
 │   ├── poopa-art.py            # 💩 cuts Josh's drawings out of photographs of his pages (hand-typed polygons) and draws the junk in the same pencil and crayon, into assets/poopa and scripts/poopa-art.js. The photographs are NOT in the repo and never go in it: `python3 -I tools/poopa-art.py <folder of page photos> --out assets/poopa`
 │   ├── map-gen.js              # 🗺️ builds scripts/map-shapes.js: `node tools/map-gen.js <dir>` where <dir> holds Natural Earth geojson (110m/50m countries, 10m states) and d3-geo; every place is a real [lon, lat] in content.js, a pin sits on its spot or is moved with a line to it
 │   ├── ci-triage.js            # 🔧 CI failure classifier: reads a test run (TAP) or a GitHub job log and
@@ -17388,3 +17389,41 @@ while its picture did not, white words on a pale page when the night picture ste
 aside in landscape, and a test that measured a picture's empty frame instead of its
 ink. The words over a scene need a background of their own, under the picture, for the
 moments when the picture is not there.
+
+**THE PIECES THIRTY-SIX GAMES SHARE (2026-12; PLAN_TOYS.md, part 9), and what they
+showed.** (1) **He traced over a line that was already there, and two letters were
+taught the wrong way round**: O and o went clockwise, and the lower half of s turned
+back on itself. The dots were "simple open letters", so nobody had asked which way a
+hand goes. How each letter is written is data now (`STROKES`), restated by hand in
+content.test.js: how many strokes, where it starts, which way it goes first. (2) **Six
+copies of one mechanic is six places to be wrong**; `scripts/trace.js` owns it, and a
+new tracing game is a shape and a sentence. (3) **Something that hangs past the right
+edge makes the whole page taller, not only wider**: a phone zooms out to fit it, so a
+crayon at the edge of the paper read as "118px too tall". Give it a box that ends where
+the screen does. (4) **A thing that goes INTO another thing needs that thing twice**:
+the crate, what is in it, and the crate's front again on top. (5) A test of a finger
+must wait for the page to have seen its last move before it reads the line.
+
+**A ROOM BEHIND EVERY GAME (2026-12; PLAN_TOYS.md, part 10), and what a busy picture
+does to a page made for a plain sky.** (1) **Every see-through thing had been designed
+against one pale color.** Cards at half strength, dashed slots, words with no background:
+all fine for months, all unreadable the day a bookcase stood behind them. List
+them first (any background under 85%, any picture with none); the test then hides the
+ink of every word in all 260 games and reads the pixels behind it. (2) **A counting game's
+things need a mat**: little animals over little trees is a different, harder question. (3)
+**One rule in the framework beat 200 calls in 200 games**, and it found a use for something
+every game already declared: its shelf. (4) **Keep the middle of a scene empty.** The first
+living room had a sofa across it and the scale stood on the cushions. (5) A pale plate that
+is right for one line is wrong for the next one wearing the same class (`.hl-bigline` is
+cream on dark, `.hl-festitem` dark on cream): only a test over every game saw it.
+
+**GAME NIGHT ON A REAL TABLE (2026-12; PLAN_TOYS.md, part 11).** (1) **A warm picture
+swallows warm things**: pale sand on pale wood had no edge. Whatever lies on a scene needs
+a rim of its own. (2) **Look at a picture at the size it is used**: the mouse seen from
+above was a fine mouse on the sheet and a grey blob in a 56px ring; turned to face him,
+with big ears, it is a mouse. (3) **Measure letters, not their line**: a word's box has
+empty space above and below, and the dots under a door's number were read as being behind
+it. (4) **A place and a sheet may not share a name** (`table`): one loads, and the other
+quietly gets its picture. (5) The first runs of two older parts' tests failed only in the
+full run: each leaned on a page the test before it had left (a listener with the same
+name, a word already on the paper). A test that needs a fresh page opens one.

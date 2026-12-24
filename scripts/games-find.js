@@ -205,56 +205,29 @@
     title: "Dot to Dot",
     skill: "number order / reveal",
     start(api) {
-      const ROUNDS = 3;
-      let round = 0, step = 0, dots = [];
-      const stage = api.el("div", { class: "trace__stage" });
-      const reveal = api.el("div", { class: "dot__reveal", aria: { hidden: "true" } });
-      stage.appendChild(reveal);
-      api.stage.append(stage);
-
+      const pics = window.JoshTrace.pickPictures(api.C.DOT_PICTURES, api.shuffle);
+      let round = 0;
       function newRound() {
-        const path = api.randItem(api.C.PATHS);
-        const rv = api.randItem(api.C.REVEALS);
-        step = 0; dots = [];
-        // Do NOT clear the reveal here: the previous round set it and it fades on
-        // its own (CSS). Clearing synchronously would wipe it before it ever paints.
+        const p = pics[round];
         api.setPrompt("Tap the numbers in order: 1, 2, 3…", ["👆", "🔢", "✨"]);
         api.speak();
-        [...stage.querySelectorAll(".trace__dot, .trace__line")].forEach((n) => n.remove());
-
-        const svgNS = "http://www.w3.org/2000/svg";
-        const svg = document.createElementNS(svgNS, "svg");
-        svg.setAttribute("class", "trace__line");
-        svg.setAttribute("viewBox", "0 0 100 100");
-        svg.setAttribute("preserveAspectRatio", "none");
-        const poly = document.createElementNS(svgNS, "polyline");
-        poly.setAttribute("points", path.map((p) => p.x + "," + p.y).join(" "));
-        poly.setAttribute("fill", "none"); poly.setAttribute("stroke", "#b7c6d6");
-        poly.setAttribute("stroke-width", "2.5"); poly.setAttribute("stroke-dasharray", "5 4"); poly.setAttribute("stroke-linecap", "round");
-        svg.appendChild(poly);
-        stage.appendChild(svg);
-
-        path.forEach((p, i) => {
-          const dot = api.el("button", {
-            class: "trace__dot tap", type: "button",
-            dataset: i === 0 ? { correct: "1" } : {}, aria: { label: "dot " + (i + 1) },
-          }, [String(i + 1)]);
-          dot.style.left = p.x + "%"; dot.style.top = p.y + "%";
-          dot.addEventListener("click", () => {
-            if (i === step) {
-              dot.classList.add("trace__dot--done");
-              delete dot.dataset.correct;
-              step += 1;
-              if (step >= path.length) {
-                reveal.textContent = rv;
-                reveal.classList.remove("dot__reveal--on"); void reveal.offsetWidth; reveal.classList.add("dot__reveal--on");
-                round += 1;
-                if (round >= ROUNDS) api.win(); else { api.roundWin(); api.nextRound(newRound); }
-              } else if (dots[step]) dots[step].dataset.correct = "1";
-            } else api.tryAgain(dot);
-          });
-          stage.appendChild(dot); dots.push(dot);
+        api.stage.innerHTML = "";
+        // the picture is under the paper the whole time, exactly the shape he draws
+        const pic = window.JoshToys.toy("dotpics", () => "");
+        pic.show(p.frame);
+        const sheet = api.el("div", { class: "tr__pic", aria: { hidden: "true" } }, [pic.el]);
+        const b = window.JoshTrace.board({
+          strokes: [p.line], shut: true, all: true, look: "tr--dots", tip: window.JoshTrace.crayon(round), sheet,
+          onWrong: (dot) => api.tryAgain(dot),
+          onDone(ms) {
+            b.el.style.setProperty("--wait", ms + "ms");
+            round += 1;
+            if (round >= pics.length) { api.win({ say: "It's " + p.name + "! You joined every dot!", after: ms + 900 }); return; }
+            api.roundWin({ say: "It's " + p.name + "!" });
+            api.nextRound(newRound, ms + 2000);
+          },
         });
+        api.stage.append(b.el);
       }
       newRound();
     },
@@ -547,16 +520,17 @@
         api.speak();
         targetEl.textContent = r.target;
         field.innerHTML = "";
-        r.cells.forEach((cell) => {
+        r.cells.forEach((cell, k) => {
+          const balloon = window.JoshToys.letterBalloon(k, cell.ch);
           const b = api.el("button", {
             class: "lh__balloon tap", type: "button",
             dataset: cell.correct ? { correct: "1" } : {}, aria: { label: cell.ch },
-          }, [cell.ch]);
+          }, [balloon.el]);
           b.addEventListener("click", () => {
             if (!cell.correct) { api.tryAgain(b); return; }
             if (b.dataset.done) return;
             b.dataset.done = "1"; delete b.dataset.correct;
-            b.classList.add("lh__balloon--pop");
+            b.classList.add("lh__balloon--pop"); balloon.pop();
             api.say(cell.ch === cell.ch.toLowerCase() ? "Little " + r.target + "!" : r.target + "!");
             need -= 1;
             if (need <= 0) {
@@ -594,15 +568,16 @@
         api.speak();
         targetEl.textContent = r.target;
         field.innerHTML = "";
-        r.cells.forEach((cell) => {
+        r.cells.forEach((cell, k) => {
+          const balloon = window.JoshToys.letterBalloon(k, cell.ch);
           const b = api.el("button", {
             class: "lh__balloon tap", type: "button",
             dataset: cell.correct ? { correct: "1" } : {}, aria: { label: cell.ch },
-          }, [cell.ch]);
+          }, [balloon.el]);
           b.addEventListener("click", () => {
             if (!cell.correct) { api.tryAgain(b); return; }
             if (b.dataset.done) return;
-            b.dataset.done = "1"; delete b.dataset.correct; b.classList.add("lh__balloon--pop");
+            b.dataset.done = "1"; delete b.dataset.correct; b.classList.add("lh__balloon--pop"); balloon.pop();
             api.say(r.target + "!");
             need -= 1;
             if (need <= 0) { round += 1; if (round >= ROUNDS) api.win({ say: "You found every number!" }); else { api.roundWin(); api.nextRound(newRound); } }
@@ -624,7 +599,14 @@
       const ROUNDS = 3;
       let round = 0, need = 0;
       const grid = api.el("div", { class: "star__field" });
-      api.stage.append(grid);
+      // the stars he finds are joined up in the order he finds them
+      const NS = "http://www.w3.org/2000/svg", sky = document.createElementNS(NS, "svg"), join = document.createElementNS(NS, "polyline");
+      sky.setAttribute("class", "star__lines"); sky.setAttribute("viewBox", "0 0 100 100"); sky.setAttribute("preserveAspectRatio", "none"); sky.setAttribute("aria-hidden", "true");
+      sky.append(join);
+      api.stage.append(api.el("div", { class: "star__sky" }, [grid, sky]));
+      window.JoshToys.place("night", api.stage);
+      const SKY = ["⭐", null].concat(api.C.STAR_POOL); // the sheet's own order: a star, a found one, then the rest
+      let found = [];
       function newRound() {
         const K = api.shouldRamp(2) ? 4 : 3;
         const distract = (api.C.STAR_POOL || ["🌙", "🚀"]);
@@ -632,27 +614,30 @@
           ...Array.from({ length: K }, () => ({ emoji: "⭐", correct: true })),
           ...Array.from({ length: 9 - K }, () => ({ emoji: api.randItem(distract), correct: false })),
         ]);
-        need = K;
+        need = K; found = []; join.setAttribute("points", "");
         api.setPrompt("Find and tap all the stars!", ["🌟", "👀", "👆"]);
         api.speak();
         grid.classList.remove("star__field--constellation");
         grid.innerHTML = "";
-        cells.forEach((cell) => {
+        cells.forEach((cell, k) => {
+          const pic = window.JoshToys.toy("skybits", () => cell.emoji); pic.show(SKY.indexOf(cell.emoji));
           const b = api.el("button", {
-            class: "choice star__cell tap", type: "button",
+            class: "star__cell tap", type: "button",
             dataset: cell.correct ? { correct: "1" } : {}, aria: { label: cell.correct ? "star" : "not a star" },
-          }, [cell.emoji]);
+          }, [pic.el]);
           b.addEventListener("click", () => {
             if (!cell.correct) { api.tryAgain(b); return; }
             if (b.dataset.done) return;
-            b.dataset.done = "1"; delete b.dataset.correct; b.classList.add("star__cell--lit");
+            b.dataset.done = "1"; delete b.dataset.correct; b.classList.add("star__cell--lit"); pic.show(1);
+            found.push([(k % 3 + 0.5) / 3 * 100, (Math.floor(k / 3) + 0.5) / 3 * 100]);
+            join.setAttribute("points", found.concat(need === 1 ? [found[0]] : []).map((p) => p.map((v) => v.toFixed(1)).join(",")).join(" "));
             api.say("Star!");
             need -= 1;
             if (need <= 0) {
               grid.classList.add("star__field--constellation");
               round += 1;
-              if (round >= ROUNDS) api.win({ say: "You found every star! Look — a constellation!" });
-              else { api.roundWin(); api.nextRound(newRound, 700); }
+              if (round >= ROUNDS) api.win({ say: "You found every star! Look — a constellation!", after: 900 });
+              else { api.roundWin(); api.nextRound(newRound, 1300); }
             }
           });
           grid.appendChild(b);

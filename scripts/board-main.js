@@ -266,10 +266,10 @@
       '<button class="bn-keep tap" type="button" hidden></button>' +
       '<div class="bn-modes" role="list">' +
         '<button class="bn-mode bn-mode--cpu tap" type="button" role="listitem" data-mode="cpu" aria-label="' + SAY.cpu + '">' +
-          '<span class="bn-mode__pic" aria-hidden="true"><span class="bn-tablet">🙂</span></span>' +
+          '<span class="bn-mode__pic" aria-hidden="true"><span class="bn-tablet"></span></span>' +
           '<span class="bn-mode__label">a friend in the phone</span></button>' +
         '<button class="bn-mode bn-mode--here tap" type="button" role="listitem" data-mode="here" aria-label="' + SAY.here + '">' +
-          '<span class="bn-mode__pic" aria-hidden="true">🙋</span>' +
+          '<span class="bn-mode__pic bn-mode__two" aria-hidden="true"><span></span><span></span></span>' +
           '<span class="bn-mode__label">a friend here with me</span></button>' +
       "</div>");
     who.querySelector(".bn-whoback").addEventListener("click", () => { location.hash = "#board-home"; });
@@ -655,6 +655,8 @@
   // the who/pick screens for TONIGHT: the three pictures, in order
   function nightPicHTML() { return '<span class="bn-gamepic__night">' + tonight().map((id) => '<span class="bn-gamepic__one">' + boxPic(DATA.box(id)) + "</span>").join("") + "</span>"; }
   function paintWho() {
+    // (their pictures only now: built with the page, they were fetched when the site opened)
+    [[".bn-tablet", "river"], [".bn-mode__two > :first-child", "raegar"], [".bn-mode__two > :last-child", "mom"]].forEach(([q, id]) => { const e = who.querySelector(q); if (!e.firstChild) e.innerHTML = R.faceHTML(DATA.person(id)); });
     const night = whoBox === "night";
     const b = night ? null : DATA.box(whoBox);
     who.querySelector(".bn-title").textContent = night ? "Tonight" : b.name;
@@ -1316,6 +1318,8 @@
     boardEl.style.left = "0px";
     boardEl.style.top = "0px";
   }
+  // a thing on the board, as a picture; the emoji stands in until it is here
+  const bit = (id, k, old) => (global.JoshToys ? global.JoshToys.cover(id, k, old) : old);
   // What the snowmen SHOW (`game.sv`): a part is still going on after the
   // engine has handed the turn over
   function snowView() { const st = game.st; return { parts: st.parts.map((p) => p.slice()), fresh: 0, who: -1 }; }
@@ -1330,7 +1334,10 @@
     if (has(6)) g += '<g' + pop(6) + '><path d="M32 51 Q50 58 68 51 L68 57 Q50 64 32 57 Z" fill="#e5394b" stroke="#7a1020" stroke-width="2"/><path d="M60 55 L64 72 L56 72 Z" fill="#e5394b" stroke="#7a1020" stroke-width="2"/></g>';
     if (has(5)) g += '<g' + pop(5) + '><path d="M50 35 L68 39 L50 41 Z" fill="#ff8a1f" stroke="#a34d00" stroke-width="1.6"/></g>';
     if (has(4)) g += '<g' + pop(4) + '><rect x="34" y="17" width="32" height="5" rx="2" fill="#1d1d2b"/><rect x="39" y="0" width="22" height="19" rx="2" fill="#1d1d2b"/><rect x="39" y="12" width="22" height="4" fill="#e5394b"/></g>';
-    return '<svg viewBox="0 -4 100 156" aria-hidden="true" focusable="false">' + g + "</svg>";
+    // the picture: the snow he stands on, then his parts, each a frame seen by one camera (toy-art.py gnsnow)
+    const T = global.JoshToys, order = [0, 1, 2, 3, 6, 5, 4];
+    const pics = T ? order.filter((p) => p < 2 || has(p)).map((p) => T.cover("gnsnow", p, "", true).replace('class="cover', 'class="bn-sm' + (p && p === fresh ? " bn-snow__new" : "") + " cover")).join("") : "";
+    return '<span class="bn-smen" aria-hidden="true"><svg viewBox="0 -4 100 156" focusable="false">' + g + "</svg>" + pics + "</span>";
   }
   const snowSay = (p) => DATA.SNOW_PARTS[p].say;
   function snowLabel(i, parts) {
@@ -2166,9 +2173,9 @@
     for (let r = 0; r < b.rows; r++) for (let c = 0; c < b.cols; c++) {
       const k = r * b.cols + c, here = [0, 1].filter((i) => v.mice[i] === k);
       let inner = "";
-      if (st.pots.indexOf(k) >= 0) inner = '<span class="bn-maze__pot" aria-hidden="true">🪴</span>';
-      else if (k === v.cheese) inner = '<span class="bn-maze__cheese' + (v.eaten ? " bn-maze__cheese--eaten" : "") + '" aria-hidden="true">🧀</span>';
-      for (const i of here) inner += '<span class="bn-mouse bn-mouse--' + i + (here.length === 2 ? " bn-mouse--pair" : "") + (i === turn && st.phase !== "done" ? " bn-mouse--go" : "") + '" style="border-color:' + seatPerson(i).colour + '" aria-hidden="true">🐭</span>';
+      if (st.pots.indexOf(k) >= 0) inner = '<span class="bn-maze__pot" aria-hidden="true">' + bit("gnmaze", 0, "🪴") + "</span>";
+      else if (k === v.cheese) inner = '<span class="bn-maze__cheese' + (v.eaten ? " bn-maze__cheese--eaten" : "") + '" aria-hidden="true">' + bit("gnmaze", 1, "🧀") + "</span>";
+      for (const i of here) inner += '<span class="bn-mouse bn-mouse--' + i + (here.length === 2 ? " bn-mouse--pair" : "") + (i === turn && st.phase !== "done" ? " bn-mouse--go" : "") + '" style="border-color:' + seatPerson(i).colour + '" aria-hidden="true">' + bit("gnmaze", 2 + i, "🐭") + "</span>";
       html += '<span class="bn-maze__sq' + (st.pots.indexOf(k) >= 0 ? " bn-maze__sq--pot" : "") + '">' + inner + "</span>";
     }
     const grid = mazeEl.querySelector(".bn-maze__grid");
@@ -2432,8 +2439,8 @@
     const pips = '<span class="bn-m3roll__left" aria-hidden="true">' + "●".repeat(left) + "</span>";
     const label = st.phase === "keep" ? "Roll the dice not kept again. " + left + (left === 1 ? " roll left" : " rolls left") : "Roll the three dice";
     m3El.querySelector(".bn-m3__roll").innerHTML = mine && !v.rolling
-      ? '<button class="tap bn-m3roll" type="button" aria-label="' + label + '"><span class="bn-m3roll__pic" aria-hidden="true">🎲</span>' + pips + "</button>"
-      : '<span class="bn-m3roll bn-m3roll--still" role="img" aria-label="' + label + '"><span class="bn-m3roll__pic" aria-hidden="true">🎲</span>' + pips + "</span>";
+      ? '<button class="tap bn-m3roll" type="button" aria-label="' + label + '"><span class="bn-m3roll__pic" aria-hidden="true">' + bit("gndie", 0, "🎲") + "</span>" + pips + "</button>"
+      : '<span class="bn-m3roll bn-m3roll--still" role="img" aria-label="' + label + '"><span class="bn-m3roll__pic" aria-hidden="true">' + bit("gndie", 0, "🎲") + "</span>" + pips + "</span>";
   }
   function tapRoll3(btn) {
     if (!game || game.board.game !== "match3" || game.busy || !playVisible()) return;
@@ -2510,7 +2517,7 @@
     for (let k = 0; k < v.cookies; k++) {
       const p = cookieAt(k), gold = k === 0;
       const going = k >= v.cookies - v.going || (gold && v.gold);
-      html += '<span class="bn-cookie' + (gold ? " bn-cookie--gold" : "") + (going ? " bn-cookie--go" : "") + '" style="left:' + p.x + "%;top:" + p.y + '%" aria-hidden="true">🍪</span>';
+      html += '<span class="bn-cookie' + (gold ? " bn-cookie--gold" : "") + (going ? " bn-cookie--go" : "") + '" style="left:' + p.x + "%;top:" + p.y + '%" aria-hidden="true">' + bit("gncookie", gold ? 1 : 0, "🍪") + "</span>";
     }
     jar.innerHTML = html;
     jar.setAttribute("aria-label", (v.cookies - v.going) + ((v.cookies - v.going) === 1 ? " cookie" : " cookies") + " in the jar. The last one is golden.");
@@ -3226,7 +3233,7 @@
       } else if (game.board.game === "maze") {
         // 🐭 the arrow cards are the buttons; the pad is the player's own
         // mouse (in their colour) and the ⭐s
-        act.innerHTML = '<span class="bn-card bn-card--basket"><span class="bn-mouse bn-mouse--mini" style="border-color:' + seatPerson(i).colour + '">🐭</span></span>';
+        act.innerHTML = '<span class="bn-card bn-card--basket"><span class="bn-mouse bn-mouse--mini" style="border-color:' + seatPerson(i).colour + '">' + bit("gnmaze", 2 + i, "🐭") + "</span></span>";
         pad.querySelector(".bn-pad__stars").textContent = game.shownStars[i] ? "⭐ " + game.shownStars[i] : "";
         pad.setAttribute("aria-label", nameOf(i) + (active ? ": play an arrow to move your mouse" : ": wait for your turn"));
       } else if (game.board.game === "match3") {
@@ -3338,7 +3345,7 @@
   function dieHTML(n, lit) {
     // not rolled yet: just a die to tap (an empty frame beside it read as a
     // missing picture)
-    if (!n) return '<span class="bn-die bn-die--cue" data-n="0"><span class="bn-die__cue">🎲</span></span>';
+    if (!n) return '<span class="bn-die bn-die--cue" data-n="0"><span class="bn-die__cue">' + bit("gndie", 0, "🎲") + "</span></span>";
     // 💯 a TEN is a ten-bar of golden beads (the Montessori ten): one tap,
     // ten more. Its beads stay lit until that tap, then all go dark at once.
     if (n === L.TEN) {
@@ -5105,6 +5112,7 @@
     el.__shownAt = now();
     doc.body.classList.add("board-mode");
     doc.body.classList.toggle("in-game", el === play);
+    if (global.JoshToys) global.JoshToys.place("gametable", el); // the boxes and the boards lie on a real table
     global.scrollTo(0, 0);
   }
   const GameNight = {

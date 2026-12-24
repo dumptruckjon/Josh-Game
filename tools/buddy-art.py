@@ -112,6 +112,29 @@ def hair(style, c):
         for k in range(7):
             a = math.radians(-54 + k * 18)
             sph((.94 * math.sin(a), .04 - .82 * math.cos(a), 3.12), (.2, .14, .17), c)
+    elif style == "long":          # a mom: parted at one side, down to her shoulders
+        sph((0, .2, 2.95), (1.06, .95, .87), c)
+        for s in (-1, 1):
+            tube([(s * .8, -.08, 3.1), (s * 1.0, .04, 2.6), (s * .98, .02, 2.0), (s * .86, -.02, 1.36)], .29, c, taper=[.8, 1.1, 1.2, 1])
+            sph((s * .9, .16, 2.4), (.26, .4, .8), c)
+        for x, y, z, a in ((-.62, -.55, 3.13, 34), (-.2, -.68, 3.34, 16), (.3, -.66, 3.38, -20), (.7, -.5, 3.14, -42)):
+            sph((x, y, z), (.4, .26, .24), c, (0, a, 0))
+    elif style == "short":         # a dad: short, and combed to one side
+        sph((0, .22, 2.98), (1.02, .9, .82), c)
+        for x, y, z, a in ((-.68, -.46, 3.22, 34), (-.3, -.58, 3.4, 16), (.14, -.58, 3.48, 2), (.54, -.5, 3.4, -20), (.8, -.36, 3.2, -40)):
+            sph((x, y, z), (.36, .3, .25), c, (0, a - 12, 0))
+        for s in (-1, 1):
+            sph((s * .95, -.14, 2.82), (.12, .3, .3), c)
+    elif style == "bun":           # a grandma: soft waves, and a bun with a pin
+        sph((0, .2, 2.95), (1.05, .93, .86), c)
+        sph((0, .14, 3.68), (.38, .36, .29), c)
+        tube([(-.52, .08, 3.6), (.52, .08, 3.76)], .045, "#d8322b")
+        sph((.56, .08, 3.77), .09, "#ffc93c")
+        for s in (-1, 1):
+            sph((s * .46, -.56, 3.26), (.5, .3, .25), c, (0, s * 24, 0))
+            sph((s * .95, -.06, 2.84), (.18, .4, .36), c)
+            tor((s * .36, -.88, 2.68), .25, .03, "#8a5a34", (90, 0, 0))
+        tube([(-.11, -.93, 2.7), (0, -.95, 2.73), (.11, -.93, 2.7)], .026, "#8a5a34")
     else:                          # Josh: a black fringe, and the bits that stick up
         sph((0, .2, 2.95), (1.05, .93, .86), c)
         for x, z, a in ((-.7, 3.12, 30), (-.36, 3.27, 14), (.04, 3.31, 0), (.42, 3.24, -16), (.72, 3.08, -32)):
@@ -317,6 +340,16 @@ for _k, _v in PUPS.items():
 for _k, _v in NUMS.items():
     _reg("num" + _k, lambda up, v=_v: number(*v, up))
 _reg("star", starry)
+
+# His family, a portrait each, for the places a game says who is playing or who
+# is hungry (nobody's likeness: a mom, a dad and a grandma).
+FAMILY = [("#f3d0aa", "#2a1c16", "long", "#9a4fd6"), ("#f1c9a5", "#5a3a22", "short", "#2f6fe0"), ("#f3cfae", "#d5d6de", "bun", "#d8322b")]
+
+
+@A.toy(540, 540, 3, 3)
+def t_family(i):
+    stage(True)
+    kid(*FAMILY[i], None)
 
 # The same characters small, many to a sheet, for the games that show a crowd of
 # them: the heroes to tell apart by color (scripts/toys.js HERO_HEX's order), all

@@ -1636,12 +1636,13 @@ test("no transient scale cue may make two tap targets OVERLAP", async () => {
   // stops applying (a transition left on, a `transform: none !important`), every
   // check passes forever while measuring nothing, and BOTH halves of that bit
   // here — a stray `transition` made the set read as a no-op AND made a restore
-  // read as still-scaled. Measured: 26 checks over 93 tap targets, of which 24
-  // narrow a gap (the 2 that do not are single-control screens). Without the
-  // transition kill it reads 19, so 22 is a separation, not a slack.
-  assert.ok(checks >= 15 && matched >= 40,
+  // read as still-scaled. Measured once the games had pictures (a sorting bin's
+  // sign and a letter balloon light up INSIDE their button now, so the button
+  // itself no longer grows): 10 checks over 38 tap targets, of which 8 narrow a
+  // gap. Without the transition kill it reads 4, so 6 is a separation, not a slack.
+  assert.ok(checks >= 8 && matched >= 30,
     `the sweep must find the cues on real tap targets — only ${checks} checks over ${matched} targets`);
-  assert.ok(moved >= 22,
+  assert.ok(moved >= 6,
     `the simulation must actually move the geometry — only ${moved} of ${checks} cue-checks narrowed a gap; it is measuring nothing`);
 });
 
@@ -1870,6 +1871,13 @@ test("a question stays with its answers when the screen gets TALLER", async () =
           if (node.nodeType !== 1) return;
           const cs = getComputedStyle(node);
           if (cs.visibility === "hidden" || cs.display === "none") return;
+          // a mat he can SEE (the one Build the Number's rods land on) is not
+          // emptiness; a box with no colour of its own still is
+          const mat = /^rgba?\(([^)]+)\)/.exec(cs.backgroundColor), al = mat ? mat[1].split(",").map(Number)[3] : 0;
+          if (node !== st && mat && (al === undefined || al >= 0.5)) {
+            const q = node.getBoundingClientRect();
+            if (q.height >= 1 && q.bottom <= top + 1) ink = Math.max(ink, q.bottom);
+          }
           for (const kid of node.childNodes) walk(kid);
         };
         walk(st);
@@ -2780,6 +2788,7 @@ test("🎲 Game Night: what a PAD shows stays inside its card, on every box (a s
             if (!t.textContent.trim()) continue;
             const rg = document.createRange(); rg.selectNodeContents(t);
             const e = rg.getBoundingClientRect();
+            if (!e.width) continue; // the old mark under a picture: not shown, so it has no box
             const over = Math.max(c.left - e.left, e.right - c.right, c.top - e.top, e.bottom - c.bottom);
             if (over > 1) out.push(JSON.stringify(t.textContent.trim()) + " " + over.toFixed(1) + "px out");
           }
@@ -3820,6 +3829,7 @@ test("📱 iPhone 17 Pro: every game uses its play area — tall cards, the budd
           for (let x; (x = w.nextNode());) {
             if (!x.textContent.trim()) continue;
             const rg = document.createRange(); rg.selectNodeContents(x); const q = rg.getBoundingClientRect();
+            if (!q.width) continue;            // the old mark under a picture: it is not shown, so it has no box
             if (q.left < C.left - 1 || q.right > C.right + 1) spill.push(x.textContent.trim().slice(0, 10));
           }
         }

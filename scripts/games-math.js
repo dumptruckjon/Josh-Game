@@ -551,8 +551,8 @@
       let round = 0, target = 0, total = 0;
       const targetEl = api.el("div", { class: "pv__target", aria: { hidden: "true" } });
       const built = api.el("div", { class: "pv__built" });
-      const tensBtn = api.el("button", { class: "pv__pile tap", type: "button", aria: { label: "add ten" } }, ["🔟", api.el("span", { class: "pv__plus" }, ["+10"])]);
-      const onesBtn = api.el("button", { class: "pv__pile tap", type: "button", aria: { label: "add one" } }, ["🟡", api.el("span", { class: "pv__plus" }, ["+1"])]);
+      const tensBtn = api.el("button", { class: "pv__pile tap", type: "button", aria: { label: "add ten" } }, [window.JoshToys.units(1, 0), api.el("span", { class: "pv__plus" }, ["+10"])]);
+      const onesBtn = api.el("button", { class: "pv__pile tap", type: "button", aria: { label: "add one" } }, [api.el("span", { class: "pv__one" }, [window.JoshToys.toy("isocube", () => "🟧").el]), api.el("span", { class: "pv__plus" }, ["+1"])]);
       const piles = api.el("div", { class: "pv__piles" }, [tensBtn, onesBtn]);
       const nextBtn = api.el("button", { class: "btn-big", type: "button", hidden: "" }, ["Next ▶"]);
       api.stage.append(targetEl, built, piles, nextBtn);
@@ -568,16 +568,16 @@
         onesBtn.classList.toggle("pv__pile--off", remaining < 1);
         built.innerHTML = "";
         const t = L.tensOnes(total);
-        for (let i = 0; i < t.tens; i++) built.appendChild(api.el("span", { class: "pv__ten", text: "🔟" }));
-        for (let i = 0; i < t.ones; i++) built.appendChild(api.el("span", { class: "pv__one", text: "🟡" }));
-        if (total > 0 && built.lastChild) built.lastChild.classList.add("pop"); // A#4: the newest piece pops in
+        const all = window.JoshToys.units(t.tens, t.ones);
+        built.appendChild(all);
+        if (total > 0 && all.lastChild && !t.ones) all.lastChild.classList.add("pop"); // the newest rod pops in; a one just stands on the ones
       }
       function check() {
         if (total === target) {
           delete tensBtn.dataset.correct; delete onesBtn.dataset.correct;
           round += 1;
           if (round >= ROUNDS) api.win({ say: "You built it!" });
-          else { api.roundWin(); nextBtn.hidden = false; nextBtn.dataset.correct = "1"; }
+          else { api.roundWin(); piles.hidden = true; nextBtn.hidden = false; nextBtn.dataset.correct = "1"; }
         }
       }
       function newRound() {
@@ -585,13 +585,13 @@
         target = round < 2 ? api.randInt(11, 39) : api.randInt(41, 99);
         total = 0;
         targetEl.textContent = String(target);
-        api.setPrompt("Build the number " + target + "!", ["👀", "🔟", "🟡"]);
+        api.setPrompt("Build the number " + target + "!", ["👀", "🔟", "1️⃣"]);
         api.speak();
         refresh();
       }
       tensBtn.addEventListener("click", () => { if (target - total >= 10) { total += 10; api.say(String(total)); refresh(); check(); } });
       onesBtn.addEventListener("click", () => { if (target - total >= 1) { total += 1; api.say(String(total)); refresh(); check(); } });
-      nextBtn.addEventListener("click", () => { nextBtn.hidden = true; delete nextBtn.dataset.correct; newRound(); });
+      nextBtn.addEventListener("click", () => { nextBtn.hidden = true; piles.hidden = false; delete nextBtn.dataset.correct; newRound(); });
       newRound();
       api.mascot(); // the buddy fills the empty phone below the play (iPhone 17 Pro pass)
     },
@@ -609,7 +609,8 @@
       let round = 0, target = 0, filled = 0, cells = [];
       const targetEl = api.el("div", { class: "pv__target", aria: { hidden: "true" } });
       const frame = api.el("div", { class: "tenf__grid" });
-      const extra = api.el("div", { class: "tenf__extra" });
+      const extra = api.el("div", { class: "tenf__grid tenf__grid--more" });
+      const cell = () => { const t = window.JoshToys.toy("chips", () => "⚪"); const e = api.el("span", { class: "tenf__cell" }, [t.el]); e.__chip = t; return e; };
       const wrap = api.el("div", { class: "tenf" }, [frame, extra]);
       const addBtn = api.el("button", { class: "btn-big", type: "button", dataset: { correct: "1" } }, ["➕ Add one"]);
       const nextBtn = api.el("button", { class: "btn-big", type: "button", hidden: "" }, ["Next ▶"]);
@@ -621,15 +622,14 @@
         targetEl.textContent = String(target);
         addBtn.hidden = false; addBtn.dataset.correct = "1";
         frame.innerHTML = ""; extra.innerHTML = ""; cells = [];
-        for (let i = 0; i < 10; i++) { const c = api.el("span", { class: "tenf__cell" }); frame.appendChild(c); cells.push(c); }
+        for (let i = 0; i < 20; i++) { const c = cell(); (i < 10 ? frame : extra).appendChild(c); cells.push(c); }
         api.setPrompt("Fill ten, then some more — make " + target + "!", ["👀", "🔟", "➕"]);
         api.speak();
       }
       addBtn.addEventListener("click", () => {
         if (filled >= target) return;
         filled += 1;
-        if (filled <= 10) { cells[filled - 1].classList.add("tenf__cell--on"); cells[filled - 1].textContent = "🔵"; }
-        else extra.appendChild(api.el("span", { class: "tenf__one pop" }, ["🟡"]));
+        cells[filled - 1].classList.add("tenf__cell--on", "pop"); cells[filled - 1].__chip.show(filled <= 10 ? 1 : 2);
         api.say(String(filled));
         if (filled === target) {
           delete addBtn.dataset.correct; addBtn.hidden = true;
@@ -711,7 +711,7 @@
       // at the tap, and the celebration and the next round follow the fill.
       function fillToTen(have) {
         choices.innerHTML = "";
-        const beat = (10 - have) * 45 + 140;
+        const beat = (10 - have) * 140 + 200;
         round += 1;
         if (round >= ROUNDS) api.win({ say: "You made ten!", after: beat });
         else api.nextRound(() => { api.roundWin(); api.nextRound(newRound); }, beat);
@@ -719,9 +719,9 @@
         (function step() {
           if (i >= 10) return;
           const c = cells[i];
-          if (c) { c.classList.remove("maketen__cell--empty"); c.classList.add("tenf__cell--on", "pop"); c.textContent = "🔵"; }
+          if (c) { c.classList.remove("maketen__cell--empty"); c.classList.add("tenf__cell--on", "pop"); c.__chip.show(2); }
           i += 1;
-          setTimeout(step, 45);
+          setTimeout(step, 140);
         })();
       }
       function newRound() {
@@ -731,7 +731,9 @@
         frame.innerHTML = ""; cells = [];
         for (let i = 0; i < 10; i++) {
           const on = i < r.have;
-          const c = api.el("span", { class: "tenf__cell" + (on ? " tenf__cell--on" : " maketen__cell--empty") }, [on ? "🔵" : ""]);
+          const chip = window.JoshToys.toy("chips", () => (on ? "🔵" : "⚪")); chip.show(on ? 1 : 0);
+          const c = api.el("span", { class: "tenf__cell" + (on ? " tenf__cell--on" : " maketen__cell--empty") }, [chip.el]);
+          c.__chip = chip;
           frame.appendChild(c); cells.push(c);
         }
         choices.innerHTML = "";
@@ -769,13 +771,7 @@
       api.stage.append(board, choices);
 
       function group(tens, ones) {
-        const g = api.el("div", { class: "bigadd__num" });
-        const rods = api.el("div", { class: "bigadd__rods" });
-        for (let i = 0; i < tens; i++) rods.appendChild(api.el("span", { class: "bigadd__rod", aria: { hidden: "true" } }));
-        const dots = api.el("div", { class: "bigadd__dots" });
-        for (let i = 0; i < ones; i++) dots.appendChild(api.el("span", { class: "bigadd__dot", aria: { hidden: "true" } }));
-        g.append(rods, dots);
-        return g;
+        return api.el("div", { class: "bigadd__num", aria: { hidden: "true" } }, [window.JoshToys.units(tens, ones)]);
       }
 
       function newRound() {
@@ -795,7 +791,13 @@
             dataset: ch.correct ? { correct: "1" } : {}, aria: { label: String(ch.n) },
           });
           b.addEventListener("click", () => {
-            if (ch.correct) { round += 1; if (round >= ROUNDS) api.win({ say: "You added big numbers!" }); else { api.roundWin(); api.nextRound(newRound); } }
+            if (ch.correct) {
+              // all of them together, ten ones traded for a ten
+              const t = L.tensOnes(r.sum), all = group(t.tens, t.ones);
+              all.classList.add("pop"); board.innerHTML = ""; board.append(all);
+              round += 1;
+              if (round >= ROUNDS) api.win({ say: "You added big numbers!", after: 1100 }); else { api.roundWin({ say: r.sum + "!" }); api.nextRound(newRound, 1700); }
+            }
             else api.tryAgain(b);
           });
           choices.appendChild(b);
@@ -1192,7 +1194,13 @@
             class: "choice cater__row tap", type: "button",
             dataset: row.correct ? { correct: "1" } : {}, aria: { label: row.len + " long" },
           });
-          b.innerHTML = '<span class="cater__head">🐛</span>' + Array.from({ length: row.len }, () => '<span class="cater__seg">🟢</span>').join("");
+          // a head, then `len` pieces of body; the last one is its tail
+          for (let k = 0; k <= row.len; k++) {
+            const bit = window.JoshToys.toy("crawl", () => (k ? "🟢" : "🐛"));
+            bit.show(!k ? 0 : k === row.len ? 3 : k % 2 ? 1 : 2);
+            bit.el.classList.add("cater__bit"); bit.el.style.setProperty("--k", k);
+            b.append(bit.el);
+          }
           b.addEventListener("click", () => {
             if (!row.correct) { api.tryAgain(b); return; }
             api.say(r.ask === "longest" ? "That's the longest!" : "That's the shortest!");
@@ -1573,45 +1581,32 @@
   F.register({
     id: "number-maker", icon: "✍️", title: "Number Maker", skill: "numeral formation / writing [M]",
     start(api) {
-      const C = api.C;
+      const C = api.C, TR = window.JoshTrace;
       const ROUNDS = 4;
-      let round = 0, step = 0, dots = [];
-      const stage = api.el("div", { class: "trace__stage" });
-      const guide = api.el("div", { class: "lm__guide", aria: { hidden: "true" } });
-      stage.appendChild(guide);
-      api.stage.append(stage);
+      const nums = api.shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, ROUNDS);
+      let round = 0;
+      const spot = api.el("div", { class: "tr-word__page" });
+      api.stage.append(spot);
       function newRound() {
-        const lp = api.randItem(C.PATHS_DIGITS);
-        step = 0; dots = [];
-        guide.textContent = lp.letter;
-        api.setPrompt("Trace the number — tap the dots in order!", ["👆", "🔢", "✍️"], "Trace the number " + lp.letter);
+        const n = nums[round];
+        api.setPrompt("Write the number " + n + "!", ["🖍️", "👉", "😊"], "Write the number " + n + ".");
         api.speak();
-        [...stage.querySelectorAll(".trace__dot, .trace__line")].forEach((n) => n.remove());
-        const svgNS = "http://www.w3.org/2000/svg";
-        const svg = document.createElementNS(svgNS, "svg");
-        svg.setAttribute("class", "trace__line"); svg.setAttribute("viewBox", "0 0 100 100"); svg.setAttribute("preserveAspectRatio", "none");
-        const poly = document.createElementNS(svgNS, "polyline");
-        poly.setAttribute("points", lp.dots.map((p) => p.x + "," + p.y).join(" "));
-        poly.setAttribute("fill", "none"); poly.setAttribute("stroke", "#b7c6d6");
-        poly.setAttribute("stroke-width", "2.5"); poly.setAttribute("stroke-dasharray", "5 4"); poly.setAttribute("stroke-linecap", "round");
-        svg.appendChild(poly); stage.appendChild(svg);
-        lp.dots.forEach((p, i) => {
-          const dot = api.el("button", {
-            class: "trace__dot tap" + (i === 0 ? " trace__dot--start" : ""),
-            type: "button", dataset: i === 0 ? { correct: "1" } : {}, aria: { label: "dot " + (i + 1) },
-          }, [String(i + 1)]);
-          dot.style.left = p.x + "%"; dot.style.top = p.y + "%";
-          dot.addEventListener("click", () => {
-            if (i === step) {
-              dot.classList.add("trace__dot--done"); delete dot.dataset.correct; step += 1;
-              if (step >= lp.dots.length) {
-                round += 1;
-                if (round >= ROUNDS) api.win({ say: "You wrote your numbers!" }); else { api.roundWin(); api.nextRound(newRound); }
-              } else if (dots[step]) dots[step].dataset.correct = "1";
-            } else api.tryAgain(dot);
-          });
-          stage.appendChild(dot); dots.push(dot);
+        spot.innerHTML = "";
+        spot.style.setProperty("--ink", TR.INKS[round % TR.INKS.length]);
+        // the number friend with that many blocks is what the number means
+        const pal = api.el("div", { class: "tr__pal", aria: { hidden: "true" }, html: window.JoshArt.numberFriend(n) });
+        const b = TR.board({
+          strokes: C.STROKES[n], tip: TR.crayon(round),
+          onDone(ms) {
+            b.el.style.setProperty("--wait", ms + "ms");
+            round += 1;
+            if (round >= ROUNDS) { api.win({ say: n + "! You wrote your numbers!", after: ms + 1100 }); return; }
+            api.roundWin({ say: n + "!" });
+            api.nextRound(newRound, ms + 1700);
+          },
         });
+        b.el.append(pal);
+        spot.append(b.el);
       }
       newRound();
     },

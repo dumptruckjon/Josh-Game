@@ -1386,9 +1386,10 @@ test("guardrail: Look From Above's top-down map stays aligned with the isometric
   // the scene projection and the footprint — pin both so a reorder can't silently
   // bring back the 45° misalignment (which a green suite wouldn't otherwise catch,
   // since the e2e harness taps data-correct independent of visual layout).
-  const g = read("scripts/games-logic.js");
-  assert.ok(/cell\.c\s*-\s*cell\.r/.test(g), "the scene's x axis must be (c - r)");
-  assert.ok(/cell\.c\s*\+\s*cell\.r/.test(g), "the scene's depth axis must be (c + r)");
+  const g = read("scripts/games-logic.js"), t = read("scripts/toys.js");
+  // the scene is stacked by the one owner of blocks seen from their corner
+  assert.match(t, /\[\(c\[0\] - c\[1\]\) \* DX, \(c\[0\] \+ c\[1\]\) \* DY\]/, "a block's place is (column - row) across and (column + row) down");
+  assert.match(g, /isoStack\(cells\.map\(\(q\) => \[q\.c, q\.r\]\), 1\)/, "Look From Above hands it [column, row]");
   assert.ok(
     /be__cell--n["']\s*,\s*["']be__cell--e["']\s*,\s*["']be__cell--w["']\s*,\s*["']be__cell--s/.test(g),
     "footprint() must map occupancy index 0→N (back/top), 1→E (right), 2→W (left), 3→S (front/bottom)"

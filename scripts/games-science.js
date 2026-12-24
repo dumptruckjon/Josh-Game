@@ -36,31 +36,31 @@
           api.setPrompt(set.prompt || cfg.prompt, set.icons || cfg.icons);
           api.speak();
           itemEl.textContent = r.item;
+          itemEl.style.visibility = "";
           itemEl.classList.remove("pop");
           void itemEl.offsetWidth;
           itemEl.classList.add("pop");
           bins.classList.toggle("sort__bins--3", r.bins.length === 3);
           bins.innerHTML = "";
           r.bins.forEach((b, i) => {
+            const word = /^[a-z]+$/.test(b.emoji); // letters on the sign need no second copy below it
+            const crate = window.JoshToys.crate(b.label, i, api.el("span", { class: word ? "sort__binLetters" : "sort__binIcon", aria: { hidden: "true" }, text: b.emoji }));
             const btn = api.el("button", {
               class: "sort__bin tap", type: "button",
               dataset: i === r.correctIndex ? { correct: "1" } : {}, aria: { label: b.label },
-            }, [
-              api.el("span", { class: "sort__binIcon", aria: { hidden: "true" }, text: b.emoji }),
-              api.el("span", { class: "sort__binLabel", text: b.label }),
-            ]);
+            }, [crate.el, word ? null : api.el("span", { class: "sort__binLabel", text: b.label })].filter(Boolean));
             btn.addEventListener("click", () => {
               if (i === r.correctIndex) {
                 btn.classList.add("sort__bin--hit");
+                crate.drop(itemEl);
                 // B#1: say WHY it belongs here, so a correct-by-guess tap still
                 // teaches (turns a 50/50 into a little lesson).
                 const why = set.bins[r.correctIndex] && set.bins[r.correctIndex].why;
                 if (why) api.say(why);
                 round += 1;
-                // a beat to SEE the right bin light up: rebuilt in the same
-                // tap, its green ring and pop never painted except on the win
-                if (round >= ROUNDS) api.win();
-                else { api.roundWin(); api.nextRound(newRound, 650); }
+                // a beat to SEE it go into the crate
+                if (round >= ROUNDS) api.win({ after: 900 });
+                else { api.roundWin(); api.nextRound(newRound, 1100); }
               } else api.tryAgain(btn);
             });
             bins.appendChild(btn);

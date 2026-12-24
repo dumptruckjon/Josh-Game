@@ -196,16 +196,17 @@
         const r = L.makeSort(C.DIGRAPH_SETS[0]);
         api.setPrompt("Does it start with sh or ch?", ["👀", "👂", "🔠"], "Does it start with sh or ch?" + " " + ((C.DIGRAPH_WORDS || {})[r.item] || ""));
         api.speak();
-        itemEl.textContent = r.item;
+        itemEl.textContent = r.item; itemEl.style.visibility = "";
         itemEl.classList.remove("pop"); void itemEl.offsetWidth; itemEl.classList.add("pop");
         bins.innerHTML = "";
         r.bins.forEach((b, i) => {
+          const crate = window.JoshToys.crate(b.label, i, api.el("span", { class: "sort__binLetters" }, [b.emoji]));
           const btn = api.el("button", {
             class: "sort__bin tap", type: "button",
             dataset: i === r.correctIndex ? { correct: "1" } : {}, aria: { label: b.label },
-          }, [api.el("span", { class: "sort__binLetters" }, [b.emoji])]);
+          }, [crate.el]);
           btn.addEventListener("click", () => {
-            if (i === r.correctIndex) { round += 1; if (round >= ROUNDS) api.win(); else { api.roundWin(); api.nextRound(newRound); } }
+            if (i === r.correctIndex) { crate.drop(itemEl); round += 1; if (round >= ROUNDS) api.win({ after: 900 }); else { api.roundWin(); api.nextRound(newRound, 1100); } }
             else api.tryAgain(btn);
           });
           bins.appendChild(btn);
@@ -346,63 +347,52 @@
 
   // ---- Letter Maker: trace the numbered dots over a faint letter ([W]) ----
   // Reuses the lacing mechanic to teach letter FORMATION (his writing edge).
-  F.register({
-    id: "letter-maker",
-    icon: "🖍️",
-    title: "Letter Maker",
-    skill: "letter formation / writing [W]",
-    start(api) {
-      const C = api.C;
-      const ROUNDS = 4;
-      let round = 0, step = 0, dots = [];
-      const stage = api.el("div", { class: "trace__stage" });
-      const guide = api.el("div", { class: "lm__guide", aria: { hidden: "true" } });
-      stage.appendChild(guide);
-      api.stage.append(stage);
+  // ---- writing a word, one letter at a time: his crayon draws each stroke the
+  // way it is written, and the word fills up at the top of the page ----
+  function writer(cfg) {
+    F.register({
+      id: cfg.id, icon: cfg.icon, title: cfg.title, skill: cfg.skill,
+      start(api) {
+        const C = api.C, TR = window.JoshTrace;
+        // his own name first, until he has written it once
+        const first = !(window.JoshProgress && window.JoshProgress.isWon(cfg.id)) && !api.stage.dataset.wrote;
+        const w = first ? C.WRITE_WORDS[0] : api.fresh(() => api.randItem(C.WRITE_WORDS), (x) => x.word);
+        api.stage.dataset.wrote = "1";
+        const letters = w.word.split("").map((ch) => (cfg.small ? ch : ch.toUpperCase()));
+        let i = 0;
+        const friend = w.art && (C.FRIENDS || []).find((f) => f.name === w.art);
+        const pic = api.el("span", { class: "tr-word__pic", aria: { hidden: "true" }, html: friend ? window.JoshArt.friend(friend.art) : w.emoji });
+        const slots = letters.map((ch) => api.el("span", { class: "tr-word__slot" }));
+        letters.forEach((ch, k) => slots[k].appendChild(TR.mini(C.STROKES[ch])));
+        const word = api.el("div", { class: "tr-word", aria: { label: w.word } }, [pic, ...slots]);
+        const spot = api.el("div", { class: "tr-word__page" });
+        api.stage.append(word, spot);
 
-      function newRound() {
-        const lp = api.randItem(C.LETTER_PATHS);
-        step = 0; dots = [];
-        guide.textContent = lp.letter;
-        api.setPrompt("Trace the letter — tap the dots in order!", ["👆", "🔢", "✏️"], "Trace the letter " + lp.letter);
-        api.speak();
-        [...stage.querySelectorAll(".trace__dot, .trace__line")].forEach((n) => n.remove());
-
-        const svgNS = "http://www.w3.org/2000/svg";
-        const svg = document.createElementNS(svgNS, "svg");
-        svg.setAttribute("class", "trace__line");
-        svg.setAttribute("viewBox", "0 0 100 100");
-        svg.setAttribute("preserveAspectRatio", "none");
-        const poly = document.createElementNS(svgNS, "polyline");
-        poly.setAttribute("points", lp.dots.map((p) => p.x + "," + p.y).join(" "));
-        poly.setAttribute("fill", "none"); poly.setAttribute("stroke", "#b7c6d6");
-        poly.setAttribute("stroke-width", "2.5"); poly.setAttribute("stroke-dasharray", "5 4"); poly.setAttribute("stroke-linecap", "round");
-        svg.appendChild(poly);
-        stage.appendChild(svg);
-
-        lp.dots.forEach((p, i) => {
-          const dot = api.el("button", {
-            class: "trace__dot tap" + (i === 0 ? " trace__dot--start" : ""),
-            type: "button", dataset: i === 0 ? { correct: "1" } : {}, aria: { label: "dot " + (i + 1) },
-          }, [String(i + 1)]);
-          dot.style.left = p.x + "%"; dot.style.top = p.y + "%";
-          dot.addEventListener("click", () => {
-            if (i === step) {
-              dot.classList.add("trace__dot--done");
-              delete dot.dataset.correct;
-              step += 1;
-              if (step >= lp.dots.length) {
-                round += 1;
-                if (round >= ROUNDS) api.win({ say: "You wrote your letters!" }); else { api.roundWin(); api.nextRound(newRound); }
-              } else if (dots[step]) dots[step].dataset.correct = "1";
-            } else api.tryAgain(dot);
-          });
-          stage.appendChild(dot); dots.push(dot);
-        });
-      }
-      newRound();
-    },
-  });
+        function newRound() {
+          const ch = letters[i], loud = ch.toUpperCase();
+          slots.forEach((s, k) => s.classList.toggle("tr-word__slot--now", k === i));
+          api.setPrompt("Write the letter " + ch + "!", ["🖍️", "👉", "😊"], (i ? "Now write " : "Let's write " + w.word + "! ") + loud + ".");
+          api.speak();
+          spot.innerHTML = "";
+          spot.style.setProperty("--ink", TR.INKS[i % TR.INKS.length]);
+          spot.append(TR.board({
+            strokes: C.STROKES[ch], lines: cfg.small ? [31.4, 75.6] : [], tip: TR.crayon(i),
+            onDone(ms) {
+              const s = slots[i];
+              s.style.setProperty("--ink", TR.INKS[i % TR.INKS.length]);
+              s.classList.remove("tr-word__slot--now"); s.classList.add("tr-word__slot--done");
+              i += 1;
+              if (i >= letters.length) { api.win({ say: "You wrote " + w.word + "!", after: ms + 700 }); return; }
+              api.roundWin({ say: loud + "!" });
+              api.nextRound(newRound, ms + 900);
+            },
+          }).el);
+        }
+        newRound();
+      },
+    });
+  }
+  writer({ id: "letter-maker", icon: "🖍️", title: "Letter Maker", skill: "letter formation / writing [W]" });
 
   // ---- Rhyme Train: find EVERY picture that rhymes with the target ([W]) ----
   // Extends Which-Rhymes? (pick one) into a visual hunt (find them all), on his
@@ -802,7 +792,7 @@
           const b = api.el("button", {
             class: "choice wf__house tap", type: "button",
             dataset: i === r.correctIndex ? { correct: "1" } : {}, aria: { label: bin.label },
-          }, ["🏠 " + bin.label]);
+          }, [(() => { const h = window.JoshToys.toy("families", () => "🏠"); h.show((round + i) % 4); return h.el; })(), api.el("span", { class: "wf__sign" }, [bin.label])]);
           b.addEventListener("click", () => {
             if (i !== r.correctIndex) { api.tryAgain(b); return; }
             api.say(r.item.word + " is in the " + bin.label + " house!");
@@ -971,56 +961,31 @@
     title: "ABC Dot-to-Dot",
     skill: "alphabet order / reveal [W]",
     start(api) {
-      const C = api.C;
-      const ROUNDS = 3;
-      let round = 0, step = 0, dots = [];
-      const stage = api.el("div", { class: "trace__stage" });
-      const reveal = api.el("div", { class: "dot__reveal", aria: { hidden: "true" } });
-      stage.appendChild(reveal);
-      api.stage.append(stage);
-
+      const pics = window.JoshTrace.pickPictures(api.C.DOT_PICTURES, api.shuffle);
+      let round = 0;
       function newRound() {
-        const path = api.randItem(C.PATHS);
-        const letters = L.alphaRun(undefined, path.length);
-        const rv = api.randItem(C.REVEALS);
-        step = 0; dots = [];
+        const p = pics[round];
+        const letters = L.alphaRun(undefined, p.line.length - 1);
         api.setPrompt("Tap the letters in order: A, B, C…", ["👆", "🔤", "✨"], "Tap the letters in order: A, B, C…" + " " + (letters[0] + ", " + letters[1] + ", " + letters[2] + "…"));
         api.speak();
-        [...stage.querySelectorAll(".trace__dot, .trace__line")].forEach((n) => n.remove());
-
-        const svgNS = "http://www.w3.org/2000/svg";
-        const svg = document.createElementNS(svgNS, "svg");
-        svg.setAttribute("class", "trace__line");
-        svg.setAttribute("viewBox", "0 0 100 100");
-        svg.setAttribute("preserveAspectRatio", "none");
-        const poly = document.createElementNS(svgNS, "polyline");
-        poly.setAttribute("points", path.map((p) => p.x + "," + p.y).join(" "));
-        poly.setAttribute("fill", "none"); poly.setAttribute("stroke", "#b7c6d6");
-        poly.setAttribute("stroke-width", "2.5"); poly.setAttribute("stroke-dasharray", "5 4"); poly.setAttribute("stroke-linecap", "round");
-        svg.appendChild(poly);
-        stage.appendChild(svg);
-
-        path.forEach((p, i) => {
-          const dot = api.el("button", {
-            class: "trace__dot tap", type: "button",
-            dataset: i === 0 ? { correct: "1" } : {}, aria: { label: "letter " + letters[i] },
-          }, [letters[i]]);
-          dot.style.left = p.x + "%"; dot.style.top = p.y + "%";
-          dot.addEventListener("click", () => {
-            if (i === step) {
-              dot.classList.add("trace__dot--done");
-              delete dot.dataset.correct;
-              step += 1;
-              if (step >= path.length) {
-                reveal.textContent = rv;
-                reveal.classList.remove("dot__reveal--on"); void reveal.offsetWidth; reveal.classList.add("dot__reveal--on");
-                round += 1;
-                if (round >= ROUNDS) api.win({ say: "You know your ABCs!" }); else { api.roundWin(); api.nextRound(newRound); }
-              } else if (dots[step]) dots[step].dataset.correct = "1";
-            } else api.tryAgain(dot);
-          });
-          stage.appendChild(dot); dots.push(dot);
+        api.stage.innerHTML = "";
+        // the picture is under the paper the whole time, exactly the shape he draws
+        const pic = window.JoshToys.toy("dotpics", () => "");
+        pic.show(p.frame);
+        const sheet = api.el("div", { class: "tr__pic", aria: { hidden: "true" } }, [pic.el]);
+        const b = window.JoshTrace.board({
+          strokes: [p.line], shut: true, all: true, look: "tr--dots", tip: window.JoshTrace.crayon(round), sheet,
+          label: (i) => letters[i], aria: (i) => "letter " + letters[i],
+          onWrong: (dot) => api.tryAgain(dot),
+          onDone(ms) {
+            b.el.style.setProperty("--wait", ms + "ms");
+            round += 1;
+            if (round >= pics.length) { api.win({ say: "It's " + p.name + "! You know your ABCs!", after: ms + 900 }); return; }
+            api.roundWin({ say: "It's " + p.name + "!" });
+            api.nextRound(newRound, ms + 2000);
+          },
         });
+        api.stage.append(b.el);
       }
       newRound();
     },
@@ -1086,49 +1051,7 @@
 
   // ================= Road to 180 — Set 2, Wave 7 =================
   // ---- Little Letter Maker (lowercase trace — letter-maker's sibling) ----
-  F.register({
-    id: "little-letters", icon: "🖊️", title: "Little Letter Maker", skill: "lowercase writing [W]",
-    start(api) {
-      const C = api.C;
-      const ROUNDS = 4;
-      let round = 0, step = 0, dots = [];
-      const stage = api.el("div", { class: "trace__stage" });
-      const guide = api.el("div", { class: "lm__guide lm__guide--lower", aria: { hidden: "true" } });
-      stage.appendChild(guide);
-      api.stage.append(stage);
-      function newRound() {
-        const lp = api.randItem(C.PATHS_LOWER);
-        step = 0; dots = [];
-        guide.textContent = lp.letter;
-        api.setPrompt("Trace the little letter — tap the dots in order!", ["👆", "🔡", "✍️"], "Trace little " + lp.letter);
-        api.speak();
-        [...stage.querySelectorAll(".trace__dot, .trace__line")].forEach((n) => n.remove());
-        const svgNS = "http://www.w3.org/2000/svg";
-        const svg = document.createElementNS(svgNS, "svg");
-        svg.setAttribute("class", "trace__line"); svg.setAttribute("viewBox", "0 0 100 100"); svg.setAttribute("preserveAspectRatio", "none");
-        const poly = document.createElementNS(svgNS, "polyline");
-        poly.setAttribute("points", lp.dots.map((p) => p.x + "," + p.y).join(" "));
-        poly.setAttribute("fill", "none"); poly.setAttribute("stroke", "#b7c6d6"); poly.setAttribute("stroke-width", "2.5"); poly.setAttribute("stroke-dasharray", "5 4"); poly.setAttribute("stroke-linecap", "round");
-        svg.appendChild(poly); stage.appendChild(svg);
-        lp.dots.forEach((p, i) => {
-          const dot = api.el("button", {
-            class: "trace__dot tap" + (i === 0 ? " trace__dot--start" : ""),
-            type: "button", dataset: i === 0 ? { correct: "1" } : {}, aria: { label: "dot " + (i + 1) },
-          }, [String(i + 1)]);
-          dot.style.left = p.x + "%"; dot.style.top = p.y + "%";
-          dot.addEventListener("click", () => {
-            if (i === step) {
-              dot.classList.add("trace__dot--done"); delete dot.dataset.correct; step += 1;
-              if (step >= lp.dots.length) { round += 1; if (round >= ROUNDS) api.win({ say: "You wrote your little letters!" }); else { api.roundWin(); api.nextRound(newRound); } }
-              else if (dots[step]) dots[step].dataset.correct = "1";
-            } else api.tryAgain(dot);
-          });
-          stage.appendChild(dot); dots.push(dot);
-        });
-      }
-      newRound();
-    },
-  });
+  writer({ id: "little-letters", icon: "🖊️", title: "Little Letter Maker", skill: "lowercase writing [W]", small: true });
 
   // ---- Word Pairs (sight-word concentration — trains visual word-form) ----
   F.register({
@@ -1255,15 +1178,16 @@
         r.targets.forEach(() => slots.appendChild(api.el("span", { class: "ns__slot" }, ["_"])));
         field.classList.toggle("lh__field--four", r.cells.length > 9);
         field.innerHTML = "";
-        r.cells.forEach((cell) => {
+        r.cells.forEach((cell, k) => {
+          const balloon = window.JoshToys.letterBalloon(k, cell.ch);
           const b = api.el("button", {
             class: "lh__balloon tap", type: "button",
             dataset: cell.correct ? { correct: "1" } : {}, aria: { label: cell.ch },
-          }, [cell.ch]);
+          }, [balloon.el]);
           b.addEventListener("click", () => {
             if (!cell.correct) { api.tryAgain(b); return; }
             if (b.dataset.done) return;
-            b.dataset.done = "1"; delete b.dataset.correct; b.classList.add("lh__balloon--pop");
+            b.dataset.done = "1"; delete b.dataset.correct; b.classList.add("lh__balloon--pop"); balloon.pop();
             if (slots.children[cell.slot]) { slots.children[cell.slot].textContent = cell.ch; slots.children[cell.slot].classList.add("pop"); }
             api.say(cell.ch);
             need -= 1;

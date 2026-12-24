@@ -1112,7 +1112,14 @@
     // A category screen (#cat-<id>) stays "out of game".
     if (id.indexOf("cat-") === 0) {
       const cs = document.getElementById("screen-" + id);
-      if (cs) { cs.hidden = false; document.body.classList.remove("in-game"); window.scrollTo(0, 0); return; }
+      if (cs) {
+        cs.hidden = false;
+        document.body.classList.remove("in-game");
+        window.scrollTo(0, 0);
+        const T = window.JoshToys, room = T && T.ROOMS && T.ROOMS[id.slice(4)];
+        if (room) T.place(room, cs); // the shelf stands in the same room its games do
+        return;
+      }
     }
     // 🌞 Today is an out-of-game screen too; it re-reads the day on show, so
     // a set left open past midnight turns into the new day's three.

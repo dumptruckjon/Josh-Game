@@ -1,6 +1,6 @@
 # 🧸 Real pictures in Josh's games
 
-**Status: BUILT (2026-12), all six parts.** The owner, after Puzzle World's art: "Now that
+**Status: BUILT (2026-12), eleven parts.** The owner, after Puzzle World's art: "Now that
 we have the new art engine what else can/should we improve?", then "Yes. Do those
 and then keep going." Each part shipped on its own.
 
@@ -12,6 +12,11 @@ and then keep going." Each part shipped on its own.
 | 4 | covers: the front door, New Worlds' doors, all 44 Game Night boxes (`tools/cover-art.py`) | built |
 | 5 | his fifteen buddies (`tools/buddy-art.py`) and the tiles on his home (`home` in `tools/cover-art.py`) | built |
 | 6 | Band Room, Shape Builder and Marble Run; the heroes, pups and number friends that come in crowds; the countdown rockets; What's Missing? | built |
+| 7 | twenty-nine more games (the scale, the theatre, the clock, the coins, the houses…) | built |
+| 8 | nineteen more: the robot, the crocodile, the drums, the pond, How Tall?… | built |
+| 9 | the pieces thirty-six games share: following a line, crates, letter balloons, squares of light, ones and tens | built |
+| 10 | a room behind every game, one for each shelf, and 华丽's teahouse | built |
+| 11 | Game Night on a real table, his family's faces, and New Worlds' doors in their worlds | built |
 
 **Left alone on purpose:** the letter, counting and sorting games (a plain picture
 is clearer when the picture IS the question), Seek & Find, Gobble Hole and the
@@ -174,3 +179,67 @@ Part 8, nineteen more:
   sticks out of a bush, and up comes the friend's face.
 - **Story Dice** (`die`): the picture lands on the white front of its own die.
   **Friends Race** (`kart`): each friend drives his own car. **Team Hop** (`house`).
+
+Part 9, the pieces many games share (36 games):
+
+- **Following a line** (`crayon`, `dotpics`, `homecar`; `scripts/trace.js`): Letter Maker,
+  Little Letter Maker, Number Maker, Dot to Dot, ABC Dots and Follow the Path used to
+  carry six copies of "tap the dots", over a line that was already drawn. Now a crayon
+  draws it: tap the next dot and the crayon goes there, or drag and the line grows under
+  his finger, along the true shape, with a lot of room to wander. Every capital, small
+  letter and number is written the way a school teaches it (`STROKES`; O and o went the
+  wrong way round until now). He writes a WORD, his own name first. A number he writes
+  brings the friend with that many blocks. The eleven dot pictures are cut out along the
+  very line he draws, so each fills his outline exactly; three a game, easiest first.
+- **Crates** (`crates`; the 13 sorting games): the crate, what is in it, and its own front
+  again over that, so the thing he sorts drops IN and sticks out of the top. A color crate
+  is that color, and no two in a round are the same.
+- **Letter balloons** (`hunt`), **squares of light** (`lamp`: Copy My Picture, Finish the
+  Butterfly, Peek & Copy, Copy Me!; a new color every round), **ones and tens** (`units`:
+  ten little cubes stand exactly as tall as a ten), **counters** (`chips`), **caterpillars**
+  (`crawl`: every piece one size, so the longest is the longest), **the night sky**
+  (`skybits`, over `night`: the stars he finds are joined up in the order he finds them),
+  **blocks from their corner** (`isocube`: one block with no perspective, stacked by the
+  page), **four houses with a sign** (`families`), and the Music Pad's bells for Team Song,
+  which is the whole first line of Twinkle now.
+- The builders live beside the toys (`JoshToys.crate`, `letterBalloon`, `units`, `isoStack`),
+  so a new game asks for one and gets the same crate.
+
+Part 10, a room behind every game (about 200 of Josh's games and 华丽's 40 had none):
+
+- **Eight rooms, one a shelf** (`JoshToys.ROOMS`): Numbers in a block corner (`count`),
+  Letters by the books (`read`), Thinking in the puzzle room (`puzzle`), Find It in the
+  woods (`woods`), Science in the lab (`lab`), Fun & Play at the fair (`fair`), World by
+  the sea (`sea`), Calm & Friends in the living room (`lounge`). 华丽's whole world is her
+  teahouse (`teahouse`). The shelf's own page stands in the same room as its games.
+- **A game does nothing to get one.** `framework.js` puts its shelf's room behind it when
+  it has not asked for a scene of its own (`JoshToys.place`), so a new game has a room on
+  its first day. In landscape there is no room, only the old sky.
+- **What a room must be**: pale and plain where the words are; the things that say where he
+  is low and at the sides; no numeral, no letter and no neat set he might be asked to count;
+  the middle empty (the first living room had a sofa across it, and every game's own toy sat
+  on it); a floor from halfway down, so his buddy and every toy with a shadow stand on something.
+- **What the page does about it** (main.css, `.game--place`): words written straight on a room
+  lie on a soft white patch (a shadow's spread, so no page got taller); a card or slot that
+  let the sky through is solid; things he has to count or look through lie on a plain mat.
+
+
+Part 11, Game Night on a real table, and New Worlds' doors in their worlds:
+
+- **One wooden table under all of it** (`gametable`): the shelf of boxes, who is playing,
+  and every one of the 44 boards. The things on it say where he is (cocoa, cookies,
+  crayons) and stay at the edges; the middle, where the board lies, is plain wood. A board
+  drawn as squares has a wooden edge round it.
+- **The things he touches are pictures**: treasure sand, smooth and dug; doors with a brass
+  knob, open and shut; card backs; the wooden bowls and the hollow logs of Acorn Pots; the
+  cookie jar and its cookies, one of them golden; the mice, the bushes and the cheese; the
+  red die that waits on his pad (`gntiles`, `gnbowl`, `gnlog`, `gnjar`, `gncookie`,
+  `gnmaze`, `gndie`). A die that has been thrown is a white cube drawn by the page, so its
+  dots are always the number that came up.
+- **A snowman he really builds** (`gnsnow`): seven pictures of one size, rendered under one
+  camera, laid over each other: the snow, then a part for each part he rolls.
+- **Mom, Dad and Grandma** (`family`, `tools/buddy-art.py`; `JoshArt.family`): the last faces
+  in Game Night that were still emoji, a portrait each like his friends'. Grandma is also in
+  Thank-You Hearts and Grandma's Visit. They are nobody's likeness. A friend "in the phone"
+  looks out of a lit screen, because black hair was lost on a dark one.
+- **New Worlds' level pages** stand in the place their games are played, on the same scenes.

@@ -193,6 +193,7 @@
     title: "Grow!",
     skill: "counting 1→10 / number friends [M]",
     start(api) {
+      window.JoshToys.place("glade", api.stage); // nothing tall behind the friend he is growing
       const GOAL = 10;
       const BLOCKS = C.BLOCK_COLORS || ["#ff5e5e", "#ff9f43", "#ffd24d", "#7be08a", "#3ec7c7", "#5ec8ff", "#8a7bff", "#c77dff", "#ff7ac0", "#a0d468"];
       let n = 1;

@@ -291,15 +291,98 @@ test("story sequences are 3 distinct pictures each", () => {
   }
 });
 
-// ---------- Letter-maker paths are simple, well-formed ----------
-test("letter paths have a guide letter and >= 3 ordered dots", () => {
-  for (const lp of content.LETTER_PATHS) {
-    assert.match(lp.letter, /^[A-Z]$/, `letter must be A-Z, got ${lp.letter}`);
-    assert.ok(lp.dots.length >= 3, `${lp.letter} needs >= 3 dots`);
-    for (const d of lp.dots) {
-      assert.ok(d.x >= 0 && d.x <= 100 && d.y >= 0 && d.y <= 100, `${lp.letter} dot out of bounds`);
-    }
+// ---------- Writing: every letter and number, the way a school teaches it ----------
+// Restated by hand: how many times the crayon is lifted, and where it starts.
+const STROKE_COUNT = {
+  A: 3, B: 2, C: 1, D: 2, E: 4, F: 3, G: 1, H: 3, I: 3, J: 1, K: 2, L: 1, M: 2, N: 2, O: 1, P: 2, Q: 2, R: 2, S: 1, T: 2, U: 1, V: 1, W: 1, X: 2, Y: 2, Z: 1,
+  a: 1, b: 2, c: 1, d: 1, e: 1, f: 2, g: 1, h: 2, i: 2, j: 2, k: 2, l: 1, m: 3, n: 2, o: 1, p: 2, q: 1, r: 2, s: 1, t: 2, u: 1, v: 1, w: 1, x: 2, y: 2, z: 1,
+  0: 1, 1: 1, 2: 1, 3: 1, 4: 2, 5: 2, 6: 1, 7: 1, 8: 1, 9: 1,
+};
+// round ones start at the top (or its right) and go LEFT first: O and o were drawn clockwise until 2026-12
+const LEFT_FIRST = [..."COQGSacdgoqs0689"];
+// a straight back starts at the top and comes DOWN first
+const DOWN_FIRST = [..."BDEFHIJKLMNPRTUbhijklmnprtu15"];
+test("writing: all 26 capitals, all 26 small letters and 0-9, each with the right strokes, started in the right place, going the right way", () => {
+  const T = require("../scripts/trace.js");
+  assert.deepEqual(Object.keys(content.STROKES).sort(), Object.keys(STROKE_COUNT).sort());
+  for (const [ch, strokes] of Object.entries(content.STROKES)) {
+    assert.equal(strokes.length, STROKE_COUNT[ch], `${ch} is written in ${STROKE_COUNT[ch]} strokes`);
+    const stops = T.stopsOf(strokes), first = stops[1];
+    if (LEFT_FIRST.includes(ch)) assert.ok(first.line[3][0] < first.line[0][0], `${ch} starts by going left`);
+    if (DOWN_FIRST.includes(ch)) assert.ok(first.line[3][1] > first.line[0][1] && Math.abs(first.x - stops[0].x) < 6, `${ch} starts by coming straight down`);
+    const pts = stops.flatMap((s) => (s.line.length ? s.line : [[s.x, s.y]]));
+    for (const [x, y] of pts) assert.ok(x >= 11 && x <= 89 && y >= 5.5 && y <= 94.5, `${ch} stays on the paper (${x.toFixed(1)}, ${y.toFixed(1)})`);
+    // two stops in a row are far enough apart that a doubled tap never does both
+    stops.forEach((s, i) => { if (!s.first) assert.ok(Math.hypot((s.x - stops[i - 1].x) * 3.4, (s.y - stops[i - 1].y) * 5) >= 60, `${ch}: stops ${i} and ${i + 1} are too close`); });
   }
+  // letters that are easy to turn round
+  const line = (ch, k) => T.stopsOf(content.STROKES[ch])[k];
+  assert.ok(line("b", 3).x > line("b", 0).x, "b has its round part on the right");
+  assert.ok(line("d", 1).x < line("d", 3).x, "d has its round part on the left");
+  assert.ok(line("p", 3).x > line("p", 0).x && line("q", 1).x < line("q", 3).x, "p and q too");
+  assert.ok(line("J", 2).x < line("J", 0).x && line("j", 2).x < line("j", 0).x, "J hooks to the left");
+  assert.ok(line("s", 3).x < line("s", 2).x && line("S", 3).x < line("S", 2).x, "s ends at the bottom LEFT");
+});
+test("writing: small letters stand on the ground line, tall ones reach the sky, and five hang below it", () => {
+  const T = require("../scripts/trace.js");
+  for (const ch of "abcdefghijklmnopqrstuvwxyz") {
+    const ys = T.stopsOf(content.STROKES[ch]).flatMap((s) => (s.line.length ? s.line : [[s.x, s.y]])).map((p) => p[1]);
+    const top = Math.min(...ys), low = Math.max(...ys);
+    if ("bdhkl".includes(ch)) assert.ok(top < 8, ch + " is tall"); else if (!"fijt".includes(ch)) assert.ok(top > 34 && top < 38.5, ch + " starts at the middle line (" + top + ")");
+    if ("gjpqy".includes(ch)) assert.ok(low > 90, ch + " hangs down"); else assert.ok(low > 69.5 && low < 73.5, ch + " stands on the ground (" + low + ")");
+  }
+});
+test("writing: the words begin with his own name, can all be written, have a picture, and use every letter", () => {
+  const W = content.WRITE_WORDS;
+  assert.equal(W[0].word, "Josh");
+  assert.equal(new Set(W.map((w) => w.word)).size, W.length);
+  for (const w of W) {
+    assert.match(w.word, /^[A-Za-z][a-z]{2,4}$/, `${w.word}: 3 to 5 letters`);
+    if (w.art) assert.ok(content.FRIENDS.some((f) => f.name === w.art && f.name === w.word), w.word + " is one of his friends");
+    else assert.ok(w.emoji && w.word === w.word.toLowerCase(), w.word + " has a picture, and only a name has a capital");
+    for (const ch of w.word + w.word.toUpperCase()) assert.ok(content.STROKES[ch], ch);
+  }
+  assert.deepEqual([...new Set(W.map((w) => w.word.toLowerCase()).join(""))].sort().join(""), "abcdefghijklmnopqrstuvwxyz");
+});
+test("a finger may wander: every letter, number, road and outline is drawn by a wobbly finger, and by none that cuts across or goes back", () => {
+  const T = require("../scripts/trace.js");
+  const all = [...Object.entries(content.STROKES), ...content.ROADS.map((r, i) => ["road " + i, [r]]), ...content.DOT_PICTURES.map((p) => [p.id, [p.line]])];
+  let lines = 0;
+  for (const [w, h] of [[340, 500], [292, 430]]) for (const [name, strokes] of all) for (const s of T.stopsOf(strokes)) {
+    if (!s.line.length) continue;
+    lines += 1;
+    let at = 0;                                      // 28px off the line, all the way, on alternate sides
+    s.line.forEach((p, k) => { at = T.follow(s.line, at, [p[0] + Math.sin(k * 0.7) * 28 / w * 100, p[1] + Math.cos(k * 0.9) * 28 / h * 100], w, h); });
+    assert.ok(at >= T.N - 2, `${name}: a wobbly finger got ${at} of ${T.N} along`);
+    // his finger jumps to the far end of a long line: the line does not
+    const len = s.line.slice(1).reduce((n, p, k) => n + Math.hypot((p[0] - s.line[k][0]) * w / 100, (p[1] - s.line[k][1]) * h / 100), 0);
+    if (len > 200) assert.equal(T.follow(s.line, 0, s.line[T.N], w, h), 0, `${name}: the far end is not a way to draw the line`);
+    assert.equal(T.follow(s.line, 12, s.line[4], w, h) >= 12, true, "never back");
+    assert.equal(T.follow(s.line, 5, [s.line[5][0] + 40, s.line[5][1] + 40], w, h), 5, `${name}: a finger far away draws nothing`);
+  }
+  assert.ok(lines > 500, "walked " + lines);
+});
+test("Dot to Dot: a real outline that closes itself, dots a finger can tell apart, one picture each, easy ones first", () => {
+  const W = 292, H = 430, SIZE = 76, GAP = 14, P = content.DOT_PICTURES;
+  assert.equal(P.length, require("../scripts/toys.js").SHEETS.dotpics.n, "a picture for each");
+  assert.equal(new Set(P.map((p) => p.id)).size, P.length);
+  const n = P.map((p) => p.line.length - 1);
+  assert.deepEqual(n, n.slice().sort((a, b) => a - b), "from the fewest dots to the most");
+  for (const [a, b] of [[4, 5], [6, 6], [7, 9]]) assert.ok(n.filter((k) => k >= a && k <= b).length >= 3, `three or more pictures with ${a}-${b} dots, or a game repeats itself`);
+  for (const p of P) {
+    assert.match(p.name, /^an? [a-z ]+$/);
+    assert.deepEqual(p.line[p.line.length - 1].slice(0, 2), p.line[0], p.id + " ends where it began");
+    const box = p.line.slice(0, -1).map(([x, y]) => ({ x: x * W / 100, y: y * H / 100 }));
+    box.forEach((a, i) => {
+      assert.ok(a.x >= SIZE / 2 - 1 && a.x <= W - SIZE / 2 + 1 && a.y >= SIZE / 2 - 1 && a.y <= H - SIZE / 2 + 1, `${p.id} dot ${i + 1} is on the paper`);
+      box.slice(i + 1).forEach((b, j) => {
+        const dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y);
+        assert.ok(dx - SIZE >= GAP || dy - SIZE >= GAP || (dx > SIZE - 4 && dy > SIZE - 4), `${p.id}: dots ${i + 1} and ${i + j + 2} are too close`);
+      });
+    });
+  }
+  assert.equal(content.ROADS.length, 3);
+  for (const r of content.ROADS) assert.equal(r.length, 5);
 });
 
 // ---------- Magnet sort: only truly magnetic (ferrous/metal) items stick ----------
@@ -918,24 +1001,6 @@ test("W7 grid patterns: six 3×3 booleans, each with 3-5 lit cells", () => {
     assert.ok(lit >= 3 && lit <= 5, "a simple shape uses 3-5 cells");
   }
 });
-test("W7 lowercase paths (c o s v w): dots tappable — no overlap, >=14px gaps at 320px", () => {
-  const W = 292, H = 430, SIZE = 76, MIN_GAP = 14;
-  assert.deepEqual(content.PATHS_LOWER.map((p) => p.letter).sort(), ["c", "o", "s", "v", "w"]);
-  for (const p of content.PATHS_LOWER) {
-    const boxes = p.dots.map((d) => {
-      assert.ok(d.x >= 8 && d.x <= 92 && d.y >= 8 && d.y <= 92, p.letter + " dot centre inside the box");
-      const cx = (d.x / 100) * W, cy = (d.y / 100) * H;
-      return { x: cx - SIZE / 2, y: cy - SIZE / 2, r: cx + SIZE / 2, b: cy + SIZE / 2 };
-    });
-    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
-      const a = boxes[i], c = boxes[j];
-      const ox = Math.min(a.r, c.r) - Math.max(a.x, c.x), oy = Math.min(a.b, c.b) - Math.max(a.y, c.y);
-      assert.ok(!(ox > 1 && oy > 1), p.letter + " dots " + (i + 1) + "/" + (j + 1) + " overlap");
-      if (ox > 4) assert.ok(Math.max(a.y, c.y) - Math.min(a.b, c.b) >= MIN_GAP, p.letter + " dots too close (v)");
-      else if (oy > 4) assert.ok(Math.max(a.x, c.x) - Math.min(a.r, c.r) >= MIN_GAP, p.letter + " dots too close (h)");
-    }
-  }
-});
 test("W7 path trios: each layout is 3 polyline strings of points", () => {
   for (const trio of content.PATH_TRIOS) {
     assert.equal(trio.length, 3);
@@ -968,10 +1033,9 @@ test("W7 treasure: 4 spots + position words with direction icons", () => {
 });
 
 // ================= Road to 180 — Set 2, Wave 8 content truth =================
-test("W8 team song: 5 notes spelling C-C-G-G-A, each a tone-safe freq + color", () => {
+test("W8 team song: the whole first line of Twinkle Twinkle (C-C-G-G-A-A-G), each a tone-safe freq + color", () => {
   const s = content.TEAM_SONG;
-  assert.equal(s.length, 5);
-  assert.deepEqual(s.map((n) => n.name), ["C", "C", "G", "G", "A"], "Twinkle's opening");
+  assert.deepEqual(s.map((n) => n.name), ["C", "C", "G", "G", "A", "A", "G"], "Twin-kle twin-kle lit-tle star");
   for (const n of s) {
     assert.ok(n.freq >= 200 && n.freq <= 1000, "freq inside the tone-safe range");
     assert.ok(/^#[0-9a-f]{3,6}$/i.test(n.color));
@@ -1000,24 +1064,6 @@ test("W8 thank-you extras: named grown-ups with an emoji (grandma cameo)", () =>
 });
 
 // ================= Road to 200 — Set 3, Wave 9 content truth =================
-test("W9 digit trace paths: 1-5, geometry-clean at 320px (like PATHS_LOWER)", () => {
-  const W = 292, H = 430, SIZE = 76, MIN_GAP = 14;
-  assert.deepEqual(content.PATHS_DIGITS.map((p) => p.letter), ["1", "2", "3", "4", "5"]);
-  for (const p of content.PATHS_DIGITS) {
-    const boxes = p.dots.map((d) => {
-      assert.ok(d.x >= 8 && d.x <= 92 && d.y >= 8 && d.y <= 92, p.letter + " dot inside box");
-      const cx = (d.x / 100) * W, cy = (d.y / 100) * H;
-      return { x: cx - SIZE / 2, y: cy - SIZE / 2, r: cx + SIZE / 2, b: cy + SIZE / 2 };
-    });
-    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
-      const a = boxes[i], c = boxes[j];
-      const ox = Math.min(a.r, c.r) - Math.max(a.x, c.x), oy = Math.min(a.b, c.b) - Math.max(a.y, c.y);
-      assert.ok(!(ox > 1 && oy > 1), p.letter + " dots " + (i + 1) + "/" + (j + 1) + " overlap");
-      if (ox > 4) assert.ok(Math.max(a.y, c.y) - Math.min(a.b, c.b) >= MIN_GAP, p.letter + " too close (v)");
-      else if (oy > 4) assert.ok(Math.max(a.x, c.x) - Math.min(a.r, c.r) >= MIN_GAP, p.letter + " too close (h)");
-    }
-  }
-});
 test("W9 story actors: each has an emoji, plural name, and a verb", () => {
   assert.ok(content.STORY_ACTORS.length >= 3);
   for (const a of content.STORY_ACTORS) assert.ok(a.emoji && a.name && a.verb);

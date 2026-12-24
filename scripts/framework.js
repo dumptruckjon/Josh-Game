@@ -502,6 +502,9 @@
       screen.classList.remove("has-pop");
       stage.innerHTML = "";
       try { def.start(api); } catch (e) { console.error("Josh: game '" + def.id + "' failed:", e); }
+      // No scene of its own? Then it stands in its shelf's room.
+      const T = global.JoshToys, home = T && T.ROOMS && T.ROOMS[def.hl ? "hl" : def.cat];
+      if (home && !screen.querySelector(":scope > .place")) T.place(home, stage);
     }
 
     screen.__start = start;

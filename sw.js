@@ -17,6 +17,7 @@ const CORE = [
   "./scripts/audio.js",
   "./scripts/art.js",
   "./scripts/toys.js",
+  "./scripts/trace.js",
   "./scripts/stickers.js",
   "./scripts/buddy.js",
   "./scripts/framework.js",
@@ -97,11 +98,14 @@ const PICTURES = ["puppy", "truck", "rocket", "dino", "sea", "train", "balloons"
     "simon", "cardback", "door", "bubble", "worrybox", "worries", "cottage", "pizza", "plates", "bridge", "scale",
     "loco", "tank", "curtain", "glass", "piggy", "coins", "puff", "paints", "mixbowl", "chest", "blooms",
     "roads", "lane", "homecar", "seasons", "spots", "setting", "table", "web", "clock",
-    "robot", "croc", "drum", "pond", "actors", "lily", "seesaw", "bells", "bugs", "baddies", "landform", "die", "homes", "bush", "cube", "talls", "kart", "house",
+    "robot", "croc", "drum", "pond", "actors", "lily", "seesaw", "bells", "bugs", "baddies", "landform", "die", "homes", "bush", "cube", "talls", "kart", "house", "crayon", "dotpics",
+    "crates", "hunt", "lamp", "units", "chips", "crawl", "skybits", "isocube", "families",
+    "gntiles", "gnbowl", "gnlog", "gnjar", "gncookie", "gnsnow", "gnmaze", "gndie",
     "front", "hub", "games", "home",
     "bud-raegar", "bud-river", "bud-viraj", "bud-asher", "bud-josh", "bud-red", "bud-pink", "bud-blue", "bud-gold", "bud-spots", "bud-rose",
-    "bud-num3", "bud-num5", "bud-num7", "bud-star"].map((id) => "./assets/toys/" + id + ".webp"))
-  .concat(["site", "garden", "glade", "wash", "party", "city", "kitchen", "street", "yard", "plot", "show", "playroom", "night"].map((id) => "./assets/toys/" + id + ".jpg"));
+    "bud-num3", "bud-num5", "bud-num7", "bud-star", "family"].map((id) => "./assets/toys/" + id + ".webp"))
+  .concat(["site", "garden", "glade", "wash", "party", "city", "kitchen", "street", "yard", "plot", "show", "playroom", "night",
+    "count", "read", "puzzle", "woods", "lab", "fair", "sea", "lounge", "teahouse", "gametable"].map((id) => "./assets/toys/" + id + ".jpg"));
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();

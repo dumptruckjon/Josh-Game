@@ -40,7 +40,7 @@ test("🧸 the pictures that ship are exactly the ones the page knows, and each 
   assert.deepEqual(fs.readdirSync(DIR).sort(), ids.map((i) => i + ".webp").concat(T.PLACES.map((p) => p + ".jpg")).sort(), "nothing missing, nothing left over");
   // tiles that meet edge to edge fill their frames: the tools mark those True
   const SOLID = [...(read("tools/toy-art.py") + read("tools/town-art.py")).matchAll(/^@toy\(\d+, \d+, \d+, \d+, True\)\ndef t_(\w+)/gm)].map((m) => m[1]);
-  assert.deepEqual(SOLID, ["sand", "cardback", "landform", "track"]);
+  assert.deepEqual(SOLID, ["sand", "cardback", "gntiles", "landform", "track"]);
   let total = 0;
   for (const id of ids) {
     const s = T.SHEETS[id], f = webp(path.join(DIR, id + ".webp"));
@@ -87,11 +87,18 @@ test("🧸 every toy and place is used by a game, every one a game asks for exis
   const src = fs.readdirSync(path.join(ROOT, "scripts")).filter((f) => f.endsWith(".js") && f !== "toys.js").map((f) => strip(read("scripts/" + f))).join("\n");
   const asked = [...src.matchAll(/\b(?:toy|api\.pic|cover)\(\s*"([\w-]+)"/g)].map((m) => m[1]), places = [...src.matchAll(/\bplace(?:\(|:)\s*"([\w-]+)"/g)].map((m) => m[1]);
   assert.ok(asked.length >= 3 && places.length >= 3, "fixture: the games' own calls were found");
+  // a shelf's room: every shelf of the menu has one, and no two share it (framework.js puts it there)
+  const shelves = [...new Set([...read("scripts/main.js").matchAll(/"[\w-]+": "(\w+)",/g)].map((m) => m[1]).filter((c) => new RegExp('id: "' + c + '", icon:').test(read("scripts/main.js"))))];
+  assert.deepEqual(Object.keys(T.ROOMS).sort(), shelves.concat("hl").sort(), "every shelf has its room");
+  assert.equal(new Set(Object.values(T.ROOMS)).size, shelves.length + 1, "…and nobody else's");
+  assert.ok(/T\.ROOMS\[def\.hl \? "hl" : def\.cat\]/.test(read("scripts/framework.js")), "the framework puts a game in it");
+  places.push(...Object.values(T.ROOMS));
   for (const id of asked) assert.ok(T.SHEETS[id], "a game asks for a toy that does not exist: " + id);
   for (const id of places) assert.ok(T.PLACES.includes(id), "a game asks for a place that does not exist: " + id);
   const css = strip(read("styles/main.css")); // the back of a memory card is worn by the stylesheet
   // …named by a file that really asks for pictures (Gobble Hole has a "cottage" of its own)
-  const wear = fs.readdirSync(path.join(ROOT, "scripts")).filter((f) => f.endsWith(".js") && f !== "toys.js").map((f) => strip(read("scripts/" + f))).filter((t) => /JoshToys|api\.pic|\bcover\(|\bpic: "bud-/.test(t)).join("\n");
+  const wear = fs.readdirSync(path.join(ROOT, "scripts")).filter((f) => f.endsWith(".js") && f !== "toys.js").map((f) => strip(read("scripts/" + f))).filter((t) => /JoshToys|api\.pic|\bcover\(|\bpic: "bud-/.test(t)).join("\n") +
+    [...strip(read("scripts/toys.js")).matchAll(/\btoy\("([\w-]+)"/g)].map((m) => m[0].slice(4)).join("\n"); // …or built there, for several games (a crate, a balloon with a letter)
   for (const id of Object.keys(T.SHEETS)) assert.ok(new RegExp('"' + id + '"').test(wear) || css.includes("url(\"../" + T.srcOf(id) + "\")"), "no game uses the toy " + id);
   for (const id of T.PLACES) assert.ok(places.includes(id), "no game stands in the place " + id);
   const m = /const PICTURES = ([\s\S]*?);\n/.exec(read("sw.js"));
