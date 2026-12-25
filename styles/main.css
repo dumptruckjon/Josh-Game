@@ -857,7 +857,7 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
   box-shadow: var(--card-shadow);
   display: flex; flex-wrap: wrap; align-content: center; justify-content: center; padding: 10px;
 }
-.more__dot { font-size: clamp(1.7rem, min(9.3vw, 5vh), 2.5rem); line-height: 1; width: 1.32em; margin: 0.13em 0; text-align: center; } /* three to a row, so seven are never one long line */
+.more__dot { font-size: clamp(1.7rem, min(9.3vw, 5vh), 4rem); line-height: 1; width: 1.32em; margin: 0.13em 0; text-align: center; } /* three to a row, so seven are never one long line */
 /* STATE RINGS. Two laws, both learned the hard way and both invisible in
    this sandbox:
    * NEVER `outline` -- it does not follow `border-radius` until a Safari
