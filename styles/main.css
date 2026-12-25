@@ -6166,9 +6166,15 @@ body.in-game .screen.town-play { flex: 1 1 auto; display: flex; flex-direction: 
 /* The level is finished: the stage's own big buttons (the yard's ▶, the band's ▶)
    answer nothing now, and beside the party's ▶ one looked like the other. */
 .town-play--closed .town-stage .btn-big { visibility: hidden; }
+/* …and where the party needs the room, they and the signs go (town-main.js fitParty). */
+.town-play--tight .town-prompt, .town-play--tight .town-stage .btn-big { display: none; }
 .town-party { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: center; margin: 16px 0 8px; scroll-margin-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); }
-.town-party__star { font-size: 3rem; line-height: 1; text-align: center; }
-.town-party__gold { display: block; font-size: 2rem; }
+/* His buddy at the party of a small world, both arms up, with the ⭐ on his shoulder. */
+.party-pal { position: relative; display: block; width: 92px; height: 92px; margin: -8px 0 -4px; }
+.party-pal__who { display: block; width: 100%; height: 100%; }
+.party-pal__star { position: absolute; right: -8px; top: -12px; font-size: 1.9rem; line-height: 1.1; text-align: center; }
+.party-pal__gold { display: block; font-size: 1.7rem; }
+@media (max-width: 383px) { .party-pal { width: 76px; height: 76px; } .party-pal__star { font-size: 1.5rem; } .party-pal__gold { font-size: 1.4rem; } }
 .town-party .btn-big { min-width: 0; padding: 0 12px; }
 /* the hint: what to tap next breathes a ring (never a scale: a ring paints
    outside layout, so the 16px between taps is never eaten) */
@@ -6327,6 +6333,7 @@ body.in-game .screen.town-play { flex: 1 1 auto; display: flex; flex-direction: 
 .trn-end--to .cover { width: 1.6em; height: 1.6em; margin: 0 auto; }
 .trn-stop .cover, .trn-train__riders .cover { display: inline-block; width: 1.42em; height: 1.42em; vertical-align: middle; }
 .trn-train__riders { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); white-space: nowrap; font-size: 1rem; line-height: 1; } /* the animals ride on the train */
+.town-play--closed .trn-train__riders { top: auto; bottom: 94%; } /* home: they are up on its roof, clear of the party under it */
 .trn-end .trn-go { justify-self: stretch; width: 100%; min-width: 0; min-height: 76px; padding: 0; font-size: 2rem; }
 
 .trn-end > span { position: relative; }
@@ -6641,8 +6648,7 @@ body.in-game .screen.jig-play { flex: 1 1 auto; display: flex; flex-direction: c
 .jig-play--won .jig-board { animation: jigWin 0.7s ease; }
 @keyframes jigWin { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 40% { transform: translate(-50%, -50%) scale(1.035); } }
 .jig-party { margin-top: 18px; text-align: center; }
-.jig-party__star { font-size: 3rem; line-height: 1.1; margin-bottom: 8px; }
-.jig-party__row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.jig-party__row { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: center; }
 .jig-party .btn-big { min-width: 0; width: 100%; height: 84px; padding: 0 8px; font-size: 2rem; }
 .jig-next { display: grid; grid-auto-flow: column; justify-content: center; align-items: center; column-gap: 12px; }
 .jig-next__pic { display: block; width: 48px; height: 64px; border-radius: 8px; box-shadow: 0 0 0 3px #ffffff; }
@@ -6662,7 +6668,6 @@ body.in-game .screen.jig-play { flex: 1 1 auto; display: flex; flex-direction: c
   .jig-play { --jig-slots: 3; }
   .jig-play .jig-bar { margin-bottom: 16px; }
   .jig-tray { margin-top: 16px; }
-  .jig-party__star { display: none; }
 }
 /* Four 76px places and their gaps need 352px: a narrower phone gets three. */
 @media (orientation: portrait) and (max-width: 383px) {

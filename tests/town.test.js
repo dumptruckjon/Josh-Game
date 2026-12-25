@@ -103,10 +103,15 @@ test("EVERY level of EVERY world plays to its end by the contract, records a ⭐
       // band's ▶ answer nothing now, and beside the party's ▶ one looked like the other
       const live = await page.evaluate(() => [...document.querySelectorAll("#screen-town-play .town-stage .btn-big")].filter((b) => getComputedStyle(b).visibility !== "hidden" && b.getClientRects().length).map((b) => b.textContent.trim()));
       assert.deepEqual(live, [], `${w.id}/${l}: a finished board shows no big button of its own beside the party's (saw ${live.join(" ")})`);
+      // ...and it is a picture now, not a board (screen readers and a stray finger skip it);
+      // his buddy is at the party, both arms up, with the ⭐
+      const pal = await page.evaluate(() => { const s = document.querySelector("#screen-town-play"), c = s.querySelector(".party-pal .cover"); return [s.querySelector(".town-stage").hasAttribute("inert"), c && c.className.match(/cover--(\S+)/)[1], c && c.dataset.cover, /⭐/.test(s.querySelector(".party-pal__star").textContent)]; });
+      assert.deepEqual(pal, [true, "bud-red", "1", true], `${w.id}/${l}: his buddy cheers at the party`);
       await page.waitForTimeout(400);
       await page.locator("#screen-town-play .town-next").click();
       if (k + 1 < w.levels.length) {
         await page.waitForFunction((b) => { const s = window.__TOWN.state(); return s && s.level === b && !s.done; }, w.levels[k + 1]);
+        assert.deepEqual(await page.evaluate(() => { const g = document.querySelector("#screen-town-play .town-stage"); return [g.hasAttribute("inert"), g.style.transform, document.querySelector("#screen-town-play").classList.contains("town-play--tight")]; }), [false, "", false], `${w.id}: the next level is a board again, full size, with its signs`);
       } else {
         await page.locator("#screen-town-" + w.id).waitFor({ state: "visible" });
         assert.equal(await page.locator("#screen-town-" + w.id + " .town-door--done").count(), w.levels.length, w.id + ": every level door wears its ⭐");
@@ -607,7 +612,7 @@ test("🚂 Train Yard: every square is track and NOTHING shows which tile is rig
         return cx >= to.left && cx <= to.right && cy >= to.top - 8 && cy <= to.bottom + 8;
       });
       return { at, riders: scr.querySelector(".trn-train__riders").textContent, said: window.__said.join(" "), burnt: scr.querySelectorAll(".trn-log--burnt").length, logs: scr.querySelectorAll(".trn-log").length,
-        party: scr.querySelector(".town-party__star").textContent };
+        party: scr.querySelector(".party-pal__star").textContent };
     });
     assert.ok(r.at.every(Boolean), `${lv.id}: every train stops ON its own end, not beside it: ${r.at}`);
     assert.equal(r.burnt, r.logs, `${lv.id}: the short way burns every log`);

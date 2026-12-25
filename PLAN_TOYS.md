@@ -44,6 +44,7 @@ and then keep going." Each part shipped on its own.
 | 39 | Word Cards: the end of every deck and game is a party with his buddy, and its button wears a star | built |
 | 40 | his buddy thinks with him when a tap was not the one; Grandma's panda stands on the rug in 27 of her games | built |
 | 41 | endings: a friend stays at the party, his buddy joins 28 more games, no lonely last card, rockets that really leave | built |
+| 42 | his buddy comes to every party (New Worlds, Puzzles, Seek & Find), and a finished New Worlds level fits his phone | built |
 
 **Left alone on purpose:** flags (a flag is a flag), the Color Book's
 pages (line drawings, to be colored), the fort, and POOPA (Josh's own art).
@@ -712,6 +713,17 @@ Part 41, how a game ends (from a photo of all 260 winning screens, twice):
 - **A last row that is not full stands in the middle** (`.choices--3/--2/--4`, `.hl-grid4`, bubbles, the countdown):
   one card alone at the left looked like something was missing. Hunts lay out whole rows (`huntSize`).
 - **Both rockets leave.** They stopped half-faded over the game's name. And "(2 players)" is on the shelf only.
+
+Part 42, his buddy comes to every party:
+
+- **New Worlds and Puzzles ended on a lone ⭐, and in Seek & Find he stood there with his arms down.** He is at all three
+  now with both arms up (`JoshBuddy.art(null, true)`), the ⭐ on his shoulder and the golden ticket under it (`.party-pal`,
+  one look for the small worlds).
+- **A finished level fits the phone.** The party's row made 28 of the 47 levels taller than the screen, and the page
+  scrolled down to it, which pushed 🏠 up under the Dynamic Island. `fitParty()` in town-main.js sends away what has done
+  its work (the signs, the level's own ▶) and, if that is not enough, shows the board he finished a little smaller (92% at
+  the most). It is `inert` by then: a picture of what he did, not a board.
+- The cows a train brought home stand on its roof at the end, not between it and the buttons.
 
 To add a game: write its line in `tools/tile-sheets.py`, put its id in the same place in
 `TILES` (toys.js), and run `python3 tools/tile-art.py bits --out /tmp/bits` (and

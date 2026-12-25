@@ -171,7 +171,7 @@
       '<div class="town-prompt" aria-live="polite"></div>' +
       '<div class="town-stage"></div>' +
       '<div class="town-party" hidden>' +
-        '<span class="town-party__star" aria-hidden="true">⭐</span>' +
+        '<span class="party-pal" aria-hidden="true"><span class="party-pal__who art-fill"></span><span class="party-pal__star">⭐</span></span>' +
         '<button class="btn-big town-again" type="button" aria-label="Play it again">🔁</button>' +
         '<button class="btn-big town-next" type="button" aria-label="Next">▶</button>' +
       "</div>");
@@ -280,6 +280,23 @@
       st.querySelectorAll("[data-correct]").forEach((e) => e.classList.add("town-hint"));
     }, HINT_MS);
   }
+  // THE FINISHED LEVEL FITS THE PHONE, party and all. The party's row made a tall level
+  // taller than the screen, and scrolling down to it pushed 🏠 up under the Dynamic
+  // Island (measured 2026-12: in five of the eight worlds). What has done its work steps
+  // aside first (the signs that asked, the level's own ▶); if that is not enough, the
+  // board he finished is shown a little smaller. Nothing on it answers any more.
+  function fitParty() {
+    const s = stageEl(), d = doc.documentElement, over = () => d.scrollHeight - d.clientHeight;
+    if (over() <= 0) return;
+    play.classList.add("town-play--tight");
+    const o = over();
+    if (o <= 0) return;
+    const h = s.getBoundingClientRect().height, k = Math.max(0.75, (h - o) / h);
+    s.style.transformOrigin = "50% 0";
+    s.style.transform = "scale(" + k.toFixed(4) + ")";
+    s.style.marginBottom = -Math.ceil(h * (1 - k)) + "px";
+  }
+
   function start(w, l) {
     clearLater();
     autoHint = !w.noAutoHint;
@@ -294,6 +311,8 @@
     play.className = "screen town-screen game town-play town-play--" + w.id;
     const st = stageEl();
     st.innerHTML = "";
+    st.style.cssText = "";
+    st.removeAttribute("inert");
     if (w.place && global.JoshToys) global.JoshToys.place(w.place, st);
     else { const was = play.querySelector(":scope > .place"); if (was) was.remove(); }
     const prompt = play.querySelector(".town-prompt");
@@ -360,6 +379,7 @@
         if (me !== run || closed) return;
         closed = true;
         play.classList.add("town-play--closed");
+        st.setAttribute("inert", ""); // a picture of what he did now, not a board: nothing on it is a button
         st.querySelectorAll("[data-correct]").forEach((e) => { delete e.dataset.correct; e.classList.remove("town-hint"); });
         S().stars[keyOf(w, l)] = starsOf(w, l) + 1;
         const gold = !!(opts && opts.gold && w.goldIcon);
@@ -375,13 +395,17 @@
         later(() => {
           if (me !== run) return;
           const p = play.querySelector(".town-party");
-          // the ticket stands UNDER the star: beside it, it took the width
-          // 🔁 and ▶ need on a 320px phone (they fell to 68px)
-          p.querySelector(".town-party__star").innerHTML = "⭐" + (gold ? '<span class="town-party__gold">' + w.goldIcon + "</span>" : "");
+          // His buddy has both arms up, and the ⭐ he won is on his shoulder. (The ticket
+          // is under the star: beside it, it took the width 🔁 and ▶ need on a 320px
+          // phone, where they fell to 68px.)
+          const pal = p.querySelector(".party-pal");
+          try { pal.querySelector(".party-pal__who").innerHTML = global.JoshBuddy.art(null, true); } catch (e) { /* the star is there */ }
+          pal.querySelector(".party-pal__star").innerHTML = "⭐" + (gold ? '<span class="party-pal__gold">' + w.goldIcon + "</span>" : "");
           p.hidden = false;
           const last = w.levels.indexOf(l) === w.levels.length - 1;
           play.querySelector(".town-next").textContent = last ? "🏠" : "▶";
           play.querySelector(".town-next").setAttribute("aria-label", last ? "Back to the levels" : "Next");
+          fitParty();
           try { p.scrollIntoView({ block: "nearest", behavior: reduce() ? "auto" : "smooth" }); } catch (e) { /* ignore */ }
         }, 900);
       },

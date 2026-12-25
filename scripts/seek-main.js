@@ -165,8 +165,8 @@
     if (T) el.innerHTML = T.cover("tl-seek", T.TILES.seek.indexOf("s-" + p.id), old); else el.textContent = old;
     return el;
   }
-  function buddyArt() {
-    try { return global.JoshBuddy ? global.JoshBuddy.art() : ""; } catch (e) { return ""; }
+  function buddyArt(cheer) { // (`cheer`: both arms up)
+    try { return global.JoshBuddy ? global.JoshBuddy.art(null, cheer) : ""; } catch (e) { return ""; }
   }
   function buddyName() {
     try { const b = global.JoshBuddy && global.JoshBuddy.current(); return (b && b.label) || "your buddy"; } catch (e) { return "your buddy"; }
@@ -920,7 +920,7 @@
     }
     const box = win.querySelector(".seek-win__box");
     const b = box.querySelector(".seek-win__buddy");
-    const art = buddyArt();
+    const art = buddyArt(true);
     if (art) b.innerHTML = art; else b.textContent = "🎉";
     const f = box.querySelector(".seek-win__found");
     f.textContent = "";

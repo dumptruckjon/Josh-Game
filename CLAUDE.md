@@ -17681,3 +17681,10 @@ search-and-replace had emptied the front door's rule, 3,000 lines from where I w
 raced**: one measured the old drawing, which has a size only until its picture arrives, and one handed a game its question ONCE,
 so whichever start came second got a random one. Hold the answer for as long as the game is dealing (`dealt()` in toys.test.js),
 and measure the thing he sees, not the thing it replaced.
+
+**HIS BUDDY AT EVERY PARTY (2026-12; PLAN_TOYS.md, part 42).** (1) **When one world gets something good, list the others**: every
+game had a friend at the party and three worlds did not. (2) **The games were made to fit the phone when they are won; the small worlds
+were only ever measured as they OPEN**, and 28 of 47 levels were too tall at the end. Measure the first screen and the last. (3) A
+finished board can be shown smaller, because nothing on it is a button any more. Say so in the page (`inert`), or the check for big
+buttons is right to complain. (4) A first try at "nothing hangs into the party" named 31 levels: it measured the hidden halves of
+picture sheets. Measure the one thing you mean.
