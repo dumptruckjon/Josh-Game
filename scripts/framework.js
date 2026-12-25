@@ -83,7 +83,9 @@
       class: "btn-round game__hear", type: "button", text: "👂",
       aria: { label: "Hear it again" }, onclick: () => speak(),
     });
-    const titleEl = el("h2", { class: "game__title", text: def.title });
+    // "(2 players)" is for the grown-up choosing on the shelf; in the game it only made
+    // the name five lines tall, and whose turn it is says it better.
+    const titleEl = el("h2", { class: "game__title", text: def.title.replace(/ \(2 players\)$/, "") });
     const bar = el("div", { class: "game__bar" }, [homeBtn, titleEl, hearBtn]);
 
     const iconsEl = el("span", { class: "game__icons", aria: { hidden: "true" } });
@@ -291,6 +293,21 @@
       mascotEl.classList.add(kind === "wiggle" ? "mascot--wiggle" : "mascot--cheer");
     }
 
+    // HE NEVER TAKES THE BOARD'S ROOM: where he would make the page taller than the screen
+    // (a round with more on it, a short phone, a wider font) he steps aside, and is back
+    // for the next round that has room. Asked at every new question, and whenever the
+    // board grows in the middle of one.
+    function fitBuddy() {
+      if (!mascotEl || !mascotEl.isConnected || screen.hidden) return;
+      const d = document.documentElement, over = () => d.scrollHeight - d.clientHeight;
+      mascotEl.classList.remove("is-aside");
+      const was = over();
+      if (was <= 0) return;
+      mascotEl.classList.add("is-aside");
+      if (over() >= was) mascotEl.classList.remove("is-aside"); // it is not him that is in the way
+    }
+    if (global.ResizeObserver) { try { new ResizeObserver(fitBuddy).observe(stage); } catch (e) { /* asked at each question anyway */ } }
+
     // Wave-3 adaptivity: a "clean first-try streak" — rounds won with NO miss
     // since the last win. A game can read api.shouldRamp() to gently raise
     // difficulty once Josh is clearly mastering it, and it drops back the moment
@@ -316,6 +333,7 @@
         currentPrompt = spoken || text || "";
         promptText.textContent = text || "";
         iconsEl.textContent = (icons || []).join(" ");
+        requestAnimationFrame(fitBuddy); // (once the round is on the board)
       },
       say: (t, o) => sayLive(t, o),
       // A FRESH question: never the one he just answered. `make()` builds a
@@ -377,11 +395,13 @@
           // once and they turn up beside you while you play, not just when you win.
           const B = global.JoshBuddy, ART = global.JoshArt;
           let svg = "";
-          try { svg = B && B.art ? B.art() : ""; } catch (e) { svg = ""; }
+          // (in 华丽's world it is her panda, as it is when she wins)
+          try { svg = def.hl ? ART.pic.panda() : B && B.art ? B.art() : ""; } catch (e) { svg = ""; }
           if (!svg) svg = (ART && ART.numberFriend) ? ART.numberFriend(1, opts.color || "#5aa9e6") : "🙂";
           mascotEl = el("div", { class: "game__mascot art-fill", html: svg, aria: { hidden: "true" } });
         }
         stage.appendChild(mascotEl); // (re)attach after a stage rebuild
+        requestAnimationFrame(fitBuddy);
         return mascotEl;
       },
       // A correct round in a multi-round game (celebrate, keep going).
@@ -445,7 +465,11 @@
             const cheer = el("div", { class: "win-hero", html: html, aria: { hidden: "true" } });
             screen.appendChild(cheer);
             screen.classList.add("has-pop"); // the buddy beside the board IS the one who jumps in: never two of him
-            setTimeout(() => { cheer.remove(); if (!screen.querySelector(".win-hero")) screen.classList.remove("has-pop"); }, 1700);
+            setTimeout(() => {
+              const stays = !def.crowd && cheer.isConnected && live() && !(mascotEl && mascotEl.isConnected) && roomFor(cheer); // (`crowd`: there are people in its scene, and he would stand over them like a giant)
+              if (stays) cheer.className = "win-stay"; else cheer.remove();
+              if (!screen.querySelector(".win-hero")) screen.classList.remove("has-pop");
+            }, 1700);
           }
         } catch (e) { /* ignore */ }
         record(); // once per play, even when a win({ after }) recorded it at the tap
@@ -503,6 +527,22 @@
       api.later(up, 1200);
     }
 
+    // THE FRIEND WHO JUMPED IN STAYS where the board has left him room: a game that ends
+    // with everything popped, paired or flown away ended on an empty meadow. (With a buddy
+    // beside the board already, that one goes on cheering.) Room: nothing that can be seen
+    // on the board stands where he does.
+    function roomFor(who) {
+      const r = who.getBoundingClientRect(), w = r.width * 0.2, me = { l: r.left + w, r: r.right - w, t: r.top + r.height * 0.06, b: r.bottom };
+      const clear = (e) => { // …and nothing inside it: a thing that has faded away takes all of itself with it
+        const c = getComputedStyle(e);
+        if (c.display === "none" || +c.opacity < 0.06) return true;
+        const q = e.getBoundingClientRect(), under = q.width && q.height && q.right > me.l && q.left < me.r && q.bottom > me.t && q.top < me.b;
+        if (under && c.visibility !== "hidden" && ((!e.children.length && (e.textContent.trim() || e instanceof SVGElement || e.tagName === "IMG")) || c.backgroundImage !== "none" || !/^(transparent|rgba\(.*, 0\))$/.test(c.backgroundColor) || parseFloat(c.borderTopWidth) > 0)) return false;
+        return [...e.children].every(clear);
+      };
+      return [...stage.children].every(clear);
+    }
+
     // THE FINISHED SCREEN FITS THE PHONE. The button a win reveals makes the page
     // taller, and MEASURED 2026-12 on the iPhone 17 Pro, scrolling down to it
     // pushed 🏠 up under the Dynamic Island in 31 of 260 games (all of 古筝's bar
@@ -531,7 +571,7 @@
       // "Again" (or a rapid re-win) could otherwise leave the PREVIOUS pop hovering
       // over the fresh round. Clear any lingering pop on (re)start so a new round
       // always starts clean (and querySelector(".win-hero") can't grab a stale one).
-      screen.querySelectorAll(".win-hero").forEach((n) => n.remove());
+      screen.querySelectorAll(".win-hero, .win-stay").forEach((n) => n.remove());
       screen.classList.remove("has-pop");
       stage.innerHTML = "";
       if (global.JoshToys && global.JoshToys.things) { global.JoshToys.things(stage); global.JoshToys.things(iconsEl, true); } // the emojis he taps on wear their pictures, and so do the signs over the question
@@ -545,7 +585,7 @@
     screen.__started = false;
     // Back on the game with a round still waiting to end → end it now (its beat
     // is long over); otherwise say the question again.
-    screen.__onShow = () => { if (pending) runPending(); else speak(); if (screen.dataset.won) fitWin(); };
+    screen.__onShow = () => { if (pending) runPending(); else speak(); if (screen.dataset.won) fitWin(); fitBuddy(); };
     // Navigation kills the game's timers (audit) — and PAUSES a round's end: the
     // answered board stays closed and the next round waits for the child.
     screen.__onHide = () => { clearTimers(); dropSticker(); clearTimeout(pendingTimer); pendingTimer = 0; };

@@ -1184,7 +1184,7 @@ test("🧸 a page fetches the pictures it SHOWS and no others: a game never brin
   }
 });
 
-test("🧸 his buddy: hello beside the question, arms up for a right answer and down again, one of him at the party, and a drawing when no picture comes", async () => {
+test("🧸 his buddy: hello beside the question, a hand at his chin when a tap was not the one, arms up for a right answer and down again, one of him at the party, and a drawing when no picture comes", async () => {
   // what the buddy in `sel` is showing: which picture off which sheet, or his drawing
   const shows = (p, sel) => p.evaluate((s) => {
     const el = document.querySelector(s); if (!el) return null;
@@ -1218,7 +1218,12 @@ test("🧸 his buddy: hello beside the question, arms up for a right answer and 
     const M = "#screen-first-sound .game__mascot";
     assert.deepEqual([(await shows(p, M)).file, (await shows(p, M)).k], ["bud-blue.webp", 0]);
     await p.evaluate(() => { window.JoshFramework.pace = 4; document.querySelector("#screen-first-sound .choice:not([data-correct])").click(); });
-    assert.equal((await shows(p, M)).k, 0, "a wrong tap is not a cheer");
+    const hm = await shows(p, M);
+    assert.deepEqual([hm.k, hm.cols], [2, 3], "a wrong tap: he thinks it over with him (his last picture)");
+    await p.waitForTimeout(900);
+    assert.equal((await shows(p, M)).k, 2, "…and goes on thinking until the answer is found");
+    await p.evaluate(() => document.querySelector("#screen-first-sound .choice:not([data-correct])").click());
+    assert.equal((await shows(p, M)).k, 2, "a second one: still thinking");
     await p.evaluate(() => document.querySelector("#screen-first-sound [data-correct]").click());
     assert.equal((await shows(p, M)).k, 1, "a right answer: his arms go up");
     await p.evaluate(() => { window.JoshFramework.pace = 1; });
@@ -3320,9 +3325,80 @@ test("🐼 her panda says hello on her home and jumps in when SHE wins; Josh's b
     for (let k = 0; k < 60 && !(await page.evaluate((id) => document.querySelector("#screen-" + id).dataset.won, id)); k++) { await page.evaluate((id) => { const b = document.querySelector("#screen-" + id + ' [data-correct="1"]'); if (b) b.click(); }, id); await page.waitForTimeout(60); }
     return worn("#screen-" + id + " .win-hero");
   };
-  assert.equal(await who("hl-compare"), "bud-panda 100%", "her own friend, arms up");
+  assert.equal(await who("hl-compare"), "bud-panda 50%", "her own friend, arms up");
   const his = await who("which-more");
-  assert.ok(/^bud-/.test(his) && !/panda/.test(his) && / 100%$/.test(his), "his own buddy, arms up: " + his);
+  assert.ok(/^bud-/.test(his) && !/panda/.test(his) && / (50|33\.333)%$/.test(his), "his own buddy, arms up: " + his);
+});
+
+test("🐼 her panda stands on the red rug and watches her play: a hand at his chin when a tap was not the one, arms up when it was, and he never covers a card", async () => {
+  const { c, p } = await open();
+  try {
+    await p.goto(baseURL + "#hl-home");
+    const ids = await p.evaluate(() => window.JoshGames.filter((g) => g.hl).map((g) => g.id));
+    const has = [], bad = [];
+    for (const id of ids) {
+      await p.evaluate((h) => { location.hash = "#" + h; }, id);
+      await p.waitForSelector("#screen-" + id + ":not([hidden])");
+      await p.waitForTimeout(60);
+      const v = await p.evaluate((id) => {
+        const s = document.getElementById("screen-" + id), m = s.querySelector(".game__mascot");
+        if (!m) return null;
+        const r = m.getBoundingClientRect(), over = [...s.querySelectorAll(".game__stage button, .game__stage [data-correct]")].filter((b) => { const q = b.getBoundingClientRect(); return q.width && q.left < r.right - 4 && q.right > r.left + 4 && q.top < r.bottom - 4 && q.bottom > r.top + 4; }).length;
+        return { panda: !!m.querySelector(".cover--bud-panda"), w: Math.round(r.width), low: Math.round(innerHeight - r.bottom), tall: document.documentElement.scrollHeight - innerHeight, over };
+      }, id);
+      if (!v) continue;
+      has.push(id);
+      if (!v.panda) bad.push(id + ": somebody else stands there");
+      if (v.w < 100) bad.push(id + ": he is only " + v.w + "px wide");
+      if (v.tall > 0 || v.low < 0) bad.push(id + ": with him the page is " + v.tall + "px too tall, and he ends " + v.low + "px above the edge");
+      if (v.over) bad.push(id + ": he stands on a card");
+    }
+    assert.deepEqual(bad, []);
+    assert.ok(has.length >= 25, "in " + has.length + " of her games");
+    assert.ok(!has.includes("hl-panda"), "never in the game that hides a panda for her to find");
+    // he goes with her: a wrong tap, a right one, and the next question
+    await p.evaluate(() => { location.hash = "#hl-anton"; });
+    await p.waitForFunction(() => { const n = document.querySelector("#screen-hl-anton .game__mascot .cover__new"); return n && getComputedStyle(n).display !== "none"; });
+    const at = () => p.evaluate(() => getComputedStyle(document.querySelector("#screen-hl-anton .game__mascot .cover__new")).backgroundPosition.split(" ")[0]);
+    assert.equal(await at(), "0%", "hello");
+    await p.evaluate(() => { window.JoshFramework.pace = 4; document.querySelector("#screen-hl-anton .choice:not([data-correct])").click(); });
+    assert.equal(await at(), "100%", "not that one: he thinks");
+    await p.evaluate(() => document.querySelector("#screen-hl-anton [data-correct]").click());
+    assert.equal(await at(), "50%", "that one: arms up");
+    // a round with more on it than there is room for: he steps aside, and is back for the next one
+    await p.evaluate(() => { window.JoshFramework.pace = 0.05; location.hash = "#hl-menu"; });
+    await p.waitForSelector("#screen-hl-menu:not([hidden])"); await p.waitForTimeout(80);
+    const there = () => p.evaluate(() => [getComputedStyle(document.querySelector("#screen-hl-menu .game__mascot")).display !== "none", document.documentElement.scrollHeight - document.documentElement.clientHeight]);
+    assert.deepEqual(await there(), [true, 0], "three dishes to remember");
+    await p.evaluate(() => document.querySelector("#screen-hl-menu [data-correct]").click()); await p.waitForTimeout(120);
+    assert.deepEqual(await there(), [false, 0], "six to choose from: they have the room, and nothing scrolls");
+    for (let k = 0; k < 3; k++) await p.evaluate(() => document.querySelector("#screen-hl-menu [data-correct]").click());
+    await p.waitForFunction(() => getComputedStyle(document.querySelector("#screen-hl-menu .game__mascot")).display !== "none", null, { timeout: 5000 });
+  } finally { await c.close(); }
+});
+
+test("🧸 thinking looks like thinking: every buddy's last picture has the little cloud and its question mark, and no other picture of his does", async () => {
+  const ids = await page.evaluate(() => Object.keys(window.JoshToys.SHEETS).filter((k) => /^bud-/.test(k)));
+  assert.equal(ids.length, 16);
+  for (const id of ids) {
+    // white, and the mark's blue, in the top right quarter of each of his pictures
+    const v = await page.evaluate(async (id) => {
+      const S = window.JoshToys.SHEETS[id], im = new Image(); im.src = "assets/toys/" + id + ".webp"; await im.decode();
+      const out = [];
+      for (let k = 0; k < S.n; k++) {
+        const c = document.createElement("canvas"); c.width = S.w; c.height = S.h;
+        const x = c.getContext("2d"); x.drawImage(im, -k * S.w, 0);
+        const X = S.w / 2, Y = 0, W = S.w - X, H = Math.round(S.h * 0.36), d = x.getImageData(X, Y, W, H).data;
+        let white = 0, blue = 0;
+        for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 200) continue; if (d[i] > 225 && d[i + 1] > 225 && d[i + 2] > 225) white++; if (d[i + 2] > 180 && d[i] < 120 && d[i + 1] < 160) blue++; }
+        out.push([white, blue]);
+      }
+      return out;
+    }, id);
+    const last = v[v.length - 1];
+    assert.ok(last[0] > 2500 && last[1] > 300, id + ": a cloud with a question mark in it: " + last);
+    for (const [k, q] of v.slice(0, -1).entries()) assert.ok(q[0] < 2500 || q[1] < 60, id + ", picture " + k + ": no cloud over his head: " + q);
+  }
 });
 
 test("🗺️ the animals' homes are the real continents: each piece is its own outline and color, each animal stands on its own land, and the right one goes home", async () => {
@@ -3797,25 +3873,44 @@ const PLAIN = (q) => {
   return [...out];
 };
 
-test("🎁 no plain emoji anywhere a child looks: every game from its first screen to its party, every menu, every New Worlds level", async () => {
+// The things he taps, in rows: a last row that is not full stands in the middle of the board, not at
+// the left with a hole beside it. (Whatever holds two or more buttons is a board; how many rows it
+// has, and how wide they are, is read off the screen.)
+const ROWS = (q) => {
+  const out = [], S = document.querySelector(q);
+  for (const g of new Set([...S.querySelectorAll(".game__stage button")].map((b) => b.parentElement))) {
+    const R = [...g.children].filter((e) => e.tagName === "BUTTON" && e.offsetWidth && getComputedStyle(e).position !== "absolute").map((e) => ({ l: e.offsetLeft, r: e.offsetLeft + e.offsetWidth, y: e.offsetTop })), rows = [];
+    for (const b of R) { const w = rows.find((x) => Math.abs(x.y - b.y) < 8); if (w) { w.n += 1; w.l = Math.min(w.l, b.l); w.r = Math.max(w.r, b.r); } else rows.push({ y: b.y, n: 1, l: b.l, r: b.r }); }
+    if (rows.length < 2) continue;
+    rows.sort((a, b) => a.y - b.y);
+    const f = rows[0], z = rows[rows.length - 1], off = Math.round((z.l + z.r) / 2 - (f.l + f.r) / 2);
+    if (z.n < f.n) out.push([g.className.split(" ").pop() + " " + rows.map((x) => x.n).join("+"), off]);
+  }
+  return out;
+};
+
+test("🎁 no plain emoji anywhere a child looks: every game from its first screen to its party, every menu, every New Worlds level — and on every board of every game a last row that is not full stands in the middle", async () => {
   const { c, p } = await open({ reducedMotion: "reduce", serviceWorkers: "block" });
   try {
     await p.goto(baseURL, { waitUntil: "load" });
     await p.evaluate(() => { window.JoshFramework.pace = 0.05; });
-    const ids = await p.evaluate(() => window.JoshGames.map((g) => g.id)), bad = [], unfinished = [];
+    const ids = await p.evaluate(() => window.JoshGames.map((g) => g.id)), bad = [], unfinished = [], short = {}, left = [];
     for (const id of ids) {
       await p.evaluate((h) => { location.hash = "#" + h; }, id);
-      const r = await p.evaluate(async ([id, src]) => {
-        const look = eval(src), s = document.getElementById("screen-" + id), out = new Set(), gap = (ms) => new Promise((ok) => setTimeout(ok, ms)), see = () => look("#screen-" + id).forEach((e) => out.add(e));
+      const r = await p.evaluate(async ([id, src, rsrc]) => {
+        const look = eval(src), rows = eval(rsrc), short = {}, s = document.getElementById("screen-" + id), out = new Set(), gap = (ms) => new Promise((ok) => setTimeout(ok, ms)), see = () => { look("#screen-" + id).forEach((e) => out.add(e)); rows("#screen-" + id).forEach(([k, off]) => { short[k] = off; }); };
         await gap(50); see();
         for (let k = 0, t0 = performance.now(); performance.now() - t0 < 25000 && !s.dataset.won; k++) { const t = s.querySelector("[data-correct]") || s.querySelector("[data-toy]"); if (t) t.click(); await gap(k < 30 ? 14 : 30); see(); }
-        await gap(50); see(); return { out: [...out], won: !!s.dataset.won };
-      }, [id, "(" + PLAIN + ")"]);
+        await gap(50); see(); return { out: [...out], won: !!s.dataset.won, short };
+      }, [id, "(" + PLAIN + ")", "(" + ROWS + ")"]);
       if (!r.won) unfinished.push(id);
+      Object.entries(r.short).forEach(([k, off]) => { short[id] = 1; if (Math.abs(off) > 2) left.push(id + ": " + k + ", " + off + "px off the middle"); });
       r.out.forEach((e) => bad.push(id + ": " + e));
     }
     assert.ok(ids.length > 250); assert.deepEqual(unfinished, [], "fixture: every game was played to its party");
     assert.deepEqual(bad, [], "a plain emoji among the pictures in a game");
+    assert.ok(Object.keys(short).length >= 8, "fixture: boards with a last row that is not full: " + Object.keys(short));
+    assert.deepEqual(left, [], "a card left over by itself at the side");
     // the menus (whatever screen is not a game, but the front door, the fort and the ones a game is played on)
     const menus = await p.evaluate(() => [...document.querySelectorAll('.screen[id^="screen-"]')].map((s) => s.id.slice(7)).filter((h) => !window.JoshGames.some((g) => g.id === h) && !/^(td-|poopa|start$)|-play$/.test(h)));
     assert.ok(menus.length > 25, "fixture: the menus were found (" + menus.length + ")");
@@ -3882,6 +3977,63 @@ test("🧺 every sheet of pictures is held ONCE, however many games and buttons 
     assert.deepEqual(r.bad, [], "an element names a picture's web address, so Safari keeps a copy for it alone");
     assert.deepEqual(r.many, [], "a sheet with two addresses is held twice");
     assert.deepEqual(Object.entries(asked).filter(([, k]) => k !== 1), [], "each sheet is asked for once");
+  } finally { await c.close(); }
+});
+
+test("🎉 the friend who jumps in STAYS where the game left him room: not on anything, above Again, gone with it — and where there is a board he goes, and only one of him anywhere", async () => {
+  const { c, p } = await open();
+  try {
+    await p.goto(baseURL + "#home");
+    await p.evaluate(() => { window.JoshGames.forEach((g) => localStorage.setItem("josh-won-" + g.id, "1")); window.JoshFramework.pace = 0.05; }); // (no stickers over him)
+    const play = async (id) => {
+      await p.evaluate((h) => { location.hash = "#" + h; }, id);
+      await p.waitForSelector("#screen-" + id + ":not([hidden])");
+      await p.evaluate(async (id) => { const s = document.getElementById("screen-" + id); for (let i = 0; i < 900 && !s.dataset.won; i++) { const t = s.querySelector("[data-correct]") || s.querySelector("[data-toy]"); if (t) t.click(); await new Promise((ok) => setTimeout(ok, 8)); } }, id);
+      await p.waitForFunction((id) => { const s = document.getElementById("screen-" + id); return s.dataset.won && !s.querySelector(".win-hero"); }, id, { timeout: 15000 });
+      return p.evaluate((id) => {
+        const s = document.getElementById("screen-" + id), who = [...s.querySelectorAll(".win-stay")], m = s.querySelector(".game__mascot");
+        const v = { n: who.length, m: m ? getComputedStyle(m).visibility : "", pop: s.classList.contains("has-pop") };
+        if (who[0]) { const r = who[0].getBoundingClientRect(), a = [...s.querySelectorAll("button")].filter((b) => /Again|再来/.test(b.textContent) && b.offsetWidth)[0].getBoundingClientRect(); v.big = Math.round(r.width); v.clear = Math.round(a.top - r.bottom); v.pic = /cover--bud-/.test(who[0].innerHTML); }
+        return v;
+      }, id);
+    };
+    for (const id of ["bubbles", "balloon", "fix-toys", "match-all", "team-treasure"]) {
+      const v = await play(id);
+      assert.deepEqual([v.n, v.m, v.pop, v.pic], [1, "", false, true], id + ": he stays: " + JSON.stringify(v));
+      assert.ok(v.big >= 150 && v.clear >= 0, id + ": big, and clear of Again: " + JSON.stringify(v));
+      await p.evaluate((id) => { [...document.querySelectorAll("#screen-" + id + " button")].filter((b) => /Again/.test(b.textContent) && b.offsetWidth)[0].click(); }, id);
+      assert.equal(await p.evaluate((id) => document.querySelectorAll("#screen-" + id + " .win-stay").length, id), 0, id + ": a new game, and he is off it");
+    }
+    for (const id of ["memory", "garden", "find-twins"]) assert.equal((await play(id)).n, 0, id + ": there is a board where he would stand");
+    const q = await play("first-sound");
+    assert.deepEqual([q.n, q.m], [0, "visible"], "the one beside the board is him: never two");
+    // he walks home in the middle of the party: nobody is standing there on another screen
+    await p.evaluate(() => { location.hash = "#bubbles"; }); await p.waitForSelector("#screen-bubbles:not([hidden])");
+    await p.evaluate(() => { const s = document.getElementById("screen-bubbles"); for (let i = 0; i < 40 && !s.dataset.won; i++) { const t = s.querySelector("[data-correct]"); if (t) t.click(); } location.hash = "#home"; });
+    await p.waitForTimeout(1900);
+    assert.equal(await p.evaluate(() => document.querySelectorAll("#screen-bubbles .win-stay, #screen-bubbles .win-hero").length), 0);
+  } finally { await c.close(); }
+});
+
+test("🚀 zero, and the rocket is GONE: it does not stand half-faded over the game's name; the pad has a new one for the next round — and a two-player game's name is just its name", async () => {
+  const { c, p } = await open();
+  try {
+    await p.goto(baseURL + "#team-rocket");
+    await p.waitForSelector("#screen-team-rocket:not([hidden])");
+    assert.equal(await p.evaluate(() => document.querySelector("#screen-team-rocket .game__title").textContent), "Team Countdown");
+    assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll(".screen.game .game__title")].map((e) => e.textContent).filter((t) => /player/.test(t))), [], "…in every one of them");
+    assert.ok(await p.evaluate(() => window.JoshGames.filter((g) => /\(2 players\)$/.test(g.title)).length >= 15), "the shelf still says who it is for");
+    const op = (q) => p.evaluate((q) => +getComputedStyle(document.querySelector(q)).opacity, q);
+    assert.equal(await op("#screen-team-rocket .rocket-art"), 1);
+    for (let k = 0; k < 5; k++) await p.evaluate(() => document.querySelector("#screen-team-rocket [data-correct]").click());
+    await p.waitForTimeout(1100);
+    assert.equal(await op("#screen-team-rocket .rocket-art"), 0);
+    await p.evaluate(() => { location.hash = "#count-down"; }); await p.waitForSelector("#screen-count-down:not([hidden])");
+    const round = () => p.evaluate(async () => { const s = document.getElementById("screen-count-down"), n = s.querySelectorAll(".cd__nums .choice").length; window.JoshFramework.pace = 6; for (let k = 0; k < n; k++) { const t = s.querySelector("[data-correct]"); if (t) t.click(); } });
+    await round(); await p.waitForTimeout(1000);
+    assert.equal(await op("#screen-count-down .cd__rocket"), 0, "off it goes");
+    await p.waitForFunction(() => document.querySelector("#screen-count-down [data-correct]"), null, { timeout: 15000 });
+    assert.equal(await op("#screen-count-down .cd__rocket"), 1, "a new rocket on the pad");
   } finally { await c.close(); }
 });
 

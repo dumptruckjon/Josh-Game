@@ -101,6 +101,7 @@
       const label = api.el("div", { class: "solid__label" });
       const choices = api.el("div", { class: "choices choices--3" });
       api.stage.append(solid, label, choices);
+      api.mascot();
 
       function newRound() {
         const r = api.fresh(() => L.makeSolidMatch(C.SOLID_SETS), (x) => x.name);
@@ -215,6 +216,7 @@
       const label = api.el("div", { class: "solid__label" });
       const choices = api.el("div", { class: "choices choices--3" });
       api.stage.append(shapeEl, label, choices);
+      api.mascot();
 
       function newRound() {
         const r = api.fresh(() => L.makeSolidMatch(C.PLANE_SHAPES), (x) => x.name);
@@ -692,6 +694,7 @@
         const big = api.el("div", { class: "pick__big", aria: { hidden: "true" } });
         const chips = api.el("div", { class: "choices choices--3" });
         api.stage.append(big, chips);
+        api.mascot();
         function newRound() {
           r = L.makePairPick(cfg.items, undefined, asked); asked.push(r.idx);
           big.textContent = cfg.big(r.item);
@@ -851,6 +854,7 @@
       const track = api.el("div", { class: "story__track" });
       const choices = api.el("div", { class: "choices choices--3" });
       api.stage.append(track, choices);
+      api.mascot();
       function newRound() {
         const r = L.makeStoryOrder(C.LIFE_CYCLES, undefined, asked);
         asked.push(r.idx);
@@ -896,6 +900,7 @@
       const foodEl = api.el("div", { class: "sort__item", aria: { hidden: "true" } });
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(foodEl, chips);
+      api.mascot();
       function newRound() {
         const r = L.makeHelperTool(C.FOOD_FROM, undefined, asked); asked.push(r.idx);
         foodEl.textContent = r.item.tool; foodEl.classList.remove("pop"); void foodEl.offsetWidth; foodEl.classList.add("pop");

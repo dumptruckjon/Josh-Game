@@ -45,7 +45,7 @@
       const POOL = HERO_COLORS.length >= 3 ? HERO_COLORS : ["#e23636", "#ec4e9c", "#2b6cff"];
       const heroArt = (c) => (window.JoshArt && window.JoshArt.pic) ? window.JoshArt.pic.hero(c) : "🕷️";
       function newRound() {
-        const size = 9 + round * 2; // harder each round
+        const size = L.huntSize(round); // harder each round
         const r = api.fresh(() => L.makeFindHero(POOL, size), (x) => x.target + x.count);
         need = r.count; found = 0;
         target.innerHTML = "";
@@ -89,7 +89,7 @@
       api.stage.append(field);
 
       function newRound() {
-        const size = 9 + round * 2;
+        const size = L.huntSize(round);
         const r = api.fresh(() => L.makeCrowd(C.FIND_POOL, size), (x) => x.odd);
         api.setPrompt("They're all the same but ONE. Find it!", ["👀", "🕵️", "👆"]);
         api.speak();
@@ -309,7 +309,7 @@
       api.stage.append(target, field);
 
       function newRound() {
-        const size = 9 + round; // 9 → 13
+        const size = Math.min(12, L.huntSize(round));
         const r = L.makeWebRescue(C.RESCUE_POOL, size);
         need = r.count; freed = 0;
         target.innerHTML = "";
@@ -377,7 +377,7 @@
         return b;
       }
       function newRound() {
-        const size = 9 + round * 2;
+        const size = L.huntSize(round);
         const r = api.fresh(() => L.makeConjunctionHunt(COLORS.map((c) => c.name), SHAPES.map((s) => s.name), size), (x) => x.color + " " + x.shape);
         const color = COLORS.find((c) => c.name === r.color);
         const shape = SHAPES.find((s) => s.name === r.shape);
@@ -411,7 +411,7 @@
       api.stage.append(field);
 
       function newRound() {
-        const size = 8 + round * 2; // 8 → 16
+        const size = Math.min(16, L.huntSize(round));
         const r = api.fresh(() => L.makeTwins(C.FIND_POOL, size), (x) => x.twin);
         firstPicked = null;
         api.setPrompt("Find the TWO that are the same!", ["👀", "👯", "👆"]);
@@ -461,7 +461,7 @@
       api.stage.append(target, field);
 
       function newRound() {
-        const size = 9 + round * 2;
+        const size = L.huntSize(round);
         const r = api.fresh(() => L.makeCategoryHunt(C.FIND_CATEGORIES, size), (x) => x.catId);
         need = r.count; got = 0;
         // Show a meta category icon PLUS three example members ("find things LIKE
@@ -879,6 +879,7 @@
       const scene = api.el("div", { class: "catcount__scene", aria: { hidden: "true" } });
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(scene, chips);
+      api.mascot();
       function newRound() {
         const r = L.makeCategoryCount(api.C.FIND_CATEGORIES, undefined, asked); asked.push(r.idx);
         const nm = r.cat.name || CATNAME[r.cat.id] || r.cat.id;
@@ -911,6 +912,7 @@
       const ROUNDS = 4; let round = 0, lastAsk = null;
       const sky = api.el("div", { class: "choices choices--3 sizehunt__sky" });
       api.stage.append(sky);
+      api.mascot();
       function newRound() {
         const r = L.makeSizePick(undefined, lastAsk); lastAsk = r.ask;
         api.setPrompt(r.ask === "biggest" ? "Tap the BIGGEST star!" : "Tap the TINIEST star!", [r.ask === "biggest" ? "⭐" : "✨", "👀", "👉"], r.ask === "biggest" ? "Which star is the biggest?" : "Which star is the tiniest?");

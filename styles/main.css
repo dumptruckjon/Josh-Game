@@ -218,7 +218,7 @@ body {
 .start-tile, .tile, .seek-door, .seek-extra, .town-door, .color-page, .jig-card { box-shadow: 0 6px 0 var(--edge, #c3cfe0), 0 12px 18px rgba(0, 0, 0, 0.14); }
 .start-tile:active, .tile:active, .seek-door:active, .seek-extra:active, .town-door:active, .color-page:active, .jig-card:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--edge, #c3cfe0), 0 4px 8px rgba(0, 0, 0, 0.14); }
 .start-tile { grid-column: span 3; }
-.start-tile.start-tile--short { grid-column: span 2; }
+.start-tile.start-tile--short { }
 /* SIX doors (🔍 Seek & Find joined beside 🎲 Game Night, 2026-11). Two
    columns everywhere in portrait — Josh | 华丽, the fort | Gobble Hole, Game
    Night | Seek & Find — so every row is full. It is still three rows, the
@@ -678,6 +678,9 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
 .cover--fill > .cover__old, .cover--fill > .cover__new { position: absolute; top: 0; left: 0; }
 /* Josh's buddy throws his arms up when he is right (his second picture). */
 .mascot--cheer .cover__new--b, .bounce__buddy--boing .cover__new--b { background-position: var(--cheer) 0 !important; }
+/* …and when a tap was not the one he puts a hand to his chin and thinks it over with
+   him (his last picture), until the answer is found: kind, and seen with the sound off. */
+.mascot--wiggle .cover__new--b { background-position: var(--think) 0 !important; }
 @media (prefers-reduced-motion: reduce) { .place__pic { animation: none !important; } }
 
 /* Two controls that take turns share one place, so nothing hops when they swap. */
@@ -692,6 +695,7 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
 .game__mascot { width: clamp(88px, 15vh, 132px); height: clamp(88px, 15vh, 132px); margin-top: 2px; }
 .game__mascot svg { display: block; width: 100%; height: auto; }
 .screen.has-pop .game__mascot { visibility: hidden; }
+.game__mascot.is-aside { display: none; } /* no room for him in this round (framework.js fitBuddy) */
 @keyframes mascotCheer {
   0%, 100% { transform: translateY(0) scale(1); }
   30% { transform: translateY(-14px) scale(1.06); }
@@ -710,6 +714,14 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
 .choices { display: grid; gap: var(--pad); width: 100%; max-width: 620px; margin-left: auto; margin-right: auto; }
 .choices--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .choices--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* A LAST ROW THAT IS NOT FULL stands in the middle, not at the left with a hole beside it: four or
+   five things in threes, three or five in twos, ten in fours. (Not a number path or a pattern:
+   those are read from the left, like words.) One cell and its gap is a step; a row that is one
+   short moves half a step, two short a whole one. */
+.choices--3 > :last-child:nth-child(3n + 1):not(:first-child), .hl-grid4 > :last-child:nth-child(3n + 1), .bub__field > :last-child:nth-child(3n + 1) { position: relative; left: calc(100% + var(--pad)); }
+.choices--3 > :nth-last-child(2):nth-child(3n + 1):not(:first-child), .choices--3 > :last-child:nth-child(3n + 2):not(:nth-child(2)),
+.hl-grid4 > :nth-last-child(2):nth-child(3n + 1), .bub__field > :nth-last-child(2):nth-child(3n + 1), .hl-grid4 > :last-child:nth-child(3n + 2), .bub__field > :last-child:nth-child(3n + 2) { position: relative; left: calc(50% + var(--pad) / 2); }
+.choices--2 > :last-child:nth-child(odd):not(:first-child), .choices--4 > :last-child:nth-child(odd):not(:first-child) { position: relative; left: calc(50% + var(--pad) / 2); }
 .choice {
   min-height: 96px;
   border-radius: 20px;
@@ -749,6 +761,7 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
 /* Four across needs 390px of phone to keep a 75px card. */
 @media (orientation: portrait) and (min-height: 800px) and (min-width: 390px) and (max-width: 599px) {
   .cd__nums--many { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .cd__nums--many > :nth-last-child(2):nth-child(4n + 1), .cd__nums--many > :last-child:nth-child(4n + 2) { position: relative; left: calc(100% + var(--pad)); } /* ten: the last two in the middle */
   .lh__field.lh__field--four { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: none; }
   .sudoku__grid--4 + .choices--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
@@ -776,14 +789,12 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
 /* ---------- Count & Feed ---------- */
 .feed__eater { width: min(66vw, 270px, 30vh); margin: 0 auto; font-size: clamp(4rem, 24vw, 7rem); line-height: 1; }
 .feed__count { font-size: 1.6rem; font-weight: 800; color: #1d5638; background: rgba(255, 255, 255, 0.86); border-radius: 999px; padding: 2px 18px; }
-.feed__tray {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, 78px); /* two or three snacks stand in the middle, under their friend */
-  justify-content: center;
-  gap: var(--pad);
-  width: 100%;
-}
+/* However many snacks, every row stands in the middle, under their friend (margins, never flex
+   gap: Safari 14 drops that). Five or six go in threes, or one was left over by itself. */
+.feed__tray { display: flex; flex-wrap: wrap; justify-content: center; width: calc(100% + var(--pad)); margin: 0 calc(var(--pad) / -2); }
+.feed__tray--threes { width: calc(3 * (78px + var(--pad))); max-width: none; margin: 0 auto; }
 .feed__snack {
+  flex: none; width: 78px; margin: calc(var(--pad) / 2);
   min-height: var(--tap);
   border-radius: 18px;
   background: var(--card);
@@ -1346,7 +1357,7 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
 .tc__lights { display: grid; grid-template-columns: repeat(5, 40px); gap: 6px; padding: 7px 8px 12px; border-radius: 16px; }
 .tc__num { font-size: 3rem; font-weight: 900; color: #e23636; line-height: 1; margin: 2px 0; text-align: center; } /* live visible countdown */
 .rocket-art { width: 128px; margin: 0 auto; transition: transform 0.8s ease-in; }
-.rocket-art--launch { transform: translateY(-220px); opacity: 0.3; }
+.rocket-art--launch { transform: translateY(-420px); opacity: 0; } /* gone: a ghost of it stood on the game's name */
 
 /* ---------- Original SVG art (JoshArt) ---------- */
 /* The celebration pop: Josh's chosen buddy, on every win in all 200 games.
@@ -1367,6 +1378,13 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
   transform: translateX(-50%); z-index: 70; pointer-events: none; animation: heroPop 0.5s ease-out;
 }
 .win-hero svg { width: 100%; height: 100%; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.25)); }
+/* …and where there is room for him he stays (framework.js roomFor), on the ground now, without the light. */
+.win-stay {
+  position: fixed; left: 50%; bottom: max(131px, 15%); width: clamp(150px, 46vw, 270px); height: clamp(150px, 46vw, 270px); /* his feet above Again, not on it */
+  transform: translateX(-50%); pointer-events: none;
+}
+.win-stay svg { width: 100%; height: 100%; }
+@media (orientation: landscape), (max-height: 700px) { .win-stay { display: none; } }
 .tower .game__mascot { position: absolute; right: calc(var(--w) * -0.1); bottom: calc(var(--w) * 0.22); width: calc(var(--w) * 1.15); height: calc(var(--w) * 1.15); margin: 0; }
 .tower--friend .game__mascot { visibility: hidden; } /* the number friend stands there now */
 .build__friend { position: absolute; left: calc(var(--w) * -0.1); bottom: calc(var(--w) * -0.05); width: calc(var(--w) * 2.9); }
@@ -2510,9 +2528,7 @@ body.hl-mode .brand { color: #ffe9b0; }
 .garden__bud { min-height: 96px; padding: 0; font-size: clamp(3rem, 12.3vw, 4.5rem); background: none; border-color: transparent; box-shadow: none; transition: transform 0.5s ease; }
 .garden__bud .pic { max-width: 124px; margin: 0 auto; }
 /* three pots, and two in the middle under them */
-.garden { grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: max(0px, calc(60vh - 260px)); /* on the grass, not in the sky */ }
-.garden__bud { grid-column: span 2; }
-.garden__bud:nth-child(4) { grid-column: 2 / span 2; }
+.garden { margin-top: max(0px, calc(60vh - 260px)); /* on the grass, not in the sky */ }
 .garden__bud--open { transform: scale(1.06); }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2554,7 +2570,7 @@ body.hl-mode .brand { color: #ffe9b0; }
 .cd__rocket { width: 104px; margin: 0 auto; }
 .cd__rocket .pic__old, .rocket-art .pic__old { width: 84px; }
 .cd__num { text-align: center; font-size: 3rem; font-weight: 900; color: #e23636; line-height: 1; margin: 2px 0 8px; }
-@keyframes cdLaunch { to { transform: translateY(-40px); opacity: 0.5; } }
+@keyframes cdLaunch { 60% { opacity: 1; } to { transform: translateY(-300px); opacity: 0; } }
 .cd__rocket--launch { animation: cdLaunch 0.7s ease-in forwards; }
 
 /* Heavy or Light? — a tilting seesaw. */
@@ -2743,7 +2759,6 @@ body.hl-mode .brand { color: #ffe9b0; }
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
 }
 .hello__grid { max-width: 340px; margin: 0 auto; }
-.hello__grid > :last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 8px); } /* five friends: the last in the middle */
 .hello__friend { padding: 8px; }
 .hello__friend svg { width: 100%; height: 100%; max-height: 120px; }
 .hello__friend--wave { animation: helloWave 600ms ease-in-out; transform-origin: 50% 90%; }
@@ -2878,8 +2893,8 @@ body.hl-mode .brand { color: #ffe9b0; }
 .partner__duck--paired { background: #eafbe8; border-color: #7be08a; }
 
 /* Count the Animals — a mixed scene + number chips. */
-.catcount__scene { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 6px; min-height: 130px; margin: 6px 0 12px; padding: 10px; border-radius: 20px; background: rgba(255,255,255,0.45); }
-.catcount__item { font-size: clamp(1.5rem, 8vw, 2.1rem); transition: transform 0.2s; }
+.catcount__scene { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; min-height: 130px; margin: 6px 0 12px; padding: 10px; border-radius: 20px; background: rgba(255,255,255,0.45); }
+.catcount__item { margin: 0.16em 0.24em; font-size: clamp(1.5rem, 8vw, 2.1rem); transition: transform 0.2s; } /* his picture is wider than the emoji: room round each, so he can count them */
 .catcount__item--hit { transform: scale(1.25); }
 
 /* Find the Tiniest — uniform hit boxes, varying star glyphs. */
@@ -3038,7 +3053,6 @@ body.hl-mode .brand { color: #ffe9b0; }
 /* Team Song — five colored note pads. */
 .song__staff { max-width: 340px; margin: 12px auto; }
 .song__note { position: relative; display: block; padding: 0; background: none; min-height: var(--tap); }
-.song__note:last-child { grid-column: 2; }
 .song__num { position: absolute; left: 0; right: 0; top: 52%; text-align: center; font-size: 1.6rem; font-weight: 900; line-height: 1; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55), 0 0 2px rgba(0, 0, 0, 0.5); }
 .song__note[data-correct] .pic { animation: mushWait 1.1s ease-in-out infinite; }
 .song__note--play { animation: pop 360ms ease-out; }

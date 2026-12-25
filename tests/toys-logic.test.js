@@ -78,13 +78,15 @@ test("🧸 the page's table and the tool that draws the sheets agree, frame for 
   const car = /\n    toy\((\d+), (\d+), (\d+), (\d+)\)\(f\)\n\n\nfor _k, _c in ([^\n]+)/.exec(py);
   assert.ok(car, "the cars' own line in the tool");
   for (const m of car[5].matchAll(/\("(\w+)", \("#/g)) seen["car-" + m[1]] = { w: +car[1], h: +car[2], n: +car[3], cols: +car[4] };
-  // the buddies: one line each in the tool's own tables, two pictures (his friends, three)
+  // the buddies: one line each in the tool's own tables, three pictures (his friends, four)
   const bud = read("tools/buddy-art.py"), size = /^W, H = (\d+), (\d+)/m.exec(bud);
   const keys = (name) => [...new RegExp("^" + name + " = \\{([\\s\\S]*?)\\}", "m").exec(bud)[1].matchAll(/"(\w+)": [("]/g)].map((m) => m[1]);
   const add = (id, n) => { seen["bud-" + id] = { w: +size[1], h: +size[2], n, cols: n }; };
-  assert.ok(/_reg\(_k, lambda up, v=_v: kid\(\*v, up\), 3\)/.test(bud), "a friend has a third picture");
-  for (const k of keys("FRIENDS")) add(k, 3);
-  for (const k of keys("HEROES").concat(keys("PUPS"), keys("NUMS").map((n) => "num" + n), [...bud.matchAll(/^_reg\("(\w+)", \w+\)$/gm)].map((m) => m[1]))) add(k, 2); // (the star, 华丽's panda)
+  assert.ok(/_reg\(_k, lambda up, v=_v: kid\(\*v, up\), 4\)/.test(bud), "a friend has a portrait, too");
+  // the page asks for them by place: 0 hello, 1 hooray, 2 a friend's portrait, and the LAST is him thinking
+  assert.ok(/how = \(False, True, HM\) if n == 3 else \(False, True, None, HM\)/.test(bud), "hello, hooray, (a portrait,) and thinking, last");
+  for (const k of keys("FRIENDS")) add(k, 4);
+  for (const k of keys("HEROES").concat(keys("PUPS"), keys("NUMS").map((n) => "num" + n), [...bud.matchAll(/^_reg\("(\w+)", \w+\)$/gm)].map((m) => m[1]))) add(k, 3); // (the star, 华丽's panda)
   for (const m of bud.matchAll(/^@A\.toy\((\d+), (\d+), (\d+), (\d+)\)\ndef t_(\w+)/gm)) seen[m[5]] = { w: +m[1], h: +m[2], n: +m[3], cols: +m[4] };
   // (the shelves' own pictures are put together by tools/tile-sheets.py; the next test is theirs)
   const drawn = Object.fromEntries(Object.entries(T.SHEETS).filter(([id]) => !/^(tl|sk)-/.test(id) && !T.THINGS[id] && id !== "th-small")); // …and so are the things he taps on, and Seek & Find's (seek-logic.test.js)

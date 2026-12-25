@@ -42,6 +42,7 @@ and then keep going." Each part shipped on its own.
 | 34-37 | no flash of old art; wooden trays and giraffe towers; a real 福; no question twice in a game | built |
 | 38 | the sticker he won: it pops up at his first win, flies home, and is stuck into the book before his eyes | built |
 | 39 | Word Cards: the end of every deck and game is a party with his buddy, and its button wears a star | built |
+| 40 | his buddy thinks with him when a tap was not the one; Grandma's panda stands on the rug in 27 of her games | built |
 
 **Left alone on purpose:** flags (a flag is a flag), the Color Book's
 pages (line drawings, to be colored), the fort, and POOPA (Josh's own art).
@@ -687,6 +688,17 @@ Part 39, the end of a deck in Word Cards:
 - **The button he came in by wears a ⭐** from then on (`wc-finished`, by the game's own saved place). Today's six are
   new every day, so theirs goes.
 - Word Cards knows no roster, so Josh's site leaves the name of his buddy's picture for it (`josh-buddy-pic`, buddy.js).
+
+Part 40, a friend who thinks with him:
+
+- **A wrong tap was a wobble.** The buddy beside the question shook for a moment and stood there smiling, and with the
+  sound off that was all he was told. Every buddy has one more picture now, always the LAST on his sheet: a hand at his
+  chin and a little cloud with a "?" over his head. He goes on thinking until the answer is found (`.mascot--wiggle`,
+  `--think` from `cover()` in toys.js), throws his arms up when it is, and says hello to the next question.
+- **Grandma's games had an empty red rug.** Her panda stands on it now in 27 of them and does the same three things
+  (`api.mascot()` gives her the panda, Josh his buddy). Not where a panda is what she has to find, and not on a short
+  screen, where her cards need the room.
+- 句子: with three or five words the last tile stands in the middle.
 
 To add a game: write its line in `tools/tile-sheets.py`, put its id in the same place in
 `TILES` (toys.js), and run `python3 tools/tile-art.py bits --out /tmp/bits` (and
