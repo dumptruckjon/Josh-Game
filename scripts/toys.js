@@ -218,9 +218,9 @@
   // Josh's buddies (tools/buddy-art.py), a sheet each, so only the one he picked
   // is fetched: 0 says hello, 1 cheers.
   // His friends have a third: their portrait.
-  for (const b of ["bud-raegar", "bud-river", "bud-viraj", "bud-asher", "bud-josh"]) SHEETS[b] = { w: 540, h: 540, n: 3, cols: 3 };
+  for (const b of ["bud-raegar", "bud-river", "bud-viraj", "bud-asher", "bud-josh"]) SHEETS[b] = { w: 540, h: 540, n: 4, cols: 4 };
   for (const b of ["bud-red", "bud-pink", "bud-blue", "bud-gold", "bud-spots", "bud-rose",
-    "bud-num3", "bud-num5", "bud-num7", "bud-star", "bud-panda"]) SHEETS[b] = { w: 540, h: 540, n: 2, cols: 2 };
+    "bud-num3", "bud-num5", "bud-num7", "bud-star", "bud-panda"]) SHEETS[b] = { w: 540, h: 540, n: 3, cols: 3 };
   SHEETS.family = { w: 540, h: 540, n: 3, cols: 3 }; // Mom, Dad and Grandma, a portrait each (art.js `family`)
   // Every game's own picture on its shelf, one sheet a shelf, in this order (tools/tile-sheets.py
   // puts them together out of the pictures the games already use). `tl-numbers` … `tl-huali-home`.
@@ -606,8 +606,9 @@
     ask(id);
     const part = (i, n) => (n > 1 ? +(i / (n - 1) * 100).toFixed(3) : 0) + "%";
     const rows = Math.ceil(s.n / s.cols);
-    // a buddy's second picture is his cheer: CSS can put his arms up by class
-    const up = fill ? "--cheer:" + part(1, s.cols) + ";" : "";
+    // a buddy's second picture is his cheer and his last is him thinking: CSS can
+    // put his arms up, or his hand to his chin, by class
+    const up = fill ? "--cheer:" + part(1, s.cols) + ";--think:" + part(s.n - 1, s.cols) + ";" : "";
     const shape = fill && s.h !== s.w ? ' style="padding-top:' + (s.h / s.w * 100).toFixed(2) + '%"' : "";
     return '<span class="cover cover--' + id + (fill ? " cover--fill" : "") + '" data-cover="' + k + '"' + shape + '><span class="cover__old">' + old + "</span>" +
       '<span class="cover__new' + (fill ? " cover__new--b" : "") + '" style="' + up + "background-size:" + s.cols * 100 + "% " + rows * 100 +

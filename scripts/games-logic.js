@@ -68,6 +68,7 @@
       const seqEl = api.el("div", { class: "pattern__seq" });
       const choicesEl = api.el("div", { class: "choices choices--3" });
       api.stage.append(seqEl, choicesEl);
+      api.mascot();
 
       function newRound() {
         const { sequence, choices } = api.fresh(() => L.makePattern(api.randItem(C.PATTERN_SETS), allTokens), (x) => x.sequence.join());
@@ -118,6 +119,7 @@
       const target = api.el("div", { class: "shape shape--target", aria: { hidden: "true" } });
       const choices = api.el("div", { class: "choices choices--3" });
       api.stage.append(target, choices);
+      api.mascot();
 
       function newRound() {
         const r = api.fresh(() => L.makeShadowMatch(C.SHAPES), (x) => x.target.name);
@@ -329,6 +331,7 @@
       const label = api.el("div", { class: "spot__label" }, ["⬆️ look   ⬇️ tap what changed"]);
       const afterRow = api.el("div", { class: "choices choices--3" });
       api.stage.append(beforeRow, label, afterRow);
+      api.mascot();
 
       function newRound() {
         const r = api.fresh(() => L.makeSpotDifference(C.SPOT_POOL, 3), (x) => x.after[x.diffIndex]);
@@ -371,6 +374,7 @@
       const clue = api.el("div", { class: "wi__clues", aria: { live: "polite" } });
       const grid = api.el("div", { class: "wi__grid" });
       api.stage.append(clue, grid);
+      api.mascot();
 
       function newRound() {
         const r = api.fresh(() => L.makeDeduce(COLORS.map((c) => c.key), ITEMS.map((i) => i.key)), (x) => x.clueColor + " " + x.clueItem);
@@ -427,6 +431,7 @@
       const scene = api.el("div", { class: "be__scene", aria: { hidden: "true" } });
       const choices = api.el("div", { class: "choices choices--3" });
       api.stage.append(scene, choices);
+      api.mascot();
 
       function drawScene(cells) {
         scene.innerHTML = "";
@@ -482,6 +487,7 @@
       const track = api.el("div", { class: "story__track" });
       const choices = api.el("div", { class: "choices choices--3" });
       api.stage.append(track, choices);
+      api.mascot();
 
       function newRound() {
         const r = L.makeStoryOrder(C.STORY_SEQUENCES, undefined, asked);
@@ -594,6 +600,7 @@
       card.append(hole, mouse);
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(card, chips);
+      api.mascot();
 
       const PIECE = "#ff9f43";
       const piece = (shape) => window.JoshArt.plastic(shape.svg, PIECE);
@@ -968,6 +975,7 @@
       const scene = api.el("div", { class: "blocks__scene", aria: { hidden: "true" } });
       const choices = api.el("div", { class: "choices choices--3" });
       api.stage.append(scene, choices);
+      api.mascot();
       function draw(cells) {
         scene.innerHTML = "";
         scene.append(window.JoshToys.isoStack(cells, 0));
@@ -1011,6 +1019,7 @@
       const target = api.el("div", { class: "turn__target", aria: { hidden: "true" } });
       const choices = api.el("div", { class: "choices choices--3" });
       api.stage.append(target, choices);
+      api.mascot();
       function shapeSVG(shape, rot) {
         return window.JoshArt.plastic(shape.svg, "#7a5cf0", { rot });
       }
@@ -1166,6 +1175,7 @@
       // lives in the GLYPH, never the tappable box (the smallest-hunt lesson).
       const row = api.el("div", { class: "choices choices--3 fit__row" });
       api.stage.append(box, row);
+      api.mascot();
       function newRound() {
         const r = L.makeFitsInside();
         const toy = api.fresh(() => api.randItem(TOYS), (x) => x);
@@ -1426,6 +1436,7 @@
       ask.append(qC, qLink, qMark);
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(model, ask, chips);
+      api.mascot();
       function newRound() {
         const r = L.makeAnalogy(C.ANALOGY_SETS, undefined, asked); asked.push(r.idx);
         mA.textContent = r.a.emoji; mB.textContent = r.b.emoji; qC.textContent = r.c.emoji;
