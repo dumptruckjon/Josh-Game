@@ -2624,6 +2624,54 @@ test("a file the server REFUSES is noticed too, the retry really loads the page 
   } finally { await all.ctx.close(); }
 });
 
+test("a script that has NOT CHANGED is not a missing one: the live server's answer, 304, has no size", async () => {
+  // Run #652: 46 of the live check's 47 reds were this check's own mistake. A page asked "has
+  // this script changed?", was told no, ran its own copy, and Resource Timing says 0 bytes for
+  // that. Only a server that answers so can show it, so here is one; and one script it always
+  // sends whole, because a page where NOTHING has a size is let off by another rule.
+  const http = require("node:http"), fs = require("node:fs"), path = require("node:path"), { ROOT, missingScripts } = require("./helpers.js");
+  const TYPES = { ".js": "text/javascript", ".css": "text/css", ".html": "text/html" };
+  let lose = "", blank = "";
+  const server = http.createServer((q, r) => {
+    let f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0]));
+    if (f.endsWith(path.sep)) f += "index.html";
+    if (lose && f.endsWith(lose)) return q.socket.destroy();
+    if (blank && f.endsWith(blank)) { r.writeHead(200, { "content-type": "text/javascript", "cache-control": "no-store" }); return r.end(); }
+    fs.readFile(f, (e, body) => {
+      if (e) { r.writeHead(404); return r.end(); }
+      const whole = f.endsWith("logic.js"), tag = '"' + body.length + '"', type = TYPES[path.extname(f)] || "application/octet-stream";
+      if (!whole && q.headers["if-none-match"] === tag) { r.writeHead(304, { etag: tag, "cache-control": "no-cache" }); return r.end(); }
+      r.writeHead(200, whole ? { "content-type": type, "cache-control": "no-store" } : { "content-type": type, etag: tag, "cache-control": "no-cache" });
+      r.end(body);
+    });
+  });
+  await new Promise((ok) => server.listen(0, ok));
+  const ctx = await browser.newContext({ serviceWorkers: "block" }), warn = console.warn;
+  try {
+    const p = await ctx.newPage(), said = [];
+    console.warn = (m) => said.push(String(m));
+    await p.goto(`http://localhost:${server.address().port}/`, { waitUntil: "load" });
+    await p.reload({ waitUntil: "load" });
+    const it = await p.evaluate(() => {
+      const js = performance.getEntriesByType("resource").filter((e) => /\.js(\?|$)/.test(e.name));
+      return { empty: js.filter((e) => !e.decodedBodySize).length, whole: js.filter((e) => e.decodedBodySize).length, games: (window.JoshGames || []).length };
+    });
+    assert.ok(it.empty >= 20 && it.whole >= 1, `fixture: most scripts must come back with no size, and one with (${JSON.stringify(it)})`);
+    assert.ok(it.games >= 240, `fixture: and every one of them ran (${it.games} games)`);
+    assert.deepEqual(await missingScripts(p), [], "a script the browser already had is not missing");
+    assert.deepEqual(said, [], "…and the page is not loaded again for it");
+    // …and one that really does not come is still named, on a page it was fine on a moment ago:
+    // a connection that breaks, and a good answer with nothing in it
+    const again = () => p.reload({ waitUntil: "load" }).then(() => "nothing", (e) => e.message);
+    lose = "games-hl-a.js";
+    let why = await again();
+    assert.match(why, /did not run: \S*games-hl-a\.js[^,]*$/, `only the lost one is named (${why})`);
+    lose = ""; blank = "games-hl-b.js";
+    why = await again();
+    assert.match(why, /did not run: \S*games-hl-b\.js[^,]*$/, `a script with nothing in it is named (${why})`);
+  } finally { console.warn = warn; await ctx.close(); server.closeAllConnections(); server.close(); }
+});
+
 test("Two Words Make One GLUES — and not with a flex gap (Safari 14 has none)", async () => {
   // The two halves sliding together IS this game's payoff, and it was animated
   // with flex `gap: 12px -> 0`. Safari 14 has no flex gap, so on Josh's actual

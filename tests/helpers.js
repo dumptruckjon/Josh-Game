@@ -128,9 +128,16 @@ const TRANSIENT = /TLS handshake|Connection reset|ECONNRESET|ECONNREFUSED|EPIPE|
 // body; one that never arrived has no entry, or an empty one. Both engines
 // expose the size for same-origin resources, and cache hits still report their
 // decoded size, so a warm load is not a false positive.
+//
+// …EXCEPT one kind of cache hit. When the browser asks "has this changed?" and the server
+// says no (304), the script runs from the browser's own copy and its entry says 0 bytes.
+// Only the live site does that (its files are good for ten minutes, then asked about
+// again), and only for a page that has no service worker: the first live check without one
+// (run #652) went red on 46 tests whose pages were whole. So the page's own traffic
+// decides those: a script answered "not changed" did arrive.
 async function missingScripts(page) {
   try {
-    return await page.evaluate(() => {
+    const out = await page.evaluate(() => {
       const here = location.origin;
       const timed = new Map();
       for (const e of performance.getEntriesByType("resource")) {
@@ -154,6 +161,7 @@ async function missingScripts(page) {
       // mechanism is unavailable here and there is nothing to say.
       return seen ? out : [];
     });
+    return out.filter((f) => !(page.__same && page.__same.has(f)));
   } catch (_) {
     return [];   // no page to ask (a closed context) is not a missing script
   }
@@ -167,10 +175,12 @@ async function missingScripts(page) {
 // half way, is a file that did not arrive.
 function watchFiles(page) {
   if (typeof page.on !== "function" || page.__lost) return; // (a fake page has no traffic)
-  const lost = page.__lost = new Map(), errs = page.__errs = [];
-  const ours = (r) => /^(script|stylesheet)$/.test(r.resourceType());
+  const lost = page.__lost = new Map(), errs = page.__errs = [], same = page.__same = new Set(); // (the scripts last answered "not changed")
+  const ours = (r) => /^(script|stylesheet)$/.test(r.resourceType()), name = (r) => { const u = new URL(r.url()); return u.pathname + u.search; };
+  page.on("request", (r) => { if (ours(r)) same.delete(name(r)); });
   page.on("response", (res) => {
     const r = res.request();
+    if (ours(r) && res.status() === 304) same.add(name(r));
     if (ours(r)) { if (res.status() >= 400) lost.set(r.url(), "answered " + res.status()); else lost.delete(r.url()); }
   });
   page.on("requestfailed", (r) => { if (ours(r) && !/^answered/.test(lost.get(r.url()) || "")) lost.set(r.url(), (r.failure() || {}).errorText || "broke off"); });

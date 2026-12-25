@@ -17704,3 +17704,10 @@ test passed, because the answer was right. When no emoji is right, name a pictur
 `JoshToys.show`). (2) **A new model's name may be taken** (`homes` was Tidy Up's boxes): the tool drew the other one
 without a word, and only looking at the draft showed it. (3) A test that reads a class a repaint takes off is a race on
 a busy machine, and so was the page: keep what is happening by the clock, not by the last paint.
+
+**A LIVE CHECK THAT WAS RED FOR A SITE THAT WAS FINE (run #652, 2026-12): 47 reds, all the test's.** (1) 46 were our own
+"did every script arrive?" check. The live server answers "not changed" (304) once its ten minutes are up, the browser runs its own
+copy, and Resource Timing says that copy has 0 bytes. It showed the first time the live windows had no service worker.
+helpers.js leaves out what was answered 304; a script answered 200 with nothing in it is still named. (2) The 47th scrolled a
+shelf before its own change of screen had finished, and that change goes to the top. When every red says the same
+sentence, ask about the sentence first. To see what the live site does, imitate its SERVER here (an ETag and 304s), not only its files.

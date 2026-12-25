@@ -745,10 +745,15 @@ test("🎲 Game Night: the shelf, who's playing, both boards and the party fit, 
         assert.ok(tile != null && tile <= h, `[shelf@${w}x${h}] the 🌙 Tonight tile is on the first screen`);
         const rows = await page.evaluate((vh) => new Set([...document.querySelectorAll(".bn-box, .bn-tonight")].filter((b) => b.getBoundingClientRect().bottom <= vh).map((b) => Math.round(b.getBoundingClientRect().top))).size, h);
         assert.ok(rows >= 3, `[shelf@${w}x${h}] only ${rows} full rows of choices on the first screen`);
-        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-        await page.waitForTimeout(60);
-        const last = await page.evaluate(() => Math.max(...[...document.querySelectorAll(".bn-box")].map((b) => b.getBoundingClientRect().bottom)));
-        assert.ok(last <= h + 1, `[shelf@${w}x${h}] the last box is out of reach: it ends at ${Math.round(last)} even scrolled`);
+        // (he scrolls until he is there: one push, in the moment a slow page was still settling, was taken back on the live site)
+        let last;
+        for (let k = 0; k < 20; k++) {
+          await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+          await page.waitForTimeout(80);
+          last = await page.evaluate(() => { const d = document.documentElement; return { end: Math.max(...[...document.querySelectorAll(".bn-box")].map((b) => b.getBoundingClientRect().bottom)), at: scrollY, tall: d.scrollHeight, view: d.clientHeight, hash: location.hash }; });
+          if (last.end <= h + 1) break;
+        }
+        assert.ok(last.end <= h + 1, `[shelf@${w}x${h}] the last box is out of reach however he scrolls: ${JSON.stringify(last)}`);
         await page.evaluate(() => window.scrollTo(0, 0));
       }
     }
