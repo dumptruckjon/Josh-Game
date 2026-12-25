@@ -233,8 +233,8 @@
         '<svg class="jig-over" viewBox="0 0 ' + L.W + " " + L.H + '" aria-hidden="true"></svg></div></div>' +
       '<div class="jig-tray" role="group" aria-label="Puzzle pieces"></div>' +
       '<div class="jig-party" hidden>' +
-        '<div class="jig-party__star" aria-hidden="true">⭐</div>' +
         '<div class="jig-party__row">' +
+          '<span class="party-pal" aria-hidden="true"><span class="party-pal__who art-fill"></span><span class="party-pal__star">⭐</span></span>' +
           '<button class="btn-big jig-again" type="button" aria-label="Build it again">🔁</button>' +
           '<button class="btn-big jig-next" type="button" aria-label="Next puzzle"><span aria-hidden="true">▶</span><img class="jig-next__pic" alt="" width="360" height="480"></button>' +
         "</div>" +
@@ -738,6 +738,7 @@
     slotsEl.innerHTML = "";
     slotsEl.hidden = true;
     partyEl.hidden = false;
+    try { partyEl.querySelector(".party-pal__who").innerHTML = global.JoshBuddy.art(null, true); } catch (e) { /* the star is there */ }
     play.classList.add("jig-play--won");
     play.__changedAt = now();
     const nx = puzzleOf(nextAfter(st.p.id));

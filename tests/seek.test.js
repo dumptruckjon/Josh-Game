@@ -140,6 +140,7 @@ test("a whole picture, played by tapping: a wrong thing names itself and marks n
   const b = its.findIndex((it) => it.role === "buddy");
   await tapItem(b, "top");
   await page.locator(".seek-win").waitFor({ state: "visible", timeout: 4000 });
+  assert.equal(await page.evaluate(() => document.querySelector(".seek-win__buddy .cover").dataset.cover), "1", "his buddy has both arms up: they found him");
   r = await run();
   assert.ok(r.list.every((e) => e.done), "the whole list is done");
   assert.equal(await page.locator(".seek-card--done").count(), 4, "every card is ticked");

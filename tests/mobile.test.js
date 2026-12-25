@@ -107,7 +107,8 @@ const TAP_BOXES = () => {
   for (const el of els) {
     // [data-adult] controls (the grown-ups reset gate) are intentionally small
     // so a preschooler ignores them — the ≥75px rule is a KID-tap requirement.
-    if (el.hidden || el.closest("[hidden]") || el.closest("[data-adult]") || el.offsetParent === null) continue;
+    // (…nor what is on a finished board, which is [inert]: it answers nothing — town.test.js)
+    if (el.hidden || el.closest("[hidden]") || el.closest("[data-adult]") || el.closest("[inert]") || el.offsetParent === null) continue;
     // (a visibility:hidden control takes no tap at all — 🎲 the pads a choice
     // row of dice or numbers stands over — so it is no neighbour to overlap)
     if (getComputedStyle(el).visibility === "hidden") continue;
@@ -143,7 +144,7 @@ async function auditActiveScreen(p, label) {
     for (const el of document.querySelectorAll("button, a[href], [role='button']")) {
       // [data-adult] controls (the grown-ups reset gate) are intentionally small
       // so a preschooler ignores them — the ≥75px rule is a KID-tap requirement.
-      if (el.hidden || el.closest("[hidden]") || el.closest("[data-adult]") || el.offsetParent === null) continue;
+      if (el.hidden || el.closest("[hidden]") || el.closest("[data-adult]") || el.closest("[inert]") || el.offsetParent === null) continue;
       const r = el.getBoundingClientRect();
       if (r.width === 0 && r.height === 0) continue;
       if (r.width < min || r.height < min) out.push((el.id || el.className) + ":" + Math.round(r.width) + "x" + Math.round(r.height));
@@ -3909,16 +3910,19 @@ test("📱 iPhone 17 Pro: every game uses its play area — tall cards, the budd
   } finally { await ctx.close(); }
 });
 
-test("📱 iPhone 17 Pro: every New Worlds level fits on ONE screen as it opens, its buttons clear of the home bar, and a farm stop never hides its track", async () => {
+test("📱 iPhone 17 Pro: every New Worlds level fits on ONE screen as it opens AND when it is finished, its buttons clear of the home bar, and a farm stop never hides its track", async () => {
   // Measured 2026-12: sixteen of Train Yard's eighteen were 27 to 43px taller than
-  // his phone, so the yard slid under his finger and ▶ stood in the home bar.
-  // (The party adds a button under a tall level; that one may scroll to it.)
+  // his phone, so the yard slid under his finger and ▶ stood in the home bar. And the
+  // party's row made 28 of the 47 taller than it at the END: the page scrolled down to
+  // it, and 🏠 went up under the Dynamic Island (town-main.js fitParty).
   const { ctx, p } = await ip17Page();
   try {
+    await p.emulateMedia({ reducedMotion: "reduce" });
     await p.goto(baseURL, { waitUntil: "load" });
     const levels = await p.evaluate(() => window.__TOWN.worlds().flatMap((w) => w.levels.map((l) => [w.id, l])));
     assert.ok(levels.length >= 45, "fixture: " + levels.length + " levels");
-    const bad = [];
+    const bad = [], innerH = IP17.h;
+    let herds = 0;
     let stops = 0;
     for (const [w, l] of levels) {
       await p.evaluate(([w, l]) => window.__TOWN.start(w, l, { seed: 3 }), [w, l]);
@@ -3927,13 +3931,31 @@ test("📱 iPhone 17 Pro: every New Worlds level fits on ONE screen as it opens,
       const v = await p.evaluate(() => {
         const s = document.getElementById("screen-town-play");
         const low = Math.max(...[...s.querySelectorAll("button")].filter((b) => b.getClientRects().length).map((b) => b.getBoundingClientRect().bottom));
-        return { tall: document.documentElement.scrollHeight - innerHeight, low, floor: innerHeight - 34, hides: [...s.querySelectorAll(".trn-stop")].map((e) => e.getBoundingClientRect().height / e.closest(".trn-cell").getBoundingClientRect().height) };
+        return { small: s.querySelector(".town-stage").style.transform, tall: document.documentElement.scrollHeight - innerHeight, low, floor: innerHeight - 34, hides: [...s.querySelectorAll(".trn-stop")].map((e) => e.getBoundingClientRect().height / e.closest(".trn-cell").getBoundingClientRect().height) };
       });
       if (v.tall > 1) bad.push(w + "/" + l + " is " + v.tall + "px taller than the phone");
+      if (v.small) bad.push(w + "/" + l + " opens as small as the last one ended: " + v.small);
       if (v.low > v.floor + 1) bad.push(w + "/" + l + ": a button ends " + Math.round(v.low - v.floor) + "px into the home bar");
       for (const h of v.hides) { stops += 1; if (h > 0.4) bad.push(w + "/" + l + ": the farm stop covers " + Math.round(h * 100) + "% of its track"); }
+      const played = await p.evaluate(async () => {
+        const s = document.getElementById("screen-town-play"), t0 = performance.now();
+        while (s.dataset.done !== "1" && performance.now() - t0 < 25000) { const t = s.querySelector("[data-correct]"); if (t) t.click(); await new Promise((ok) => setTimeout(ok, 25)); }
+        return s.dataset.done === "1";
+      });
+      assert.ok(played, w + "/" + l + " played to its end");
+      await p.waitForFunction(() => !document.querySelector("#screen-town-play .town-party").hidden);
+      const e = await p.evaluate(() => {
+        const s = document.getElementById("screen-town-play"), D = document.documentElement, box = (q) => s.querySelector(q).getBoundingClientRect(), g = s.querySelector(".town-stage"), r = g.getBoundingClientRect(), party = box(".town-party");
+        const cows = [...g.querySelectorAll(".trn-train__riders")].filter((x) => x.textContent.trim());
+        return { tall: D.scrollHeight - D.clientHeight, home: box(".town-back").top, size: g.offsetHeight ? r.height / g.offsetHeight : 1, low: Math.max(...[...s.querySelectorAll(".town-party button")].map((b) => b.getBoundingClientRect().bottom)), cows: cows.map((x) => party.top - x.getBoundingClientRect().bottom) };
+      });
+      if (e.tall > 0) bad.push(w + "/" + l + " is " + e.tall + "px taller than the phone when it is finished");
+      if (e.home < 62) bad.push(w + "/" + l + ": 🏠 is under the Dynamic Island at the party (" + Math.round(e.home) + ")");
+      if (e.low > innerH - 34 + 1) bad.push(w + "/" + l + ": the party ends in the home bar");
+      if (e.size < 0.88) bad.push(w + "/" + l + ": what he made is shown at " + Math.round(e.size * 100) + "%");
+      for (const c of e.cows) { herds += 1; if (c < 8) bad.push(w + "/" + l + ": the cows it brought home stand in the party (" + Math.round(c) + "px above it)"); }
     }
-    assert.ok(stops >= 6, "fixture: " + stops + " farm stops");
+    assert.ok(stops >= 6 && herds >= 5, "fixture: " + stops + " farm stops, " + herds + " trains came home with animals");
     assert.deepEqual(bad, []);
   } finally { await ctx.close(); }
 });
