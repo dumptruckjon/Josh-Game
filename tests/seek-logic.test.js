@@ -12,8 +12,20 @@ const SEEDS = Array.from({ length: 16 }, (_, i) => i * 7919 + 3);
 const LEVELS = D.LEVELS.map((_, i) => i);
 const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
 
+// A picture is laid out ONCE and shared by every test that looks at it (laying them out is
+// most of this file's time), so it is frozen: a test that changes one lays out its own.
+const laid = new Map();
+function lay(id, seed, level) {
+  const k = id + "/" + level + "/" + seed;
+  if (!laid.has(k)) {
+    const o = L.layout(id, { seed, level });
+    o.items.forEach(Object.freeze); o.list.forEach(Object.freeze);
+    laid.set(k, Object.freeze(o));
+  }
+  return laid.get(k);
+}
 function each(fn) {
-  for (const p of D.PLACES) for (const level of LEVELS) for (const seed of SEEDS) fn(p, level, seed, L.layout(p.id, { seed, level }));
+  for (const p of D.PLACES) for (const level of LEVELS) for (const seed of SEEDS) fn(p, level, seed, lay(p.id, seed, level));
 }
 
 test("the content is whole: every place's kinds exist, every find lives in a zone, every count kind can be said in the plural", () => {
@@ -54,6 +66,31 @@ test("a place never holds two kinds a child would call by the same word (so a sp
       seen.set(w, k);
     }
   }
+});
+
+test("NOTHING FLOATS: over the sky or a wall there is only what flies, or what stands on a shelf; nobody stands on a roof; and what stands on a line stands up straight", () => {
+  // where the ground of a picture starts: its first floor, lawn or water from edge to edge
+  const ground = (p) => Math.min(...p.ground.filter((g) => ["floor", "lawn", "water", "field", "rect"].includes(g[0]) && g[1] === 0 && g[2] > 0 && g[3] >= D.W).map((g) => g[2]));
+  const WEIGHTLESS = ["space", "sea"]; // where things really do float
+  let onShelf = 0, roofs = 0, straight = 0, stood = 0;
+  each((p, level, seed, o) => {
+    const top = ground(p), lines = p.zones.filter((z) => z.lanes), houses = p.ground.filter((g) => g[0] === "building");
+    for (const it of o.items) {
+      const k = D.KINDS[it.kind];
+      if (it.kind === "buddy" || it.hidden || k.sky || L.FLIERS.includes(it.kind)) continue;
+      const feet = it.y + it.size / 2, line = lines.find((z) => z.kinds[it.kind] && L.inZone(z, it.x, it.y));
+      if (line && it.role !== "prop") { straight++; assert.equal(it.rot, 0, p.id + ": the " + it.kind + " on a line leans"); }
+      if (!WEIGHTLESS.includes(p.id)) {
+        if (feet < top) {
+          assert.ok(line, p.id + " L" + level + " seed " + seed + ": the " + it.kind + " floats, " + Math.round(top - feet) + " above the ground");
+          if (p.ground.some((g) => g[0] === "shelf" && it.x >= g[1] && it.x <= g[1] + g[3] && Math.abs(feet - g[2]) < 12)) onShelf++;
+          else assert.fail(p.id + " seed " + seed + ": the " + it.kind + " stands where there is no shelf (" + Math.round(it.x) + ", " + Math.round(feet) + ")");
+        } else stood++;
+      }
+      for (const [, x, y, w, h] of houses) if (it.x > x && it.x < x + w) { roofs++; assert.ok(feet > y + h - 12, p.id + " L" + level + " seed " + seed + ": the " + it.kind + " stands on a building, not in front of it"); }
+    }
+  });
+  assert.ok(onShelf > 200 && roofs > 1000 && straight > 1000 && stood > 50000, "fixture: " + [onShelf, roofs, straight, stood]);
 });
 
 test("writing and clock faces are never shown backwards, and other things do turn round", () => {
@@ -199,7 +236,7 @@ test("FAIR: every find shows (nothing in front covers more than a little of it),
 
 test("a picture is BUSY: the levels add things, and the same seed always gives the same picture", () => {
   for (const p of D.PLACES) {
-    const n = LEVELS.map((level) => SEEDS.reduce((a, seed) => a + L.layout(p.id, { seed, level }).items.length, 0) / SEEDS.length);
+    const n = LEVELS.map((level) => SEEDS.reduce((a, seed) => a + lay(p.id, seed, level).items.length, 0) / SEEDS.length);
     assert.ok(n[0] >= 60, p.id + ": a busy picture (" + n[0].toFixed(0) + " things on level 0)");
     for (let i = 1; i < n.length; i++) assert.ok(n[i] > n[i - 1], p.id + ": level " + i + " is busier than " + (i - 1));
     const a = JSON.stringify(L.layout(p.id, { seed: 99, level: 1 }));
@@ -227,7 +264,7 @@ test("TRICKY levels: shadows from the fourth picture, look-alikes from the fifth
     for (const z of p.zones) for (const k of Object.keys(z.kinds || {})) has.add(k);
     let mine = 0;
     for (const seed of SEEDS) {
-      const o = L.layout(p.id, { seed, level: likeAt });
+      const o = lay(p.id, seed, likeAt);
       const want = new Set(o.list.map((e) => L.groupOf(e.kind)));
       const likes = o.items.filter((it) => it.like);
       pics++;
@@ -239,7 +276,7 @@ test("TRICKY levels: shadows from the fourth picture, look-alikes from the fifth
         assert.ok((D.LIKE[it.like] || []).indexOf(it.kind) >= 0, p.id + ": " + it.kind + " is a look-alike of " + it.like);
       }
       // and on the levels below, none
-      assert.equal(L.layout(p.id, { seed, level: likeAt - 1 }).items.filter((it) => it.like).length, 0, p.id + ": no look-alikes before their level");
+      assert.equal(lay(p.id, seed, likeAt - 1).items.filter((it) => it.like).length, 0, p.id + ": no look-alikes before their level");
     }
     assert.ok(mine / SEEDS.length >= 1.2, p.id + ": look-alikes really turn up (" + (mine / SEEDS.length).toFixed(1) + " a picture)");
   }
@@ -259,7 +296,7 @@ test("a tap: the topmost body under the finger, else the nearest within reach, e
   // in real pictures, a tap on a find's centre (or the buddy's top) lands on it
   let tried = 0;
   for (const p of D.PLACES) for (const seed of SEEDS.slice(0, 4)) {
-    const o = L.layout(p.id, { seed, level: 2 });
+    const o = lay(p.id, seed, 2);
     o.items.forEach((it, i) => {
       if (it.role !== "find" && it.role !== "buddy") return;
       if (it.hidden) return;                   // inside scenery: its box is tapped (HIDING INSIDE)
@@ -297,7 +334,7 @@ test("a finger a little off still gets what he is after: a tap on the buddy (or 
   const VIEW = 370, k = D.W / VIEW, TOL = 22 * k, ERR = 8 * k;
   let tot = 0, miss = 0;
   for (const p of D.PLACES) for (const level of LEVELS) for (const seed of SEEDS.slice(0, 4)) {
-    const its = L.layout(p.id, { seed, level }).items;
+    const its = lay(p.id, seed, level).items;
     const w = (j) => its[j].role === "find" || its[j].role === "buddy";
     its.forEach((it, i) => {
       if (!w(i) || it.hidden) return;
@@ -335,7 +372,7 @@ test("the pictures: every place's sheet holds exactly the things its pictures ca
     assert.equal(new Set(emoji).size, emoji.length, p.id + ": no two things stand in as the same emoji");
     // …whatever the level and the picture
     for (let level = 0; level < D.LEVELS.length; level++) for (let seed = 1; seed <= 6; seed++) {
-      for (const it of L.layout(p.id, { seed, level }).items) if (it.role !== "buddy") assert.ok(mine.includes(it.kind), p.id + ": " + it.kind + " is on its sheet");
+      for (const it of lay(p.id, seed, level).items) if (it.role !== "buddy") assert.ok(mine.includes(it.kind), p.id + ": " + it.kind + " is on its sheet");
     }
   }
   assert.deepEqual(P.ALBUM, L.albumKinds(), "the album's stickers, in its own order");
@@ -396,7 +433,7 @@ test("a WORLD, not a backdrop (the owner, 2026-11-24): every place is built from
     const shapes = (svg.match(/<(rect|circle|ellipse|path|polygon|line) /g) || []).length;
     assert.ok(shapes >= 200, p.id + ": the world is DETAILED — " + shapes + " shapes, not a few flat bands");
     for (const g of pieces) assert.ok(S.draw(g, L.rng(1)).length > 0, p.id + ": " + g[0] + " draws something");
-    const n = SEEDS.slice(0, 4).reduce((a, seed) => a + L.layout(p.id, { seed, level: 0 }).items.length, 0) / 4;
+    const n = SEEDS.slice(0, 4).reduce((a, seed) => a + lay(p.id, seed, 0).items.length, 0) / 4;
     assert.ok(n >= 110, p.id + ": a crowd of things (" + n.toFixed(0) + " on level 0)");
   }
   // every set piece the library offers is used somewhere (none dead)
@@ -409,7 +446,7 @@ test("things stand IN the world: what lives on a road, rails or a runway stands 
   let laned = 0;
   for (const p of D.PLACES) {
     for (const seed of SEEDS.slice(0, 4)) {
-      const o = L.layout(p.id, { seed, level: 2 });
+      const o = lay(p.id, seed, 2);
       const want = new Set(o.list.map((e) => L.groupOf(e.kind)));
       for (const z of p.zones) {
         if (z.lanes) {
@@ -432,7 +469,7 @@ test("things stand IN the world: what lives on a road, rails or a runway stands 
   // a street's buildings all stand on its line: Busy Town's shops used to float in front of the houses
   let built = 0;
   for (const p of D.PLACES) for (const z of p.zones.filter((q) => q.street)) for (const seed of SEEDS.slice(0, 4)) {
-    const items = L.layout(p.id, { seed, level: 1 }).items;
+    const items = lay(p.id, seed, 1).items;
     for (const k of z.props) {
       const it = items.find((q) => q.kind === k && q.role === "prop");
       assert.ok(Math.abs(it.y + it.size / 2 - z.street) < 0.01, p.id + ": the " + k + " stands on the street, not above it");

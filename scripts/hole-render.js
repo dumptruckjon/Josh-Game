@@ -61,9 +61,12 @@
   // camera's headroom can never fall behind a bigger pair of eyes.
   const EYE = { k: 0.27, min: 7, max: 70, wide: 1.22 };
   const eyeR = (R) => clamp(R * EYE.k, EYE.min, EYE.max);
+  // Half the gap between them: never so little that a tiny Gobble (the look at the whole
+  // island) has one eye where he should have two.
+  const eyeGap = (R) => Math.max(R * 0.42, eyeR(R) * 0.95);
   // Once he is big enough for the finale Gobble wears a CROWN, sitting on top
   // of his eyes: its size and where its middle stands above the eyes' line.
-  const CROWN = { size: 2.0, lift: 1.1 * EYE.wide + 0.15 };
+  const CROWN = { size: 2.6, lift: 1.1 * EYE.wide + 0.45 };
   // …and whatever he WEARS in this place (§15.2): each kind says how far above
   // the eyes' line it reaches, at its widest (a grow's wide eyes lift the hat
   // with them). A hat gives way to the crown; a thing at his side stays.
@@ -71,7 +74,7 @@
     const e = eyeR(R), r = e * EYE.wide, line = R * SQ + e * 0.25;
     let top = line + r * 1.1 + Math.max(1.5, r * 0.14) / 2;
     const w = wear && WEAR[wear[0]];
-    if (w && !(crowned && w.slot === "top")) top = Math.max(top, line + w.up(r, R * 0.42));
+    if (w && !(crowned && w.slot === "top")) top = Math.max(top, line + w.up(r, eyeGap(R)));
     return crowned ? Math.max(top, line + e * CROWN.lift + e * CROWN.size * 0.5) : top;
   }
 
@@ -128,8 +131,9 @@
   }
 
   // ---- What Gobble WEARS in each place (PLAN_GOBBLE.md §15.2) ----------------
-  // Drawn on the canvas in his own outline style — never an emoji, so a hat
-  // can never be mistaken for a thing to eat. Every kind is drawn round the
+  // Never an emoji, so a hat can never be mistaken for a thing to eat. Each has
+  // a picture of its own (below, "as pictures"); what is drawn here is its stand-in
+  // until the picture has come, and where it goes. Every kind is drawn round the
   // eyes' line: x is the middle of his face, y the eyes' centres, e an eye's
   // radius and sp half the distance between the eyes (all css px). A "top"
   // thing sits on his head and gives way to the CROWN once he is big enough
@@ -595,14 +599,149 @@
   // is added here, once, for every kind — the ink test found up to 9px of
   // overshoot at the biggest sizes before it was. Outlines join ROUND: a
   // mitred join on a wizard's or a party hat's sharp tip spikes far past it.
+  // (Its picture may be taller than its stand-in: the room is for the taller.)
   for (const k of Object.keys(WEAR)) {
     const shapeUp = WEAR[k].up, drawIt = WEAR[k].draw;
-    WEAR[k].up = (e, sp) => shapeUp(e, sp) + wl(e) + 1;
+    WEAR[k].up = (e, sp) => Math.max(shapeUp(e, sp) + wl(e) + 1, picUp(k, e, sp));
     WEAR[k].draw = function (c, x, y, e, sp, col, col2, now) {
       c.save();
       c.lineJoin = "round";
-      try { drawIt.call(this, c, x, y, e, sp, col, col2, now); } finally { c.restore(); }
+      try { if (!wornPic(k, c, x, y, e, sp, col, col2, now)) drawIt.call(this, c, x, y, e, sp, col, col2, now); } finally { c.restore(); }
     };
+  }
+
+  // ---- His face and everything he wears, as PICTURES (tools/gob-art.py) --------
+  // One sheet: what an eye can be (FACE), the propeller's blades, then everything he
+  // wears anywhere, a kind with its colors once each, in the order the places come:
+  // [["cap", "#e63946"], …]. A place asks for its own few and lets the last ones go.
+  const FACE = ["eye", "icy", "pupil", "blades", "smile", "blink", "heart", "star"];
+  const wardrobe = () => [...new Set(DATA.SCENES.filter((s) => s.wear).map((s) => s.wear.join("|")))].map((k) => k.split("|"));
+  // …and last, who lives in a place: a panda in a bamboo grove, a monkey on a crag, and
+  // the head and tail that make Water Town's boat a dragon boat.
+  const LOCALS = ["panda", "monkey", "dragonhead", "dragontail"];
+  const localAt = (name) => FACE.length + shelf.size + LOCALS.indexOf(name);
+  const shelf = new Map(wardrobe().map((w, i) => [w.join("|"), FACE.length + i]));
+  const wearKey = (kind, col, col2) => [kind, col, col2].filter(Boolean).join("|");
+  // …and the ways through a place, what he presses and the signs: a sheet of their own, asked
+  // for only by a place that has one. What lies in the ground is as flat as the ground is.
+  const WAYS = ["spring", "teleport", "wormhole", "cloud", "target", "button", "pressed", "bumper", "stand", "lift", "tunnel", "secret", "moongate", "waterfall", "plaque", "barrel"];
+  const STANDS = WAYS.indexOf("lift");         // from here on they stand up, their foot FOOT units below the picture's middle
+  const FOOT = 0.94;
+  const wayKey = (name) => "way:" + WAYS.indexOf(name);
+  function waysOf(d, st) {
+    const own = new Set(), has = (f) => st.objects.some(f);
+    for (const E of L.geomOf(d).ends) {
+      if (!E.fly) own.add(WAYS.includes(E.look) ? E.look : "wormhole");
+      else if (E.look === "cloud") own.add("cloud");
+      else if (E.look !== "web") ["stand", "barrel", "target"].forEach((w) => own.add(w));
+    }
+    if (has((o) => o.press)) { own.add("button"); own.add("pressed"); }
+    if (has((o) => o.bounce)) own.add("bumper");
+    if ((d.signs || []).length) own.add("plaque");
+    return [...own];
+  }
+  const gobs = new Map(), gobCuts = new Map();   // frame -> its canvas, null or "wait"; frame|size -> it at that size
+  let gobCame = 0;
+  function askGob(k) {
+    if (gobs.has(k)) return;
+    const T = global.JoshToys;
+    if (!T || !T.frame) { gobs.set(k, null); return; }
+    gobs.set(k, "wait");
+    const way = String(k).startsWith("way:");
+    T.frame(way ? "gobways" : "gobble", way ? Number(k.slice(4)) : k, (cv) => { gobs.set(k, cv); gobCame++; });
+  }
+  function gobFor(d, st) {
+    const looks = new Set((d.blocks || []).map((b) => BLOCK_LOOKS[b.look] || {}));
+    const live = [...looks].flatMap((K) => [K.pandas && "panda", K.monkeys && "monkey"]).concat(d.finale.deco === "dragon" ? ["dragonhead", "dragontail"] : []).filter(Boolean);
+    const own = new Set(FACE.map((f, i) => i).concat(d.wear ? [shelf.get(d.wear.join("|"))] : [], live.map(localAt), waysOf(d, st).map(wayKey)));
+    for (const [k, v] of [...gobs]) if (!own.has(k) && v !== "wait") gobs.delete(k);
+    gobCuts.clear();
+    own.forEach(askGob);
+  }
+  const gobReady = (k) => { askGob(k); const v = gobs.get(k); return !!v && v !== "wait"; };
+  // Every picture has the same frame: SPAN units across, the middle of its middle line
+  // OVER units from the top. Paint one with that point at (x, y) and a unit u px wide
+  // (uy tall). It is made smaller once per half-octave of size, with a thin soft dark
+  // edge, so white eyes and a white hat still show on the snow.
+  const SPAN = 3.2, OVER = 2.2, MID = 0.6;     // (MID: how far the frame's own middle is above that line)
+  // (px: how many css px one of the canvas's own units is just now, where it is not 1)
+  function gob(c, k, x, y, u, uy, px) {
+    if (!gobReady(k)) return false;
+    const w = SPAN * u, h = SPAN * (uy || u), d = Math.min(2, global.devicePixelRatio || 1) * (px || 1);
+    const b = clamp(Math.round(Math.pow(2, Math.ceil(Math.log2(Math.max(16, SPAN * Math.max(u, uy || u) * d)) * 2) / 2)), 16, 512), key = k + "|" + b;
+    let cv = gobCuts.get(key);
+    if (!cv) {
+      if (gobCuts.size > 60) gobCuts.clear();
+      cv = document.createElement("canvas"); cv.width = cv.height = b;
+      const o = cv.getContext("2d");
+      o.imageSmoothingQuality = "high";
+      o.shadowColor = "rgba(29,18,51,0.7)"; o.shadowBlur = Math.max(1.5, b * 0.014);
+      o.drawImage(gobs.get(k), 0, 0, b, b);
+      gobCuts.set(key, cv);
+    }
+    c.drawImage(cv, x - w / 2, y - (OVER / SPAN) * h, w, h);
+    return true;
+  }
+  // …and the same with the picture's own middle at (x, y).
+  const gobMid = (c, k, x, y, u, uy, px) => gob(c, k, x, y + MID * (uy || u), u, uy, px);
+  // A round bead of any color, lit like everything else: a crumb, a puff of steam.
+  const beads = new Map();
+  function bead(c, color, x, y, r) {
+    let cv = beads.get(color);
+    if (!cv) {
+      if (beads.size > 80) beads.clear();
+      cv = document.createElement("canvas"); cv.width = cv.height = 48;
+      const o = cv.getContext("2d");
+      o.fillStyle = color; o.beginPath(); o.arc(24, 24, 22, 0, Math.PI * 2); o.fill();
+      const g = o.createRadialGradient(16, 14, 1, 24, 24, 23);
+      g.addColorStop(0, "rgba(255,255,255,0.75)"); g.addColorStop(0.35, "rgba(255,255,255,0.12)");
+      g.addColorStop(0.62, "rgba(29,18,51,0)"); g.addColorStop(1, "rgba(29,18,51,0.34)");
+      o.globalCompositeOperation = "source-atop"; o.fillStyle = g; o.fillRect(0, 0, 48, 48);
+      beads.set(color, cv);
+    }
+    const k = r * 48 / 44;
+    c.drawImage(cv, x - k, y - k, k * 2, k * 2);
+  }
+
+  // Where a kind's picture goes: [x, y, a unit]. A hat's unit is half its own width.
+  const bobs = (now, w, e) => (!now || reduceMotion() ? 0 : Math.sin(now * w) * e * 0.12);
+  const PUT = {
+    bubble: (x, y, e, sp) => [x, y + e * 0.95, sp + e * 1.45],
+    halo: (x, y, e, sp, now) => [x, y - e * 2.1 + bobs(now, 2.2, e), sp * 0.8 + e * 0.7],
+    flower: (x, y, e, sp) => [x + sp + e * 0.8, y - e * 1.05 + MID * e * 0.7, e * 0.7],
+    bow: (x, y, e, sp) => [x + sp + e * 0.75, y - e * 1.15 + MID * e * 0.85, e * 0.85],
+    headphones: (x, y, e, sp) => [x, y, sp + e * 1.18],
+    mask: (x, y, e, sp) => [x, y, sp + e * 2.1, e * 3.656],
+    balloon: (x, y, e, sp, now) => [x + sp + e * 1.6, y - e * 2.25 + bobs(now, 1.7, e) + MID * e, e],
+  };
+  const putAt = (kind, x, y, e, sp, now) => (PUT[kind] ? PUT[kind](x, y, e, sp, now) : [x, y - base(e), halfW(e, sp)]);
+  // How far above its line each kind's picture reaches, in its own units (measured off the
+  // sheet; a test draws every one and checks).
+  const TALL = { cap: 0.74, straw: 0.66, hardhat: 0.87, party: 1.4, propeller: 0.97, bobble: 1.22, bubble: 1.27, chef: 1.2, wizard: 1.36, knight: 1.42, tophat: 1.31, explorer: 0.8, pirate: 1.07, halo: 0.3, flower: 1.92, bow: 1.38, headphones: 1.1, mask: 0.46, tiger: 0.92, pandaears: 0.51, douli: 0.62, rabbit: 1.36, circlet: 0.4, earflap: 0.83, headband: 0.28, general: 1.03, balloon: 1.83 };
+  function picUp(kind, e, sp) {
+    const [, y, u, uy] = putAt(kind, 0, 0, e, sp, 0);
+    return -y + (TALL[kind] + 0.05) * (uy || u) + (kind === "halo" || kind === "balloon" ? e * 0.12 : 0) + 1;
+  }
+  function wornPic(kind, c, x, y, e, sp, col, col2, now) {
+    const k = shelf.get(wearKey(kind, col, col2));
+    if (k === undefined || !gobReady(k)) return false;
+    const [px, py, u, uy] = putAt(kind, x, y, e, sp, now);
+    if (kind === "balloon") {
+      const by = py - MID * u;
+      c.beginPath(); c.moveTo(px, by + e * 1.25); c.quadraticCurveTo(px - e * 0.6, by + e * 2.1, x + sp + e * 0.55, y + e * 0.5);
+      c.lineWidth = Math.max(1.2, e * 0.09); c.strokeStyle = "rgba(255,255,255,0.9)"; c.stroke();
+    }
+    gob(c, k, px, py, u, uy);
+    if (kind === "propeller") {
+      // the blades turn (still under reduced motion)
+      const ub = u * 0.49, turn = Math.abs(Math.cos((now || 0) * 9)), ty = py - u * 0.88;
+      gobMid(c, FACE.indexOf("blades"), px, ty, ub * Math.max(0.14, turn), ub);
+      c.beginPath(); c.arc(px, ty, Math.max(1.4, e * 0.15), 0, Math.PI * 2); c.fillStyle = "#ffc93c"; c.fill();
+    } else if (kind === "bubble" && !reduceMotion() && ((now || 0) % 1.2) >= 0.7) {
+      // the light on its antenna blinks
+      c.beginPath(); c.arc(px, py - u * 1.178, u * 0.082, 0, Math.PI * 2); c.fillStyle = "rgba(70,20,40,0.55)"; c.fill();
+    }
+    return true;
   }
 
   // ---- The ground's TEXTURE: vector marks drawn straight onto the canvas ------
@@ -2892,7 +3031,7 @@
     // tally (how many of the counted thing there are), and what was drawn
     let wires = [], countOf = 0, geoOpeners = {};
     const squash = new Map();
-    let lastNew = {};
+    let lastNew = {}, lastWays = 0;      // (lastWays: the ways, buttons and signs drawn from their pictures)
 
     const shortSide = () => Math.min(cssW, cssH) || 1;
 
@@ -2995,6 +3134,7 @@
       const own = new Set([...st.objects.map((o) => o.e), "👑", "🔒", "👇"]);
       for (const [e, v] of [...toys]) if (v !== "wait" && (!v || !own.has(e))) { toys.delete(e); inks.delete(e); }
       own.forEach(ask);
+      gobFor(def, st);
       waitUntil = Date.now() + ((global.JoshToys && global.JoshToys.PATIENCE_MS) || 0);
       backdrop = null;
       decals = prepDecals(def, st.W, st.H);
@@ -3162,16 +3302,20 @@
     function drawSigns(v) {
       let n = 0;
       for (const g of def.signs || []) {
-        const x = g.x * st.W, y = g.y * st.H, r = 5.4, py = y - 7.5;
+        const x = g.x * st.W, y = g.y * st.H, r = 5.4, u = 6.6, pic = gobReady(wayKey("plaque")), py = pic ? y - 1.22 * u : y - 7.5;
         if (x < v.x0 - 8 || x > v.x1 + 8 || py < v.y0 - 8 || y > v.y1 + 8) continue;
         n++;
         ctx.fillStyle = "rgba(0,0,0,0.2)"; ctx.beginPath(); ctx.ellipse(x + 0.8, y + 0.4, 3.2, 1.1, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = "#5a3418"; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, py + r * 0.6); ctx.stroke();
-        ctx.fillStyle = "#b5161f"; ctx.beginPath(); ctx.arc(x, py, r + 0.9, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#e0262d"; ctx.beginPath(); ctx.arc(x, py, r, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = "#ffd24d"; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.arc(x, py, r - 0.6, 0, Math.PI * 2); ctx.stroke();
+        if (pic) way("plaque", x, y, u * 1.3);
+        else {
+          ctx.strokeStyle = "#5a3418"; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, py + r * 0.6); ctx.stroke();
+          ctx.fillStyle = "#b5161f"; ctx.beginPath(); ctx.arc(x, py, r + 0.9, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#e0262d"; ctx.beginPath(); ctx.arc(x, py, r, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#ffd24d"; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.arc(x, py, r - 0.6, 0, Math.PI * 2); ctx.stroke();
+        }
         ctx.font = "bold 6.4px " + SC_FONT;
         ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillStyle = "#7d0d13"; ctx.fillText(g.ch, x + 0.25, py + 0.65);
         ctx.fillStyle = "#ffe48a"; ctx.fillText(g.ch, x, py + 0.3);
       }
       return n;
@@ -3276,6 +3420,8 @@
     function drawRaised(K, rings, v) {
       const h = K.h;
       const visEdge = (a, b) => !(Math.max(a[0], b[0]) < v.x0 || Math.min(a[0], b[0]) > v.x1 || Math.max(a[1], b[1]) < v.y0 - h || Math.min(a[1], b[1]) > v.y1 + h);
+      // its shadow on the ground, away from the light (up on our left, like everything's)
+      for (const [dx, dy, a] of [[2.2, 1.3, 0.05], [1.7, 1, 0.06], [1.2, 0.7, 0.07], [0.7, 0.4, 0.09]]) { ctx.fillStyle = "rgba(20,12,40," + a + ")"; ringsPath(rings, dx, dy); ctx.fill("evenodd"); }
       ctx.beginPath();
       const fronts = [];
       for (const R of rings) {
@@ -3390,6 +3536,12 @@
         }
         ctx.fill();
       }
+      // the face darkens toward the ground and catches the light along its top
+      for (const [y0, y1, color] of [[0, 0.16, "rgba(20,10,40,0.2)"], [0, 0.36, "rgba(20,10,40,0.14)"], [0.86, 1, "rgba(255,255,255,0.22)"]]) {
+        ctx.fillStyle = color; ctx.beginPath();
+        for (const [l, r] of fronts) { ctx.moveTo(l[0], l[1] - h * y0); ctx.lineTo(r[0], r[1] - h * y0); ctx.lineTo(r[0], r[1] - h * y1); ctx.lineTo(l[0], l[1] - h * y1); ctx.closePath(); }
+        ctx.fill();
+      }
       // the top
       ctx.fillStyle = K.top; ringsPath(rings, 0, -h); ctx.fill("evenodd");
       ctx.strokeStyle = K.rim; ctx.lineWidth = 0.5; ctx.lineJoin = "round";
@@ -3454,6 +3606,16 @@
         ctx.restore();
         ctx.strokeStyle = K.rim; ctx.lineWidth = 0.5; ringsPath(rings, 0, -h); ctx.stroke();
       }
+      // …and its top is rounded off: lit along its far and left edges, darker along the others
+      ctx.save();
+      ringsPath(rings, 0, -h); ctx.clip("evenodd");
+      ctx.lineJoin = "round";
+      for (const [w, d, k] of [[2.6, 0.9, 0.5], [1.2, 0.35, 1]]) {
+        ctx.lineWidth = w;
+        ctx.strokeStyle = "rgba(255,255,255," + 0.34 * k + ")"; ringsPath(rings, d, d - h); ctx.stroke();
+        ctx.strokeStyle = "rgba(20,10,40," + 0.2 * k + ")"; ringsPath(rings, -d, -d - h); ctx.stroke();
+      }
+      ctx.restore();
       // a panda sitting in the middle of each big bamboo grove, munching
       // (Lantern Land): scenery, drawn in the block, so it stands where he can
       // never walk and is never something to eat (the alive law)
@@ -3461,9 +3623,16 @@
       // …and a monkey sitting on each crag (Monkey Mountain), the same way
       if (K.monkeys) for (const p of pandaSpots(rings)) drawMonkey(p.x, p.y - h, p.s);
     }
+    // Their pictures, sitting where the drawings below sit (which stand in until they come).
+    function local(name, x, y, s) {
+      if (!gobReady(localAt(name))) return false;
+      ctx.fillStyle = "rgba(20,12,40,0.2)"; ctx.beginPath(); ctx.ellipse(x + s * 0.12, y + s * 1.08, s * 1.15, s * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+      return gob(ctx, localAt(name), x, y + s * 0.42, s * 0.98, 0, view.s);
+    }
     // A sitting monkey, s units across the head: brown fur, a pale heart-
     // shaped face, round ears, a curled tail, and a peach in its hands.
     function drawMonkey(x, y, s) {
+      if (local("monkey", x, y, s)) return;
       const fur = "#8a5a32", face = "#f1cfa0", ink = "#2a1a0e", T = Math.PI * 2;
       ctx.fillStyle = "rgba(0,0,0,0.18)"; ctx.beginPath(); ctx.ellipse(x, y + s * 1.05, s, s * 0.3, 0, 0, T); ctx.fill();
       ctx.strokeStyle = fur; ctx.lineWidth = s * 0.18; ctx.lineCap = "round";
@@ -3484,6 +3653,7 @@
     // A sitting panda, s units across the head: white body, black arms and
     // legs, black ears and eye patches, a stalk of bamboo in its paws.
     function drawPanda(x, y, s) {
+      if (local("panda", x, y, s)) return;
       const ink = "#26262e";
       ctx.fillStyle = "rgba(0,0,0,0.18)"; ctx.beginPath(); ctx.ellipse(x, y + s * 1.05, s * 1.05, s * 0.32, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "#fbfbf6"; ctx.beginPath(); ctx.ellipse(x, y + s * 0.35, s * 0.95, s * 0.8, 0, 0, Math.PI * 2); ctx.fill();
@@ -3749,6 +3919,7 @@
           else drawCannon(E, now);
           continue;
         }
+        if (drawWay(E, now, R)) continue;
         ctx.save();
         ctx.translate(E.x, E.y); ctx.scale(1, SQ);
         if (!E.live) ctx.globalAlpha = 0.6;
@@ -3885,6 +4056,65 @@
       return n;
     }
 
+    // A way's picture, R world units round, its middle (or its foot) at (x, y). Still on its
+    // way in a place that has only just opened: nothing for a moment, and true all the same.
+    function way(name, x, y, R, px) {
+      const k = wayKey(name);
+      askGob(k);
+      if (gobs.get(k) === "wait") return Date.now() < waitUntil;
+      if (!gobReady(k)) return false;
+      const u = R / 1.3, up = WAYS.indexOf(name) >= STANDS && name !== "barrel" ? FOOT : name === "barrel" ? 0 : 0.07;
+      gobMid(ctx, k, x, y - up * u, u, 0, px === undefined ? view.s : px);
+      lastWays++;
+      return true;
+    }
+    // the soft dark under something: the same sprite as under every thing he eats
+    function underneath(x, y, rx, ry) { ctx.drawImage(shadowSprite(), x - rx, y - ry, rx * 2, ry * 2); }
+    // A way through, and what moves in it (all of it still under reduced motion).
+    function drawWay(E, now, R) {
+      const name = WAYS.includes(E.look) ? E.look : "wormhole", rm = reduceMotion(), u = R / 1.3;
+      const stands = WAYS.indexOf(name) >= STANDS, foot = E.y + R * 0.55;
+      if (!gobReady(wayKey(name)) && !(gobs.get(wayKey(name)) === "wait" && Date.now() < waitUntil)) return false;
+      ctx.save();
+      if (!E.live) ctx.globalAlpha = 0.6;
+      underneath(E.x + 1.2, (stands ? foot - R * 0.1 : E.y) + 1.4, R * (stands ? 1.5 : 1.4), R * (stands ? 0.5 : 1.4 * SQ));
+      way(name, E.x, stands ? foot : E.y, stands ? R * 1.24 : R * 1.02);
+      const su = u * 1.24;
+      ctx.lineCap = "round";
+      if (name === "teleport") {
+        // rings of light pulsing up out of it
+        const ph = rm ? 0.5 : (now * 0.9 + E.pi * 0.37) % 1;
+        ctx.strokeStyle = "rgba(255,255,255," + (0.9 * (1 - ph)).toFixed(2) + ")"; ctx.lineWidth = 0.6;
+        ctx.beginPath(); ctx.ellipse(E.x, E.y - 1 - ph * 5, R * (0.72 - 0.2 * ph), R * (0.72 - 0.2 * ph) * SQ, 0, 0, TAU); ctx.stroke();
+      } else if (name === "wormhole") {
+        const spin = rm ? 0 : now * (E.pi % 2 ? -2.2 : 2.2);
+        ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = 0.5;
+        for (let k = 0; k < 3; k++) {
+          ctx.beginPath();
+          for (let t = 0; t <= 1.001; t += 0.1) {
+            const a = spin + k * 2.09 + t * 3, rr = (0.34 + t * 0.42) * R, x = E.x + Math.cos(a) * rr, y = E.y + Math.sin(a) * rr * SQ + (1 - t) * R * 0.22;
+            if (t === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+      } else if (name === "waterfall") {
+        // white streaks running down the water
+        const top = foot - 1.4 * su, h = 1.2 * su, fall = rm ? 0 : (now * 14 + E.pi * 3) % 4;
+        ctx.beginPath(); ctx.rect(E.x - 0.68 * su, top, 1.36 * su, h); ctx.clip();
+        ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 0.4;
+        ctx.beginPath();
+        for (let k = -4; k <= 4; k++) for (let y = top + fall - 4; y < top + h; y += 4) { const x = E.x + k * 0.155 * su; ctx.moveTo(x, y + (k * k) % 3); ctx.lineTo(x, y + (k * k) % 3 + 1.6); }
+        ctx.stroke();
+      } else if (name === "moongate") {
+        // a slow sparkle over the way in: it goes somewhere
+        const tw = rm ? 1 : 0.5 + 0.5 * Math.sin(now * 2.4 + E.pi);
+        ctx.fillStyle = "rgba(255,255,255," + (0.35 + 0.6 * tw).toFixed(2) + ")";
+        for (const [a, b] of [[-0.3, 1.0], [0.26, 0.86], [0.06, 1.2]]) { ctx.beginPath(); ctx.arc(E.x + a * su, foot - b * su, R * 0.05, 0, TAU); ctx.fill(); }
+      }
+      ctx.restore();
+      return true;
+    }
+
     // A CANNON (§17): a barrel on a stand, aimed at where it lands — a
     // dotted arc shows the flight — and at the far end a target in the
     // floor. (A one-way cannon's landing spot is only a target.)
@@ -3892,6 +4122,7 @@
     function drawCannon(E, now) {
       const R = RULES.PORTAL_R * 1.3;
       if (!E.live) {
+        if (way("target", E.x, E.y, R)) return;
         ctx.save();
         ctx.translate(E.x, E.y); ctx.scale(1, SQ);
         ["#d62839", "#ffffff", "#d62839", "#ffffff"].forEach((col, k) => {
@@ -3912,6 +4143,16 @@
       }
       // the stand and the barrel, pointing the way it flies
       const ang = Math.atan2(T.y - E.y - lift * 0.6, T.x - E.x);
+      if (gobReady(wayKey("stand")) && gobReady(wayKey("barrel"))) {
+        underneath(E.x + 1.2, E.y + 1.4, R * 1.45, R * 1.45 * SQ);
+        way("stand", E.x, E.y, R * 1.05);
+        ctx.save();
+        ctx.translate(E.x, E.y - R * 0.4); ctx.rotate(ang);
+        if (Math.cos(ang) < 0) ctx.scale(1, -1);      // aimed left, it is still lit from above
+        way("barrel", 0, 0, R * 1.35);
+        ctx.restore();
+        return;
+      }
       ctx.save();
       ctx.translate(E.x, E.y);
       ctx.fillStyle = "rgba(0,0,0,0.25)"; ellipse(ctx, 0.8, 1.2, R, R * SQ); ctx.fill();
@@ -3980,6 +4221,7 @@
       ctx.translate(x, y);
       ctx.globalAlpha = a;
       ctx.fillStyle = "rgba(29,18,51,0.2)"; ellipse(ctx, 0.6, 1.4, r * 1.2, r * 0.5); ctx.fill();
+      if (way("cloud", 0, 0, r * 1.2)) { ctx.restore(); return; }
       const puffs = [[-0.62, 0.05, 0.48], [0, -0.12, 0.62], [0.62, 0.04, 0.5], [-0.25, 0.22, 0.45], [0.3, 0.22, 0.45]];
       ctx.fillStyle = "#e9a93a";
       ctx.beginPath(); for (const [dx, dy, k] of puffs) { ctx.moveTo(r * dx + r * k + 0.6, r * dy * SQ); ctx.ellipse(r * dx, r * dy * SQ, r * k + 0.6, (r * k + 0.6) * 0.78, 0, 0, TAU); } ctx.fill();
@@ -4074,7 +4316,7 @@
         for (const k of [...sprites.keys()]) if (k.startsWith(e + "|")) sprites.delete(k);
       });
     }
-    const waiting = () => [...toys.values()].filter((v) => v === "wait").length;
+    const waiting = () => [...toys.values(), ...gobs.values()].filter((v) => v === "wait").length;
     function inkOf(e) {
       let k = inks.get(e);
       if (k) return k;
@@ -4196,6 +4438,11 @@
     function dragonDeco(w, h) {
       const u = w / 10, by = -h * 0.3, RED = "#d8342b", GOLD = "#ffd24d", INK = INK_DARK;
       const hx = -w * 0.5, hy = by - u * 2.5;
+      if (gobReady(localAt("dragonhead")) && gobReady(localAt("dragontail"))) {
+        gobMid(ctx, localAt("dragonhead"), hx - u * 0.2, hy + u * 0.35, u * 1.62);
+        gobMid(ctx, localAt("dragontail"), w * 0.47, by - u * 1.5, u * 1.3);
+        return;
+      }
       ctx.lineCap = "round"; ctx.lineJoin = "round";
       const neck = () => { ctx.beginPath(); ctx.moveTo(-w * 0.33, by); ctx.quadraticCurveTo(-w * 0.5, by - u * 0.1, hx + u * 0.15, hy + u * 0.4); };
       const tail = () => { ctx.beginPath(); ctx.moveTo(w * 0.33, by); ctx.quadraticCurveTo(w * 0.55, by - u * 0.2, w * 0.5, by - u * 1.9); };
@@ -4275,6 +4522,7 @@
     // a BUMPER's bouncy ring — dark under bright, so it shows on every floor
     function bumperRing(x, y, r) {
       const R = r * view.s * 1.02;
+      if (way("bumper", x, y, R * 1.05, 1)) return;
       ctx.lineWidth = Math.max(3, R * 0.14) + 3; ctx.strokeStyle = "rgba(40,20,80,0.45)";
       ellipse(ctx, x, y, R, R * SQ); ctx.stroke();
       ctx.lineWidth = Math.max(3, R * 0.14); ctx.strokeStyle = "#ff7ac0";
@@ -4298,6 +4546,11 @@
     // turns green once it is pressed
     function drawButton(o, x, y) {
       const R = o.r * view.s * 0.9, up = o.pressed ? 0.25 : 1, cap = o.pressed ? "#3fbf5a" : "#e63946";
+      if (gobReady(wayKey("button")) && gobReady(wayKey("pressed"))) {
+        underneath(x + R * 0.12, y + R * 0.16, R * 1.5, R * 1.5 * SQ);
+        way(o.pressed ? "pressed" : "button", x, y, R * 1.14, 1);
+        return;
+      }
       ctx.fillStyle = "rgba(0,0,0,0.25)"; ellipse(ctx, x + R * 0.06, y + R * 0.1 * SQ, R * 1.05, R * 1.05 * SQ); ctx.fill();
       ctx.fillStyle = "#f2f2f2"; ellipse(ctx, x, y, R, R * SQ); ctx.fill();
       ctx.lineWidth = Math.max(1.5, R * 0.06); ctx.strokeStyle = INK_DARK; ctx.stroke();
@@ -4554,14 +4807,21 @@
       ctx.restore();
       // the back rim, then whatever is falling (so it sits in front of the
       // far wall), then the front lip over the top of it
-      ctx.lineWidth = lw;
-      ctx.strokeStyle = pal.lo;
-      ctx.beginPath(); ctx.ellipse(cx, cy, rx * cX, ry * cY, 0, Math.PI, Math.PI * 2); ctx.stroke();
-      drawFalling(cx, cy, rx * cX, ry * cY);
-      ctx.strokeStyle = pal.rim;
-      ctx.beginPath(); ctx.ellipse(cx, cy, rx * cX, ry * cY, 0, 0, Math.PI); ctx.stroke();
-      ctx.strokeStyle = pal.hi; ctx.lineWidth = Math.max(1, lw * 0.35);
-      ctx.beginPath(); ctx.ellipse(cx, cy - lw * 0.15, rx * cX, ry * cY, 0, 0.35, Math.PI - 0.35); ctx.stroke();
+      // It is one round rubber ring, lit from the upper left: dark far away, his
+      // own color near us, a dark foot, a bright top and a shine on its left.
+      const ox = rx * cX, oy = ry * cY, near = lw * 1.15;
+      const arc = (dy, a0, a1, w, style) => { ctx.lineWidth = w; ctx.strokeStyle = style; ctx.beginPath(); ctx.ellipse(cx, cy + dy, ox, oy, 0, a0, a1); ctx.stroke(); };
+      const down = ctx.createLinearGradient(0, cy - oy - lw / 2, 0, cy + oy + near / 2);
+      down.addColorStop(0, pal.lo); down.addColorStop(0.5, pal.rim); down.addColorStop(0.86, pal.rim); down.addColorStop(1, pal.lo);
+      const across = (color, at) => { const q = ctx.createLinearGradient(cx - ox, 0, cx + ox, 0); q.addColorStop(0, color + "00"); q.addColorStop(at, color); q.addColorStop(1, color + "00"); return q; };
+      arc(0, Math.PI, Math.PI * 2, lw, down);
+      arc(-lw * 0.24, Math.PI + 0.12, Math.PI * 2 - 0.12, lw * 0.24, across(pal.rim, 0.4));
+      drawFalling(cx, cy, ox, oy);
+      ctx.lineCap = "round";
+      arc(0, 0, Math.PI, near, down);
+      arc(-near * 0.17, 0.1, Math.PI - 0.1, near * 0.36, across(pal.hi, 0.36));
+      arc(-near * 0.2, Math.PI * 0.6, Math.PI * 0.76, near * 0.2, "rgba(255,255,255,0.9)");
+      ctx.lineCap = "butt";
       drawEyes(now, cx, cy, R, ry);
     }
 
@@ -4587,6 +4847,25 @@
       }
       ctx.restore();
       lastDraw.falling = n;
+    }
+
+    // One eye round (0, 0), as wide as r: a ball with its pupil looking (px, py), shut in
+    // a smile after a gulp, a blink, a beating heart (a sweet), a gold star (a treasure).
+    function eyePic(now, side, r, px, py, is) {
+      const f = (n) => FACE.indexOf(n), u = r / 1.36;
+      if (!FACE.every((n, i) => gobReady(i))) return false;
+      if (is.taste === "hearts") gobMid(ctx, f("heart"), 0, 0, r * 0.86 * (reduceMotion() ? 1 : 1 + 0.07 * Math.max(0, Math.sin((tasteUntil - now) * 14))));
+      else if (is.starry) gobMid(ctx, f("star"), 0, 0, r * 0.8);
+      else if (is.happy) gobMid(ctx, f("smile"), 0, 0, u);
+      else if (is.blink) gobMid(ctx, f("blink"), 0, 0, u);
+      else {
+        // a cold thing: icy whites, small pupils, and his eyes shiver
+        const cold = is.taste === "shiver", dx = cold && !reduceMotion() ? Math.sin(now * 55 + side) * r * 0.08 : 0;
+        gobMid(ctx, f(cold ? "icy" : "eye"), dx, 0, u);
+        gobMid(ctx, f("pupil"), dx + px * r * 0.36, py * r * 0.36, r * (cold ? 0.34 : 0.54) / 1.3);
+      }
+      lastFace.pics = (lastFace.pics || 0) + 1;
+      return true;
     }
 
     function drawEyes(now, cx, cy, R, ry) {
@@ -4626,19 +4905,22 @@
       const w = def.wear && WEAR[def.wear[0]];
       const wearIt = () => {
         ctx.save();
-        w.draw(ctx, cx, ey, eR * k, R * 0.42, def.wear[1] || "#ff5e7e", def.wear[2], now);
+        w.draw(ctx, cx, ey, eR * k, eyeGap(R), def.wear[1] || "#ff5e7e", def.wear[2], now);
         ctx.restore();
-        lastFace.top = Math.min(lastFace.top, ey - w.up(eR * k, R * 0.42));
+        lastFace.top = Math.min(lastFace.top, ey - w.up(eR * k, eyeGap(R)));
         lastFace.wear = def.wear[0];
       };
-      const wearing = w && !(crowned && w.slot === "top");
+      // (its picture still on its way, and the place only just opened: bare for a moment)
+      const wearing = w && !(crowned && w.slot === "top") && !(gobs.get(shelf.get(def.wear.join("|"))) === "wait" && Date.now() < waitUntil);
       if (wearing && w.behind) wearIt();
       for (const side of [-1, 1]) {
-        const ex = cx + side * R * 0.42;
+        const ex = cx + side * eyeGap(R);
         const r = eR * k;
         ctx.save();
         ctx.translate(ex, ey);
-        if (taste === "hearts") {
+        if (eyePic(now, side, r, px, py, { taste, happy, blink, starry })) {
+          // his eyes are pictures; what follows is their stand-in
+        } else if (taste === "hearts") {
           // a sweet: his eyes melt into hearts, beating (unless motion is
           // reduced) — kept inside the eye's own outline, so the camera's
           // headroom for his face still holds
@@ -4996,7 +5278,7 @@
     // and half the gap between the eyes (drawEyes works these out the same way).
     function faceGeo() {
       const h = st.hole, R = h.r * view.s, ry = R * SQ, eR = eyeR(R);
-      return { cx: sx(h.x), ey: sy(h.y) - ry - eR * 0.25, eR, sp: R * 0.42, R };
+      return { cx: sx(h.x), ey: sy(h.y) - ry - eR * 0.25, eR, sp: eyeGap(R), R };
     }
 
     // One taste burst round his face (§15.3). Every mark is drawn dark under
@@ -5034,8 +5316,11 @@
           const x = g.cx + (b.i - 1) * g.sp * 0.75 + (still ? 0 : Math.sin(t * 6 + b.i * 2) * e * 0.25);
           const y = g.ey - e * (1.2 + q * 2.6), s = e * (0.46 + b.v * 0.16);
           ctx.globalAlpha = q < 0.75 ? 1 : 1 - (q - 0.75) / 0.25;
-          ctx.fillStyle = f.col; ctx.strokeStyle = INK_DARK; ctx.lineWidth = Math.max(1.2, s * 0.18);
-          heartPath(ctx, x, y, s); ctx.fill(); ctx.stroke(); marks++;
+          if (!gobMid(ctx, FACE.indexOf("heart"), x, y, s * 0.8)) {
+            ctx.fillStyle = f.col; ctx.strokeStyle = INK_DARK; ctx.lineWidth = Math.max(1.2, s * 0.18);
+            heartPath(ctx, x, y, s); ctx.fill(); ctx.stroke();
+          }
+          marks++;
         }
       } else if (f.k === "twinkle") {
         // four-point sparkles popping round his face (frost, or a shine)
@@ -5058,8 +5343,8 @@
           const x = g.cx + (b.i - 1) * e * 0.7 + (still ? 0 : q * e * 0.6 * b.u);
           const y = g.ey - e * (1.0 + q * 2.8), r = e * (0.5 + q * 0.6);
           ctx.globalAlpha = q < 0.6 ? 1 : 1 - (q - 0.6) / 0.4;
-          ctx.fillStyle = f.col; ctx.strokeStyle = "rgba(29,18,51,0.45)"; ctx.lineWidth = Math.max(1.5, e * 0.1);
-          ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); marks++;
+          for (const [dx, dy, k] of [[-0.55, 0.2, 0.72], [0.55, 0.25, 0.66], [0, -0.1, 1]]) bead(ctx, f.col, x + dx * r, y + dy * r, r * k);
+          marks++;
         }
       } else if (f.k === "streak") {
         // a rocket or a plane: speed lines shooting up past his face
@@ -5133,8 +5418,7 @@
         if (f.k === "crumb") {
           const x = f.x + f.vx * t, y = f.y + f.vy * t + 40 * t * t;
           ctx.globalAlpha = 1 - p;
-          ctx.fillStyle = f.color;
-          ctx.beginPath(); ctx.arc(sx(x), sy(y), f.size * view.s, 0, Math.PI * 2); ctx.fill();
+          bead(ctx, f.color, sx(x), sy(y), f.size * view.s);
           ctx.globalAlpha = 1;
         } else if (f.k === "conf" || f.k === "leaf") {
           // confetti from a burst box, or leaves from a shaken tree
@@ -5171,6 +5455,13 @@
         } else if (f.k === "star") {
           const x = sx(f.x + f.vx * t), y = sy(f.y + f.vy * t);
           const s = f.size * view.s * (1 - p * 0.5);
+          if (!f.col && gobReady(FACE.indexOf("star"))) {
+            // a gold star of the same kind his eyes turn into, spinning away
+            ctx.save(); ctx.translate(x, y); ctx.rotate(((f.vx > 0 ? 1 : -1) * t * 2.4)); ctx.globalAlpha = Math.min(1, (1 - p) * 1.8);
+            gobMid(ctx, FACE.indexOf("star"), 0, 0, s * 1.05);
+            ctx.restore();
+            continue;
+          }
           ctx.beginPath();
           for (let k = 0; k < 8; k++) {
             const a = (k / 8) * Math.PI * 2, rr = k % 2 ? s * 0.4 : s * 1.3;
@@ -5228,19 +5519,25 @@
       if (!def.count || !countOf) return;
       const per = 5, s = Math.max(18, Math.min(26, cssW / 16)), gap = 4, pad = 8;
       const rows = Math.ceil(countOf / per), w = per * (s + gap) - gap, x0 = pad, y0 = pad;
-      ctx.fillStyle = "rgba(255,255,255,0.88)";
-      rrect(ctx, x0 - 5, y0 - 5, w + 10 + s * 1.8, rows * (s + gap) - gap + 10, 10); ctx.fill();
-      ctx.lineWidth = 2; ctx.strokeStyle = INK_DARK; ctx.stroke();
+      // a wooden tray: its shadow, its lit rim, and a cream hollow for each thing
+      const tw = w + 14 + s * 1.9, th = rows * (s + gap) - gap + 12, tx = x0 - 6, ty = y0 - 6;
+      ctx.fillStyle = "rgba(20,12,40,0.22)"; rrect(ctx, tx + 1, ty + 4, tw, th, 13); ctx.fill();
+      ctx.fillStyle = "#a86f3c"; rrect(ctx, tx, ty + 2.5, tw, th, 13); ctx.fill();
+      const wood = ctx.createLinearGradient(0, ty, 0, ty + th);
+      wood.addColorStop(0, "#efc188"); wood.addColorStop(1, "#d9a063");
+      ctx.fillStyle = wood; rrect(ctx, tx, ty, tw, th, 13); ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = "rgba(255,255,255,0.55)"; rrect(ctx, tx + 1, ty + 1, tw - 2, th - 2, 12); ctx.stroke();
       for (let i = 0; i < countOf; i++) {
         const x = x0 + (i % per) * (s + gap), y = y0 + Math.floor(i / per) * (s + gap);
-        ctx.lineWidth = 1.5; ctx.strokeStyle = "rgba(29,18,51,0.55)";
-        rrect(ctx, x, y, s, s, 4); ctx.stroke();
+        ctx.fillStyle = "#8f5c30"; rrect(ctx, x, y - 1, s, s, 6); ctx.fill();
+        ctx.fillStyle = "#fff6e4"; rrect(ctx, x, y + 0.8, s, s - 0.8, 6); ctx.fill();
         if (i < st.counted) glyph(def.count.e, x + s / 2, y + s / 2, s * 0.86);
       }
       const n = st.counted * (def.count.by || 1), fs = s * 1.1;
+      ctx.fillStyle = "#fffaf0"; ctx.beginPath(); ctx.arc(x0 + w + s * 1.06, y0 + s * 0.62, s * 0.78, 0, Math.PI * 2); ctx.fill();
       ctx.font = "900 " + fs.toFixed(1) + "px system-ui, sans-serif";
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillStyle = INK_DARK; ctx.fillText(String(n), x0 + w + s * 0.95, y0 + s / 2);
+      ctx.fillStyle = INK_DARK; ctx.fillText(String(n), x0 + w + s * 1.06, y0 + s * 0.66);
       ctx.textAlign = "start"; ctx.textBaseline = "alphabetic";
       lastNew.tally = countOf;
     }
@@ -5345,6 +5642,7 @@
     function draw(now) {
       clock = now;
       if (!st || !cssW) return;
+      lastWays = 0;
       updateCamera(now);
       const shaking = shakeT > now;
       const inside = !shaking && viewInsideIsland();
@@ -5481,7 +5779,7 @@
     // does). A pending effect keeps it busy until it has been drawn out.
     function busy(now) {
       if (!st || !cam || !cssW) return true;
-      if (waiting() || seenArrivals !== arrivals) { seenArrivals = arrivals; return true; }
+      if (waiting() || seenArrivals !== arrivals + gobCame) { seenArrivals = arrivals + gobCame; return true; }
       if (intro || fx.length || flyIn.size || shakeT > now || happyUntil > now || wideUntil > now || starUntil > now) return true;
       if (tasteUntil > now || boingUntil > now || fireworks.length || airBurst) return true;
       if (def && def.dark && st.won && st.winT < 1.5) return true;
@@ -5504,7 +5802,7 @@
       for (const k of inks.values()) if (!k.ok) inkless++;
       return {
         view: { ...view }, css: [cssW, cssH], dpr, sprites: sprites.size, inks: inks.size, waiting: waiting(), pictures: [...toys.values()].filter((v) => v && v !== "wait").length, fx: fx.length,
-        shaking: shakeT > clock, drawn: { ...lastDraw }, frames, inkless, detail: view.s * dpr,
+        shaking: shakeT > clock, drawn: { ...lastDraw, ways: lastWays }, frames, inkless, detail: view.s * dpr,
         camera: camera(), arrow: arrow ? { ...arrow, hit: arrow.r + 16 } : null,
         goal: lastGoal ? { ...lastGoal } : null, gold: lastGold, face: lastFace ? { ...lastFace } : null,
         starEyes: starUntil > clock,
@@ -5543,6 +5841,6 @@
     return Y < 0.18;
   }
 
-  global.HoleRender = { create, prepDecals, ringsInfo, pandaSpots, SC_FONT, airSpecks, airPos, airGeom, darkHex, BLOCK_LOOKS, BRIDGE_LOOKS, DECALS, GROUND_ART, GROUNDS, BACKDROPS, HOLES, WEAR, TASTE_LOOK, AIR, FIREWORKS, EYE, eyeR, faceUp, LOD, VIS, MARGIN, THICK };
+  global.HoleRender = { create, prepDecals, ringsInfo, pandaSpots, SC_FONT, airSpecks, airPos, airGeom, darkHex, BLOCK_LOOKS, BRIDGE_LOOKS, DECALS, GROUND_ART, GROUNDS, BACKDROPS, HOLES, WEAR, wardrobe, FACE, LOCALS, WAYS, waysOf, TASTE_LOOK, AIR, FIREWORKS, EYE, eyeR, eyeGap, faceUp, LOD, VIS, MARGIN, THICK };
   if (typeof module !== "undefined" && module.exports) module.exports = global.HoleRender;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -1477,6 +1477,124 @@ test("Gobble's FACE stays on screen at the island's top edge — eyes, hat and c
   }
 });
 
+test("🎩 everything Gobble wears anywhere is a PICTURE of that very thing: in its own colors, inside the headroom it declares, and his eyes are pictures too", async () => {
+  // Each place's own [kind, color, …] is drawn from the sheet (tools/gob-art.py) and
+  // read back: a frame out of step with the list would put the pilot's cap on the chef.
+  await openScene("toyroom");
+  const all = await page.evaluate(() => window.HoleRender.wardrobe());
+  assert.ok(all.length >= 50, "fixture: a wardrobe (" + all.length + ")");
+  const res = await page.evaluate(async () => {
+    const HR = window.HoleRender, out = [], frame = window.JoshToys.frame;
+    const cv = document.createElement("canvas"); cv.width = 760; cv.height = 680;
+    const c = cv.getContext("2d", { willReadFrequently: true });
+    const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+    const hue = ([r, g, b]) => { const M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m; if (d < 28) return null; const h = M === r ? ((g - b) / d) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4; return (h * 60 + 360) % 360; };
+    const list = HR.wardrobe();
+    // the stand-in, drawn by a kind and color no place has, to compare with
+    const shot = (kind, col, col2, R, k, now) => {
+      c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
+      const e = HR.eyeR(R) * k, sp = R * 0.42;
+      c.save(); HR.WEAR[kind].draw(c, 360, 600, e, sp, col, col2, now); c.restore();
+      return { d: c.getImageData(0, 0, cv.width, cv.height).data, limit: 600 - HR.WEAR[kind].up(e, sp) };
+    };
+    for (const [kind, col, col2] of list) {
+      shot(kind, col, col2, 60, 1, 0);                      // asks for the picture
+      for (let i = 0; i < 200 && window.__HOLE.info().waiting; i++) await new Promise((r) => setTimeout(r, 25));
+      const row = { kind, col, over: 0, n: 0, own: 0 };
+      for (const R of [18, 60, 160]) for (const k of [1, HR.EYE.wide]) for (const now of [0, 0.37, 1.1]) {
+        const { d, limit } = shot(kind, col, col2, R, k, now);
+        let top = -1;
+        for (let y = 0; y < cv.height && top < 0; y++) for (let x = 0; x < cv.width; x++) if (d[(y * cv.width + x) * 4 + 3] > 8) { top = y; break; }
+        row.over = Math.max(row.over, limit - top);
+        if (R !== 160 || k !== 1 || now) continue;
+        const want = hue(rgb(col));
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 3] < 200) continue;
+          row.n++;
+          const h = hue([d[i], d[i + 1], d[i + 2]]);
+          if (want === null ? h === null : h !== null && Math.min(Math.abs(h - want), 360 - Math.abs(h - want)) < 22) row.own++;
+        }
+      }
+      const plain = document.createElement("canvas"); plain.width = plain.height = 240;
+      const at = HR.FACE.length + list.findIndex((w) => w.join() === [kind, col, col2].filter(Boolean).join());
+      await new Promise((r) => frame("gobble", at, (pic) => { const o = plain.getContext("2d"); o.drawImage(pic, 0, 0); let ink = 0; const q = o.getImageData(0, 0, 240, 240).data; for (let i = 3; i < q.length; i += 4) if (q[i] > 100) ink++; row.pic = ink; r(); }));
+      out.push(row);
+    }
+    return out;
+  });
+  assert.equal(res.length, all.length);
+  // what a kind is mostly made of, where that is not the color it is given
+  const PART = { straw: 0.015, knight: 0.03, tophat: 0.3, propeller: 0.02, bubble: 0.02, party: 0.15, general: 0.1, rabbit: 0.2, mask: 0.3, bobble: 0.1, pirate: 0.2, headphones: 0.2, earflap: 0.1 };
+  for (const r of res) {
+    assert.ok(r.pic > 700, r.kind + " " + r.col + ": there is a picture of it on the sheet (" + r.pic + " px)");
+    assert.ok(r.over <= 1, r.kind + " " + r.col + ": its picture reaches " + r.over.toFixed(1) + "px above the headroom it declares");
+    if (r.kind !== "chef") assert.ok(r.own / r.n > (PART[r.kind] || 0.4), r.kind + " is " + r.col + " (" + Math.round(100 * r.own / r.n) + "% of its picture is)");
+  }
+  // and his eyes: two pictures a frame, in play
+  await openScene("candy"); await frames(3);
+  for (let i = 0; i < 100 && await page.evaluate(() => window.__HOLE.info().waiting); i++) await frames(3);
+  await frames(2);
+  assert.equal((await page.evaluate(() => window.__HOLE.info().face)).pics, 2, "both his eyes are pictures");
+});
+
+test("🚪 every way through a place, every button, bumper and sign is a picture — and a place asks for no more of them than it has", async () => {
+  const list = await page.evaluate(() => {
+    const seen = {};
+    for (const d of window.HoleData.SCENES) {
+      const st = window.HoleLogic.createGame(d), own = window.HoleRender.waysOf(d, st), at = (w, x, y) => { if (own.includes(w) && !seen[w]) seen[w] = [d.id, x, y]; };
+      for (const E of window.HoleLogic.geomOf(d).ends) {
+        if (!E.fly) at(window.HoleRender.WAYS.includes(E.look) ? E.look : "wormhole", E.x, E.y);
+        else if (E.look === "cloud") at("cloud", E.x, E.y);
+        else if (E.look !== "web") { at(E.live ? "barrel" : "target", E.x, E.y); at("stand", E.x, E.y); }
+      }
+      st.objects.forEach((o) => { if (o.press) { at("button", o.x, o.y); at("pressed", o.x, o.y); } if (o.bounce) at("bumper", o.x, o.y); });
+      (d.signs || []).forEach((s) => at("plaque", s.x * st.W, s.y * st.H));
+    }
+    return { seen, all: window.HoleRender.WAYS };
+  });
+  assert.deepEqual(Object.keys(list.seen).sort(), list.all.slice().sort(), "each of the pictures is used by some place, and each place's are on the sheet");
+  for (const [way, [id, x, y]] of Object.entries(list.seen)) {
+    await page.evaluate(([id, x, y, way]) => {
+      window.__HOLE.start(id);
+      const st = window.__HOLE.state();
+      st.hole.x = st.hole.tx = x; st.hole.y = st.hole.ty = y + 24;
+      if (way === "pressed") st.objects.filter((o) => o.press).forEach((o) => { o.pressed = true; });
+      window.__HOLE.snap();
+    }, [id, x, y, way]);
+    await page.waitForFunction(() => window.__HOLE.info().waiting === 0, null, { timeout: 15000 });
+    const n = await page.evaluate(() => { window.__HOLE.snap(); return window.__HOLE.info().drawn.ways || 0; });
+    assert.ok(n >= 1, way + " (" + id + "): drawn from its picture");
+  }
+});
+
+test("🎩 with no pictures at all (the sheet never comes) Gobble still has his eyes and his hat, and nothing breaks", async () => {
+  const c = await browser.newContext({ viewport: { width: 402, height: 874 }, serviceWorkers: "block", reducedMotion: "reduce" });
+  const p = await c.newPage(), errs = [];
+  p.on("pageerror", (e) => errs.push(e.message));
+  try {
+    await p.route(/assets\/toys\/gob(ble|ways)\.webp/, (r) => r.abort());
+    await p.goto(baseURL + "#hole-play", { waitUntil: "load" });
+    await p.waitForFunction(() => window.__HOLE && window.__HOLE.state());
+    await p.evaluate(() => window.__HOLE.start("snow"));
+    await p.waitForFunction(() => !window.__HOLE.info().waiting, null, { timeout: 15000 });
+    await p.waitForTimeout(900);
+    const f = await p.evaluate(() => { window.__HOLE.snap(); return window.__HOLE.info().face; });
+    assert.ok(!f.pics, "fixture: the pictures never came");
+    assert.equal(f.wear, "bobble", "his hat is drawn all the same");
+    // the white of an eye beside the middle of his face, once he is done squinting at a gulp
+    let white = 0;
+    for (let t = 0; t < 40 && white <= 100; t++) { await p.waitForTimeout(100); white = await p.evaluate(() => {
+      const st = window.__HOLE.state(), i = window.__HOLE.info(), cv = document.querySelector("#screen-hole-play canvas"), v = i.view, R = st.hole.r * v.s;
+      const cy = v.oy + st.hole.y * v.s, x = v.ox + st.hole.x * v.s - R * 0.42, y = cy - (i.face.bottom - cy) - window.HoleRender.eyeR(R) * 0.25, k = cv.width / cv.clientWidth;
+      const d = cv.getContext("2d").getImageData(Math.round((x - 12) * k), Math.round((y - 12) * k), Math.round(24 * k), Math.round(24 * k)).data; let n = 0;
+      for (let q = 0; q < d.length; q += 4) if (d[q] > 245 && d[q + 1] > 245 && d[q + 2] > 245) n++;
+      return n;
+    }); }
+    assert.ok(white > 100, "and his googly eyes (" + white + " white px)");
+    assert.deepEqual(errs, []);
+  } finally { await c.close(); }
+});
+
 test("every thing Gobble WEARS stays inside the headroom it declares — so the camera can never cut off a wizard's hat (ink checked at three sizes, plain and wide-eyed)", async () => {
   // The camera keeps `up` px above his eyes for what he wears (faceUp); a
   // drawing that pokes above its own `up` would be cut off at the island's

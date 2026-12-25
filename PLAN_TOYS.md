@@ -36,6 +36,8 @@ and then keep going." Each part shipped on its own.
 | 28 | The last plain emojis (signs in words, menus, New Worlds), thick maps, and a picture that comes late moves nothing (822) | built |
 | 29 | An update keeps the pictures that did not change, and the app opens on a weak signal | built |
 | 30 | Seek & Find: everything in its eighteen busy pictures, its lists and its album (251 things, and people in every colour) | built |
+| 31 | Seek & Find again: shelves and a window for the Toy Room, the Airport's front, the market's sky; nothing floats | built |
+| 32 | Gobble himself: his eyes, the 59 things he wears, the ways through a place, its big solid blocks and the counting tray | built |
 
 **Left alone on purpose:** flags (a flag is a flag), the Color Book's
 pages (line drawings, to be colored), the fort, and POOPA (Josh's own art).
@@ -551,6 +553,36 @@ Part 30, Seek & Find's busy pictures (they were flat emoji art, a 2MB script of 
 - To change a place or a model: `python3 tools/seek-people.py sk-folk sk-new sk-whole sk-big --out
   /tmp/seek`, `python3 tools/seek-set.py ss-small ss-tall ss-wide --out /tmp/seek`, `python3
   tools/seek-sheets.py /tmp/seek`, `node tools/pic-stamp.js`.
+
+Part 31, nothing in those pictures floats that should not:
+
+- Side by side, whole, the eighteen pictures showed what one screen at a time had not: books and
+  robots hung in the air on the Toy Room's wall, passengers stood on the Airport's roof, and Market
+  Day's sky was empty. The Toy Room has a window with curtains and five real shelves its toys stand
+  on, the Airport's people are in front of it, and there are balloons and birds over the market.
+- **The law** (`seek-logic.test.js`): above the ground there is only what flies, or what stands on a
+  shelf; nobody stands on a roof; and what stands on a line stands up straight. Space and the sea are
+  the two places where things may float.
+- Two finds in each other's way step apart; before, both had to stay and one could be half hidden.
+- Two faces of a model at the same depth flicker into black squares (a mailbox, a window's cross).
+  Move one of them by a hair.
+
+Part 32, Gobble himself. Everything he ate was a model by then and he was still a drawing:
+
+- **Two sheets** (`tools/gob-art.py`, which draws nothing twice). `gobble`: what an eye can be (open,
+  icy, shut in a smile, blinking, a heart, a gold star), the pupil, the propeller's blades, the 59
+  things he wears anywhere, and who lives in a place (a panda, a monkey, the dragon boat's head and
+  tail). `gobways`: the ways through a place (a trampoline, a lift, a tunnel, a bookcase standing
+  ajar, a moon gate, a waterfall…), the button he presses, bumpers, the cannon, the red signs.
+- **The tool asks the page what he wears** (`HoleRender.wardrobe()`), so a new place's hat is one run
+  of the tool and cannot come out of step; a test draws every hat and looks for its own color in it.
+- **Every picture has one frame and one unit** (half a hat's width; a way's radius), so the page puts
+  a model exactly where it drew its line drawing, and that drawing stands in until the picture comes.
+- A thin dark edge is baked round each picture once: white eyes on the snow need it.
+- A model can be taller than its drawing. `up` (the room the camera keeps above him) is the larger of
+  the two, and a test measures the ink of all 59.
+- What stands in a place (hedges, shelves, containers, walls) has a soft shadow, a dark foot and a
+  rounded, lit top; the counting box is a wooden tray.
 
 To add a game: write its line in `tools/tile-sheets.py`, put its id in the same place in
 `TILES` (toys.js), and run `python3 tools/tile-art.py bits --out /tmp/bits` (and

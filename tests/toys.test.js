@@ -532,7 +532,7 @@ const wordsOnScene = async (p, id) => {
       for (let q = e; q; q = q.parentElement) fades *= +getComputedStyle(q).opacity;
       for (let q = e; q && q !== s; q = q.parentElement) { const k = getComputedStyle(q); if (/assets\/toys\/|blob:/.test(k.backgroundImage)) break; if (alpha(k.backgroundColor) > 0.95 || k.backgroundImage !== "none") { solid = true; break; } }
       const onPic = e.closest(".game__stage") && pics.some((q) => q.left <= b.left + b.width / 2 && q.right >= b.left + b.width / 2 && q.top <= b.top + b.height / 2 && q.bottom >= b.top + b.height / 2);
-      if (fades > 0.9 && !solid && !onPic) out.push({ w: t.data.trim().slice(0, 24), cls: e.getAttribute("class"), x: b.x, y: b.y, r: b.right, b: b.bottom, ink: c.color.match(/[\d.]+/g).slice(0, 3).map(Number), px: parseFloat(c.fontSize), fat: +c.fontWeight >= 700 });
+      if (fades > 0.9 && !solid && !onPic) out.push({ w: t.data.trim().slice(0, 24), cls: e.getAttribute("class"), lines: [...r.getClientRects()].filter((q) => q.width > 1).map((q) => ({ x: q.left, y: q.top, r: q.right, b: q.bottom })), ink: c.color.match(/[\d.]+/g).slice(0, 3).map(Number), px: parseFloat(c.fontSize), fat: +c.fontWeight >= 700 });
     }
     const st = document.createElement("style"); st.id = "noink"; st.textContent = root + " * { color: transparent !important; text-shadow: none !important; }"; document.head.append(st);
     return { words: out, places: [...s.querySelectorAll(".place")].map((e) => e.dataset.place) };
@@ -543,8 +543,9 @@ const wordsOnScene = async (p, id) => {
   for (const t of seen.words) {
     const ink = lum(t.ink);
     let worst = 99;
-    const hi = t.b - t.y; // the letters, not the empty line above and below them (a door's dots reach up into its number's)
-    for (let y = Math.floor(t.y + hi * 0.14); y < t.b - hi * 0.2; y += 2) for (let x = Math.floor(t.x); x < t.r; x += 2) { const l = lum(png.px(x, y)); worst = Math.min(worst, (Math.max(l, ink) + 0.05) / (Math.min(l, ink) + 0.05)); }
+    // line by line (one box round a title on two lines also holds what stands beside its shorter one),
+    // and the letters, not the empty line above and below them (a door's dots reach up into its number's)
+    for (const q of t.lines) for (let hi = q.b - q.y, y = Math.floor(q.y + hi * 0.14); y < q.b - hi * 0.2; y += 2) for (let x = Math.floor(q.x); x < q.r; x += 2) { const l = lum(png.px(x, y)); worst = Math.min(worst, (Math.max(l, ink) + 0.05) / (Math.min(l, ink) + 0.05)); }
     const bar = t.px >= 24 || (t.px >= 18.66 && t.fat) ? 3 : 4.5;
     if (worst < bar) bad.push(id + " ." + t.cls + " “" + t.w + "” reads at " + worst.toFixed(2) + ":1, under " + bar);
   }
@@ -1511,6 +1512,40 @@ test("🏠 the front door and his home stand in a scene to every edge of his pho
     const bar = await wordsOnScene(p, "#thebar");
     assert.equal(bar.runs, 1, "Josh's Games"); assert.deepEqual(bar.bad, []);
   } finally { await c.close(); }
+});
+
+test("🗺️ every MENU too: every word on every page he picks from can be read, as painted, with its scene behind it", async () => {
+  const walkers = await Promise.all([0, 1, 2].map(() => open({ reducedMotion: "reduce" })));
+  try {
+    await Promise.all(walkers.map(async ({ p }) => {
+      await p.goto(baseURL, { waitUntil: "load" });
+      await p.evaluate(() => window.__BOARD.reset({ done: Object.fromEntries(window.BoardData.BOXES.map((b) => [b.id, 2])) })); // every box on the shelf
+    }));
+    // [address, the screen it opens], from the page's own lists, so a new land, box or world is read too
+    const jobs = await walkers[0].p.evaluate(() => {
+      const own = ["start", "home", "stickers", "progress", "hl-home", "hl-stickers", "hole-home", "board-home", "seek-home", "seek-album", "color-home", "jig-home", "town-home"].map((h) => [h === "start" ? "" : h, h]);
+      const cats = [...document.querySelectorAll("[id^=screen-cat-], [id^=screen-hl-cat-]")].map((e) => [e.id.slice(7), e.id.slice(7)]);
+      return own.concat([["board-night", "board-who"], ["board-pick-moon-here", "board-pick"]], cats, window.HoleData.LANDS.map((l) => ["hole-land-" + l.id, "hole-land"]), window.BoardData.BOXES.map((b) => ["board-who-" + b.id, "board-who"]), [...document.querySelectorAll(".town-world")].map((e) => [e.id.slice(7), e.id.slice(7)]));
+    });
+    const pages = jobs.length, bad = [], standing = new Set();
+    let runs = 0;
+    await Promise.all(walkers.map(async ({ p }) => {
+      while (jobs.length && bad.length < 12) {
+        const [hash, id] = jobs.shift();
+        await p.evaluate(() => { location.hash = "#__renav"; });
+        await p.waitForTimeout(30);
+        await p.evaluate((h) => { location.hash = h && "#" + h; }, hash);
+        await p.locator("#screen-" + id).waitFor({ state: "visible", timeout: 8000 });
+        if (id !== "progress") await p.waitForFunction((k) => document.getElementById("screen-" + k).classList.contains("game--place"), id, { timeout: 8000 }).then(() => standing.add(hash));
+        const v = await wordsOnScene(p, id);
+        runs += v.runs;
+        bad.push(...v.bad.map((b) => "#" + hash + " " + b));
+      }
+    }));
+    assert.deepEqual(bad, []);
+    assert.ok(pages >= 75 && standing.size === pages - 1, "every page but the grown-ups' own stands in a scene: " + standing.size + " of " + pages);
+    assert.ok(runs >= 80, "fixture: " + runs + " pieces of writing on them");
+  } finally { for (const { c } of walkers) await c.close(); }
 });
 
 test("🙋 Simon Says: every ring is ON that part of Josh, a finger there is right, and he does something for each", async () => {

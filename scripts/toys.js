@@ -106,6 +106,8 @@
   });
   // The covers (tools/cover-art.py): the front door, New Worlds' doors, Game Night's boxes, his home's tiles.
   Object.assign(SHEETS, {
+    gobways: { w: 300, h: 300, n: 16, cols: 4 },
+    gobble: { w: 240, h: 240, n: 71, cols: 10 },
     front: { w: 420, h: 420, n: 9, cols: 3 },
     hub: { w: 360, h: 360, n: 8, cols: 4 },
     games: { w: 300, h: 300, n: 44, cols: 8 },
@@ -685,22 +687,24 @@
     pictures(root, small);
   }
 
-  // One thing's picture on a small canvas of its own, for a game that paints instead of
-  // writing (Gobble Hole): `then` gets null if there is none, or it never comes.
-  function cut(e, then) {
-    const at = thingOf(e);
-    if (!at) { then(null); return; }
-    load(at[0], (ok) => {
-      const s = SHEETS[at[0]], cv = ok && doc.createElement("canvas");
+  // One picture off a sheet, on a small canvas of its own, for a game that paints instead of
+  // writing (Gobble Hole): `then` gets null if it never comes. `cut` finds it by its emoji.
+  function frame(id, k, then) {
+    load(id, (ok) => {
+      const s = SHEETS[id], cv = ok && doc.createElement("canvas");
       if (!ok) { then(null); return; }
       cv.width = s.w; cv.height = s.h;
-      cv.getContext("2d").drawImage(LOADED[at[0]].img, at[1] % s.cols * s.w, Math.floor(at[1] / s.cols) * s.h, s.w, s.h, 0, 0, s.w, s.h);
+      cv.getContext("2d").drawImage(LOADED[id].img, k % s.cols * s.w, Math.floor(k / s.cols) * s.h, s.w, s.h, 0, 0, s.w, s.h);
       then(cv);
     });
+  }
+  function cut(e, then) {
+    const at = thingOf(e);
+    if (at) frame(at[0], at[1], then); else then(null);
   }
 
   // which sheet an address on the page is ("url(blob:…)" -> "th-animals")
   const sheetOf = (url) => Object.keys(LOADED).find((id) => LOADED[id].url && String(url).indexOf(LOADED[id].url) >= 0) || "";
 
-  global.JoshToys = Object.assign(api, { toy, crate, wagon, letterBalloon, units, numBlock, isoStack, place, load, cover, cutout, dress, wear, marks, things, thingOf, sheetOf, cut, PATIENCE_MS });
+  global.JoshToys = Object.assign(api, { toy, crate, wagon, letterBalloon, units, numBlock, isoStack, place, load, cover, cutout, dress, wear, marks, things, thingOf, sheetOf, cut, frame, PATIENCE_MS });
 })(typeof window !== "undefined" ? window : globalThis);

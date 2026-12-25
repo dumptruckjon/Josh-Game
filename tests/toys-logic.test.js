@@ -88,6 +88,22 @@ test("🧸 the page's table and the tool that draws the sheets agree, frame for 
   for (const m of bud.matchAll(/^@A\.toy\((\d+), (\d+), (\d+), (\d+)\)\ndef t_(\w+)/gm)) seen[m[5]] = { w: +m[1], h: +m[2], n: +m[3], cols: +m[4] };
   // (the shelves' own pictures are put together by tools/tile-sheets.py; the next test is theirs)
   const drawn = Object.fromEntries(Object.entries(T.SHEETS).filter(([id]) => !/^(tl|sk)-/.test(id) && !T.THINGS[id] && id !== "th-small")); // …and so are the things he taps on, and Seek & Find's (seek-logic.test.js)
+  // Gobble's face and wardrobe: as many as he has faces and things to wear, in that order
+  const gob = read("tools/gob-art.py"), gs = /^@A\.toy\((\d+), (\d+), len\(FIRST\) \+ len\(LIST\) \+ len\(LAST\), (\d+)\)\ndef t_gobble/m.exec(gob);
+  require("../scripts/hole-data.js"); require("../scripts/hole-logic.js");
+  const HR = require("../scripts/hole-render.js"), first = /^FIRST = \[(.+)\]$/m.exec(gob)[1].replace(/\([^()]*\)/g, "").split(",").length;
+  assert.equal(first, HR.FACE.length, "the tool draws the faces the page names (" + HR.FACE.join(", ") + ")");
+  assert.ok(/require\('\.\/scripts\/hole-render\.js'\)\)\.wardrobe\(\)/.test(gob), "…and asks the page itself what he wears");
+  const kinds = [...new Set(HR.wardrobe().map((w) => w[0]))].sort();
+  assert.deepEqual(/^WEAR = \{k: globals\(\)\[k\] for k in "(.+)"\.split\(\)\}$/m.exec(gob)[1].split(" ").sort(), kinds, "a model for every kind he wears");
+  assert.equal(/^LAST = \[(.+)\]$/m.exec(gob)[1].split(",").length, HR.LOCALS.length, "…and who lives in a place (" + HR.LOCALS.join(", ") + ")");
+  seen.gobble = { w: +gs[1], h: +gs[2], n: HR.FACE.length + HR.wardrobe().length + HR.LOCALS.length, cols: +gs[3] };
+  // …and the ways through a place, in the page's own order: what lies down, then what stands
+  const gw = /^@A\.toy\((\d+), (\d+), len\(LYING\) \+ len\(STANDING\), (\d+)\)\ndef t_gobways/m.exec(gob);
+  const fns = (n) => new RegExp("^" + n + " = \\[(.+)\\]$", "m").exec(gob)[1].split(", ").map((x) => ({ cloudpad: "cloud", "lambda: button(0)": "button", "lambda: button(1)": "pressed" })[x] || x);
+  assert.deepEqual(fns("LYING").concat(fns("STANDING")), HR.WAYS, "the ways through a place, in one order");
+  assert.equal(HR.WAYS.indexOf("lift"), fns("LYING").length, "…and the page knows which of them stand up");
+  seen.gobways = { w: +gw[1], h: +gw[2], n: HR.WAYS.length, cols: +gw[3] };
   assert.deepEqual(seen, drawn, "the same toys, the same frames");
   assert.deepEqual([...py.matchAll(/^@place\ndef p_(\w+)/gm)].map((m) => m[1]).sort(), T.PLACES.slice().sort(), "the same places");
 });

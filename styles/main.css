@@ -2405,7 +2405,7 @@ body.hl-mode .brand { color: #ffe9b0; }
 
 /* Between 🏠 and 👂 a game's name has 94px on her phone: five characters at this
    size, so "麻将配对" and "两幅找不同" stay on one line (they broke before the last one). */
-@media (min-width: 360px) { @media (min-width: 360px) { body.in-game:not(.td-mode) .game--hl .game__title { font-size: 17px; padding: 5px 4px; } } /* (narrower than that, a title steps aside: see the bar) */ } /* (narrower than that, a title steps aside: see the bar) */
+@media (min-width: 360px) { body.in-game:not(.td-mode) .game--hl .game__title { font-size: 17px; padding: 5px 4px; } } /* (narrower than that, a title steps aside: see the bar) */
 
 /* Reduced motion: the shared .pop/.bump and drum-hit rules above already freeze.
    The slow lotus breath becomes a fade, and a plucked string lies still. */

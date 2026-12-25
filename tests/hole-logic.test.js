@@ -1089,12 +1089,16 @@ test("every place DRESSES Gobble (§15.2): what it wears is drawn, and every kin
   }
   for (const k of Object.keys(HR.WEAR)) assert.ok(worn.has(k), "wear kind '" + k + "' is worn in no place");
   assert.ok(worn.size >= 15, "the places dress him in many different things, not a few (" + worn.size + ")");
+  // two eyes are two eyes: even as tiny as the look at the whole island draws him, they stand
+  // side by side and never one on top of the other (they did, below about 8px)
+  for (const R of [2, 5, 8, 12, 18, 40, 160]) assert.ok(HR.eyeGap(R) * 2 > HR.eyeR(R) * 1.8, "R=" + R + ": his eyes stand apart");
+  assert.equal(HR.eyeGap(40), 40 * 0.42, "…and at playing size they are where they always were");
   // the headroom the camera keeps covers whatever he wears, at every size
   for (const def of SCENES) {
     for (const R of [12, 40, 90, 160]) {
       const e = HR.eyeR(R) * HR.EYE.wide, line = R * DATA.RULES.SQ + HR.eyeR(R) * 0.25;
       const W = HR.WEAR[def.wear[0]];
-      assert.ok(HR.faceUp(R, false, def.wear) >= line + W.up(e, R * 0.42) - 1e-9, def.id + " R=" + R + ": the camera's headroom covers its " + def.wear[0]);
+      assert.ok(HR.faceUp(R, false, def.wear) >= line + W.up(e, HR.eyeGap(R)) - 1e-9, def.id + " R=" + R + ": the camera's headroom covers its " + def.wear[0]);
     }
   }
 });

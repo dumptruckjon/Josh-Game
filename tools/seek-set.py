@@ -25,7 +25,7 @@ A.TOYS.clear()
 ORDER = {
     "ss-small": "bench lamp bin bush tree cloud slide swings tent seaweed rock-0 rock-1 rock-2 rock-3 fence-0 fence-1 fence-2",
     "ss-tall": "building-0 building-1 building-2 building-3 building-4 kelp-0 kelp-1 stall-0 stall-1 stall-2 stall-3 stall-4 stall-5 terminal",
-    "ss-wide": "hedge bed-0 bed-1 reef-0 reef-1 wreck",
+    "ss-wide": "hedge bed-0 bed-1 reef-0 reef-1 wreck shelf window",
 }
 WOOD, WOOD2, DARK = "#c98a4f", "#b0743f", "#5d3a24"
 IRON = "#46506a"
@@ -255,7 +255,29 @@ def wreck():
         tube([(x, -.9, 0), (x + .14, -.9, h * .5), (x - .06, -.9, h)], .1, "#3f9e57", taper=[1.2, 1, .2])
 
 
-WIDE = [("hedge", hedge), ("bed-0", bed(8, 6, 1)), ("bed-1", bed(18, 4, 2)), ("reef-0", reef(3, 6)), ("reef-1", reef(8, 5)), ("wreck", wreck)]
+def shelf():
+    """Half of a long shelf: two stand side by side, so its ends are cut straight."""
+    W = 256 / 30
+    box((0, 0, .9), (W, 1.3, .3), "#c98a4f", .001); box((0, -.66, .9), (W, .06, .34), "#e0a868", .001); box((0, .6, .5), (W, .12, .9), "#b0743f", .001)
+    for x in (-W / 4, W / 4):
+        box((x, .1, .5), (.24, .9, .5), "#a06a40", .05); poly((x, 0, 0), [(-.12, .3), (.12, .3), (.12, 0), (-.12, 0)], .5, "#a06a40", b=.03)
+
+
+def window():
+    box((0, .3, 2.4), (5.2, .3, 4.0), WHT, .1); box((0, .16, 2.4), (4.7, .1, 3.5), mat("#8fd0ff", .1, .9, .25), .02)
+    for x, z, r in ((-1.3, 3.1, .34), (-.9, 3.2, .42), (-.5, 3.08, .3), (.9, 1.9, .3), (1.3, 1.98, .38), (1.7, 1.88, .28)):
+        sph((x, .1, z), (r, .06, r * .8), WHT, seg=28)
+    sph((1.5, .1, 3.3), (.44, .06, .44), "#ffd23e", seg=32)
+    box((0, .04, 2.4), (.16, .16, 3.6), WHT, .03); box((0, .06, 2.4), (4.8, .16, .16), WHT, .03); box((0, -.1, .34), (5.7, .8, .24), WHT, .06)
+    cyl((0, -.16, 4.8), .08, 6.8, "#a06a40", (0, 90, 0)); [sph((t * 3.44, -.16, 4.8), .17, "#ffc21f", seg=24) for t in (-1, 1)]
+    for t in (-1, 1):
+        for k in range(5):
+            x = t * (3.1 - k * .27)
+            tube([(x, -.2, 4.76), (x + t * .04, -.24, 2.9), (t * (2.92 - k * .06), -.24, 1.9), (x + t * .1, -.2, .5)], .17, "#ff8f6b" if k % 2 else "#ff7a5c", taper=[1, 1, .7, 1.1])
+        tor((t * 2.8, -.24, 1.9), .27, .07, "#ffc21f", (0, 0, 0))
+
+
+WIDE = [("hedge", hedge), ("bed-0", bed(8, 6, 1)), ("bed-1", bed(18, 4, 2)), ("reef-0", reef(3, 6)), ("reef-1", reef(8, 5)), ("wreck", wreck), ("shelf", shelf), ("window", window)]
 
 
 for _n, _l in (("ss-small", SMALL), ("ss-tall", TALL), ("ss-wide", WIDE)):

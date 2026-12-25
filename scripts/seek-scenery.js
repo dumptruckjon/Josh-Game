@@ -335,11 +335,15 @@
       return rect(x + 2, y + 6, w, h, "rgba(0,0,0,.14)", 12, false) + rect(x, y, w, h, c, 10, false) + rect(x + 10, y + 10, w - 20, h - 20, "none", 6, c2 || "rgba(255,255,255,.6)") + rect(x + 20, y + 20, w - 40, h - 40, "none", 4, c2 || "rgba(255,255,255,.4)");
     },
     // a shelf with books / jars
-    shelf(a, r) {
+    // (a[1] is the line things stand on)
+    shelf(a) {
       const [x, y, w] = a;
-      let s = rect(x + 2, y + 1, w, 6, "rgba(0,0,0,.14)", 2, false) + rect(x, y - 6, w, 8, "#a06a40", 3, false) + rect(x, y - 6, w, 2.4, "rgba(255,255,255,.3)", 1, false);
-      for (let xx = x + 4; xx < x + w - 10;) { const bw = 7 + r() * 8, bh = 22 + r() * 16; s += rect(xx, y - 6 - bh, bw, bh, ["#e85050", "#3f7dd8", "#ffcc33", "#4bb36a", "#b07aff"][Math.floor(r() * 5)], 2, false) + rect(xx + 1, y - 5 - bh, 2, bh - 2, "rgba(255,255,255,.35)", 1, false) + rect(xx, y - bh, bw, 3, "rgba(255,255,255,.55)", 0, false); xx += bw + 1; }
-      return s;
+      return rect(x + 14, y + 4, w - 28, 16, "#b0743f", 1, false) + rect(x, y - 4, w, 11, "#c98a4f", 3, false) + rect(x, y - 4, w, 3, "#e0a868", 1, false) + [0.26, 0.74].map((t) => rect(x + w * t - 4, y + 6, 8, 18, "#a06a40", 2, false)).join("");
+    },
+    window(a) {
+      const [x, y, w] = a, h = w * 0.72, k = w / 200, bar = (i) => rect(x + (i < 4 ? i * 9 : 200 - (8 - i) * 9) * k, y + 4 * k, 10 * k, h - 8 * k, i % 2 ? "#ff8f6b" : "#ff7a5c", 4, false);
+      return rect(x + 14 * k, y + 14 * k, w - 28 * k, h - 14 * k, "#ffffff", 4, false) + rect(x + 22 * k, y + 22 * k, w - 44 * k, h - 38 * k, "#9fd8ff", 2, false) + ell(x + 146 * k, y + 50 * k, 13 * k, 13 * k, "#ffd23e", false) +
+        rect(x + 97 * k, y + 22 * k, 6 * k, h - 38 * k, "#ffffff", 0, false) + rect(x + 22 * k, y + 74 * k, w - 44 * k, 6 * k, "#ffffff", 0, false) + [0, 1, 2, 3, 4, 5, 6, 7].map(bar).join("") + rect(x - 4 * k, y, w + 8 * k, 5 * k, "#a06a40", 2, false);
     },
     // stars and planets for the night or space sky
     starfield(a, r) {
@@ -473,6 +477,8 @@
     building: (x, y, w, h, c) => (HOMES.indexOf(c) < 0 ? null : ["building-" + HOMES.indexOf(c), x + w / 2, y + h + 3, w + (/f2|f6|c9e8/.test(c) ? 15 : 10), 0]),
     reef: (x, y, w) => ["reef-" + (x > 0 ? 1 : 0), x + w / 2, y + 12, w * 1.08, 0],
     wreck: (x, y, k = 1) => ["wreck", x - 6 * k, y + 8 * k, 250 * k, 0],
+    shelf: (x, y, w) => ["shelf", x + w / 2, y + w * 0.115, w, 0],
+    window: (x, y, w) => ["window", x + w / 2, y + w * 0.72, w * 1.04, 0],
     marketstall: (x, y, w, c) => ["stall-" + Math.max(0, STALLS.indexOf(c)), x + w / 2, y + 2, w * 1.054, 0],
   };
   // …and the airport's long front, which is three pictures side by side

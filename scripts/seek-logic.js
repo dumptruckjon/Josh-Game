@@ -512,15 +512,22 @@
         const need = it.role === "buddy" ? lvl.buddy[0] - 0.02 : MIN_SHOWN;
         if (visibleFrac(items, i) >= need) continue;
         // the item in front of it that covers most, that may go
-        let worst = -1, worstD = Infinity;
+        let worst = -1, worstD = Infinity, near = null, nearD = rOf(it);
         for (let j = i + 1; j < items.length; j++) {
-          const o = items[j];
+          const o = items[j], d = Math.hypot(o.x - it.x, o.y - it.y) - rOf(o);
+          if (it.role === "find" && o.role === "find" && d < nearD) { nearD = d; near = o; }
           if (o.role !== "fill" && !(o.role === "prop" && it.role === "find")) continue;
           if (o.role === "prop" && it.role === "buddy") continue;
-          const d = Math.hypot(o.x - it.x, o.y - it.y) - rOf(o);
           if (d < rOf(it) && d < worstD) { worstD = d; worst = j; }
         }
-        if (worst < 0) continue;
+        if (worst < 0) {
+          // only another FIND is in the way, and that one has to stay: they step apart
+          const x = near && Math.max(it.size / 2, Math.min(D.W - it.size / 2, it.x + (it.x < near.x ? -1 : 1) * near.size * 0.2));
+          if (!near || x === it.x) continue;
+          it.x = x;
+          fixed = false;
+          break;
+        }
         const o = items[worst];
         if (o.role === "prop") {
           // scenery in front of a find: move the FIND up out from behind it
@@ -546,6 +553,10 @@
         delete l.clue;
       }
     }
+
+    // what stands on a line (a road, rails, a shelf) stands up straight
+    const lines = place.zones.filter((z) => z.lanes && z.kinds);
+    for (const it of items) if (lines.some((z) => z.kinds[it.kind] && inZone(z, it.x, it.y))) it.rot = 0;
 
     // 7. one thing on the list hides INSIDE scenery on the harder levels
     if (lvl.inside) hideInside(r, list, items);
