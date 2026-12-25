@@ -615,6 +615,21 @@ Part 34, no more flash of the old art ("I still see the old artwork flash when g
 - Game Night's shapes (Shape Bingo, Colour Match, Colour Grab, Pattern Train's boards, the spinners)
   were still flat with a black line round them; they are pieces of plastic now (`BoardRender.piece`).
 
+Part 35, the plainest boards become toys (from a photo of all 260 games side by side):
+
+- **The wooden tray** (`main.css`, one rule for all of them): Copy My Picture, Finish the Butterfly, Peek & Copy,
+  Color by Number, Picture Squares, Finish the Grid, the pattern games, Hop & Count, the ten-frames, the stories
+  he puts in order, the words he spells, Team Puzzle and her 四宫数独 (in dark wood). They were white cards on
+  a pale room, with the room showing between them. An empty place is a hole cut in the wood (`--well`), what
+  goes in it is a tile that stands up, and the one hole a question is about is yellow.
+- **A pattern lies in one row, or in two of the same length** (`JoshLogic.perRow`), never five and one.
+- **A card that is ruled out is still a card** (Who Is It?, Little Detective): it goes flat and grey and only the
+  picture on it fades. A see-through card let the whole room show through it.
+- **Which Is Bigger?** has real blocks, past ten as a ten and some more. **Team Count by 2s** fills a ten-frame
+  a column at a time, in the color of whoever's turn it was. **Team Countdown** puts out real lights.
+- **Nothing jumps when he is right**: Make Ten and Add It Up took his answer off the screen the moment he tapped
+  it, and the board slid down into the gap. His number stays, ringed.
+
 To add a game: write its line in `tools/tile-sheets.py`, put its id in the same place in
 `TILES` (toys.js), and run `python3 tools/tile-art.py bits --out /tmp/bits` (and
 `python3 tools/hole-art.py hbits --out /tmp/bits`), then

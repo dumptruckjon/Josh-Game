@@ -120,7 +120,6 @@
             if (b.dataset.letter === word[filled]) {
               b.dataset.used = "1"; b.classList.add("choice--used"); delete b.dataset.correct;
               slotEls[filled].textContent = word[filled].toUpperCase();
-              slotEls[filled].classList.add("filled");
               filled += 1;
               api.say(word[filled - 1]);
               if (filled === word.length) {
@@ -480,7 +479,7 @@
         api.setPrompt("Spell " + entry.name + "! Tap the letters in order.", ["👀", "🔤", "✍️"], "Spell " + entry.name);
         api.speak();
         slots.innerHTML = "";
-        letters.forEach(() => slots.appendChild(api.el("span", { class: "ns__slot" }, ["_"])));
+        letters.forEach(() => slots.appendChild(api.el("span", { class: "ns__slot" })));
         tray.innerHTML = "";
         tray.className = "choices ns__tray " + (r.tiles.length > 4 ? "choices--3" : "choices--4"); // five letters two across was three rows, off the phone
         r.tiles.forEach((t) => {
@@ -883,7 +882,7 @@
         step = 0;
         scene.textContent = r.emoji;
         line.innerHTML = "";
-        r.words.forEach(() => line.appendChild(api.el("span", { class: "sb__slot" }, ["·"])));
+        r.words.forEach(() => line.appendChild(api.el("span", { class: "sb__slot" })));
         api.setPrompt("Build the sentence — tap the words in order!", ["📖", "👉", "😊"], "Build the sentence — tap the words in order!" + " " + (r.words.join(" ")));
         api.speak();
         tiles.innerHTML = "";
@@ -1023,7 +1022,7 @@
         api.setPrompt("Spell the word — tap the letters in order!", ["👀", "🔤", entry.emoji], "Spell " + entry.word);
         api.speak();
         slots.innerHTML = "";
-        letters.forEach(() => slots.appendChild(api.el("span", { class: "ns__slot" }, ["_"])));
+        letters.forEach(() => slots.appendChild(api.el("span", { class: "ns__slot" })));
         tray.innerHTML = "";
         tray.className = "choices ns__tray " + (r.tiles.length > 4 ? "choices--3" : "choices--4"); // five letters two across was three rows, off the phone
         r.tiles.forEach((t) => {
@@ -1177,7 +1176,7 @@
         api.setPrompt("Pop the letters in " + entry.name + "!", ["🎈", "🔤", "🎉"], "Pop every balloon in " + entry.name + "!");
         api.speak();
         slots.innerHTML = "";
-        r.targets.forEach(() => slots.appendChild(api.el("span", { class: "ns__slot" }, ["_"])));
+        r.targets.forEach(() => slots.appendChild(api.el("span", { class: "ns__slot" })));
         field.classList.toggle("lh__field--four", r.cells.length > 9);
         field.innerHTML = "";
         r.cells.forEach((cell, k) => {

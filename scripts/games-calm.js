@@ -282,13 +282,15 @@
 
       const turnEl = api.el("div", { class: "coop__turn", aria: { live: "polite" } });
       const countEl = api.el("div", { class: "tc__count" }, ["0"]);
-      const dots = api.el("div", { class: "tc__dots" });
+      // a ten-frame, two at a time: each turn fills one column, in that player's color
+      const dots = api.el("div", { class: "tenf__grid tc__frame", aria: { hidden: "true" } });
+      const chips = Array.from({ length: GOAL }, () => window.JoshToys.toy("chips", () => "⚪"));
       const p0 = api.el("button", { class: "coop__btn tap", type: "button", aria: { label: players[0].name + " add two" } }, [coopFace(players[0]), " +2"]);
       const p1 = api.el("button", { class: "coop__btn tap", type: "button", aria: { label: players[1].name + " add two" } }, [coopFace(players[1]), " +2"]);
       const btns = api.el("div", { class: "coop__lanes coop__pair" }, [p0, p1]);
       api.stage.append(turnEl, countEl, dots, btns);
       const laneBtns = [p0, p1];
-      for (let i = 0; i < GOAL; i++) dots.appendChild(api.el("span", { class: "tc__dot" }));
+      chips.forEach((c) => dots.appendChild(api.el("span", { class: "tenf__cell" }, [c.el])));
 
       function update() {
         laneBtns.forEach((b, i) => {
@@ -300,9 +302,9 @@
       }
       function add(i) {
         if (i !== turn) { api.tryAgain(laneBtns[i]); return; }
+        [count / 2, count / 2 + GOAL / 2].forEach((k) => { chips[k].show(i + 1); dots.children[k].classList.add("tenf__cell--on", "pop"); });
         count += 2; // skip-count by 2s: 2, 4, 6, 8, 10
         countEl.textContent = String(count);
-        for (let d = count - 2; d < count; d++) if (dots.children[d]) dots.children[d].classList.add("tc__dot--on");
         api.say(String(count));
         if (count >= GOAL) { laneBtns.forEach((b) => delete b.dataset.correct); api.win({ say: "You counted by twos to ten! Yay!" }); return; }
         turn = turn === 0 ? 1 : 0;
@@ -335,14 +337,15 @@
       // A big live number so the countdown is VISIBLE (5→4→3→2→1→0), not only
       // spoken — a non-reader can watch it drop.
       const numEl = api.el("div", { class: "tc__num", aria: { hidden: "true" }, text: String(START) });
-      const gauge = api.el("div", { class: "tc__dots" });
+      const gauge = api.el("div", { class: "tc__lights", aria: { hidden: "true" } });
+      const lights = Array.from({ length: START }, () => { const l = window.JoshToys.toy("lamp", () => ""); l.show(4); return l; });
       const p0 = api.el("button", { class: "coop__btn tap", type: "button", aria: { label: players[0].name + " count down" } }, [coopFace(players[0]), " Count down"]);
       const p1 = api.el("button", { class: "coop__btn tap", type: "button", aria: { label: players[1].name + " count down" } }, [coopFace(players[1]), " Count down"]);
       const btns = api.el("div", { class: "coop__lanes coop__pair" }, [p0, p1]);
       api.stage.append(turnEl, rocketEl, numEl, gauge, btns);
       const laneBtns = [p0, p1];
       // Start with all lights ON; each turn takes one away as we count down.
-      for (let i = 0; i < START; i++) gauge.appendChild(api.el("span", { class: "tc__dot tc__dot--on" }));
+      lights.forEach((l) => gauge.appendChild(l.el));
 
       function update() {
         laneBtns.forEach((b, i) => {
@@ -355,7 +358,7 @@
       function add(i) {
         if (i !== turn) { api.tryAgain(laneBtns[i]); return; }
         remaining -= 1;
-        if (gauge.children[remaining]) gauge.children[remaining].classList.remove("tc__dot--on");
+        if (lights[remaining]) lights[remaining].show(0);
         numEl.textContent = String(remaining); // …2, 1, 0: the rocket is a picture of its own
         api.say(remaining > 0 ? String(remaining) : "Blast off!");
         if (remaining === 1) rocket.show(1);

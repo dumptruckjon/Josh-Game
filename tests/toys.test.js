@@ -3770,3 +3770,129 @@ test("🧺 every sheet of pictures is held ONCE, however many games and buttons 
     assert.deepEqual(Object.entries(asked).filter(([, k]) => k !== 1), [], "each sheet is asked for once");
   } finally { await c.close(); }
 });
+
+// ---- PLAN_TOYS part 35: the plainest boards ----
+// Boards of squares were white cards on a pale room, with the room showing between them:
+// a four-year-old had to work out which squares belonged together.
+// (each test has a phone of its own: a game another test left half played starts in the middle)
+const onNewPhone = (play) => async () => { const { c, p } = await open({ serviceWorkers: "block", reducedMotion: "reduce" }); try { await p.goto(baseURL, { waitUntil: "load" }); await play(p); } finally { await c.close(); } };
+const TRAYS = { "copy-grid": ".cg__grid", "mirror-half": ".cg__grid", "peek-copy": ".cg__grid", "color-number": ".cbn__grid", "picture-squares": ".sudoku__grid", "hl-sudoku": ".sudoku__grid", "little-matrix": ".mtx__grid",
+  "tic-tac-toe": ".ttt", "what-next": ".pattern__seq", "pattern-fix": ".pattern__row", "skip-hop": ".hop__path", "story-order": ".story__track", "life-cycle": ".story__track", "team-story": ".story__track", "build-word": ".word__slots",
+  "build-word-4": ".ns__slots", "name-spell": ".ns__slots", "name-hunt": ".ns__slots", "missing-letter": ".ml__word", "ten-frame": ".tenf__grid", "make-ten": ".tenf__grid", "team-count": ".tenf__grid", "team-rocket": ".tc__lights", "sentence-build": ".sb__line", "team-puzzle": ".tp__board" };
+
+test("🧺 every board of squares lies in ONE wooden tray, whole and inside his screen, and the squares are inside the wood", onNewPhone(async (page) => {
+  for (const [id, sel] of Object.entries(TRAYS)) {
+    await go(page, id);
+    for (let turn = 0; turn < 3; turn++) {
+      const r = await page.evaluate(([id, sel, foot]) => {
+        const t = document.querySelector("#screen-" + id + " " + sel), b = t.getBoundingClientRect(), st = getComputedStyle(t), kids = [...t.children].map((k) => k.getBoundingClientRect());
+        // paper-thin wood is no tray: at least 5px of it round every square, and more below (its thick front edge)
+        const inside = kids.every((k) => k.left >= b.left + 5 && k.right <= b.right - 5 && k.top >= b.top + 5 && k.bottom <= b.bottom - 9);
+        let clash = 0; kids.forEach((a, i) => kids.slice(i + 1).forEach((c) => { if (Math.min(a.right, c.right) - Math.max(a.left, c.left) > 0.5 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 0.5) clash += 1; }));
+        const d = document.documentElement;
+        return { wood: (st.backgroundImage.match(/rgb\([^)]*\)/g) || []).length === 2, thick: (st.boxShadow.match(/inset/g) || []).length === 2, n: kids.length, inside, clash, on: b.left >= 0 && b.right <= d.clientWidth && b.bottom <= innerHeight - foot, over: d.scrollHeight - innerHeight };
+      }, [id, sel, INSET.bottom]);
+      assert.ok(r.wood && r.thick, `${id}: its squares lie on nothing (${JSON.stringify(r)})`);
+      assert.ok(r.n >= 3 && r.inside, `${id}: a square hangs over the edge of its tray (${JSON.stringify(r)})`);
+      assert.equal(r.clash, 0, `${id}: two squares lie on each other`);
+      assert.ok(r.on && r.over <= 0, `${id}: the tray does not fit his phone (${JSON.stringify(r)})`);
+      // …and still so when something has been put in it
+      await page.evaluate((id) => { const e = document.querySelector("#screen-" + id + " [data-correct]"); if (e) e.click(); }, id);
+      await page.waitForTimeout(60);
+    }
+  }
+}));
+
+test("🧺 a pattern lies in one row or two of the same length: never five and one alone", onNewPhone(async (page) => {
+  for (const [id, sel] of [["what-next", ".pattern__seq"], ["pattern-fix", ".pattern__row"], ["skip-hop", ".hop__path"]]) {
+    for (let k = 0; k < 7; k++) {
+      await go(page, id);
+      const rows = await page.evaluate((q) => { const by = {}; for (const c of document.querySelector(q).children) { const y = Math.round(c.getBoundingClientRect().top); by[y] = (by[y] || 0) + 1; } return Object.values(by); }, "#screen-" + id + " " + sel);
+      assert.ok(rows.length === 1 ? rows[0] <= 6 : rows.length === 2 && rows[0] - rows[1] <= 1 && rows[0] >= rows[1], `${id}: its rows are ${rows.join(" + ")}`);
+      await page.evaluate((id) => { const e = document.querySelector("#screen-" + id + " [data-correct]"); if (e) e.click(); }, id);
+      await page.waitForTimeout(700);
+    }
+  }
+}));
+
+test("🔤 a letter he taps lands in the word: an empty place is a hole in the wood, a filled one a tile that stands up", onNewPhone(async (page) => {
+  for (const [id, slot] of [["build-word", ".word__slot"], ["name-spell", ".ns__slot"], ["sentence-build", ".sb__slot"]]) {
+    await go(page, id);
+    const look = () => page.evaluate((q) => [...document.querySelectorAll(q)].map((e) => ({ t: e.textContent, hole: /inset/.test(getComputedStyle(e).boxShadow), tile: /^rgb[^)]*\) 0px 4px/.test(getComputedStyle(e).boxShadow) })), "#screen-" + id + " " + slot);
+    const before = await look();
+    assert.ok(before.length >= 3 && before.every((s) => s.t === "" && s.hole), `${id}: every place starts as an empty hole (${JSON.stringify(before)})`);
+    await page.evaluate((id) => document.querySelector("#screen-" + id + " [data-correct]").click(), id);
+    const after = await look();
+    assert.ok(after[0].t !== "" && !after[0].hole && after[0].tile, `${id}: what he tapped stands in the first place (${JSON.stringify(after[0])})`);
+    assert.ok(after.slice(1).every((s) => s.t === "" && s.hole), `${id}: and the others are still empty`);
+  }
+}));
+
+test("🕵️ a card that is ruled out is still a card: only the picture on it fades, and the room never shows through", onNewPhone(async (page) => {
+  for (const [id, card, dim] of [["who-is-it", ".wi__card", "wi__card--dim"], ["clue-hunt", ".clue__pick", "clue__pick--dim"]]) {
+    await go(page, id);
+    await page.waitForFunction(([q, d]) => document.querySelectorAll(q + "." + d).length >= 3, ["#screen-" + id + " " + card, dim], { timeout: 4000 });
+    const r = await page.evaluate(([q, d]) => [...document.querySelectorAll(q)].map((e) => { const s = getComputedStyle(e); return { dim: e.classList.contains(d), right: !!e.dataset.correct, solid: s.opacity === "1" && !/rgba\([^)]*, 0(\.\d+)?\)$/.test(s.backgroundColor), bg: s.backgroundColor, img: s.backgroundImage, kids: [...e.children].map((k) => +getComputedStyle(k).opacity) }; }), ["#screen-" + id + " " + card, dim]);
+    assert.ok(r.filter((x) => x.right).every((x) => !x.dim && x.kids.every((o) => o === 1)), `${id}: the answer never fades`);
+    for (const x of r.filter((y) => y.dim)) {
+      assert.ok(x.solid && x.bg !== "rgba(0, 0, 0, 0)", `${id}: a ruled-out card is see-through (${JSON.stringify(x)})`);
+      assert.ok(x.kids.length && x.kids.every((o) => o < 0.5), `${id}: and what is on it must fade (${JSON.stringify(x)})`);
+    }
+  }
+}));
+
+test("🐊 Which Is Bigger?: a number stands beside just that many blocks, and past ten they are a ten and some more", onNewPhone(async (page) => {
+  await go(page, "number-muncher");
+  let big = 0;
+  for (let k = 0; k < 5; k++) {
+    const cards = await page.evaluate(() => [...document.querySelectorAll("#screen-number-muncher .muncher__card")].map((c) => ({ n: +c.querySelector(".muncher__num").textContent, stacks: [...c.querySelectorAll(".muncher__stack")].map((s) => s.children.length), ten: c.querySelectorAll(".muncher__stack--ten").length,
+      fits: [...c.querySelectorAll(".muncher__cube")].every((b) => { const r = b.getBoundingClientRect(), o = c.getBoundingClientRect(); return r.width >= 20 && r.height >= 10 && r.bottom <= o.bottom && r.top >= o.top; }) })));
+    for (const c of cards) {
+      if (c.n > 10) big += 1;
+      assert.deepEqual(c.stacks, c.n > 10 ? [10, c.n - 10] : [c.n], `${c.n} blocks`);
+      assert.equal(c.ten, c.n >= 10 ? 1 : 0, `${c.n}: a full ten is a tower of its own color`);
+      assert.ok(c.fits, `${c.n}: its blocks are on the card, and big enough to count`);
+    }
+    if (k === 4) break;
+    await page.evaluate(() => document.querySelector("#screen-number-muncher [data-correct]").click());
+    await page.waitForTimeout(700);
+  }
+  assert.ok(big > 0, "fixture: after two right answers the numbers go past ten");
+}));
+
+test("💯 the number he picks stays where he picked it, ringed, and the board does not slide: Make Ten and Add It Up", onNewPhone(async (page) => {
+  for (const id of ["make-ten", "add-up"]) {
+    await go(page, id);
+    const r = await page.evaluate(async (id) => {
+      const s = document.getElementById("screen-" + id), t = s.querySelector(".choices [data-correct]"), at = () => [t, s.querySelector(".game__stage").firstElementChild].map((e) => Math.round(e.getBoundingClientRect().top)), was = at(), out = [];
+      t.click();
+      for (let k = 0; k < 8; k++) { out.push({ here: t.isConnected && t.getClientRects().length > 0 && getComputedStyle(t).visibility === "visible", ring: t.classList.contains("is-right"), slid: at().map((y, i) => y - was[i]), flag: !!t.dataset.correct }); await new Promise((ok) => setTimeout(ok, 40)); }
+      return { n: t.textContent, out };
+    }, id);
+    for (const x of r.out) assert.ok(x.here && x.ring && !x.flag && x.slid.every((d) => Math.abs(d) <= 2), `${id}: his "${r.n}" (${JSON.stringify(r.out)})`);
+  }
+  // …and the friend he then taps to count is as tall as his number says
+  const f = await page.evaluate(async () => { for (let k = 0; k < 40 && !document.querySelector("#screen-add-up .add__pile"); k++) await new Promise((ok) => setTimeout(ok, 50)); return { blocks: Number(document.querySelector("#screen-add-up .add__pile .cover").dataset.cover) + 1, ringed: Number(document.querySelector("#screen-add-up .choices .is-right").textContent), others: [...document.querySelectorAll("#screen-add-up .choices .choice:not(.is-right)")].every((b) => getComputedStyle(b).visibility === "hidden" && b.disabled) }; });
+  assert.equal(f.blocks, f.ringed, "the friend under his number has that many blocks");
+  assert.ok(f.others, "the numbers it was not are gone, and nothing on them can be tapped");
+}));
+
+test("🔟 Team Count by 2s: every turn fills one column of the ten-frame in that player's color; Team Countdown puts out one light a turn", onNewPhone(async (page) => {
+  await go(page, "team-count");
+  const chips = () => page.evaluate(() => [...document.querySelectorAll("#screen-team-count .tenf__cell .pic")].map((e) => Number(e.dataset.frame)));
+  assert.deepEqual(await chips(), Array(10).fill(0));
+  for (let k = 1; k <= 5; k++) {
+    await page.evaluate(() => document.querySelector("#screen-team-count [data-correct]").click());
+    const c = await chips(), want = [0, 1, 2, 3, 4].map((x) => (x < k ? 1 + (x % 2) : 0));
+    assert.deepEqual([c.slice(0, 5), c.slice(5)], [want, want], k * 2 + " counters, two by two");
+    assert.equal(await page.evaluate(() => document.querySelector("#screen-team-count .tc__count").textContent), String(k * 2));
+  }
+  await go(page, "team-rocket");
+  const lit = () => page.evaluate(() => [...document.querySelectorAll("#screen-team-rocket .tc__lights .pic")].map((e) => Number(e.dataset.frame) > 0));
+  for (let left = 5; left > 0; left--) {
+    assert.deepEqual(await lit(), [0, 1, 2, 3, 4].map((x) => x < left), left + " lights for " + left);
+    assert.equal(await page.evaluate(() => document.querySelector("#screen-team-rocket .tc__num").textContent), String(left));
+    await page.evaluate(() => document.querySelector("#screen-team-rocket [data-correct]").click());
+  }
+  assert.deepEqual(await lit(), Array(5).fill(false), "and it is dark at zero");
+}));

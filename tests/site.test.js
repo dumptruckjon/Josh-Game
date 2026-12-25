@@ -2386,7 +2386,6 @@ test("guardrail: no NEW flex+gap rule may space tappable children (iOS 14.2 has 
     ".take__scene",
     ".tall__col",
     ".tall__measure",
-    ".tc__dots",
     ".tenf",
     ".tenf__extra",
     ".tile",
@@ -5273,6 +5272,24 @@ test("a page that loads WITHOUT one of its scripts is retried, then named", asyn
     await assert.rejects(() => p6.reload(), /did not run: \/scripts\/board-main\.js/, "a reload whose script never arrives must say WHICH");
   } finally { console.warn = warn; }
   assert.equal(r, H.NAV_ATTEMPTS, "…after exactly the bounded number of tries");
+});
+
+test("on the live site a test window has no service worker unless its test asks for one", async () => {
+  // Each new window is a new phone, and a new phone's worker sends for all 25MB of the
+  // app's pictures: hundreds of windows a run, against a server that is not ours.
+  const H = require("./helpers.js"), was = process.env.JOSH_BASE_URL, got = [];
+  const page = { goto: async () => ({ ok: true }) };
+  const b = H.withNavRetries({ newPage: async (o) => { got.push(o); return page; }, newContext: async (o) => { got.push(o); return { newPage: async () => page }; } });
+  try {
+    process.env.JOSH_BASE_URL = "https://example.test/";
+    await b.newContext(); await b.newContext({ isMobile: true }); await b.newPage(); await b.newContext({ serviceWorkers: "allow" });
+    delete process.env.JOSH_BASE_URL;
+    await b.newContext({ isMobile: true });
+  } finally { if (was === undefined) delete process.env.JOSH_BASE_URL; else process.env.JOSH_BASE_URL = was; }
+  assert.deepEqual(got, [{ serviceWorkers: "block" }, { isMobile: true, serviceWorkers: "block" }, { serviceWorkers: "block" }, { serviceWorkers: "allow" }, { isMobile: true }],
+    "blocked by default on the live site, allowed where a test asks, and untouched everywhere else (the local run plays with the worker on)");
+  const off = fs.readFileSync(path.join(__dirname, "offline.test.js"), "utf8");
+  assert.match(off, /serviceWorkers: "allow"/, "one test must still let the live site's own worker run");
 });
 
 test("guardrail: a page that DIES ends its test file at once, and says which page", async () => {

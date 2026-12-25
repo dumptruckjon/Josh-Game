@@ -451,7 +451,7 @@
         const r = HL.RIDDLES[idx];
         api.setPrompt("猜一猜，是什么？", ["🏮", "🤔", "👉"], r.q + "猜一猜，是什么？");
         api.speak();
-        card.textContent = r.q;
+        card.style.minHeight = ""; card.textContent = r.q;
         chips.innerHTML = "";
         const choices = api.shuffle([
           { t: r.a, correct: true },
@@ -464,6 +464,7 @@
           }, [ch.t]);
           b.addEventListener("click", () => {
             if (!ch.correct) { api.tryAgain(b); return; }
+            card.style.minHeight = card.offsetHeight + "px"; // the answer is shorter than the riddle: keep its room, or the board jumps
             card.textContent = r.emoji + " 谜底：" + r.a;
             card.classList.remove("pop"); void card.offsetWidth; card.classList.add("pop");
             api.say("谜底是" + r.a + "！");

@@ -2058,3 +2058,10 @@ test("🗺️ makeOddPlace: one thing from the place, two from far away, never t
     }
   }
 });
+
+test("perRow: a pattern lies in one row up to six, and in two rows that differ by at most one after that", () => {
+  for (let n = 1; n <= 12; n++) {
+    const w = L.perRow(n), rows = Math.ceil(n / w), last = n - (rows - 1) * w;
+    assert.ok(n <= 6 ? w === n : rows === 2 && w - last <= 1 && w <= 6, `${n} places: ${w} a row, ${last} in the last`);
+  }
+});

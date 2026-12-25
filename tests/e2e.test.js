@@ -2585,6 +2585,41 @@ test("a script that never arrives is NOTICED, not left to five downstream failur
   } finally { await blind.close(); }
 });
 
+test("a file the server REFUSES is noticed too, the retry really loads the page again, and a wait that runs out says what was on the screen", async () => {
+  // Run #647: one map game never opened on the live site, and thirty seconds later the log
+  // said only that. An error page has a body, so the check above took it for the script.
+  const warn = console.warn, said = [];
+  const open = async (times, addr) => {
+    const ctx = await browser.newContext({ serviceWorkers: "block" });
+    let asked = 0;
+    await ctx.route("**/games-world.js*", (r) => (++asked <= times ? r.fulfill({ status: 503, contentType: "text/html", body: "<html>busy</html>" }) : r.continue()));
+    const p = await ctx.newPage();
+    let threw = "";
+    console.warn = (m) => said.push(String(m));
+    try { await p.goto(baseURL + addr, { waitUntil: "load" }); } catch (e) { threw = String(e.message); } finally { console.warn = warn; }
+    return { ctx, p, threw, asked };
+  };
+  // refused once: the second try is a real load, though the address (its # and all) is the same
+  const one = await open(1, "#wa-map");
+  try {
+    assert.equal(one.threw, "", "a script refused once must be fetched again, not fail the run");
+    assert.equal(one.asked, 2, "the second try must ask the server again");
+    assert.ok(said.some((m) => /games-world\.js \(answered 503\)/.test(m)), `the retry must name the file and what came instead (${said.join(" | ")})`);
+    await one.p.waitForSelector("#screen-wa-map:not([hidden]) .map__stage", { timeout: 5000 });
+  } finally { await one.ctx.close(); }
+  // refused every time: red, by name
+  const all = await open(99, "");
+  try {
+    assert.match(all.threw, /did not run: .*games-world\.js \(answered 503\)/, "a script the server never gives must be named");
+    // …and a wait on that half-built page says what is there instead of what is not
+    await all.p.evaluate(() => { location.hash = "#wa-map"; });
+    let why = "";
+    await all.p.waitForSelector("#screen-wa-map:not([hidden])", { timeout: 600 }).catch((e) => { why = e.message; });
+    assert.match(why, /showing screen-start, with \d+ games/, `a wait that runs out must say what the page showed (${why})`);
+    assert.match(why, /games-world\.js\S* answered 503/, "…and which file it is missing");
+  } finally { await all.ctx.close(); }
+});
+
 test("Two Words Make One GLUES — and not with a flex gap (Safari 14 has none)", async () => {
   // The two halves sliding together IS this game's payoff, and it was animated
   // with flex `gap: 12px -> 0`. Safari 14 has no flex gap, so on Josh's actual

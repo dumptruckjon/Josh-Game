@@ -159,6 +159,53 @@ async function missingScripts(page) {
   }
 }
 
+// …and a file that was REFUSED looks like one that arrived: the error page a busy
+// server sends instead has a body too, so the check above counts it. Run #647's live
+// check went red on one map game that never opened, nothing was reported missing, and
+// the log could not say why. So the page's own traffic is watched as well: a script or
+// a stylesheet the page asks for whose last answer was an error, or that broke off
+// half way, is a file that did not arrive.
+function watchFiles(page) {
+  if (typeof page.on !== "function" || page.__lost) return; // (a fake page has no traffic)
+  const lost = page.__lost = new Map(), errs = page.__errs = [];
+  const ours = (r) => /^(script|stylesheet)$/.test(r.resourceType());
+  page.on("response", (res) => {
+    const r = res.request();
+    if (ours(r)) { if (res.status() >= 400) lost.set(r.url(), "answered " + res.status()); else lost.delete(r.url()); }
+  });
+  page.on("requestfailed", (r) => { if (ours(r) && !/^answered/.test(lost.get(r.url()) || "")) lost.set(r.url(), (r.failure() || {}).errorText || "broke off"); });
+  page.on("pageerror", (e) => { errs.push(String((e && e.message) || e).split("\n")[0]); if (errs.length > 3) errs.shift(); });
+}
+async function refusedFiles(page) {
+  if (!page.__lost || !page.__lost.size) return [];
+  const asks = await page.evaluate(() => [...document.querySelectorAll('script[src], link[rel~="stylesheet"]')].map((e) => e.src || e.href)
+    .filter((u) => u.startsWith(location.origin))).catch(() => []);
+  return asks.filter((u) => page.__lost.has(u)).map((u) => `${new URL(u).pathname} (${page.__lost.get(u)})`);
+}
+
+// A wait that runs out says what it was waiting FOR. What decides the next hour is what
+// the page was SHOWING instead, so every wait that times out adds it.
+async function whatItShows(page) {
+  const late = new Promise((ok) => setTimeout(ok, 3000, null));
+  const see = page.evaluate(() => ({
+    at: location.pathname + location.hash, state: document.readyState, games: (window.JoshGames || []).length,
+    screens: [...document.querySelectorAll(".screen")].filter((s) => !s.hidden && s.getClientRects().length).map((s) => s.id),
+  })).catch(() => null);
+  const it = await Promise.race([see, late]);
+  const lost = [...(page.__lost || [])].map(([u, why]) => `${u.split("/").pop()} ${why}`);
+  return (it ? `the page was at ${it.at} (${it.state}), showing ${it.screens.join(", ") || "no screen"}, with ${it.games} games` : "the page did not answer")
+    + (lost.length ? `; files that did not arrive: ${lost.join(", ")}` : "") + ((page.__errs || []).length ? `; errors on the page: ${page.__errs.join(" | ")}` : "");
+}
+function sayWhatItShows(page, name) {
+  const real = page[name].bind(page);
+  page[name] = async (...args) => {
+    try { return await real(...args); } catch (e) {
+      if (e && e.name === "TimeoutError") e.message += `\n  (${await whatItShows(page)})`;
+      throw e;
+    }
+  };
+}
+
 // A RELOAD is a navigation too, and it was the hole: this guard wrapped only
 // `page.goto`, so a live run (#617) went red on 88 tests in one file — tests
 // 1-90 passed, then the Moon Call test called `page.reload()`, one script did
@@ -178,13 +225,17 @@ function guardNav(page, name, real) {
         // connection that never opened — and a script genuinely missing from
         // the build fails every attempt and is then named, which is strictly
         // better than the five downstream assertions it used to produce.
-        const gone = await missingScripts(page);
+        const refused = await refusedFiles(page);
+        const gone = (await missingScripts(page)).filter((f) => !refused.some((r) => r.startsWith(f.split("?")[0] + " "))).concat(refused);
         if (!gone.length) return res;
         last = new Error(`the page loaded but these scripts did not run: ${gone.join(", ")}`);
         if (i === NAV_ATTEMPTS) break;
         console.warn(`  ⚠️  ${what} booted without ${gone.join(", ")} — ` +
           `attempt ${i} of ${NAV_ATTEMPTS}, retrying`);
         await new Promise((r) => setTimeout(r, 1000 * i));
+        // Going to an address the page is already at, #and all, loads nothing: leave first,
+        // or the second and third tries only look at the same half-built page again.
+        if (name === "goto" && page.url) await real("about:blank");
         continue;
       } catch (err) {
         last = err;
@@ -212,6 +263,8 @@ function watchCrash(page) {
 
 function retryNavigation(page) {
   watchCrash(page);
+  watchFiles(page);
+  for (const wait of ["waitForSelector", "waitForFunction"]) if (typeof page[wait] === "function") sayWhatItShows(page, wait);
   page.goto = guardNav(page, "goto", page.goto.bind(page));
   if (typeof page.reload === "function") page.reload = guardNav(page, "reload", page.reload.bind(page));
   return page;
@@ -224,11 +277,17 @@ function retryNavigation(page) {
 function withNavRetries(browser) {
   if (!browser || browser.__navRetries) return browser;
   browser.__navRetries = true;
+  // Every new window on the LIVE site is a new phone: its service worker sends for all the
+  // pictures the app keeps for the car (25MB), hundreds of windows a run, from a server
+  // that is not ours, while the next page is asking it for its scripts. So on the live
+  // site a window has no worker unless its test asks for one; offline.test.js proves the
+  // live worker (every picture stored, a second visit opened by it) in a window of its own.
+  const asked = (o) => (process.env.JOSH_BASE_URL && !(o && "serviceWorkers" in o) ? { ...o, serviceWorkers: "block" } : o);
   const newPage = browser.newPage.bind(browser);
-  browser.newPage = async (...a) => retryNavigation(await newPage(...a));
+  browser.newPage = async (o) => retryNavigation(await newPage(asked(o)));
   const newContext = browser.newContext.bind(browser);
-  browser.newContext = async (...a) => {
-    const ctx = await newContext(...a);
+  browser.newContext = async (o) => {
+    const ctx = await newContext(asked(o));
     const ctxNewPage = ctx.newPage.bind(ctx);
     ctx.newPage = async (...b) => retryNavigation(await ctxNewPage(...b));
     return ctx;
@@ -346,7 +405,7 @@ const fastRounds = (context, pace = 0.03) => context.addInitScript((k) => {
 module.exports = {
   fastRounds,
   findChromium, webkitAvailable, startServer, launchBrowser, launchMobileBrowser, ROOT,
-  missingScripts,
+  missingScripts, refusedFiles,
   withNavRetries, NAV_ATTEMPTS, TRANSIENT, crash,
   decodePng,
   BOARD_MIDTURN,

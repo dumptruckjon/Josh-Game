@@ -1868,6 +1868,10 @@
     return "#" + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (k || 0.76)).toString(16).padStart(2, "0")).join("");
   }
 
+  // How many places wide a pattern or a count lies on its tray: one row up to six, or
+  // two rows as even as they go (never five and one).
+  const perRow = (n) => (n > 6 ? Math.ceil(n / 2) : n);
+
   const API = {
     todayPicks, dayRng, TODAY_OTHERS,
     randInt, pickIndex, shuffle, sample, makeOddOneOut, makePattern, PATTERN_UNITS,
@@ -1897,7 +1901,7 @@
     makeAlphaTrain, ALPHABET, makeLetterHunt,
     makePieceFit, makeWhoHid, makeBeat, makeFeeling, makeKindness, makeDayTrain, makeWeather, makeSeasonItem,
     makeOrderTrain, makeIdiomFill, makePoemNext, makeMeasureWord, makePairPick, makeOddPlace, makeFlagPick,
-    makeMenuMemory, darker, makeMarket, makeChange, makeCharCrowd, makeMissingAddend, makeSudoku4,
+    makeMenuMemory, darker, perRow, makeMarket, makeChange, makeCharCrowd, makeMissingAddend, makeSudoku4,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = API;
   else global.JoshLogic = API;

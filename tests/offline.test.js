@@ -6,7 +6,8 @@
 // precaches unversioned paths while the page requests versioned ones, so the
 // offline fallback must be { ignoreSearch: true } (see sw.js + site.test.js).
 //
-// Skipped against a live URL (JOSH_BASE_URL) — we must not poke a real SW/cache.
+// Against the live site (JOSH_BASE_URL) nobody can pull the plug, so only the last test
+// runs there: the real worker, on the real server, in a window of its own.
 
 const { test, before, after } = require("node:test");
 const assert = require("node:assert");
@@ -364,4 +365,28 @@ test("every shipped page names its own icon, so a browser never asks the server 
     assert.match(html, /<link rel="icon" href="[^"]+"/, `${f} has no <link rel="icon">`);
     assert.match(html, /<link rel="apple-touch-icon" href="assets\/apple-touch-icon\.png"/, `${f} has no apple-touch-icon`);
   }
+});
+
+test("the worker does its job on the real server: every picture is stored and is the right one, and the second visit is opened by it", async () => {
+  // The one test that lets the LIVE site's worker run (tests/helpers.js keeps it out of
+  // every other window there, or each would send for all 25MB of pictures again).
+  const own = LIVE ? { browser: await launchBrowser(), baseURL: process.env.JOSH_BASE_URL } : { browser, baseURL };
+  const ctx = await own.browser.newContext({ viewport: { width: 402, height: 874 }, serviceWorkers: "allow" });
+  try {
+    const p = await ctx.newPage();
+    await p.goto(own.baseURL, { waitUntil: "load" });
+    // the worker only takes over once it has put everything away, and a picture is kept
+    // only if its bytes match its stamp: so a full shelf is the right picture, every one
+    await p.waitForFunction(() => navigator.serviceWorker && !!navigator.serviceWorker.controller, null, { timeout: 240000, polling: 500 });
+    const got = await p.evaluate(async () => {
+      const all = Object.keys(window.JoshPics), kept = (await (await caches.open("josh-pictures")).keys()).map((r) => new URL(r.url).pathname);
+      return { all: all.length, lost: all.filter((f) => !kept.some((k) => k.endsWith("/" + f))) };
+    });
+    assert.ok(got.all >= 200, `fixture: the app names its pictures (${got.all})`);
+    assert.deepEqual(got.lost, [], `${got.lost.length} of ${got.all} pictures were not stored for the car`);
+    await p.reload({ waitUntil: "load" });
+    const again = await p.evaluate(() => ({ byWorker: performance.getEntriesByType("navigation")[0].workerStart > 0, games: window.JoshGames.length }));
+    assert.ok(again.byWorker, "the second visit must be opened by the worker");
+    assert.ok(again.games >= 200, `and the whole app must be there (${again.games} games)`);
+  } finally { await ctx.close(); if (LIVE) await own.browser.close(); }
 });

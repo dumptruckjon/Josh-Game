@@ -12,6 +12,7 @@
      re-declare it (box-shadow REPLACES, it does not add), so a literal here
      would be the same value written in two places that must agree. */
   --card-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+  --well: inset 0 5px 9px rgba(100, 55, 10, 0.34), 0 2px 0 rgba(255, 255, 255, 0.5); /* a hole cut in a wooden tray */
   --tile-gloss: inset 0 5px 0 rgba(255, 255, 255, 0.38), inset 0 -7px 0 rgba(0, 0, 0, 0.16); /* a thick shiny tile */
 }
 
@@ -644,7 +645,7 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
   .game--place:not(.game--hl) .gw__cell:not(.gw__cell--filled), .game--place:not(.game--hl) .listen__pair, .game--place:not(.game--hl) .tp__slot:not(.tp__slot--set), .game--place:not(.game--hl) .catcount__scene, .game--place:not(.game--hl) .ns__slot, .game--place:not(.game--hl) .treasure__shard:not(.treasure__shard--got), .game--place:not(.game--hl) .sb__slot:not(.sb__slot--filled) { background-color: rgba(255, 255, 255, 0.94); }
   .game--place:not(.game--hl) .robot__tile:not(.robot__tile--on) { background-color: #ece7fa; }
   /* …and things he has to COUNT or look through lie on a plain mat, never on the trees. */
-  .game--place:not(.game--hl) .take__scene, .game--place:not(.game--hl) .af__scene, .game--place:not(.game--hl) .find__field--dense, .game--place:not(.game--hl) .wh__row, .game--place:not(.game--hl) .drum__dots, .game--place:not(.game--hl) .tc__dots {
+  .game--place:not(.game--hl) .take__scene, .game--place:not(.game--hl) .af__scene, .game--place:not(.game--hl) .find__field--dense, .game--place:not(.game--hl) .wh__row, .game--place:not(.game--hl) .drum__dots {
     background: rgba(255, 255, 255, 0.94); box-shadow: 0 0 0 8px rgba(255, 255, 255, 0.94); border-radius: 14px;
   }
   /* The coloring book's shelf names, and the pages of the Sticker Book: paper, not the room's toys behind them. */
@@ -792,12 +793,8 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
 .feed__snack.eaten { opacity: 0.25; transform: scale(0.8); }
 
 /* ---------- Patterns (What Comes Next) ---------- */
-.pattern__seq {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-}
+/* one row, or two of the same length (--n, set by the game): never five and one */
+.pattern__seq, .pattern__row, .hop__path { display: grid; grid-template-columns: repeat(var(--n, 6), minmax(0, clamp(43px, 13.5vw, 62px))); justify-content: center; gap: 8px; width: 100%; padding: 12px 10px 17px; border-radius: 24px; }
 /* The cell is `.pattern__cell`, which BOTH pattern games share and which has
    ONE owner — under "Fix the Pattern" below. A second copy used to sit here and
    was dead for its whole life: Fix the Pattern re-declared every property it
@@ -819,14 +816,12 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
 .build__face { font-size: 2.4rem; line-height: 1; }
 
 /* ---------- Skip-Count Hop ---------- */
-.hop__path { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .hop__stone {
-  min-width: 50px; height: 58px; padding: 0 8px;
+  height: 58px;
   display: flex; align-items: center; justify-content: center;
-  font-size: 1.5rem; font-weight: 800; color: #14506e;
-  background: #d6efff; border-radius: 16px;
+  font-size: 1.6rem; font-weight: 900; color: #14506e;
+  background: linear-gradient(180deg, #ffffff, #dff1ff); border-radius: 14px; box-shadow: 0 4px 0 rgba(90, 50, 10, 0.4);
 }
-.hop__stone--q { background: #fff3b0; box-shadow: inset 0 0 0 3px #a05f00; }
 
 /* ---------- Take-Away ---------- */
 .take__scene { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; font-size: 2.2rem; }
@@ -899,13 +894,12 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
   background: #fff; padding: 8px 22px; border-radius: 18px;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
 }
-.word__slots { display: flex; gap: 10px; justify-content: center; }
+.word__slots { display: flex; gap: 10px; justify-content: center; width: -webkit-fit-content; width: fit-content; margin: 0 auto; padding: 11px 12px 18px; border-radius: 22px; }
 .word__slot {
-  width: 48px; height: 58px; border-bottom: 6px solid #c3c8d0;
+  width: 50px; height: 56px;
   display: flex; align-items: center; justify-content: center;
-  font-size: 2rem; font-weight: 900; color: #333;
+  font-size: 2rem; font-weight: 900; color: #23774c;
 }
-.word__slot.filled { border-color: #7be08a; }
 
 /* ---------- Logic & puzzles (shadow, order, memory) ---------- */
 .shape--target { display: flex; justify-content: center; }
@@ -1095,7 +1089,7 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
    bottom of the screen. Side by side, each player also has their own half. */
 .coop__pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .coop__lane { display: grid; gap: 8px; } /* grid, not flex: flex-gap is dropped on iOS 14.2 (audit) */
-.coop__track { position: relative; height: 56px; border-radius: 16px; background: radial-gradient(circle, #f3e2b8 0 7px, transparent 8px) 14px 50% / 48px 24px repeat-x, linear-gradient(180deg, #a8e08a, #86cf6b); } /* stepping stones over the grass to the front door */
+.coop__track { position: relative; height: 56px; border-radius: 16px; background: radial-gradient(ellipse 13px 8px at 50% 46%, #fbeecb 0 70%, #d9bd84 71% 97%, transparent 100%) 14px 50% / 48px 26px repeat-x, linear-gradient(180deg, #a8e08a, #7ec863); box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.4), inset 0 -6px 0 rgba(30, 90, 20, 0.28), 0 6px 14px rgba(30, 60, 20, 0.2); } /* stepping stones over the grass to the front door */
 .coop__token { position: absolute; top: 50%; left: 20px; transform: translate(-50%, -50%); font-size: 2rem; transition: left 0.25s; }
 .coop__home { position: absolute; bottom: 4px; right: 2px; width: 62px; font-size: 1.8rem; }
 .coop__btn {
@@ -1105,7 +1099,7 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
 .coop__btn--active { background: linear-gradient(180deg, #ffe08a, #ffd24d); box-shadow: 0 0 0 4px #ffb703, var(--card-shadow); }
 
 /* ---------- Add It Up ---------- */
-.add__scene { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; }
+.add__scene { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; min-height: 182px; min-height: min(182px, 21vh); } /* as tall as the friend the two become, so nothing slides when they join */
 .add__group { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 8px; background: rgba(255, 255, 255, 0.6); border-radius: 14px; max-width: 120px; justify-content: center; transition: transform 0.24s ease, opacity 0.24s ease; }
 .add__dot { font-size: 1.8rem; line-height: 1; }
 .add__plus { font-size: 2rem; transition: opacity 0.24s ease; }
@@ -1157,9 +1151,9 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
 .choice--lower { font-weight: 900; color: #2b8a5b; } /* keep lowercase (no transform) */
 
 /* ---------- Missing Letter ---------- */
-.ml__word { display: flex; gap: 8px; justify-content: center; }
-.ml__slot { min-width: 40px; font-size: 2rem; font-weight: 900; color: #333; border-bottom: 5px solid #c3c8d0; text-align: center; padding-bottom: 2px; }
-.ml__slot--blank { color: #e2571e; border-color: #ffb703; }
+.ml__word { display: flex; gap: 8px; justify-content: center; width: -webkit-fit-content; width: fit-content; margin: 0 auto; padding: 10px 11px 16px; border-radius: 20px; }
+.ml__slot { min-width: 46px; padding: 3px 0; font-size: 2rem; font-weight: 900; color: #333; text-align: center; }
+.ml__slot--blank { color: #c2410c; }
 
 /* ---------- Digraph bins ---------- */
 .sort__binLetters { font-size: clamp(1.5rem, 9vw, 3rem); line-height: 1; font-weight: 900; color: #33445a; }
@@ -1269,11 +1263,22 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
 .find__dot--art svg { width: 100%; height: auto; display: block; }
 
 /* ---------- Tic-Tac-Toe ---------- */
+/* THE WOODEN TRAY: every board of squares lies in one, so the squares belong together and
+   nothing of the room shows between them; a word he spells and a story he puts in order
+   lie in one too. An empty place is a WELL cut in the wood, and what goes in it is a tile. */
+.ttt, .cg__grid, .cg__model, .cbn__grid, .sudoku__grid, .mtx__grid, .pattern__seq, .pattern__row, .hop__path,
+.story__track, .word__slots, .ns__slots, .ml__word, .sb__line, .tp__board, .tenf__grid, .tc__lights {
+  background: linear-gradient(180deg, var(--tray-hi, #ecbd82), var(--tray-lo, #d49a55));
+  box-shadow: inset 0 4px 0 rgba(255, 255, 255, var(--tray-lit, 0.45)), inset 0 -7px 0 rgba(100, 55, 10, 0.28), 0 12px 24px rgba(70, 40, 10, 0.3);
+}
+.ttt__cell, .cbn__cell, .story__slot, .word__slot:empty, .ns__slot:empty, .sb__slot { background: #fff8ec; border: 0; box-shadow: var(--well); }
+/* …and the one hole a question is about is a yellow one */
+.ml__slot.ml__slot--blank, .mtx__cell.mtx__cell--blank, .pattern__cell.pattern__cell--blank, .pattern__cell.pattern__q, .hop__stone.hop__stone--q, .sudoku__cell.sudoku__cell--blank { background: #ffeda3; border: 0; box-shadow: var(--well); }
+.word__slot, .ns__slot, .ml__slot, .sb__slot--filled { background: linear-gradient(180deg, #ffffff, #e9effa); border-radius: 12px; box-shadow: 0 4px 0 rgba(90, 50, 10, 0.4); }
 /* a wooden board with nine wells cut in it */
-.ttt { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--pad); width: min(90vw, 340px); margin: 0 auto; padding: 12px; border-radius: 28px; background: linear-gradient(180deg, #ecbd82, #d49a55); box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.45), inset 0 -7px 0 rgba(100, 55, 10, 0.28), 0 12px 24px rgba(70, 40, 10, 0.3); }
+.ttt { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--pad); width: min(90vw, 340px); margin: 0 auto; padding: 12px; border-radius: 28px; }
 .ttt__cell {
-  aspect-ratio: 1 / 1; min-height: 76px; border-radius: 16px; background: #fff8ec;
-  box-shadow: inset 0 5px 9px rgba(100, 55, 10, 0.34), 0 2px 0 rgba(255, 255, 255, 0.5); font-size: 2.6rem; line-height: 1;
+  aspect-ratio: 1 / 1; min-height: 76px; border-radius: 16px; font-size: 2.6rem; line-height: 1;
 }
 .ttt__cell--set { background: #eef4ff; }
 /* the three in a row that won it */
@@ -1283,7 +1288,7 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
 
 /* ---------- Ten & Some More (ten-frame) ---------- */
 .tenf { display: grid; grid-template-columns: minmax(0, 100%); justify-items: center; gap: 12px; width: 100%; }
-.tenf__grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; width: 100%; max-width: 310px; margin: 0 auto; border-radius: 16px; overflow: hidden; box-shadow: 0 6px 16px rgba(90, 60, 20, 0.25); }
+.tenf__grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; width: 100%; max-width: 310px; margin: 0 auto; padding: 7px 7px 13px; border-radius: 20px; }
 .tenf__cell { display: block; }
 
 /* ---------- Set the Clock ---------- */
@@ -1300,28 +1305,23 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
   border: 3px solid #fff; box-shadow: var(--tile-gloss), var(--card-shadow);
 }
 .cbn__swatch--sel { box-shadow: 0 0 0 4px #333, var(--tile-gloss), var(--card-shadow); }
-.cbn__grid { display: grid; grid-template-columns: repeat(var(--cbn-cols, 3), minmax(0, 1fr)); gap: var(--pad); width: 100%; max-width: 300px; margin: 0 auto; }
+.cbn__grid { display: grid; grid-template-columns: repeat(var(--cbn-cols, 3), minmax(0, 1fr)); gap: var(--pad); width: 100%; max-width: 304px; margin: 0 auto; padding: 11px 11px 16px; border-radius: 26px; }
 .cbn__cell {
   aspect-ratio: 1 / 1; min-height: 76px; border-radius: 12px;
-  background: #fff; border: 2px dashed #cdd6e0; font-size: 1.4rem; font-weight: 800; color: #8894a6;
+  font-size: 1.6rem; font-weight: 900; color: #7a5a30;
 }
 /* a painted square is a thick glossy tile, like its paint above */
-.cbn__cell--done { border-style: solid; border-color: rgba(0, 0, 0, 0.08); color: transparent; box-shadow: var(--tile-gloss), 0 4px 9px rgba(30, 40, 70, 0.2); }
-/* A#5: background cells (the "0"s) sit quietly so the coloured shape stands out. */
-.cbn__cell--bg { border: 2px solid rgba(0, 0, 0, 0.04); box-shadow: none; }
+.cbn__cell--done { color: transparent; box-shadow: var(--tile-gloss), 0 4px 9px rgba(30, 40, 70, 0.2); }
+/* A#5: background cells (the "0"s) are plain wood, so the coloured shape stands out. */
+.cbn__cell--bg { box-shadow: none; }
 .cbn__reveal { font-size: 0; line-height: 1; min-height: 0; }
 .cbn__reveal--on { font-size: clamp(3.4rem, 22vw, 6rem); animation: cbnReveal 500ms ease-out; }
 @keyframes cbnReveal { 0% { transform: scale(0.4); opacity: 0; } 60% { transform: scale(1.15); } 100% { transform: scale(1); opacity: 1; } }
 
 /* ---------- Team Count / Team Rocket (co-op) ---------- */
 .tc__count { font-size: 3rem; font-weight: 900; color: #5a3ec7; line-height: 1; }
-.tc__dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-.tc__dot { width: 20px; height: 20px; border-radius: 50%; background: #dfe6ee; }
-/* The gauge is a bare 20x20 dot with NO content, ever, so on-vs-off is the
-   whole cue — and #7be08a against the off dot is 1.30:1, the same lightness,
-   i.e. ten identical dots to a viewer who cannot separate the hues. The
-   audited dark green is 4.21:1, which dichromacy preserves. */
-.tc__dot--on { background: #2c7a3f; }
+.tc__frame { max-width: 290px; }
+.tc__lights { display: grid; grid-template-columns: repeat(5, 40px); gap: 6px; padding: 7px 8px 12px; border-radius: 16px; }
 .tc__num { font-size: 3rem; font-weight: 900; color: #e23636; line-height: 1; margin: 2px 0; text-align: center; } /* live visible countdown */
 .rocket-art { width: 128px; margin: 0 auto; transition: transform 0.8s ease-in; }
 .rocket-art--launch { transform: translateY(-220px); opacity: 0.3; }
@@ -1412,12 +1412,14 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
 .wi__card {
   position: relative; min-height: 92px; border-radius: 18px; background: var(--card);
   box-shadow: 0 5px 14px rgba(0,0,0,0.12); padding: 6px; display: flex; align-items: center; justify-content: center;
-  transition: opacity 200ms ease;
 }
 .wi__card:active { transform: scale(0.97); }
 .wi__hero { display: block; width: 100%; max-width: 104px; margin-left: -10px; }
 .wi__item { position: absolute; right: 6px; bottom: 4px; font-size: clamp(1.5rem, 6.1vw, 2.2rem); line-height: 1; }
-.wi__card--dim { opacity: 0.32; }
+/* A card that is ruled out stays a card (a see-through one let the whole room show through
+   it): it goes flat and grey, and only what is ON it fades. */
+.wi__card--dim, .clue__pick--dim { background: #e6eaf0; box-shadow: none; }
+.wi__card--dim > *, .clue__pick--dim > * { opacity: 0.34; }
 
 /* ---------- Shape's Real Twin (3D solids) ---------- */
 .solid__shape { width: min(190px, 48vw); margin: 0 auto -6px; }
@@ -1487,13 +1489,16 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
 }
 .muncher__card:active { transform: scale(0.97); }
 .muncher__num { font-size: 3.4rem; font-weight: 900; color: #2b3a55; line-height: 1; }
-.muncher__tower { display: flex; flex-direction: column-reverse; gap: 2px; }
-.muncher__cube { width: 14px; height: 8px; border-radius: 2px; background: #5ec8ff; }
+/* one block for each, standing on the bottom of the card: a tower of ten, and the rest beside it */
+.muncher__tower { display: grid; grid-auto-flow: column; justify-content: center; align-items: end; gap: 5px; }
+.muncher__stack { display: flex; flex-direction: column-reverse; }
+.muncher__cube { display: block; width: 30px; height: 12px; border-radius: 4px; background: linear-gradient(180deg, #ffc46b 0 36%, #f59a23 36%); box-shadow: inset 0 -2px 0 rgba(120, 60, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.65); }
+.muncher__stack--ten .muncher__cube { background: linear-gradient(180deg, #7db8ff 0 36%, #2f7ff0 36%); box-shadow: inset 0 -2px 0 rgba(0, 30, 110, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.65); }
 
 /* ---------- Picture Squares (mini sudoku) ---------- */
 .sudoku__grid {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; max-width: 300px;
-  margin: 4px auto 12px; background: #cddbe8; padding: 6px; border-radius: 14px;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; max-width: 312px;
+  margin: 4px auto 12px; padding: 10px 10px 14px; border-radius: 20px;
 }
 .sudoku__cell {
   /* min-height is the iOS-14.2 (Safari 14, no aspect-ratio) fallback; <= the
@@ -1501,7 +1506,6 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
   aspect-ratio: 1 / 1; min-height: 58px; background: #fff; border-radius: 10px; display: flex; align-items: center; justify-content: center;
   font-size: clamp(1.6rem, 9vw, 2.4rem);
 }
-.sudoku__cell--blank { background: #fff7cf; box-shadow: inset 0 0 0 3px #ffd24d; }
 .sudoku__grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } /* the harder 4×4 tier */
 
 /* ---------- Finish the Word (digraphs) ---------- */
@@ -1510,11 +1514,11 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
 .digf__rest { color: #2b3a55; }
 
 /* ---------- Put the Story in Order ---------- */
-.story__track { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; margin: 4px 0 12px; } /* minmax(0,1fr): the aspect-ratio slot's auto-min must never inflate the tracks (Will-It-Fit lesson) */
+.story__track { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: 100%; margin: 4px 0 12px; padding: 11px 11px 17px; border-radius: 24px; } /* minmax(0,1fr): the aspect-ratio slot's auto-min must never inflate the tracks (Will-It-Fit lesson) */
 .story__slot {
   /* min-height = iOS-14.2 fallback (no aspect-ratio); < the ~90px slot width. */
-  aspect-ratio: 1 / 1; min-height: var(--tap); background: var(--card); border: 3px dashed #cdd6e0; border-radius: 16px;
-  display: flex; align-items: center; justify-content: center; font-size: clamp(1.8rem, 10vw, 2.6rem); font-weight: 800; color: #86919e;
+  aspect-ratio: 1 / 1; min-height: var(--tap); border-radius: 16px;
+  display: flex; align-items: center; justify-content: center; font-size: clamp(1.8rem, 10vw, 2.6rem); font-weight: 900; color: #a5742f;
 }
 
 /* ---------- The Big One (color × shape conjunction) ---------- */
@@ -1603,9 +1607,9 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
 .ns__face { width: 92px; margin: 0 auto 2px; }
 .ns__face svg { width: 100%; height: auto; display: block; }
 .ns__name { text-align: center; font-size: 1.4rem; font-weight: 800; color: #6a4bd6; margin-bottom: 4px; }
-.ns__slots { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.ns__slots { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; width: -webkit-fit-content; width: fit-content; margin: 0 auto 12px; padding: 8px 9px 14px; border-radius: 18px; }
 .ns__slot {
-  min-width: 30px; height: 44px; border-bottom: 4px solid #cdd6e0; display: inline-flex; align-items: center; justify-content: center;
+  min-width: 38px; height: 44px; display: inline-flex; align-items: center; justify-content: center;
   font-size: 2rem; font-weight: 900; color: #2b8a5b; text-transform: uppercase;
 }
 .ns__tile { text-transform: uppercase; }
@@ -1615,7 +1619,10 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
 .race__lane { display: flex; align-items: center; gap: 8px; }
 .race__rail {
   position: relative; flex: 1; height: 62px; border-radius: 16px; /* a bit of road, with a line down the middle */
-  background: repeating-linear-gradient(90deg, #fff 0 16px, rgba(255, 255, 255, 0) 16px 32px) 8px 74% / auto 4px repeat-x, linear-gradient(180deg, #b9c3d2, #a3aec0);
+  background: repeating-linear-gradient(90deg, #fff 0 16px, rgba(255, 255, 255, 0) 16px 32px) 8px 74% / auto 4px repeat-x,
+    repeating-linear-gradient(90deg, #e8433c 0 14px, #fff 14px 28px) 0 0 / auto 7px repeat-x, repeating-linear-gradient(90deg, #fff 0 14px, #e8433c 14px 28px) 0 100% / auto 7px repeat-x,
+    linear-gradient(180deg, #7d889b, #69748a);
+  box-shadow: 0 6px 14px rgba(30, 40, 60, 0.25);
 }
 .race__token { position: absolute; bottom: 5px; left: 2%; width: 82px; transition: left 0.5s ease-in-out; }
 .race__driver { position: absolute; left: 27%; bottom: 40%; width: 34px; height: 34px; } /* he sits in it: the car is drawn over him */
@@ -1932,7 +1939,7 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
     transform: var(--center, none) !important;
   }
   .memory-card.flipped, .bub .pic, .peek--open .peek__who, .house__drop { animation: none !important; }
-  .breathe__star, .coop__token, .balloon, .bub .pic, .bridge__hero, .pizza__pie .pizza__layer, .bal__pan, .wi__card, .add__group, .add__plus, .race__token { transition: none !important; }
+  .breathe__star, .coop__token, .balloon, .bub .pic, .bridge__hero, .pizza__pie .pizza__layer, .bal__pan, .add__group, .add__plus, .race__token { transition: none !important; }
   .add__scene--merge .add__group { transform: none !important; }
   .breathe--big, .balloon--float { transform: none !important; }
   .win-hero, .grow--pop, .mascot--cheer, .mascot--wiggle { animation: none !important; transform: none !important; }
@@ -2208,7 +2215,7 @@ body.hl-mode .brand { color: #ffe9b0; }
    matches nothing — the cell rule below only works because cells really are
    descendants. The first cut used the descendant form and the board stayed 300px
    while the digits grew, which is what measuring the render caught. */
-.sudoku__grid.hl-sudoku { max-width: 420px; }
+.sudoku__grid.hl-sudoku { max-width: 420px; --tray-hi: #9a5a34; --tray-lo: #74391c; --tray-lit: 0.22; } /* the tray, in the dark wood of her room */
 .hl-sudoku .sudoku__cell { background: #fffdf7; color: #b71c1c; border: 1px solid rgba(180, 120, 20, 0.3);
   font-size: clamp(1.6rem, 9vw, 3.2rem); }
 .hl-sudoku .sudoku__cell--blank { background: #fff3c9; box-shadow: inset 0 0 0 3px #d4a437; }
@@ -2551,23 +2558,17 @@ body.hl-mode .brand { color: #ffe9b0; }
 .choices--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 /* Fix the Pattern — a running strip with one interior blank. */
-.pattern__row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 10px 0 14px; }
+.pattern__row { margin: 10px 0 14px; }
 .pattern__cell {
-  font-size: clamp(1.8rem, 9vw, 2.6rem); line-height: 1; width: 1.5em; height: 1.5em;
+  font-size: clamp(1.8rem, 9vw, 2.6rem); line-height: 1; height: 1.5em;
   display: flex; align-items: center; justify-content: center;
-  border-radius: 16px; background: #fff8ec; border: 2px solid rgba(120, 170, 255, 0.22);
+  border-radius: 14px; background: #fff; box-shadow: 0 3px 0 rgba(90, 50, 10, 0.35);
 }
-.pattern__cell--blank { background: #fff2c9; border-style: dashed; border-color: #f0b860; }
-/* What Comes Next's ❓ slot. It MUST come after `.pattern__cell`: both are one
-   class at (0,1,0) on the same element, so SOURCE ORDER decides the background.
-   Declared above it — where it sat for its whole life — this never painted
-   once. */
-.pattern__q { background: #fff3b0; }
 
 /* Finish the Grid — 2×2 attribute matrix. */
 .mtx__grid {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
-  width: min(64vw, 240px); margin: 8px auto 14px;
+  width: min(68vw, 262px); margin: 8px auto 14px; padding: 11px 11px 17px; border-radius: 26px;
 }
 .mtx__cell {
   /* min-height = iOS-14.2 fallback (no aspect-ratio); < the ~97px cell width. */
@@ -2575,7 +2576,6 @@ body.hl-mode .brand { color: #ffe9b0; }
   border: 2px solid rgba(120, 170, 255, 0.22); display: flex; align-items: center; justify-content: center;
   font-size: 2rem;
 }
-.mtx__cell--blank { background: #fff2c9; border-style: dashed; border-color: #f0b860; }
 .mtx__cell svg, .mtx__choice svg { width: 82%; height: 82%; display: block; }
 .mtx__choice { padding: 8px; }
 .mtx__choice svg { height: clamp(68px, 22vw, 92px); width: 100%; } /* as big as in the grid, so big means big */
@@ -2597,12 +2597,11 @@ body.hl-mode .brand { color: #ffe9b0; }
 
 /* Build the Sentence — scene, growing line, word tiles. */
 .sb__scene { text-align: center; font-size: clamp(2.4rem, 14vw, 3.4rem); margin: 4px 0 6px; }
-.sb__line { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; min-height: 1.6em; margin-bottom: 10px; }
+.sb__line { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; width: -webkit-fit-content; width: fit-content; max-width: 100%; margin: 0 auto 10px; padding: 9px 10px 15px; border-radius: 18px; }
 .sb__slot {
-  font-size: clamp(1.1rem, 5.5vw, 1.5rem); font-weight: 800; color: #b7c6d6;
-  padding: 4px 10px; border-radius: 12px; border: 2px dashed rgba(120, 170, 255, 0.3);
+  font-size: clamp(1.1rem, 5.5vw, 1.5rem); font-weight: 800; color: #1d5fe0; line-height: 1.5;
+  min-width: 56px; min-height: 1.5em; box-sizing: content-box; padding: 4px 8px; border-radius: 12px; text-align: center;
 }
-.sb__slot--filled { color: #2b6cff; border-style: solid; background: #eef4ff; }
 .sb__tiles { display: flex; flex-wrap: wrap; justify-content: center; width: 100%; } /* margins, not flex-gap: dropped on iOS 14.2 (audit) */
 .sb__tiles > * { margin: 8px; }
 .sb__tile { min-width: 88px; flex: 0 1 auto; font-size: clamp(1.1rem, 5.5vw, 1.5rem); font-weight: 800; padding: 0 14px; }
@@ -2630,12 +2629,7 @@ body.hl-mode .brand { color: #ffe9b0; }
   border-radius: 16px; background: #fff8ec; border: 2px solid rgba(120, 170, 255, 0.3);
 }
 .clue__plus { font-size: clamp(1.4rem, 7vw, 2rem); font-weight: 900; color: #7a6a3a; }
-.clue__pick { font-size: clamp(2rem, 11vw, 3.6rem); transition: opacity 300ms ease, filter 300ms ease; }
-.clue__pick--dim { opacity: 0.28; filter: grayscale(0.6); }
-
-@media (prefers-reduced-motion: reduce) {
-  .clue__pick { transition: none !important; }
-}
+.clue__pick { font-size: clamp(2rem, 11vw, 3.6rem); }
 
 /* ================= Road to 140 — Wave 4 ================= */
 /* Who Eats This? — the food on show. */
@@ -2889,7 +2883,7 @@ body.hl-mode .brand { color: #ffe9b0; }
 
 /* ================= Road to 180 — Set 2, Wave 7 ================= */
 /* Toggle-to-match grids (Copy My Picture / Finish the Butterfly / Peek & Copy). */
-.cg__model { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; width: 144px; margin: 4px auto 4px; }
+.cg__model { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; width: 152px; padding: 8px 8px 11px; border-radius: 18px; margin: 4px auto 4px; }
 /* min-height is the iOS-14.2 fallback: Safari 14 has NO aspect-ratio (added in
    Safari 15), so a contentless aspect-ratio-only cell collapses to a sliver on
    Josh's iPad. Every contentless square in this file pairs the two. */
@@ -2899,7 +2893,7 @@ body.hl-mode .brand { color: #ffe9b0; }
    cell grew to 102px and on an iPhone 17 Pro opened from its home screen
    (402x874, the Dynamic Island taking 62px at the top) the grid's bottom row
    ran past the bottom of the screen in all three toggle games. */
-.cg__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: 100%; max-width: 320px; margin: 0 auto; }
+.cg__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: 100%; max-width: 306px; margin: 0 auto; padding: 10px 10px 15px; border-radius: 28px; }
 .tg__cell { display: block; padding: 0; background: none; min-height: var(--tap); border-radius: 24px; }
 .tg__cell:active .pic { transform: scale(0.95); }
 /* A TWO-TONE ring, because this one cell can be either surface: a pale card or
@@ -2913,7 +2907,7 @@ body.hl-mode .brand { color: #ffe9b0; }
 .mh__fold { text-align: center; font-size: 1.8rem; border-top: 3px dashed #c9a0e0; margin: 6px auto 8px; width: 60%; line-height: 0.1; }
 
 /* Peek & Copy — the model hides under a cap you tap to peek. */
-.pc__model { transition: opacity 0.2s; }
+.pc__model { width: 130px; transition: opacity 0.2s; }
 .pc__hidden { opacity: 0; }
 .pc__cap + .cg__grid { max-width: 288px; }
 .pc__cap { display: block; margin: 0 auto 10px; width: 170px; min-height: 78px; font-size: 1.2rem; font-weight: 800; border-radius: 18px; border: 2px solid rgba(120,170,255,0.3); background: linear-gradient(180deg,#fff,#eef4ff); }
@@ -2976,7 +2970,8 @@ body.hl-mode .brand { color: #ffe9b0; }
 /* ================= Road to 180 — Set 2, Wave 8 ================= */
 /* Name Balloon Hunt — a name label + slots (reused from name-spell) + balloons. */
 .nh__name { text-align: center; font-size: 1.4rem; font-weight: 800; color: #5b3fd6; margin: 2px 0 6px; }
-.nh__slots { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.nh__slots { padding: 6px 8px 11px; margin-bottom: 8px; }
+.nh__slots .ns__slot { height: 36px; font-size: 1.7rem; }
 
 /* Grow a Flower — a pot that visibly advances, two supply buttons. */
 .plant__pot { width: min(68vw, 280px, 29vh); margin: 0 auto; text-align: center; font-size: clamp(3.4rem, 20vw, 5rem); }
@@ -2998,9 +2993,9 @@ body.hl-mode .brand { color: #ffe9b0; }
 .cw__station { font-size: clamp(2.2rem, 12vw, 3rem); }
 
 /* Team Puzzle — a 2x2 board of slots + a tray of pieces (mechanic A). */
-.tp__board { display: grid; grid-template-columns: repeat(2, 88px); grid-template-rows: repeat(2, 88px); gap: 6px; justify-content: center; margin: 8px auto 14px; }
+.tp__board { display: grid; grid-template-columns: repeat(2, 78px); grid-template-rows: repeat(2, 78px); gap: 9px; justify-content: center; width: -webkit-fit-content; width: fit-content; margin: 4px auto 10px; padding: 9px 9px 15px; border-radius: 24px; }
 .tp__slot {
-  width: 88px; height: 88px; border-radius: 16px; display: flex; align-items: center; justify-content: center;
+  width: 78px; height: 78px; border-radius: 16px; display: flex; align-items: center; justify-content: center;
   font-size: 2.6rem; background: rgba(255, 255, 255, 0.4); border: 3px dashed rgba(120, 170, 255, 0.5);
   color: rgba(90, 110, 140, 0.3); filter: grayscale(1); cursor: pointer;
 }

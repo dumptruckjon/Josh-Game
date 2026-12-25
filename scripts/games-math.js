@@ -180,7 +180,7 @@
         api.setPrompt("Count by " + step + "s. Which is missing?", ["👀", "🐸", "❓"]);
         api.speak();
 
-        path.innerHTML = "";
+        path.innerHTML = ""; path.style.setProperty("--n", L.perRow(len));
         r.sequence.forEach((v, i) => {
           const isQ = i === r.hideIndex;
           path.appendChild(api.el("span", { class: "hop__stone" + (isQ ? " hop__stone--q" : "") }, [isQ ? "❓" : String(v)]));
@@ -434,7 +434,12 @@
       // friend, then the child taps it to COUNT (a second thought per round, and
       // the transformation IS the concept: "add" = put them together and count).
       function merge(sum) {
-        choices.innerHTML = ""; // consume the choices
+        // his number stays, ringed, under the friend it turned out to be; the other two go (and leave
+        // their room, so nothing on the screen moves)
+        [...choices.children].forEach((b) => {
+          delete b.dataset.correct; b.disabled = true;
+          if (b.textContent === String(sum)) b.classList.add("is-right"); else b.style.visibility = "hidden";
+        });
         scene.classList.add("add__scene--merge");
         api.say("Put them together");
         setTimeout(() => {
@@ -712,7 +717,6 @@
       // number that disappears. The fill is the round's BEAT: the round is over
       // at the tap, and the celebration and the next round follow the fill.
       function fillToTen(have) {
-        choices.innerHTML = "";
         const beat = (10 - have) * 140 + 200;
         round += 1;
         if (round >= ROUNDS) api.win({ say: "You made ten!", after: beat });
@@ -898,8 +902,8 @@
       api.stage.append(gator, cards);
 
       function card(n, correct) {
-        const dots = api.el("div", { class: "muncher__tower", aria: { hidden: "true" } });
-        for (let i = 0; i < n; i++) dots.appendChild(api.el("span", { class: "muncher__cube" }));
+        const stack = (k, ten) => api.el("span", { class: "muncher__stack" + (ten ? " muncher__stack--ten" : "") }, Array.from({ length: k }, () => api.el("span", { class: "muncher__cube" })));
+        const dots = api.el("div", { class: "muncher__tower", aria: { hidden: "true" } }, n > 10 ? [stack(10, true), stack(n - 10)] : [stack(n, n === 10)]);
         const b = api.el("button", {
           class: "muncher__card tap", type: "button",
           dataset: correct ? { correct: "1" } : {}, aria: { label: String(n) },

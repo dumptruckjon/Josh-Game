@@ -17621,3 +17621,14 @@ When a rule is about what he SEES, ask it of every way a thing reaches the scree
 written is the first picture of all**: with scripts off, the front door was nine emojis, and it stayed so until
 sixty scripts had run. Test the page with no script. (4) 250 downloads at once make the one he is waiting for
 the last. A few at a time, what the menus wear first.
+
+**THE PLAINEST BOARDS, AND A LIVE CHECK THAT COULD NOT SAY WHY (2026-12; PLAN_TOYS.md, part 35).** (1) **Photograph
+every game side by side again after a big change**: with everything else a toy, the white squares on a pale room were what
+looked old, and one wooden tray in the stylesheet fixed twenty-odd games. (2) **Do not make a card see-through to say "not
+this one"** when there is a room behind it: grey the card and fade what is on it. (3) **What he tapped must stay where he
+tapped it**: emptying the choices in the same tap slid the whole board into the gap. (4) **Run #647's live check went red on
+one map that never opened, and the log said only that.** An error page has a body, so the check for missing scripts took it
+for the script; and a second try at an address with a # in it loads nothing at all. tests/helpers.js watches the page's own
+traffic now, really leaves before it tries again, and every wait that runs out says what the page was showing. (5) Every
+test window on the live site was a new phone sending for all 25MB of pictures; there it has no service worker unless its
+test asks for one (one test in offline.test.js does, and checks every picture was stored).

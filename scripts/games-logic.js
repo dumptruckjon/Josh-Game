@@ -75,7 +75,7 @@
         api.setPrompt("What comes next?", ["👀", "➡️", "❓"]);
         api.speak();
 
-        seqEl.innerHTML = "";
+        seqEl.innerHTML = ""; seqEl.style.setProperty("--n", L.perRow(sequence.length + 1));
         sequence.forEach((tok) => seqEl.appendChild(api.el("span", { class: "pattern__cell", text: tok })));
         seqEl.appendChild(api.el("span", { class: "pattern__cell pattern__q", text: "❓" }));
 
@@ -840,7 +840,7 @@
         const r = L.makePatternFix(pair, allTokens);
         api.setPrompt("What is missing in the middle?", ["🔁", "❓", "🧩"]);
         api.speak();
-        row.innerHTML = "";
+        row.innerHTML = ""; row.style.setProperty("--n", L.perRow(r.cells.length));
         r.cells.forEach((tok, i) => {
           if (i === r.blankIdx) row.appendChild(api.el("span", { class: "pattern__cell pattern__cell--blank", aria: { hidden: "true" } }, ["❓"]));
           else row.appendChild(api.el("span", { class: "pattern__cell", aria: { hidden: "true" } }, [tok]));
