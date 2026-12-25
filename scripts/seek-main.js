@@ -120,6 +120,7 @@
     clearLater();
     try { global.localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* ignore */ }
     if (home) paintDoors();
+    if (global.JoshStickers) global.JoshStickers.clearCups("seek");
     return had;
   }
 
@@ -189,6 +190,7 @@
     for (const id of timers) global.clearTimeout(id);
     timers.clear();
     for (const f of doc.querySelectorAll(".seek-fly")) f.parentNode.removeChild(f);
+    if (global.JoshStickers) global.JoshStickers.drop(play); // a gold cup still in the air goes with them
   }
 
   // ---- Screens -------------------------------------------------------------------
@@ -209,6 +211,7 @@
         '<h1 class="game__title seek-title">Seek &amp; Find</h1>' +
         '<button class="btn-round game__hear seek-homehear" type="button" aria-label="Hear it again">👂</button>' +
       "</div>" +
+      '<div class="cup-stand" data-cup="seek:all" role="img" aria-label="Every place"></div>' + // his gold cup, once he has finished a picture in every place
       '<div class="seek-extras">' +
         '<button class="seek-extra seek-surprise tap" type="button" aria-label="Surprise! A place picked for you"><span class="seek-extra__pic" data-pic="home:1" aria-hidden="true">🎲</span><span class="seek-extra__label">Surprise!</span></button>' +
         '<button class="seek-extra seek-nightbtn tap" type="button" aria-label="Night hunt: find things with a flashlight"><span class="seek-extra__pic" data-pic="games:13" aria-hidden="true">🔦</span><span class="seek-extra__label">Night Hunt</span></button>' +
@@ -235,6 +238,7 @@
     home.querySelector(".seek-albumbtn").addEventListener("click", () => { location.hash = "#seek-album"; });
     home.querySelector(".seek-exit").addEventListener("click", () => { location.hash = ""; });
     home.querySelector(".seek-homehear").addEventListener("click", () => say(D.SAY.pick));
+    if (global.JoshStickers) global.JoshStickers.cupSets("seek", () => ({ won: D.PLACES.filter((p) => save.stars[p.id] > 0).length, all: D.PLACES.length }));
     const doors = home.querySelector(".seek-doors");
     for (const p of PLACES) {
       const b = doc.createElement("button");
@@ -938,6 +942,8 @@
     win.__shownAt = now();
     paintStory();
     paintNight();
+    const mine = run;
+    if (!restored && global.JoshStickers) global.JoshStickers.giveCup("seek:all", { on: play, to: play.querySelector(".seek-back"), live: () => run === mine && playVisible(), later, say, tone, wait: 1600 });
   }
   function hideWin() { if (win) win.hidden = true; }
 
@@ -970,6 +976,7 @@
         doc.body.classList.remove("in-game");
         if (syncSave()) run = null; // another tab reset it: nothing parked here survives
         paintDoors();
+        if (global.JoshStickers) global.JoshStickers.paintCups(home, true);
         stand(home);
         home.hidden = false;
         home.__shownAt = now();

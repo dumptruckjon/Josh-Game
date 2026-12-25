@@ -102,6 +102,7 @@
     save.gen = Math.max(Date.now(), disk.gen + 1, S().gen + 1);
     own.clear();
     try { global.localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* ignore */ }
+    if (global.JoshStickers) global.JoshStickers.clearCups("town");
     return had;
   }
   const starsOf = (w, l) => S().stars[keyOf(w, l)] || 0;
@@ -114,7 +115,8 @@
     timers.add(t);
     return t;
   }
-  function clearLater() { for (const t of timers) clearTimeout(t); timers.clear(); }
+  // (and a gold cup still in the air goes with them)
+  function clearLater() { for (const t of timers) clearTimeout(t); timers.clear(); if (global.JoshStickers) global.JoshStickers.drop(play); }
 
   // ---- Screens -----------------------------------------------------------------
   let hub = null, play = null, built = false;
@@ -147,6 +149,8 @@
   function build() {
     if (built || !$("screens")) return;
     built = true;
+    // Every level of a world finished: its gold cup, on its door here
+    if (global.JoshStickers) global.JoshStickers.cupSets("town", (id) => { const w = worldOf(id); return { won: w ? w.levels.filter((l) => starsOf(w, l) > 0).length : 0, all: w ? w.levels.length : 0 }; });
     hub = screen("screen-town-home", "town-hub",
       bar("🚪", "Back to the front door", "New Worlds") +
       '<div class="town-doors" role="list"></div>' +
@@ -157,7 +161,7 @@
       global.JoshGate.ask({
         label: "Grown-ups: start the new worlds over",
         msg: "This clears every ⭐ in the new worlds.<br>Type <b>reset</b> to confirm.",
-        confirm: () => { resetProgress(); paintHub(); return "The new worlds are fresh again."; },
+        confirm: () => { resetProgress(); paintHub(); wearCups(); return "The new worlds are fresh again."; },
       });
     });
     for (const w of WORLDS) {
@@ -208,9 +212,15 @@
       b.style.setProperty("--town-color", w.color || "#fff3c4");
       b.style.setProperty("--edge", global.JoshLogic.darker(w.color || "#fff3c4", 0.78));
       b.dataset.world = w.id;
+      b.dataset.cup = "town:" + w.id;
       b.addEventListener("click", () => { location.hash = "#town-" + w.id; });
       g.appendChild(b);
     }
+  }
+  // The gold cups, once the hub's doors are up (`arrive`: he has just come to it).
+  function wearCups(arrive) {
+    if (global.JoshStickers) global.JoshStickers.paintCups(hub, arrive);
+    if (global.JoshToys && global.JoshToys.wear) global.JoshToys.wear(hub);
   }
   function paintWorld(w) {
     const g = homes[w.id].querySelector(".town-levels");
@@ -407,6 +417,7 @@
           play.querySelector(".town-next").setAttribute("aria-label", last ? "Back to the levels" : "Next");
           fitParty();
           try { p.scrollIntoView({ block: "nearest", behavior: reduce() ? "auto" : "smooth" }); } catch (e) { /* ignore */ }
+          if (global.JoshStickers) global.JoshStickers.giveCup("town:" + w.id, { on: play, to: play.querySelector(".town-back"), live: () => me === run && visible(play), later, say: sayLive, tone: (f, o) => { const v = A(); if (v) v.tone(f, o); }, wait: 1300 });
         }, 900);
       },
     };
@@ -466,6 +477,7 @@
         doc.body.classList.remove("in-game");
         paintHub();
         if (global.JoshToys) global.JoshToys.place("glade", hub);
+        wearCups(true);
         show(hub);
         spoken = "Pick a world!";
         later(() => { if (visible(hub)) sayLive(spoken); }, 300);
@@ -505,7 +517,7 @@
   global.Town = Town;
   global.addEventListener("storage", (e) => {
     if (e.key !== KEY || !syncSave()) return;
-    if (visible(hub)) paintHub();
+    if (visible(hub)) { paintHub(); wearCups(); }
     for (const w of WORLDS) if (visible(homes[w.id])) paintWorld(w);
   });
 

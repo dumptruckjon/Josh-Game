@@ -113,6 +113,7 @@
     mine.clear();
     try { global.localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* ignore */ }
     if (home) paintShelf();
+    if (global.JoshStickers) global.JoshStickers.clearCups("jig");
     return had;
   }
 
@@ -135,6 +136,7 @@
     for (const id of timers) global.clearTimeout(id);
     timers.clear();
     hintId = null;
+    if (global.JoshStickers) global.JoshStickers.drop(play); // a gold cup still in the air goes with them
     // whatever a cancelled timer would have tidied away goes with it
     hideGhost();
     if (!play) return;
@@ -186,6 +188,7 @@
         '<h1 class="game__title jig-title">Puzzles</h1>' +
         '<button class="btn-round game__hear jig-homehear" type="button" aria-label="Hear it again">👂</button>' +
       "</div>" +
+      '<div class="cup-stand" data-cup="jig:all" role="img" aria-label="All the puzzles"></div>' + // his gold cup, once every puzzle is finished
       '<div class="jig-shelf" role="list" aria-label="Puzzles"></div>' +
       '<button class="reset-stars jig-reset" id="jig-reset" type="button" data-adult="1" aria-label="Grown-ups: start the puzzles over">⚙️ Grown-ups</button>';
     screens.appendChild(home);
@@ -217,6 +220,7 @@
       shelf.appendChild(b);
     }
     guardEcho(home);
+    if (global.JoshStickers) global.JoshStickers.cupSets("jig", () => ({ won: PUZZLES.filter((p) => save.stars[p.id] > 0).length, all: PUZZLES.length }));
 
     play = doc.createElement("section");
     play.id = "screen-jig-play";
@@ -752,6 +756,7 @@
     }
     mineNow.p.tune.forEach((f, q) => later(() => tone(f, { type: "triangle", duration: 0.26, gain: 0.2 }), 900 + q * 190));
     say(mineNow.p.cheer);
+    if (global.JoshStickers) global.JoshStickers.giveCup("jig:all", { on: play, to: play.querySelector(".jig-back"), live: () => st === mineNow && up(play), later, say, tone, wait: 2600 });
   }
 
   // ---- Help: the first time, and after a long quiet while ------------------------------
@@ -824,7 +829,8 @@
         doc.body.classList.remove("in-game");
         if (syncSave()) st = null;     // another tab started the puzzles over
         paintShelf();
-        if (global.JoshToys) global.JoshToys.place("puzzle", home);
+        if (global.JoshStickers) global.JoshStickers.paintCups(home, true);
+        if (global.JoshToys) { global.JoshToys.place("puzzle", home); global.JoshToys.wear(home); }
         home.hidden = false;
         home.__shownAt = now();
         global.scrollTo(0, 0);
