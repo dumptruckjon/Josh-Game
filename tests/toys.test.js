@@ -4776,6 +4776,121 @@ test("🦒 a zoo for ZOO and a big 3 for THREE; the animal he is asked about is 
   assert.equal(old[1], old[0], "the home's own emoji");
 }));
 
+// ---- PLAN_TOYS part 47: what happened, as a picture ----
+// "Raegar's block tower fell down" was "🧱 ⬇️": a grown-up can read that, a four-year-old cannot.
+test("💛 How Do They Feel? and Kind Helpers: every story is told by its own picture, big and whole, with room for the answers; and if it never comes the emojis tell it", onNewPhone(async (page) => {
+  const GAMES = { feelings: ["makeFeeling", "FEELING_STORIES", 9], "kind-helpers": ["makeKindness", "KINDNESS", 6] };
+  const deal = (id, k) => page.evaluate(([id, maker, list, k]) => {
+    const L = window.JoshLogic, was = window["__" + maker] || (window["__" + maker] = L[maker]);
+    const n = window.JoshContent[list].length, rest = Array.from({ length: n }, (x, i) => i).filter((i) => i !== k); // (all but this one "asked already")
+    L[maker] = maker === "makeFeeling" ? (f, s) => was(f, s, undefined, rest) : (s) => was(s, undefined, rest);
+    document.getElementById("screen-" + id).__start();
+  }, [id, GAMES[id][0], GAMES[id][1], k]);
+  for (const id of Object.keys(GAMES)) {
+    const S = "#screen-" + id + " ", list = await page.evaluate((l) => window.JoshContent[l], GAMES[id][1]);
+    assert.equal(list.length, GAMES[id][2], "fixture: every story of " + id);
+    await go(page, id);
+    for (const [k, story] of list.entries()) {
+      await deal(id, k);
+      await settles(async () => ((await worn(page, S + ".fl__scene")) || {}).painted, true, story.say + " is painted");
+      const v = await worn(page, S + ".fl__scene"), at = +/:(\d+)/.exec(story.pic)[1];
+      assert.deepEqual([v.sheet, v.k], ["stories", at], story.say);
+      assert.ok(v.w >= 300 && v.left >= 0 && v.right <= 402 && Math.abs(v.w / v.h - 1.4) < 0.02, "big, whole and its own shape: " + JSON.stringify(v));
+      const r = await page.evaluate((S) => {
+        const d = document.documentElement, s = document.querySelector(S + ".fl__scene").getBoundingClientRect(), b = [...document.querySelectorAll(S + ".choice")].map((e) => e.getBoundingClientRect());
+        return { said: document.querySelector(S + ".game__promptText").textContent, over: d.scrollHeight - innerHeight, clear: b.every((x) => x.top >= s.bottom - 0.5), last: Math.max(...b.map((x) => x.bottom)), row: new Set(b.map((x) => Math.round(x.top))).size, n: b.length };
+      }, S);
+      assert.ok(r.n === 3 && r.row === 1 && r.clear && r.over <= 0 && r.last <= 874 - INSET.bottom, story.say + " fits his phone, its three answers under it: " + JSON.stringify(r));
+    }
+    // …and one is played with a finger: the next story brings its own picture
+    const before = (await worn(page, S + ".fl__scene")).k;
+    await page.evaluate((g) => { window.JoshLogic[g] = window["__" + g]; }, GAMES[id][0]);
+    await pause(page);
+    await page.locator(S + '.choice[data-correct="1"]').tap();
+    await page.waitForFunction(([S, k]) => { const c = document.querySelector(S + ".fl__scene .cover"); return c && +c.dataset.cover !== k; }, [S, before], { timeout: 6000 });
+  }
+  await page.route(/toys\/stories\.webp/, (r) => r.abort());
+  await page.addInitScript(() => { Object.defineProperty(window, "JoshToys", { configurable: true, set(v) { v.PATIENCE_MS = 50; Object.defineProperty(window, "JoshToys", { value: v, writable: true }); } }); });
+  await page.reload({ waitUntil: "load" });
+  await go(page, "feelings");
+  await page.waitForFunction(() => { const o = document.querySelector("#screen-feelings .fl__scene .cover__old"); return o && getComputedStyle(o).visibility !== "hidden" && +getComputedStyle(o).opacity > 0.9; }, null, { timeout: 9000 });
+  const old = await page.evaluate(() => { const o = document.querySelector("#screen-feelings .fl__scene .cover__old"), b = o.getBoundingClientRect(), s = document.querySelector("#screen-feelings .fl__scene").getBoundingClientRect(); return [window.JoshContent.FEELING_STORIES.some((x) => x.pic.split("|")[1] === o.textContent), b.left >= s.left - 1 && b.right <= s.right + 1, s.height > 200]; });
+  assert.deepEqual(old, [true, true, true], "the story's own emojis, in the same room");
+}));
+
+test("🔢 things he counts are big: every one at least 44px wide on his phone, none on another, all on their mat, with the fullest round there is", onNewPhone(async (page) => {
+  // [the game, its maker, the fullest round it can deal, what holds them, one of them, how many in a row]
+  const GAMES = [
+    ["take-away", "makeTakeAway", { start: 9, minus: 4, answer: 5, choices: [{ n: 5, correct: true }, { n: 4 }, { n: 6 }] }, ".take__scene", ".take__obj", 5],
+    ["about-five", "makeAboutFive", { n: 8, answerIdx: 1 }, ".af__scene", ".af__item", 4],
+    ["category-count", "makeCategoryCount", null, ".catcount__scene", ".catcount__item", 4],
+    ["find-count", "makeFindCount", null, ".find__field", ".find__dot", 5],
+    ["rescue", null, null, ".find__field", ".find__dot", 5],
+    ["which-more", "makeCompare", { a: 7, b: 6, moreLeft: true, answer: "left" }, ".more__panel", ".more__dot", 3],
+    ["silly-match", null, null, ".silly__card", "span[class^=silly__]", 1],
+  ];
+  for (const [id, maker, round, field, one, row] of GAMES) {
+    await go(page, id);
+    await page.evaluate(([id, maker, round]) => {
+      const L = window.JoshLogic, was = maker && L[maker], s = document.getElementById("screen-" + id);
+      if (round) { L[maker] = () => round; try { s.__start(); } finally { L[maker] = was; } return; }
+      // five of the kind and five others; the last round of a crowd has twenty in it
+      if (maker === "makeCategoryCount") { L[maker] = (cats) => { let r; do r = was(cats); while (r.cells.length < 10); return r; }; try { s.__start(); } finally { L[maker] = was; } return; }
+      if (maker) { L[maker] = (pool) => was(pool, 20); try { s.__start(); } finally { L[maker] = was; } }
+    }, [id, maker, round]);
+    if (id === "rescue") for (let k = 1; k <= 4; k++) {
+      await page.evaluate(() => document.querySelector('#screen-rescue [data-correct="1"]').click());
+      await settles(() => page.evaluate(() => (document.querySelector('#screen-rescue [data-correct="1"]') ? document.querySelectorAll("#screen-rescue .find__dot").length : 0)), 12 + 2 * k, "round " + (k + 1) + " of the rescue");
+    }
+    const Q = "#screen-" + id + " ", see = () => page.evaluate(([Q, field, one]) => {
+      const f = document.querySelector(Q + field), m = f.getBoundingClientRect(), d = document.documentElement;
+      const ones = [...f.querySelectorAll(one)], at = ones.map((e) => { const p = e.querySelector(".thing__new, .cover__new") || e, b = p.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width, h: b.height }; });
+      let on = 0; at.forEach((a, i) => at.slice(i + 1).forEach((b) => { if (Math.min(a.r, b.r) - Math.max(a.l, b.l) > 3 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 3) on += 1; }));
+      const rows = {}; ones.forEach((e) => { const t = Math.round(e.getBoundingClientRect().top); rows[t] = (rows[t] || 0) + 1; });
+      return { n: at.length, small: Math.min(...at.map((a) => Math.min(a.w, a.h))), on, out: at.filter((a) => a.l < m.left - 6 || a.r > m.right + 6 || a.t < m.top - 6 || a.b > m.bottom + 6).length, rows: Object.values(rows), over: d.scrollHeight - innerHeight };
+    }, [Q, field, one]);
+    await settles(async () => (await see()).small >= 44, true, id + ": the pictures are here, and big: " + JSON.stringify(await see()));
+    const v = await see();
+    assert.ok(v.on === 0 && v.out === 0 && v.over <= 0, id + ": apart, on the mat, and the page does not scroll: " + JSON.stringify(v));
+    assert.equal(v.rows[0], row, id + ": " + row + " in a row (" + v.rows + ")");
+    if (id !== "category-count") assert.equal(v.n, { "take-away": 9, "about-five": 8, "which-more": 7, "silly-match": 2 }[id] || 20, id + ": the fullest round");
+  }
+}));
+
+test("🍪 Fair Shares: the most there is to share fits, big, and the plates stand still under his finger until every one is given", onNewPhone(async (page) => {
+  await go(page, "fair-share");
+  await page.evaluate(() => { const L = window.JoshLogic, was = L.makeFairShare; L.makeFairShare = () => ({ friends: 3, per: 3, total: 9 }); try { document.getElementById("screen-fair-share").__start(); } finally { L.makeFairShare = was; } });
+  const Q = "#screen-fair-share ", see = () => page.evaluate((Q) => {
+    const box = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map((x) => Math.round(x * 2) / 2); }, plates = [...document.querySelectorAll(Q + ".fs__plate")];
+    const pile = [...document.querySelectorAll(Q + ".fs__pile .thing__new")].map((e) => e.getBoundingClientRect().width);
+    // what each has been given is on his own plate
+    const off = plates.filter((p) => { const a = p.getBoundingClientRect(); return [...p.querySelectorAll(".thing__new")].some((e) => { const b = e.getBoundingClientRect(); return b.left < a.left - 1 || b.right > a.right + 1 || b.bottom > a.bottom + 1; }); }).length;
+    return { left: pile.length, small: Math.min(...pile, 999), plates: plates.map(box).join("|"), row: new Set(plates.map((p) => Math.round(p.getBoundingClientRect().top))).size, faces: Math.min(...plates.map((p) => p.querySelector(".fs__face").getBoundingClientRect().width)), given: plates.map((p) => p.querySelectorAll(".thing").length).join(), off, over: document.documentElement.scrollHeight - innerHeight };
+  }, Q);
+  await settles(async () => { const v = await see(); return v.left === 9 && v.small > 0; }, true, "nine to share, painted");
+  const first = await see();
+  assert.ok(first.small >= 46 && first.faces >= 64 && first.row === 1 && first.over <= 0, "big, and three plates side by side: " + JSON.stringify(first));
+  for (let k = 1; k <= 9; k++) {
+    await pause(page);
+    await page.locator(Q + '.fs__plate[data-correct="1"]').tap();
+    await settles(async () => { const v = await see(); return k < 9 ? v.left : v.given; }, k < 9 ? 9 - k : "3,3,3", "treat " + k + " is given");
+    await page.waitForTimeout(260); // (the plate's own little hop is over)
+    const v = await see();
+    if (k < 9) assert.ok(v.plates === first.plates && v.off === 0 && v.over <= 0, "treat " + k + ": the plates stand still, and hold it: " + JSON.stringify([first.plates, v]));
+  }
+}));
+
+test("🥁 while the drums play for him they are darker, never see-through (there is a room behind them), and full bright when it is his turn", onNewPhone(async (page) => {
+  for (const id of ["copy-beat", "hl-echo"]) {
+    const Q = "#screen-" + id + " .cb__drum", look = () => page.evaluate((q) => [...document.querySelectorAll(q)].map((b) => { let o = 1; for (let e = b; e && e.classList && !e.classList.contains("screen"); e = e.parentElement) o *= +getComputedStyle(e).opacity; return [o, getComputedStyle(b).filter, b.classList.contains("cb__drum--wait")]; }), Q);
+    await go(page, id);
+    await page.waitForFunction((q) => document.querySelectorAll(q + ".cb__drum--wait").length === 3, Q);
+    for (const [o, f, wait] of await look()) assert.ok(wait && o === 1 && /^brightness\(0\.[78]\d*\)$/.test(f), id + ": his turn has not come: " + [o, f]);
+    await page.waitForFunction((q) => document.querySelector(q + "[data-correct]") && !document.querySelector(q + ".cb__drum--wait"), Q, { timeout: 9000 });
+    for (const [o, f] of await look()) assert.deepEqual([o, f], [1, "none"], id + ": his turn");
+  }
+}));
+
 test("⭐ a grown-up's reset leaves no new stickers behind, and never touches Grandma's", onNewPhone(async (page) => {
   for (const id of ["odd-one-out", "hl-riddle"]) assert.ok(await winNow(page, id), id);
   await go(page, "home");

@@ -866,9 +866,9 @@
   });
 
   // ================= Road to 180 — Set 2, Wave 6 =================
-  // ---- Count the Animals (categorize-then-count: filter, THEN count) ----
+  // ---- Sort and Count (categorize-then-count: filter, THEN count) ----
   F.register({
-    id: "category-count", icon: "🦓", title: "Count the Animals", skill: "categorize then count [W]",
+    id: "category-count", icon: "🦓", title: "Sort and Count", skill: "categorize then count [W]",
     start(api) {
       const L = window.JoshLogic;
       const ROUNDS = 4; let round = 0, asked = [];
@@ -904,9 +904,9 @@
     },
   });
 
-  // ---- Find the Tiniest (size discrimination; uniform hit box, varying glyph) ----
+  // ---- Big or Tiny? (size discrimination; uniform hit box, varying glyph) ----
   F.register({
-    id: "smallest-hunt", icon: "🔬", title: "Find the Tiniest", skill: "size discrimination [M]",
+    id: "smallest-hunt", icon: "🔬", title: "Big or Tiny?", skill: "size discrimination [M]",
     start(api) {
       const L = window.JoshLogic;
       const ROUNDS = 4; let round = 0, lastAsk = null;

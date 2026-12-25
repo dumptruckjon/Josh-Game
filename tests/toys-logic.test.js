@@ -106,6 +106,9 @@ test("🧸 the page's table and the tool that draws the sheets agree, frame for 
   assert.deepEqual(fns("LYING").concat(fns("STANDING")), HR.WAYS, "the ways through a place, in one order");
   assert.equal(HR.WAYS.indexOf("lift"), fns("LYING").length, "…and the page knows which of them stand up");
   seen.gobways = { w: +gw[1], h: +gw[2], n: HR.WAYS.length, cols: +gw[3] };
+  // …and the scenes of How Do They Feel? and Kind Helpers
+  const st = read("tools/story-art.py"), sm = /^@A\.toy\((\d+), (\d+), len\(STORIES\), (\d+)\)\ndef t_stories/m.exec(st);
+  seen.stories = { w: +sm[1], h: +sm[2], n: /^STORIES = "([\w ]+)"/m.exec(st)[1].split(" ").length, cols: +sm[3] };
   assert.deepEqual(seen, drawn, "the same toys, the same frames");
   assert.deepEqual([...py.matchAll(/^@place\ndef p_(\w+)/gm)].map((m) => m[1]).sort(), T.PLACES.slice().sort(), "the same places");
 });
@@ -135,7 +138,7 @@ test("🧸 every toy and place is used by a game, every one a game asks for exis
     assert.ok(/^\p{Extended_Pictographic}|^3/u.test(e), `${id}:${k} has an emoji to stand in (${e})`);
     (places_[id] = places_[id] || new Set()).add(k);
   }
-  assert.deepEqual(Object.keys(places_).sort(), ["dens", "grow"], "fixture: the pictures named outright were found");
+  assert.deepEqual(Object.keys(places_).sort(), ["dens", "grow", "stories"], "fixture: the pictures named outright were found");
   for (const id in places_) assert.equal(places_[id].size, T.SHEETS[id].n, "every picture of " + id + " is shown by a game");
   for (const id of Object.keys(T.SHEETS).filter((s) => !/^(tl|sk)-/.test(s) && !T.THINGS[s] && s !== "th-small" && !places_[s])) assert.ok(new RegExp('"' + id + '"').test(wear) || css.includes("url(\"../" + T.srcOf(id) + "?v=__BUILD__\")"), "no game uses the toy " + id);
   for (const id of T.PLACES) assert.ok(places.includes(id), "no game stands in the place " + id);
@@ -260,8 +263,9 @@ test("🍎 the things he taps on: every emoji a game deals has its picture, ever
   const missing = Object.entries(dealt).filter(([e, at]) => !set.has(e) && ![...at].every((a) => own.test(a))).map(([e, at]) => e + " " + [...at]);
   assert.deepEqual(missing, [], "a row would show a picture beside a plain emoji");
   const src = fs.readdirSync(path.join(ROOT, "scripts")).filter((f) => /^(?:games-|board-|town-).*\.js$/.test(f)).map((f) => strip(read("scripts/" + f))).join("\n");
-  // (a game writes a few of the number blocks; the word cards count to nine with them)
-  assert.deepEqual(ten.filter((e) => !dealt[e] && !/^[0-9]/.test(e) && !src.replace(/\uFE0F/g, "").includes(e)), [], "a picture no game can show");
+  // (a game writes a few of the number blocks; the word cards count to nine with them, and wear some of the rest)
+  const cards = strip(read("wordcards.html").replace(/<!--[\s\S]*?-->/g, "")).replace(/\uFE0F/g, "");
+  assert.deepEqual(ten.filter((e) => !dealt[e] && !/^[0-9]/.test(e) && !src.replace(/\uFE0F/g, "").includes(e) && !cards.includes('"' + e + '"')), [], "a picture no game and no card can show");
   // …and Game Night writes some of its own (an arrow in the sand, a fishing rod): all of them pictures,
   // but for the 🙂 of somebody with no face (a button's own bare ▶ is lettering, never swapped)
   const night = ["scripts/board-main.js", "scripts/board-render.js"].flatMap((f) => strip(read(f)).replace(/\uFE0F/g, "").match(EACH) || []);

@@ -11265,6 +11265,7 @@ tooling.
 │   ├── tile-art.py             # 🧸 the pictures on the shelves: `bits` renders fifty-five small models (an ear, a magnet, a mahjong tile…), `shelves` puts every tile together through tile-sheets.py
 │   ├── tile-sheets.py          # 🧸 one line a game: which frames of which sheets make its tile, and where; also the round buttons' six pictures. The order is `TILES` in scripts/toys.js, held to it by a test. Gobble Hole's and Seek & Find's doors are here too
 │   ├── hole-art.py             # 🧸 the small models only Gobble Hole's doors needed (a fire truck, the big top, a volcano…) and Word Cards' storybook and sun; tile-sheets.py calls them `hbits`
+│   ├── story-art.py            # 💛 what happened in How Do They Feel? and Kind Helpers: fourteen little scenes (`stories`), in the order `STORIES` gives, built from the other tools' friends and things; content.js names them ("stories:0|🧱⬇️"). `python3 tools/story-art.py stories --out assets/toys`, then `node tools/pic-stamp.js`
 │   ├── gob-art.py              # 🕳️ Gobble himself: `gobble` (his eyes, the 59 things he wears in the order `HoleRender.wardrobe()` gives them, the panda, the monkey and the dragon boat's head and tail) and `gobways` (the ways through a place, the button, bumpers, the cannon, the signs); `python3 tools/gob-art.py gobble gobways --out assets/toys`, then `node tools/pic-stamp.js`
 │   ├── thing-art.py            # 🍎 the things he taps on, 822 small models on seventeen sheets (ten for the games: animals, foods, cars, sky, toys, marks, faces, people, signs…; five more for Word Cards; two more for Gobble Hole), and the games' ten again small (`th-small`, with the books' covers) for the signs over a question: scripts/toys.js shows one wherever a game writes that emoji, and Gobble Hole paints them (`JoshToys.cut`) (`THINGS`, held equal to SHEETS here by a test). Its models come from this file and from tile-art.py and hole-art.py
 │   ├── tile-maps.js            # 🧸 the World maps as plain pictures for tile-sheets.py: `node tools/tile-maps.js DIR`
@@ -11457,8 +11458,8 @@ peek then answer], **path-choice** [tap a whole route], **pictograph/representat
   target numeral), **Star Search** (count-up hunt), **Whose Tracks?**
   (inference), **More in the Pond** (count & compare in a scene), **Little
   Detective** (two-clue deduction with self-checking fade). *Set 2:* **Match
-  Them All** (face-up pair-clearing — pick-and-place), **Find the Tiniest**
-  (size-discrimination hunt), **Count the Animals** (categorize-then-count),
+  Them All** (face-up pair-clearing — pick-and-place), **Big or Tiny?**
+  (size-discrimination hunt), **Sort and Count** (categorize-then-count),
   **Sandwich Shop** (find the foods among silly non-foods), **Treasure Hunt!**
   (position-word clues assemble a chest). *Set 3:* **Fix the Toys** (rejoin split
   halves — part-whole), **Shape Spy** (find every circle/square/triangle in a
@@ -17724,6 +17725,13 @@ empty box, and every test read the canvas's dots, which were all still there. ma
 **Never put a `box-shadow` on an `<svg>`**: Safari paints it only where something else repaints. Put it on the box round the drawing (a
 site test finds the others). (3) The fix for that pushed the writing pad past the page's side in Safari and nowhere else, so a change made
 FOR an engine has to be looked at IN it.
+
+**TWO EMOJIS ARE NOT A STORY (2026-12; PLAN_TOYS.md, part 47).** (1) "🧱 ⬇️" for "the tower fell down" is a caption for grown-ups.
+Ask of every picture in a non-reader's game: would HE know what happened? (2) **A picture beside a question must not answer it**:
+in the feelings game nobody's face shows, and a test reads the drawing tool for it. (3) **Never dim a thing with opacity when it
+stands on a picture**: what is behind it shows through. Darken it. (4) Measure the small things against the empty room: one script
+over all 260 games ("smallest picture, and how much of the phone is free") found six counting games in twenty seconds. (5) A
+`gap` a class inherits from its own base rule is there on a new phone and gone on an old one; four to a row here, five there.
 
 **REHEARSE ON GITHUB'S MACHINE BEFORE PUSHING TO MAIN (owner, 2026-12: "I still get failed ci emails").** Twelve of eighteen
 pipelines were red in three days; every one had passed the whole suite here. So a finished commit goes to the `rehearse` branch

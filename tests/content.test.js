@@ -130,7 +130,7 @@ test("find categories are disjoint and each item belongs to exactly one", () => 
   }
 });
 
-// Count the Animals SPEAKS each category's `name` as a truthful umbrella ("How
+// Sort and Count SPEAKS each category's `name` as a truthful umbrella ("How
 // many things that go?"). It must be true for EVERY member — "cars and trucks"
 // was a lie over a plane/bike/tractor. Pin the truthful labels.
 test("find category names are truthful umbrellas for every member", () => {
@@ -661,7 +661,7 @@ test("feeling stories: truthful story→feeling mapping, spoken + pictured", () 
   for (const s of content.FEELING_STORIES) {
     assert.equal(s.feel, TRUTH[s.say], `"${s.say}" should feel ${TRUTH[s.say]}`);
     assert.ok(ids.has(s.feel), `unknown feeling "${s.feel}"`);
-    assert.ok(s.icons && s.icons.length >= 2, "every story needs picture support (non-reader law)");
+    assert.match(s.pic, /^stories:\d+\|\p{Extended_Pictographic}/u, "every story needs its picture (non-reader law)");
     assert.ok(s.who && s.who.length, "every story names a friend");
   }
   // Every feeling is reachable (no dead choice face).
@@ -677,11 +677,35 @@ test("kindness scenarios: exactly ONE kind option; the rest never mean", () => {
     const kind = sc.options.filter((o) => o.kind);
     assert.equal(kind.length, 1, `"${sc.say}" needs exactly one kind option`);
     assert.equal(sc.options.length, 3, "three options each");
-    assert.ok(sc.icons && sc.icons.length >= 2, "picture support required");
+    assert.match(sc.pic, /^stories:\d+\|\p{Extended_Pictographic}/u, "picture support required");
     for (const o of sc.options) {
       assert.ok(!MEAN.includes(o.emoji), `option ${o.emoji} reads mean — un-kind options must be silly-neutral`);
       assert.ok(o.name && o.name.length > 2, "every option has a spoken name");
     }
+  }
+});
+
+// The picture beside each story is the one of THAT story: restated here by what is drawn in it,
+// and looked up in the order the tool draws them in.
+test("feeling and kindness stories: each shows its own scene, and every scene drawn is shown", () => {
+  const DRAWN = {
+    "Raegar's block tower fell down.": "tower", "River got a puppy for his birthday!": "puppy", "Viraj's balloon popped. POP!": "popped",
+    "Someone took Josh's truck without asking.": "taken", "Raegar is going to the playground today!": "playground", "River dropped his ice cream on the ground.": "dropped",
+    "Josh found a surprise present on his chair!": "chair", "Asher's kite flew high in the sky!": "kite", "Asher's sandcastle got washed away by a wave.": "sandcastle",
+    "River dropped all his crayons!": "crayons", "Raegar is feeling sad today.": "sad", "There is one cookie left, and Viraj wants one too.": "cookie",
+    "Asher fell down and hurt his knee.": "knee", "Josh's friend's tower fell over.": "tower", "A new friend is standing all alone.": "alone",
+  };
+  const tool = require("fs").readFileSync(require("path").join(__dirname, "../tools/story-art.py"), "utf8");
+  const order = /^STORIES = "([\w ]+)"\.split\(\)$/m.exec(tool)[1].split(" "), all = content.FEELING_STORIES.concat(content.KINDNESS);
+  assert.equal(all.length, Object.keys(DRAWN).length, "every story is in this list");
+  for (const s of all) assert.equal(order[+/^stories:(\d+)\|/.exec(s.pic)[1]], DRAWN[s.say], `"${s.say}" shows another story`);
+  assert.deepEqual([...new Set(Object.values(DRAWN))].sort(), order.slice().sort(), "no scene is drawn for nobody");
+  for (const n of order) assert.match(tool, new RegExp("^def " + n + "\\(\\):", "m"), "there is a scene called " + n);
+  // How Do They Feel? may not answer itself: no scene of it is given a face that tells (the tool
+  // turns Josh away from us, and only the kindness scenes ask for a sad one)
+  for (const s of content.FEELING_STORIES) {
+    const body = tool.split("def " + DRAWN[s.say] + "():")[1].split("\ndef ")[0];
+    assert.ok(!/face=|friend_top\(/.test(body), `"${s.say}": its picture shows how he feels`);
   }
 });
 

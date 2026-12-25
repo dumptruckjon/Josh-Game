@@ -199,6 +199,7 @@
     crates: { w: 340, h: 300, n: 12, cols: 6 },
     hunt: { w: 240, h: 300, n: 8, cols: 4 },
     dens: { w: 440, h: 400, n: 8, cols: 4 },
+    stories: { w: 560, h: 400, n: 14, cols: 4 },
     grow: { w: 300, h: 300, n: 7, cols: 4 },
     lamp: { w: 200, h: 200, n: 8, cols: 8 },
     units: { w: 72, h: 440, n: 11, cols: 11 },

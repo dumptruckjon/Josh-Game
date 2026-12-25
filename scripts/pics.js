@@ -230,6 +230,7 @@
     "assets/toys/spider.webp": "e3a73808a746",
     "assets/toys/spots.webp": "21e27915cdcf",
     "assets/toys/stops.webp": "e055f2f55a74",
+    "assets/toys/stories.webp": "beefb99b26ae",
     "assets/toys/street.jpg": "54d56aeda9a3",
     "assets/toys/table.webp": "0de22d543550",
     "assets/toys/talls.webp": "4d3cad8a4497",

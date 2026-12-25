@@ -381,33 +381,34 @@
       { id: "mad", face: "😠", name: "mad" },
       { id: "surprised", face: "😲", name: "surprised" },
     ],
+    // (`pic`: what happened, in tools/story-art.py's order; it never shows how he feels)
     FEELING_STORIES: [
-      { who: "Raegar", say: "Raegar's block tower fell down.", icons: ["🧱", "⬇️"], feel: "sad" },
-      { who: "River", say: "River got a puppy for his birthday!", icons: ["🎁", "🐶"], feel: "happy" },
-      { who: "Viraj", say: "Viraj's balloon popped. POP!", icons: ["🎈", "💥"], feel: "surprised" },
-      { who: "Josh", say: "Someone took Josh's truck without asking.", icons: ["🚚", "🙅"], feel: "mad" },
-      { who: "Raegar", say: "Raegar is going to the playground today!", icons: ["🎠", "🎉"], feel: "happy" },
-      { who: "River", say: "River dropped his ice cream on the ground.", icons: ["🍦", "⬇️"], feel: "sad" },
-      { who: "Josh", say: "Josh found a surprise present on his chair!", icons: ["🎁", "✨"], feel: "surprised" },
-      { who: "Asher", say: "Asher's kite flew high in the sky!", icons: ["🪁", "☀️"], feel: "happy" },
-      { who: "Asher", say: "Asher's sandcastle got washed away by a wave.", icons: ["🏖️", "🌊"], feel: "sad" },
+      { who: "Raegar", say: "Raegar's block tower fell down.", pic: "stories:0|🧱⬇️", feel: "sad" },
+      { who: "River", say: "River got a puppy for his birthday!", pic: "stories:1|🎁🐶", feel: "happy" },
+      { who: "Viraj", say: "Viraj's balloon popped. POP!", pic: "stories:2|🎈💥", feel: "surprised" },
+      { who: "Josh", say: "Someone took Josh's truck without asking.", pic: "stories:3|🚚🙅", feel: "mad" },
+      { who: "Raegar", say: "Raegar is going to the playground today!", pic: "stories:4|🎠🎉", feel: "happy" },
+      { who: "River", say: "River dropped his ice cream on the ground.", pic: "stories:5|🍦⬇️", feel: "sad" },
+      { who: "Josh", say: "Josh found a surprise present on his chair!", pic: "stories:6|🎁✨", feel: "surprised" },
+      { who: "Asher", say: "Asher's kite flew high in the sky!", pic: "stories:7|🪁☀️", feel: "happy" },
+      { who: "Asher", say: "Asher's sandcastle got washed away by a wave.", pic: "stories:8|🏖️🌊", feel: "sad" },
     ],
 
     // ---- 🤝 Kind Helpers (SEL — tap the kind thing to do) ----
     // Exactly ONE kind option per scenario (truth-tabled); the others are
     // silly-neutral, never mean, so a miss is a giggle and a redirect.
     KINDNESS: [
-      { say: "River dropped all his crayons!", icons: ["🖍️", "⬇️"],
+      { say: "River dropped all his crayons!", pic: "stories:9|🖍️⬇️",
         options: [{ emoji: "🤲", name: "help pick them up", kind: true }, { emoji: "🏃", name: "run away", kind: false }, { emoji: "😴", name: "take a nap", kind: false }] },
-      { say: "Raegar is feeling sad today.", icons: ["😢", "💭"],
+      { say: "Raegar is feeling sad today.", pic: "stories:10|😢💭",
         options: [{ emoji: "🤗", name: "give him a hug", kind: true }, { emoji: "🙈", name: "hide", kind: false }, { emoji: "🍕", name: "eat pizza", kind: false }] },
-      { say: "There is one cookie left, and Viraj wants one too.", icons: ["🍪", "🤔"],
+      { say: "There is one cookie left, and Viraj wants one too.", pic: "stories:11|🍪🤔",
         options: [{ emoji: "🤝", name: "share it", kind: true }, { emoji: "🏃", name: "run away with it", kind: false }, { emoji: "🙈", name: "hide it", kind: false }] },
-      { say: "Asher fell down and hurt his knee.", icons: ["🦵", "🤕"],
+      { say: "Asher fell down and hurt his knee.", pic: "stories:12|🦵🤕",
         options: [{ emoji: "🩹", name: "get him a bandage", kind: true }, { emoji: "🙈", name: "hide", kind: false }, { emoji: "😴", name: "take a nap", kind: false }] },
-      { say: "Josh's friend's tower fell over.", icons: ["🧱", "💥"],
+      { say: "Josh's friend's tower fell over.", pic: "stories:0|🧱💥",
         options: [{ emoji: "🤲", name: "help build it again", kind: true }, { emoji: "😴", name: "take a nap", kind: false }, { emoji: "🦖", name: "play dinosaurs alone", kind: false }] },
-      { say: "A new friend is standing all alone.", icons: ["🧍", "💭"],
+      { say: "A new friend is standing all alone.", pic: "stories:13|🧍💭",
         options: [{ emoji: "👋", name: "say hi and play together", kind: true }, { emoji: "🙈", name: "hide", kind: false }, { emoji: "🍕", name: "eat pizza", kind: false }] },
     ],
 
@@ -611,7 +612,7 @@
     // ---- I Spy: Find Them All (category hunt) ----
     // DISJOINT sets — every emoji belongs to exactly ONE category, so a filler
     // from another category can never accidentally be a hidden member.
-    // `name` is the SPOKEN umbrella term (Count the Animals reads it aloud). It
+    // `name` is the SPOKEN umbrella term (Sort and Count reads it aloud). It
     // MUST be true for EVERY item in the set — "things that go" covers a plane,
     // a bike and a tractor, whereas "cars and trucks" would falsely name them
     // (a correctness bug for a non-reader whose audio is the instruction).
@@ -1317,13 +1318,14 @@
       where: [
         { e: "🏖️", say: "at the beach" }, { e: "🪐", say: "in space" }, { e: "🏰", say: "at a castle" },
         { e: "🌲", say: "in the forest" }, { e: "🌊", say: "under the sea" }, { e: "🏔️", say: "on a big mountain" },
-        { e: "🏫", say: "at school" }, { e: "🎪", say: "at the circus" },
+        { e: "🏫", say: "at school" }, { e: "🎪", say: "at the circus" }, { e: "🎠", say: "on a merry-go-round" },
       ],
       uhoh: [
         { e: "🌧️", say: "Then it started to rain!" }, { e: "👟", say: "Then a shoe went missing!" },
         { e: "🎈", say: "Then the balloon flew away!" }, { e: "🍦", say: "Then the ice cream fell down!" },
         { e: "🌙", say: "Then it got very dark!" }, { e: "🐉", say: "Then a dragon sneezed!" },
         { e: "🔑", say: "Then the key got lost!" }, { e: "🌬️", say: "Then a big wind blew!" },
+        { e: "💥", say: "Then something went BOOM!" }, { e: "🎁", say: "Then a big present came!" }, { e: "🤕", say: "Then somebody got a bump!" },
       ],
     },
 

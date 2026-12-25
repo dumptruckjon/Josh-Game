@@ -843,8 +843,10 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
 }
 
 /* ---------- Take-Away ---------- */
-.take__scene { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; font-size: 2.2rem; }
-.take__obj { transition: opacity 0.25s; }
+/* Things he COUNTS are as big as his phone has room for, each in a place of its own width,
+   so a row holds as many on every phone: five here (two rows make a ten), four in About Five. */
+.take__scene { display: flex; flex-wrap: wrap; justify-content: center; font-size: clamp(2rem, min(12.2vw, 6.4vh), 3.2rem); max-width: 7.1em; }
+.take__obj { width: 1.38em; margin: 0.05em 0; text-align: center; transition: opacity 0.25s; }
 .take__obj--gone { opacity: 0.16; filter: grayscale(1); }
 .take__eq { font-size: 1.1rem; font-weight: 700; color: #5e5e5e; }
 
@@ -853,10 +855,9 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
 .more__panel {
   min-height: 150px; border-radius: 22px; background: var(--card);
   box-shadow: var(--card-shadow);
-  display: flex; flex-wrap: wrap; align-content: center; justify-content: center;
-  gap: 4px; padding: 10px;
+  display: flex; flex-wrap: wrap; align-content: center; justify-content: center; padding: 10px;
 }
-.more__dot { font-size: clamp(1.7rem, 6.9vw, 2.5rem); line-height: 1; }
+.more__dot { font-size: clamp(1.7rem, min(9.3vw, 5vh), 2.5rem); line-height: 1; width: 1.32em; margin: 0.13em 0; text-align: center; } /* three to a row, so seven are never one long line */
 /* STATE RINGS. Two laws, both learned the hard way and both invisible in
    this sandbox:
    * NEVER `outline` -- it does not follow `border-radius` until a Safari
@@ -1251,7 +1252,8 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
 .find__targetLetter { min-width: 64px; margin-right: 8px; padding: 6px 12px; border-radius: 18px; background: #fff; box-shadow: var(--card-shadow); font-weight: 900; color: #5b3fd0; text-align: center; }
 .find__egs { display: inline-flex; gap: 6px; align-items: center; } /* "…like these" category examples */
 .find__eg { font-size: 1.6rem; line-height: 1; }
-.find__field { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--pad); width: 100%; }
+.find__field { width: 100%; }
+.find__field:not(.find__field--dense) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--pad); }
 /* A hunt that has ramped past twelve cells goes FOUR across. In three columns
    Find the Heroes reached six rows by its later rounds, and on Josh's iPhone 17
    Pro the last row (where a hero he is hunting can be) sat below the screen.
@@ -1286,14 +1288,14 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
    other with zero separation — while every headless browser showed 6px. The
    documented iOS-14.2-safe pattern for a wrapping row. */
 .find__field--dense { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; }
-.find__dot { font-size: 1.9rem; line-height: 1; margin: 4px; }
+.find__dot { font-size: clamp(1.9rem, min(11vw, 5vh), 2.9rem); line-height: 1; width: 1.6em; margin: 0.22em 0; text-align: center; }
 /* SVG character art in the find games (heroes / pups) */
 .find__targetArt { width: 84px; }
 .find__targetArt svg { width: 100%; height: auto; display: block; }
 .find__cell--art { display: flex; align-items: center; justify-content: center; padding: 2px; }
 .find__cellArt { width: 100%; max-width: 96px; }
 .find__cellArt svg { width: 100%; height: auto; display: block; }
-.find__dot--art { width: 50px; }
+.find__dot--art { width: clamp(46px, min(15.4vw, 7vh), 62px); margin: 3px 4px; }
 .find__dot--art svg { width: 100%; height: auto; display: block; }
 
 /* ---------- Tic-Tac-Toe ---------- */
@@ -1438,7 +1440,7 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
 .listen__c { font-size: clamp(2.2rem, 12vw, 2.8rem); line-height: 1; }
 .listen__kid { display: block; width: 1.5em; height: 1.5em; margin: -0.2em auto -0.05em; }
 .choice > .listen__kid { width: 78px; height: 78px; margin: 0 auto; }
-.listen__o { font-size: 2rem; line-height: 1; }
+.listen__o { font-size: clamp(2rem, min(10vw, 5vh), 2.6rem); line-height: 1; }
 .listen__q { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 2px 0 12px; }
 .listen__qobj { font-size: clamp(2.4rem, 14vw, 3rem); line-height: 1; }
 .listen__qmark { font-size: 2rem; font-weight: 900; color: #c2185b; }
@@ -1892,20 +1894,21 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
 .mb__heart { animation: mbHeart 1.05s ease-out forwards; }
 
 /* ---------- 🍪 Fair Shares ---------- */
-.fs__pile { min-height: 40px; font-size: 26px; text-align: center; letter-spacing: 2px; max-width: 340px; }
+/* (its room stays as it empties, or the plates would move up under his finger) */
+.fs__pile { min-height: 2.8em; font-size: clamp(26px, min(10.4vw, 5vh), 42px); line-height: 1.35; text-align: center; letter-spacing: 2px; max-width: 7em; display: flex; align-items: flex-end; justify-content: center; }
 .fs__row { display: flex; justify-content: center; flex-wrap: wrap; /* margins, not flex-gap: dropped on iOS 14.2 (audit) */ }
 .fs__row > * { margin: 8px; } /* margins, not flex-gap: dropped on iOS 14.2 (audit) */
 .fs__plate {
-  min-width: 86px; min-height: 96px; border: none; border-radius: 18px; cursor: pointer;
+  width: clamp(86px, min(26.4vw, 14vh), 112px); min-height: 96px; border: none; border-radius: 18px; cursor: pointer;
   background: rgba(255, 255, 255, 0.6); box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 8px;
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 .fs__plate:active { transform: scale(0.95); }
 .fs__plate[data-correct="1"] { box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1), 0 0 0 4px rgba(94, 200, 255, 0.55); }
-.fs__face { width: 46px; }
-.fs__face svg { width: 46px; height: 46px; display: block; }
-.fs__count { min-height: 22px; font-size: 17px; letter-spacing: 1px; }
+.fs__face { width: clamp(46px, min(17vw, 8vh), 74px); }
+.fs__face svg { width: 100%; height: auto; display: block; }
+.fs__count { min-height: 1.4em; font-size: clamp(17px, min(5.4vw, 2.6vh), 24px); white-space: nowrap; }
 
 /* ---------- 👀 Quick Peek ---------- */
 .qp__box { position: relative; width: min(250px, 74vw); height: 190px; margin: 0 auto; border-radius: 18px; background: rgba(255, 255, 255, 0.6); box-shadow: inset 0 0 0 3px rgba(0, 0, 0, 0.05); }
@@ -1985,13 +1988,13 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
 .cb__drum:active { transform: translateY(3px); }
-.cb__drum--wait { opacity: 0.75; }
+.cb__drum--wait { filter: brightness(0.84); } /* never see-through: there is a room behind them */
 @keyframes cbHit { 0% { transform: scale(1); } 40% { transform: scale(1.18); } 100% { transform: scale(1); } }
 .cb__drum--hit { animation: cbHit 0.3s ease-out; }
 .cb__replay { font-size: 1.6rem; }
 
 /* ---------- 😊 Feelings & 🤝 Kind Helpers ---------- */
-.fl__icons { font-size: clamp(44px, 16vw, 64px); text-align: center; min-height: 64px; }
+.fl__scene { width: min(84vw, 340px, 46vh); margin: 0 auto; font-size: clamp(44px, 16vw, 64px); text-align: center; }
 .fl__face, .kh__opt { position: relative; font-size: clamp(2.8rem, 11.4vw, 4.2rem); }
 .kh__heart { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font-size: 30px; pointer-events: none; }
 @keyframes khHeart { 0% { opacity: 0; transform: translateX(-50%) scale(0.5); } 40% { opacity: 1; transform: translateX(-50%) scale(1.2) translateY(-8px); } 100% { opacity: 0; transform: translateX(-50%) translateY(-24px); } }
@@ -2691,9 +2694,9 @@ body.hl-mode .brand { color: #ffe9b0; }
 .sb__tile { min-width: 88px; flex: 0 1 auto; font-size: clamp(1.1rem, 5.5vw, 1.5rem); font-weight: 800; padding: 0 14px; }
 
 /* Silly Stories — a composite animal+item card. */
-.silly__card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; line-height: 1; }
+.silly__card { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.24; }
 .silly__a { font-size: clamp(2rem, 11vw, 3.8rem); }
-.silly__i { font-size: clamp(1.4rem, 7vw, 2rem); }
+.silly__i { font-size: clamp(1.4rem, min(9.6vw, 4.8vh), 2.6rem); }
 
 /* More in the Pond — a mixed scene + two kind choices. Up to nine swim in it, five to a row. */
 .more__pond { padding: 0 calc((5 - var(--n, 5)) * 9.6%); }
@@ -2903,8 +2906,8 @@ body.hl-mode .brand { color: #ffe9b0; }
 .ord__animal--hop { animation: pop 360ms ease-out; }
 
 /* More or Fewer than 5 — a scatter + two bins. */
-.af__scene { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 8px; min-height: 120px; margin: 6px 0 12px; }
-.af__item { font-size: clamp(1.6rem, 9vw, 2.4rem); }
+.af__scene { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; min-height: 120px; margin: 6px 0 12px; font-size: clamp(2rem, min(14.4vw, 7vh), 3.7rem); max-width: 5.9em; }
+.af__item { width: 1.42em; margin: 0.06em 0; text-align: center; }
 .af__bin { flex-direction: column; gap: 4px; }
 .af__binIcon { font-size: 3.2rem; line-height: 1.1; }
 .af__binText { font-size: 1.35rem; line-height: 1.15; font-weight: 800; color: #16324f; }
@@ -2927,7 +2930,7 @@ body.hl-mode .brand { color: #ffe9b0; }
 
 /* Count the Animals — a mixed scene + number chips. */
 .catcount__scene { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; min-height: 130px; margin: 6px 0 12px; padding: 10px; border-radius: 20px; background: rgba(255,255,255,0.45); }
-.catcount__item { margin: 0.16em 0.24em; font-size: clamp(1.5rem, 8vw, 2.1rem); transition: transform 0.2s; } /* his picture is wider than the emoji: room round each, so he can count them */
+.catcount__item { margin: 0.16em 0.24em; font-size: clamp(1.5rem, min(12.5vw, 6vh), 3.2rem); transition: transform 0.2s; } /* his picture is wider than the emoji: room round each, so he can count them */
 .catcount__item--hit { transform: scale(1.25); }
 
 /* Find the Tiniest — uniform hit boxes, varying star glyphs. */

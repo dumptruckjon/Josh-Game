@@ -786,6 +786,25 @@ Part 46, every screen of his other worlds in Safari's own engine (44 boxes, 55 l
 - Cookies hung out through the jar's glass (the test reads the glass off the picture); Grandma was a small figure in the kitchen;
   white rocket wings lay on white cards; the names of New Worlds lay on the bookshelf.
 
+Part 47, stories told by a picture (`stories`, tools/story-art.py), after photographing all 260 games in Safari's engine:
+
+- How Do They Feel? and Kind Helpers told what happened with two emojis ("🧱 ⬇️"). A grown-up can read that; a four-year-old
+  cannot. Each story has its scene now, fourteen of them for fifteen stories: the tower that fell, the puppy beside the box it
+  came in, the last cookie and the two who want it. They are built out of models that were there already (his friends, the
+  things, the playground).
+- **The picture never shows how he feels** in the feelings game: that is the question. Josh is seen from behind while his truck
+  is carried off. In the kindness game the friend who is sad looks sad, because there the question is what to do about it.
+- The drums were see-through while they played for him, and since there is a room behind them the lanterns showed through
+  Grandma's gong. They are darker now, not thinner. **Never dim a thing with opacity when it stands on a picture.**
+- Two games asked something their name did not say: "Count the Animals" asked for foods, "Find the Tiniest" for the biggest.
+  They are Sort and Count, and Big or Tiny?.
+- **Things he counts are big.** Six games drew them 28 to 38px wide with a third of the phone empty (Count Them All, How Many
+  Are Left?, More or Fewer than 5?, Sort and Count, Which Has More?, Fair Shares). Each thing has a place of its own width now,
+  so a row holds as many on every phone: five where a ten is made of two rows, four where five a row would give the answer
+  away. A test deals each game the fullest round there is and measures.
+- In Fair Shares the plates grew and moved under his finger as they filled. They stand still.
+- Story Dice has a merry-go-round, a BOOM, a present and a bump (pictures the old two-emoji stories had left without a game).
+
 To add a game: write its line in `tools/tile-sheets.py`, put its id in the same place in
 `TILES` (toys.js), and run `python3 tools/tile-art.py bits --out /tmp/bits` (and
 `python3 tools/hole-art.py hbits --out /tmp/bits`), then

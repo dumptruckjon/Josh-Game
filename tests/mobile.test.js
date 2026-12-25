@@ -1356,8 +1356,8 @@ test("no tap spacing may depend on a flex GAP — Safari 14.0 drops it (simulate
   // Measured clean today across all 243 screens, so this is COVERAGE, not a fix.
   // It also catches a shape BOTH text laws are structurally blind to: a modifier
   // that flips `display` to flex while the gap lives in its BASE rule
-  // (`.find__field--dense` is exactly that, and is safe only because
-  // `.find__dot` carries child margins — 82px of its layout is flex gap).
+  // (`.find__field--dense` was exactly that: four of its crowd in a row on a new
+  // phone, five on an old one. Only the grid sets a gap there now).
   //
   // The FORT is deliberately not walked: its spacing standard is an adult 8px,
   // below this kid floor, and it measured 8.0 → 8.0 under the same simulation,

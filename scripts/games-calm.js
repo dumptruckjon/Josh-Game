@@ -718,9 +718,9 @@
       const L = window.JoshLogic;
       const ROUNDS = 4;
       let round = 0, asked = [], r = null;
-      const sceneIcons = api.el("div", { class: "fl__icons", aria: { hidden: "true" } });
+      const scene = api.el("div", { class: "fl__scene", aria: { hidden: "true" } });
       const chips = api.el("div", { class: "choices choices--3" });
-      api.stage.append(sceneIcons, chips);
+      api.stage.append(scene, chips);
       api.mascot();
 
       function newRound() {
@@ -728,7 +728,7 @@
         asked.push(r.idx);
         api.setPrompt("How do they feel?", ["👂", "🤔", "💛"], r.story.say + " How does " + r.story.who + " feel?");
         api.speak();
-        sceneIcons.textContent = r.story.icons.join(" ");
+        window.JoshToys.show(scene, r.story.pic, true);
         chips.innerHTML = "";
         r.choices.forEach((ch) => {
           const b = api.el("button", {
@@ -765,9 +765,9 @@
       const A = window.JoshAudio || { say() {} };
       const ROUNDS = 4;
       let round = 0, asked = [], r = null;
-      const sceneIcons = api.el("div", { class: "fl__icons", aria: { hidden: "true" } });
+      const scene = api.el("div", { class: "fl__scene", aria: { hidden: "true" } });
       const chips = api.el("div", { class: "choices choices--3" });
-      api.stage.append(sceneIcons, chips);
+      api.stage.append(scene, chips);
       api.mascot();
 
       function newRound() {
@@ -775,7 +775,7 @@
         asked.push(r.idx);
         api.setPrompt("What's the KIND thing to do?", ["👂", "💛", "👉"], r.scenario.say + " What's the kind thing to do?");
         api.speak();
-        sceneIcons.textContent = r.scenario.icons.join(" ");
+        window.JoshToys.show(scene, r.scenario.pic, true);
         chips.innerHTML = "";
         r.options.forEach((opt) => {
           const b = api.el("button", {
