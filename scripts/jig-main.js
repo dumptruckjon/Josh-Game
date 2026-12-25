@@ -881,7 +881,7 @@
 
   try { build(); } catch (e) { console.error("Puzzle World: build failed:", e); }
   try {
-    const mark = doc.querySelector("#start-jig .start-tile__art");
+    const mark = doc.querySelector("#start-jig .cover__old, #start-jig .start-tile__art:not(.worn)");
     if (mark) mark.innerHTML = PILE_SVG;
   } catch (e) { /* the emoji fallback stays */ }
 })(typeof window !== "undefined" ? window : globalThis);

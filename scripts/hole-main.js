@@ -1371,7 +1371,7 @@
   try { build(); } catch (e) { console.error("Gobble Hole: build failed:", e); }
   // The front door's 4th tile wears Gobble (the same drawing as the hero).
   try {
-    const mark = doc.querySelector("#start-hole .start-tile__art");
+    const mark = doc.querySelector("#start-hole .cover__old, #start-hole .start-tile__art:not(.worn)");
     if (mark) mark.innerHTML = art();
   } catch (e) { /* the emoji fallback stays */ }
 })(typeof window !== "undefined" ? window : globalThis);

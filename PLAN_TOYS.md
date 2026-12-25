@@ -38,6 +38,7 @@ and then keep going." Each part shipped on its own.
 | 30 | Seek & Find: everything in its eighteen busy pictures, its lists and its album (251 things, and people in every colour) | built |
 | 31 | Seek & Find again: shelves and a window for the Toy Room, the Airport's front, the market's sky; nothing floats | built |
 | 32 | Gobble himself: his eyes, the 59 things he wears, the ways through a place, its big solid blocks and the counting tray | built |
+| 33 | Thick buttons everywhere: a solid edge in its own color under every door, tile and card | built |
 
 **Left alone on purpose:** flags (a flag is a flag), the Color Book's
 pages (line drawings, to be colored), the fort, and POOPA (Josh's own art).
@@ -54,8 +55,10 @@ pages (line drawings, to be colored), the fort, and POOPA (Josh's own art).
 - **One scene per game, quiet at the top.** Sky behind the words, the busy things
   low down and at the sides, nothing where the toy stands. The words over it are
   measured as painted (4.5:1 at the worst pixel).
-- **A game never waits for its art.** No picture after 700ms, or a lost one, and
-  the old drawing plays the whole game; the picture takes over when it arrives.
+- **A game never waits for its art, and the old drawing is never the first thing he
+  sees** (part 34). A picture on its way leaves its place empty, then a soft shape that
+  breathes; if it is lost, or five seconds late, the old drawing plays the whole game, and
+  the picture takes over when it arrives.
 
 ## 2. How it is made
 
@@ -485,8 +488,8 @@ Part 27, Gobble Hole (`th-out` and `th-bits`):
 - The renderer paints, it does not write, so it asks for a thing's picture on a small canvas of its
   own (`JoshToys.cut`) and measures the picture's ink exactly as it measured the emoji's: every
   size, hop, shadow and fall is as it was. A place asks for all its pictures as it opens and lets go
-  of the last place's. While one is on its way nothing stands there for 0.7 seconds; after that, or
-  if it never comes, the emoji does.
+  of the last place's. While one is on its way a soft round shape stands there; if it is lost or
+  very late (part 34), the emoji does.
 - His crown, a locked gate's padlock, the pointing hand, the arrow at the edge, the meter and the
   wall of all he ate are the same pictures.
 - All 72 places were photographed twice. One thing had to change: Moon Garden's round gates lay flat
@@ -497,8 +500,8 @@ Part 27, Gobble Hole (`th-out` and `th-bits`):
 
 Part 28, the last plain emojis, and the wait for a picture:
 
-- **A picture that came late used to move the game.** On a slow signal the old drawings stand in
-  after 0.7 seconds, and they were a different size: 112 of the 126 games with a picture jumped under
+- **A picture that came late used to move the game.** On a very slow signal the old drawings
+  stand in, and they were a different size: 112 of the 126 games with a picture jumped under
   his finger the moment it came, and three had nothing to count or to tap until then. The picture's
   window keeps its room now, whatever stands in it, and what stands in is as big as the picture: an
   emoji is drawn to fit, and what a game is played ON (the lights of Copy My Picture, the crates, the
@@ -583,6 +586,34 @@ Part 32, Gobble himself. Everything he ate was a model by then and he was still 
   the two, and a test measures the ink of all 59.
 - What stands in a place (hedges, shelves, containers, walls) has a soft shadow, a dark foot and a
   rounded, lit top; the counting box is a wooden tray.
+
+Part 33, thick buttons. Game Night's and Gobble Hole's doors stood on a colored edge; the front page,
+Josh's shelves, Grandma's, New Worlds, Seek & Find, the Color Book and the puzzles were flat cards:
+
+- **One rule in main.css** (`--edge`): a solid edge under every door, in a darker shade of its own
+  color (`JoshLogic.darker`), and it goes down when he presses it. It is a shadow, so it takes no
+  room: the front page and his home still fit his phone.
+- **His games stand on their shelf's color**, so Numbers is blue all through and Friends is pink.
+- **Word Cards had thick edges nobody could see**: see-through black on a night-blue room. They are
+  solid now (`--lip`, and `hue()` changes a card's color and its edge together).
+
+Part 34, no more flash of the old art ("I still see the old artwork flash when game first opens"):
+
+- **Why it flashed.** (1) The doors, tiles, round buttons and little signs showed their old emojis with
+  no wait at all, until their sheet had come. (2) The front page is written with emojis, and its
+  pictures went on after all sixty scripts had run: 2.5 seconds on a 20Mbit line. (3) After an update
+  the phone asked for all 250 pictures at once, so the one on the screen shared the line with the rest.
+- **Now** nothing old is painted while a picture is on its way (`shows`, `ask` in toys.js; `worn` on a mark
+  written in a page's HTML). toys.js runs third and dresses the front door itself: its pictures are
+  there in 0.7-0.9 seconds, and the emojis never. sw.js fetches three at a time, the menus' first.
+- **A lost request is asked for again**, twice, before the old drawing stands in. Offline it stands in at once.
+- **The test** (`toys.test.js`, "NEVER the first thing he sees") holds every sheet back and opens over 500
+  screens: every menu, game, level, board, place and Word Cards button, and both pages before one
+  script has run. None may show an old emoji or drawing.
+- **Is the new art everywhere?** All 260 games were played to their party with that same eye. What is
+  left is drawn on purpose: maps, the line he traces, a clock's face, flags, ▶ on a button.
+- Game Night's shapes (Shape Bingo, Colour Match, Colour Grab, Pattern Train's boards, the spinners)
+  were still flat with a black line round them; they are pieces of plastic now (`BoardRender.piece`).
 
 To add a game: write its line in `tools/tile-sheets.py`, put its id in the same place in
 `TILES` (toys.js), and run `python3 tools/tile-art.py bits --out /tmp/bits` (and

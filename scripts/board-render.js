@@ -36,12 +36,21 @@
       default: return '<path d="M0 -1 L0.85 0 L0 1 L-0.85 0 Z"/>';   // diamond
     }
   }
-  // A shape in a colour, for a card or a pad (its own little SVG)
+  // …made into a piece of plastic he could pick up, as his other games' shapes are
+  // (JoshArt.plastic): a side under it, the page's own light over it, a rim along its edge.
+  function piece(shape, fill) {
+    const p = shapePath(shape), dark = global.JoshArt ? global.JoshArt.shade(fill, -0.34) : "#1d1d2b";
+    const lay = (y, col) => '<g transform="translate(0 ' + y + ')" fill="' + col + '" stroke="' + col + '" stroke-width="0.17" stroke-linejoin="round">' + p + "</g>";
+    return '<g transform="scale(0.9)">' + lay(0.2, dark) + lay(0.1, dark) + lay(-0.06, fill) + '<g transform="translate(0 -0.06)"><g fill="url(#jart-lit) none">' + p + "</g>" +
+      '<g transform="scale(0.86)" fill="none" stroke="#ffffff" stroke-opacity="0.45" stroke-width="0.09" stroke-linejoin="round">' + p + "</g></g></g>";
+  }
+  // A shape in a colour, for a card or a pad (its own little SVG). `on`: it lies on that
+  // very colour (a hider's shirt), so the shape itself is white.
   function shapeSVG(colourId, opts) {
     const c = DATA.colour(colourId);
     if (!c) return "";
     const two = opts && opts.two;
-    const one = (x) => '<g transform="translate(' + x + ' 50) scale(' + (two ? 26 : 38) + ')" fill="' + c.fill + '" stroke="#1d1d2b" stroke-width="0.07">' + shapePath(c.shape) + "</g>";
+    const one = (x) => '<g transform="translate(' + x + ' 50) scale(' + (two ? 26 : 40) + ')">' + piece(c.shape, opts && opts.on ? "#ffffff" : c.fill) + "</g>";
     return '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">' +
       (two ? one(28) + one(72) : one(50)) + "</svg>";
   }
@@ -298,32 +307,37 @@
     }
     return s + "</svg>";
   }
+  // the light on a wooden wheel, over its wedges
+  const wheelTop = (y, r) => '<circle cx="50" cy="' + y + '" r="' + r + '" fill="url(#jart-lit) none"/>';
   // The spinner on a pad, before a spin: a wheel to tap (four wedges, a pointer)
   function spinnerSVG() {
     const cols = ["#e5394b", "#ffc21a", "#22a352", "#2f7fe0"];
-    let s = '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">';
+    let s = '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle cx="50" cy="56" r="44" fill="#a8703a"/><circle cx="50" cy="52" r="44" fill="#e2a868"/>';
     for (let k = 0; k < 4; k++) {
       const a0 = (k * Math.PI) / 2, a1 = a0 + Math.PI / 2;
       s += '<path d="M50 52 L' + (50 + 42 * Math.cos(a0)).toFixed(1) + " " + (52 + 42 * Math.sin(a0)).toFixed(1) +
-        " A42 42 0 0 1 " + (50 + 42 * Math.cos(a1)).toFixed(1) + " " + (52 + 42 * Math.sin(a1)).toFixed(1) + ' Z" fill="' + cols[k] + '" stroke="#1d1d2b" stroke-width="2"/>';
+        " A42 42 0 0 1 " + (50 + 42 * Math.cos(a1)).toFixed(1) + " " + (52 + 42 * Math.sin(a1)).toFixed(1) + ' Z" fill="' + cols[k] + '" stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.6"/>';
     }
-    s += '<circle cx="50" cy="52" r="8" fill="#ffffff" stroke="#1d1d2b" stroke-width="2"/>';
-    s += '<path d="M50 52 L50 18" stroke="#1d1d2b" stroke-width="6" stroke-linecap="round"/>';
-    return s + "</svg>";
+    return s + wheelTop(52, 42) +
+      '<path d="M44.5 53 L50 18 L55.5 53 Z" fill="#241f3a" stroke="#241f3a" stroke-width="4" stroke-linejoin="round"/><path d="M47.6 50 L50 25" stroke="#ffffff" stroke-opacity="0.4" stroke-width="2" stroke-linecap="round"/>' +
+      '<circle cx="50" cy="53.5" r="8.5" fill="#9aa3b8"/><circle cx="50" cy="52" r="8.5" fill="#f4f6fb"/>' + "</svg>";
   }
 
   // 🐔 the farm's spinner: four wedges, one animal on each
   function farmSpinnerSVG() {
-    const cols = ["#ffe08a", "#ffc6d9", "#d8ecff", "#d6f0c2"];
-    let s = '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">';
+    const cols = ["#ffe08a", "#ffc6d9", "#d8ecff", "#d6f0c2"], line = ' stroke="#ffffff" stroke-width="1.8"/>';
+    let s = '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle cx="50" cy="54" r="46" fill="#a8703a"/><circle cx="50" cy="50" r="46" fill="#e2a868"/>';
     for (let k = 0; k < 4; k++) {
-      const a0 = (k * Math.PI) / 2 - Math.PI / 4, a1 = a0 + Math.PI / 2, am = a0 + Math.PI / 4;
-      s += '<path d="M50 50 L' + (50 + 44 * Math.cos(a0)).toFixed(1) + " " + (50 + 44 * Math.sin(a0)).toFixed(1) +
-        " A44 44 0 0 1 " + (50 + 44 * Math.cos(a1)).toFixed(1) + " " + (50 + 44 * Math.sin(a1)).toFixed(1) + ' Z" fill="' + cols[k] + '" stroke="#1d1d2b" stroke-width="2"/>';
+      const a0 = (k * Math.PI) / 2 - Math.PI / 4, a1 = a0 + Math.PI / 2;
+      s += '<path d="M50 50 L' + (50 + 43 * Math.cos(a0)).toFixed(1) + " " + (50 + 43 * Math.sin(a0)).toFixed(1) +
+        " A43 43 0 0 1 " + (50 + 43 * Math.cos(a1)).toFixed(1) + " " + (50 + 43 * Math.sin(a1)).toFixed(1) + ' Z" fill="' + cols[k] + '"' + line;
+    }
+    s += wheelTop(50, 43); // (the light under the animals, never over them)
+    for (let k = 0; k < 4; k++) {
+      const am = (k * Math.PI) / 2;
       s += '<text x="' + (50 + 26 * Math.cos(am)).toFixed(1) + '" y="' + (58 + 26 * Math.sin(am)).toFixed(1) + '" text-anchor="middle" font-size="22">' + DATA.ANIMALS[k].pic + "</text>";
     }
-    s += '<circle cx="50" cy="50" r="6" fill="#ffffff" stroke="#1d1d2b" stroke-width="2"/>';
-    return s + "</svg>";
+    return s + '<circle cx="50" cy="51.5" r="6.5" fill="#9aa3b8"/><circle cx="50" cy="50" r="6.5" fill="#f4f6fb"/>' + "</svg>";
   }
 
   // ---- 🧺 the picnic -------------------------------------------------------
@@ -351,5 +365,5 @@
     return s + "</svg>";
   }
 
-  global.BoardRender = { shapePath, picnicSVG, spotOf, PIC, farmSpinnerSVG, boardSVG, shapeSVG, faceHTML, spot, centre, CELL, lift, orchardSVG, spinnerSVG, slotOf, pieSpot, treeSpot, ORCHARD, ORCH };
+  global.BoardRender = { shapePath, piece, picnicSVG, spotOf, PIC, farmSpinnerSVG, boardSVG, shapeSVG, faceHTML, spot, centre, CELL, lift, orchardSVG, spinnerSVG, slotOf, pieSpot, treeSpot, ORCHARD, ORCH };
 })(typeof window !== "undefined" ? window : globalThis);

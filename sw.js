@@ -105,12 +105,21 @@ function keep(shelf, at, stamp, res) {
     return shelf.put(at, new Response(body, { headers: { "content-type": type } })).then(() => true);
   }));
 }
-// Apart from CORE, one by one and after it: addAll is all-or-nothing, so one picture lost
-// to a bad connection must never cost the app its scripts.
-const stock = () => caches.open(SHELF).then((shelf) => Promise.all(Object.entries(PICS).map(([path, stamp]) => {
-  const at = home(path, stamp);
-  return shelf.match(at).then((mine) => mine || fetch(at, { cache: "no-cache" }).then((res) => keep(shelf, at, stamp, res))).catch(() => {});
-})));
+// Apart from CORE, and after it: addAll is all-or-nothing, so one picture lost to a bad
+// connection must never cost the app its scripts. THREE at a time: all 250 at once shared
+// the line with the one picture he was waiting to see, and it came last. What the menus wear
+// comes first, then the rooms, then the games.
+const FIRST = [/toys\/(front|home|hub|games|tl-|th-small)/, /toys\/[\w-]+\.jpg$/, /./];
+const inTurn = (path) => FIRST.findIndex((re) => re.test(path));
+const stock = () => caches.open(SHELF).then((shelf) => {
+  const todo = Object.entries(PICS).sort((a, b) => inTurn(a[0]) - inTurn(b[0]));
+  const next = () => {
+    if (!todo.length) return null;
+    const [path, stamp] = todo.shift(), at = home(path, stamp);
+    return shelf.match(at).then((mine) => mine || fetch(at, { cache: "no-cache", priority: "low" }).then((res) => keep(shelf, at, stamp, res))).catch(() => {}).then(next);
+  };
+  return Promise.all([next(), next(), next()]);
+});
 // …and the ones this build no longer shows go (while installing: a worker that is still
 // busy activating keeps every request of the page waiting).
 const tidy = () => caches.open(SHELF).then((shelf) => shelf.keys().then((all) => {
@@ -148,7 +157,7 @@ const trusted = (res, isNav) => res.ok && (isNav || !/text\/html/i.test(res.head
 // A PICTURE. Its address says what is in it (`?h=`, JoshToys.dated; a stylesheet writes
 // its build instead, and the stamp is looked up), so the phone's own copy, if it has one, is
 // the right one: it is shown AT ONCE and nobody is asked. Network-first made a picture he
-// already had wait for a weak signal in the car, and after 0.7s the old drawing stood in.
+// already had wait for a weak signal in the car.
 const stampOf = (url) => {
   const path = url.pathname.slice(new URL(self.registration.scope).pathname.length);
   if (url.origin !== self.location.origin || !/^assets\/(toys|puzzles|poopa)\//.test(path)) return null;

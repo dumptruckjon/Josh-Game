@@ -1863,6 +1863,11 @@
     return ["numbers", "letters", other].map((cat) => pick(byCat[cat])).filter(Boolean);
   }
 
+  // A darker shade of a "#rrggbb" color: the thick edge a door of that color stands on.
+  function darker(hex, k) {
+    return "#" + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (k || 0.76)).toString(16).padStart(2, "0")).join("");
+  }
+
   const API = {
     todayPicks, dayRng, TODAY_OTHERS,
     randInt, pickIndex, shuffle, sample, makeOddOneOut, makePattern, PATTERN_UNITS,
@@ -1892,7 +1897,7 @@
     makeAlphaTrain, ALPHABET, makeLetterHunt,
     makePieceFit, makeWhoHid, makeBeat, makeFeeling, makeKindness, makeDayTrain, makeWeather, makeSeasonItem,
     makeOrderTrain, makeIdiomFill, makePoemNext, makeMeasureWord, makePairPick, makeOddPlace, makeFlagPick,
-    makeMenuMemory, makeMarket, makeChange, makeCharCrowd, makeMissingAddend, makeSudoku4,
+    makeMenuMemory, darker, makeMarket, makeChange, makeCharCrowd, makeMissingAddend, makeSudoku4,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = API;
   else global.JoshLogic = API;

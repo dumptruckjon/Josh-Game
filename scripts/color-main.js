@@ -1108,7 +1108,7 @@
   try { build(); } catch (e) { console.error("Color Book: build failed:", e); }
   // The front door's tile wears a finished page: the rocket, colored in.
   try {
-    const mark = doc.querySelector("#start-color .start-tile__art");
+    const mark = doc.querySelector("#start-color .cover__old, #start-color .start-tile__art:not(.worn)");
     const p = pageOf("rocket");
     if (mark && p) {
       const fills = {};

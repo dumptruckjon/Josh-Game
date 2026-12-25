@@ -186,6 +186,7 @@
       tile.setAttribute("role", "listitem");
       tile.setAttribute("aria-label", cat.title);
       tile.style.setProperty("--cat-color", cat.color);
+      tile.style.setProperty("--edge", window.JoshLogic.darker(cat.color, 0.7));
       tile.innerHTML = '<span class="tile__icon" aria-hidden="true"></span><span class="tile__label"></span>';
       tile.querySelector(".tile__icon").textContent = cat.icon;
       tile.querySelector(".tile__icon").dataset.pic = cat.id;

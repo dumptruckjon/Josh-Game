@@ -4416,7 +4416,11 @@
     function drawObject(o, x, y, rot, scale, alpha, flip) {
       // The sprite is always requested at the thing's FULL size and scaled at
       // draw time, so a shrinking fall never mints a canvas per size.
-      if (late(o.e)) return;
+      if (late(o.e)) { // something is there: a soft round shape as big as the thing
+        ctx.fillStyle = "rgba(255,255,255," + 0.34 * (alpha === undefined ? 1 : alpha) + ")";
+        ctx.beginPath(); ctx.arc(x, y, drawSize(o) * scale * 0.4, 0, Math.PI * 2); ctx.fill();
+        return;
+      }
       const size = drawSize(o) * scale;
       const sp = sprite(o.e, drawSize(o) * dpr);
       const f = size / sp.b, w = sp.w * f, h = sp.h * f, pad = sp.pad * f;

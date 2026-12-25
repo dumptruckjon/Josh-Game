@@ -1575,7 +1575,7 @@
       const a = -Math.PI / 2 + turn + (2 * Math.PI * i) / n;
       pts.push((50 + 42 * Math.cos(a)).toFixed(1) + "," + (54 + 42 * Math.sin(a)).toFixed(1));
     }
-    return '<svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="' + pts.join(" ") + '" fill="#a78bfa" stroke="#3b0764" stroke-width="6" stroke-linejoin="round"/></svg>';
+    return global.JoshArt.plastic('<polygon points="' + pts.join(" ") + '"/>', "#8f6cf2");
   }
   function pipsHTML(n) {
     const on = DOTS[n] || [];
@@ -2249,7 +2249,7 @@
   function cmCardSVG(id) {
     const c = DATA.COLOURS[L.cmColour(id)], n = L.cmNumber(id);
     let g = "";
-    for (const [x, y] of CM_AT[n]) g += '<g transform="translate(' + x + " " + y + ') scale(15)" fill="' + c.fill + '" stroke="#1d1d2b" stroke-width="0.09">' + R.shapePath(c.shape) + "</g>";
+    for (const [x, y] of CM_AT[n]) g += '<g transform="translate(' + x + " " + y + ') scale(17)">' + R.piece(c.shape, c.fill) + "</g>";
     return '<svg viewBox="0 0 100 140" aria-hidden="true" focusable="false"><text x="9" y="22" font-size="20" font-weight="900" fill="#1d1d2b">' + n + "</text>" + g + "</svg>";
   }
   function paintCm() {
@@ -2357,7 +2357,7 @@
     const t = L.hideTraits(id), c = DATA.colour(DATA.HIDERS.colours[t.c]);
     return (t.h ? '<span class="bn-hider__hat">' + DATA.HIDERS.hat + "</span>" : "") +
       '<span class="bn-hider__pic">' + DATA.HIDERS.animals[t.a].pic + "</span>" +
-      '<span class="bn-hider__shirt" style="background:' + c.fill + '">' + R.shapeSVG(c.id) + "</span>";
+      '<span class="bn-hider__shirt" style="background:' + c.fill + '">' + R.shapeSVG(c.id, { on: true }) + "</span>";
   }
   function paintHide() {
     if (!game || game.board.game !== "hide" || !game.hv) return;

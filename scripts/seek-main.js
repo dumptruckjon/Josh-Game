@@ -145,7 +145,7 @@
     return at ? [sheet].concat(at) : [""];
   }
   // Its sheets come in a moment: until then nothing, rather than a hundred emojis that
-  // turn into something else (and after 0.7s the emojis, so there is always a game).
+  // turn into something else (and if they are lost, or very late, the emojis: there is always a game).
   function awaitPics(screen, ids) {
     const T = global.JoshToys, done = () => screen.classList.remove("seek-wait");
     if (!T) return;

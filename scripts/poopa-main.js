@@ -606,8 +606,10 @@
     doored = true;
     V.load(["small", "text"]).then(() => {
       const d = $("start-poopa");
-      if (!d || !V.has("title") || !V.has("poopa")) return; // the emoji stays
+      if (!d) return;
       const art = d.querySelector(".start-tile__art"), label = d.querySelector(".start-tile__label");
+      art.classList.add("worn"); // (hidden until now: its emoji is not the first thing he sees)
+      if (!V.has("title") || !V.has("poopa")) return; // the emoji stays
       art.textContent = "";
       art.appendChild(V.pic("poopa", 90, "poopa-door__him"));
       label.textContent = "";

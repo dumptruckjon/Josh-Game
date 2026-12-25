@@ -9319,7 +9319,7 @@ test("a right answer is never followed by the SAME question — every game that 
       await p.evaluate((h) => { location.hash = h; }, "#" + id);
       await p.clock.runFor(200);
       if (!(await p.evaluate((id) => !!document.getElementById("screen-" + id).__freshLog, id))) continue;
-      for (let k = 0; k < 40; k++) {
+      for (let k = 0; k < 220; k++) { // (one question of Letter Maker is a whole word: a dozen taps)
         const n = await p.evaluate((id) => {
           const s = document.getElementById("screen-" + id);
           if (s.__freshLog.length >= 11) return -1;

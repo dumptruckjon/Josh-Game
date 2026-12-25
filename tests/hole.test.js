@@ -2879,14 +2879,15 @@ test("🍎 every thing in EVERY place is one of the app's own pictures, painted 
   // the sheets that never come
   const c = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: "block" }), p = await c.newPage();
   try {
-    const held = [];
-    await c.route(/toys\/th-/, (route) => { held.push(route); });
+    const held = []; let lost = false;
+    await c.route(/toys\/th-/, (route) => { if (lost) route.abort(); else held.push(route); });
     await p.goto(baseURL + "#hole-play", { waitUntil: "domcontentloaded" }); // ("load" would wait for the very pictures held back)
-    await p.evaluate(() => { window.__HOLE.reset({ demoSeen: true }); window.__HOLE.start("toyroom"); });
+    await p.evaluate(() => { window.JoshToys.PATIENCE_MS = 700; window.__HOLE.reset({ demoSeen: true }); window.__HOLE.start("toyroom"); });
     const early = await p.evaluate(() => { const i = window.__HOLE.info(); return { waiting: i.waiting, pictures: i.pictures, sprites: i.sprites }; });
     assert.ok(early.waiting > 20 && !early.pictures && !early.sprites, "nothing is drawn for a picture still on its way: " + JSON.stringify(early));
     await p.waitForFunction(() => window.__HOLE.info().sprites > 0, null, { timeout: 5000 });
     assert.ok(await p.evaluate(() => window.__HOLE.info().waiting > 20), "patience over: the emojis, while the pictures are still on their way");
+    lost = true;
     await Promise.all(held.map((route) => route.abort()));
     await p.waitForFunction(() => !window.__HOLE.info().waiting, null, { timeout: 5000 });
     await p.waitForTimeout(200);

@@ -206,6 +206,7 @@
       const pic = global.JoshToys ? global.JoshToys.cover("hub", WORLDS.indexOf(w), w.icon) : w.icon;
       const b = door("town-door town-door--world", pic, w.name, w.name + ", " + done + " of " + w.levels.length + " done", "⭐ " + done + " / " + w.levels.length);
       b.style.setProperty("--town-color", w.color || "#fff3c4");
+      b.style.setProperty("--edge", global.JoshLogic.darker(w.color || "#fff3c4", 0.78));
       b.dataset.world = w.id;
       b.addEventListener("click", () => { location.hash = "#town-" + w.id; });
       g.appendChild(b);
@@ -233,6 +234,7 @@
       const b = door("town-door town-door--level" + (n ? " town-door--done" : "") + (l === next ? " town-door--next" : ""),
         pic, l.name, l.name + (n ? ", done" : "") + (gold ? ", " + (w.goldName || "gold") : ""), (i + 1) + (n ? " ⭐" : "") + (gold ? " " + w.goldIcon : ""));
       b.style.setProperty("--town-color", w.color || "#fff3c4");
+      b.style.setProperty("--edge", global.JoshLogic.darker(w.color || "#fff3c4", 0.78));
       // a level may name the picture its door wears: [toy, frame] (scripts/toys.js)
       if (l.doorPic && global.JoshToys) {
         const t = global.JoshToys.toy(l.doorPic[0], () => pic), slot = b.querySelector(".town-door__pic");
@@ -486,7 +488,7 @@
   // The front door's ✨ wears the worlds inside it.
   doc.addEventListener("DOMContentLoaded", () => {
     try {
-      const mark = doc.querySelector("#start-town .start-tile__art");
+      const mark = doc.querySelector("#start-town .cover__old, #start-town .start-tile__art:not(.worn)");
       if (mark && WORLDS.length) {
         mark.innerHTML = '<span class="town-mark">' + WORLDS.slice(0, 4).map((w) => "<span>" + w.icon + "</span>").join("") + "</span>";
         mark.classList.add("town-mark--n" + Math.min(4, WORLDS.length));

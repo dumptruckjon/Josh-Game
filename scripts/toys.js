@@ -3,7 +3,9 @@
 // truck really tips and an egg really cracks; a place is the scene a game
 // stands in. This file is their one owner: it loads them, shows a frame, plays
 // a few in a row, and puts today's drawing in their place if a picture never
-// arrives (a game must never wait for its art).
+// arrives. THE OLD DRAWING IS NEVER THE FIRST THING HE SEES: while a picture is
+// on its way its place is empty (after half a second, a soft round shape that
+// breathes), and the old one comes only if the picture is lost or very late.
 //
 // Dual export: a node test holds SHEETS to the files that ship.
 (function (global) {
@@ -287,13 +289,21 @@
   const BOARDS = ["#ff5958", "#ffba62", "#ffed5f", "#87ee94", "#6cdaff", "#9477f3", "#ff6ab6", "#ff8b62", "#bca299", "#ffffff"]; // the last is the empty one
   const WAGON_INK = "#1e1636";
 
-  const api = { SHEETS, THINGS, COVERS, PLACES, ROOMS, TILES, srcOf, dated, WAGONS, BOARDS, WAGON_INK };
+  // The front door's (tools/cover-art.py `front`, in this order); only POOPA keeps its own: Josh drew it.
+  const DOORS = ["josh", "hl", "td", "hole", "board", "seek", "color", "jig", "town"];
+
+  const api = { SHEETS, THINGS, COVERS, PLACES, ROOMS, TILES, DOORS, srcOf, dated, WAGONS, BOARDS, WAGON_INK };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
   const doc = global.document;
 
-  // How long an empty box is fair before the old drawing stands in. The picture
-  // still takes over the moment it does arrive.
-  const PATIENCE_MS = 700;
+  // How long an empty box is fair before the old drawing stands in (a lost picture's comes
+  // at once). It was 0.7s, and the menus did not wait at all: every shelf opened on
+  // its old emojis and turned into pictures a moment later. The picture still takes over
+  // whenever it does arrive. Read off JoshToys each time, so a test can be less patient.
+  api.PATIENCE_MS = 5000;
+  // A picture that did not come is asked for again, twice, before the old one stands in:
+  // one dropped request must not cost him the picture. Offline there is nobody to ask.
+  const AGAIN = [400, 1200];
   // EVERY SHEET IS HELD ONCE. Safari gives each element that names a picture by its web
   // address a copy of its own: another request, and the whole sheet unpacked again (15MB),
   // kept after the game is left. A hundred games took his page from 0.7GB to 3.4GB, and at
@@ -307,6 +317,11 @@
     if (q) { q.waiting.push(then); return; }
     q = LOADED[id] = { ok: null, waiting: [then] };
     const img = new Image();
+    let tries = 0;
+    const lost = () => {
+      if (tries >= AGAIN.length || (global.navigator && global.navigator.onLine === false)) { done(false); return; }
+      global.setTimeout(get, AGAIN[tries]); tries += 1;
+    };
     const done = (ok) => {
       if (q.ok !== null) return;
       q.ok = ok; q.img = ok ? img : null;
@@ -319,10 +334,39 @@
       if (img.decode) img.decode().then(() => done(true), () => done(true));
       else done(true);
     };
-    img.onerror = () => done(false);
-    if (!global.fetch || !global.URL || !URL.createObjectURL) { img.src = q.url = srcOf(id); return; }
-    global.fetch(srcOf(id)).then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); })
-      .then((b) => { img.src = q.url = URL.createObjectURL(b); }).catch(() => done(false));
+    img.onerror = lost;
+    function get() {
+      if (!global.fetch || !global.URL || !URL.createObjectURL) { img.src = q.url = srcOf(id); return; }
+      global.fetch(srcOf(id)).then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); })
+        .then((b) => { img.src = q.url = URL.createObjectURL(b); }).catch(lost);
+    }
+    get();
+  }
+
+  // What the page shows for a sheet that covers and things wear: `soon` (on its way: an empty
+  // place that breathes), `late` (the old marks stand in) or `here`. One <style> a
+  // sheet, so everything on the page that wears it changes at once, whenever it was built.
+  const SHOWS = {}; // id -> { is, st }
+  const SOON = '::after { content: ""; position: absolute; left: 20%; top: 20%; width: 60%; height: 60%; border-radius: 50%; background: rgba(120, 130, 175, 0.26); pointer-events: none; animation: picSoon 0.7s 0.5s ease-in-out infinite alternate both; }';
+  const head = doc.createElement("style");
+  head.textContent = "@keyframes picSoon { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: scale(1); } } @keyframes picStill { from { opacity: 0; } to { opacity: 0.8; } } " +
+    ".cover__old, .thing__old { opacity: 0; } .pic--soon" + SOON + " @media (prefers-reduced-motion: reduce) { .pic--soon::after { animation: picStill 1ms 0.5s both !important; } }";
+  doc.head.appendChild(head);
+  function shows(id, is) {
+    const w = SHOWS[id] || (SHOWS[id] = { st: doc.head.appendChild(doc.createElement("style")) });
+    if (w.is === is || w.is === "here") return;
+    const c = ".cover--" + id, t = ".thing--" + id, on = "{ display: block; background-image: url(" + (is === "here" ? LOADED[id].url : "") + "); } ";
+    w.is = is;
+    w.st.textContent = is === "soon" ? c + SOON + t + SOON + "@media (prefers-reduced-motion: reduce) { " + c + "::after, " + t + "::after { animation: picStill 1ms 0.5s both; } }" :
+      is === "late" ? c + " > .cover__old, " + t + " > .thing__old { opacity: 1; }" :
+      c + " > .cover__old { display: none; } " + c + " > .cover__new " + on + t + " > .thing__old { opacity: 0; } " + t + " > .thing__new " + on;
+    if (is === "here") doc.documentElement.classList.add("covers-" + id);
+  }
+  function ask(id) {
+    if ((SHOWS[id] || {}).is === "here" || (LOADED[id] || {}).worn) return; // it is here, or on its way for them already
+    if (!SHOWS[id]) { shows(id, "soon"); global.setTimeout(() => { if (SHOWS[id].is === "soon") shows(id, "late"); }, api.PATIENCE_MS); }
+    load(id, (ok) => shows(id, ok ? "here" : "late"));
+    if (LOADED[id]) LOADED[id].worn = true;
   }
 
   const still = () => {
@@ -370,6 +414,7 @@
     old.className = "pic__old art-fill";
     el.append(win, old);
     let frame = 0, img = null, timer = 0, gaveUp = false;
+    el.classList.add("pic--soon");
 
     const paint = () => {
       el.dataset.frame = String(frame);
@@ -384,7 +429,7 @@
         old.innerHTML = html;
       }
     };
-    const giveUp = () => { if (!img && !gaveUp) { gaveUp = true; el.classList.add("pic--old"); paint(); } };
+    const giveUp = () => { if (!img && !gaveUp) { gaveUp = true; el.classList.remove("pic--soon"); el.classList.add("pic--old"); paint(); } };
     load(id, (ok) => {
       if (!ok) { giveUp(); return; }
       img = LOADED[id].img.cloneNode(false);
@@ -392,10 +437,10 @@
       img.style.width = s.cols * 100 + "%";
       img.style.height = Math.ceil(s.n / s.cols) * 100 + "%";
       win.appendChild(img);
-      gaveUp = false; el.classList.remove("pic--old", "pic--flat"); old.innerHTML = "";
+      gaveUp = false; el.classList.remove("pic--soon", "pic--old", "pic--flat"); old.innerHTML = "";
       paint();
     });
-    if (!img) global.setTimeout(giveUp, PATIENCE_MS);
+    if (!img) global.setTimeout(giveUp, api.PATIENCE_MS);
 
     return {
       el,
@@ -527,27 +572,14 @@
     });
   }
 
-  // A cover's sheet is here: from now on, every one of its covers on the page
-  // (whenever it was built) shows the picture and not the old mark.
-  function arrived(id) {
-    const root = doc.documentElement;
-    if (root.classList.contains("covers-" + id)) return;
-    root.classList.add("covers-" + id);
-    const st = doc.createElement("style"), shown = "{ display: block; background-image: url(" + LOADED[id].url + "); } ";
-    st.textContent = ".cover--" + id + " > .cover__old { display: none; } .cover--" + id + " > .cover__new " + shown +
-      ".thing--" + id + " > .thing__old { opacity: 0; } .thing--" + id + " > .thing__new " + shown;
-    doc.head.appendChild(st);
-  }
-
   // A COVER: one picture off a sheet of many, worn by a door or a game's box. It
   // is a string, because most doors are built from strings. The old mark is
-  // inside it and shows until the sheet is here; then CSS swaps every cover on
-  // the page at once (`covers-<sheet>` on <html>), whenever it was built.
+  // inside it and shows only if the sheet never comes (`shows`, above).
   // `fill`: as wide as its box and the picture's own shape, whatever the box says about height.
   function cover(id, k, old, fill) {
     const s = SHEETS[id];
     if (!s || !(k >= 0 && k < s.n)) return old;
-    load(id, (ok) => { if (ok) arrived(id); });
+    ask(id);
     const part = (i, n) => (n > 1 ? +(i / (n - 1) * 100).toFixed(3) : 0) + "%";
     const rows = Math.ceil(s.n / s.cols);
     // a buddy's second picture is his cheer: CSS can put his arms up by class
@@ -560,14 +592,18 @@
   // The same for a sheet whose pictures are not all one size: the piece w by h at x, y of
   // a sheet W by H, all in one measure (Seek & Find: scripts/seek-pics.js says where).
   function cutout(id, [x, y, w, h], [W, H], old) {
-    load(id, (ok) => { if (ok) arrived(id); });
+    ask(id);
     const at = (i, n, m) => (n > m ? +(i / (n - m) * 100).toFixed(3) : 0) + "%";
     return '<span class="cover cover--fill cover--' + id + '"' + (h === w ? "" : ' style="padding-top:' + (h / w * 100).toFixed(2) + '%"') + '><span class="cover__old">' + old +
       '</span><span class="cover__new" style="background-size:' + +(W / w * 100).toFixed(3) + "% " + +(H / h * 100).toFixed(3) + "%;background-position:" + at(x, W, w) + " " + at(y, H, h) + '"></span></span>';
   }
   // The same for a mark that is already on the page.
+  // `worn` on a mark written in a page's own HTML: until then the stylesheet hides it, or the
+  // first thing on the screen is the emoji it was before any script ran.
   function dress(mark, id, k) {
-    if (!mark || !SHEETS[id]) return;
+    if (!mark) return;
+    mark.classList.add("worn");
+    if (!SHEETS[id]) return;
     const old = [...mark.childNodes];
     mark.innerHTML = cover(id, k, "");
     const keep = mark.querySelector(".cover__old");
@@ -579,6 +615,7 @@
   // own). A mark says whose picture it wants: data-pic="count-feed".
   function wear(root) {
     root.querySelectorAll("[data-pic]").forEach((mark) => {
+      mark.classList.add("worn");
       if (mark.querySelector(".cover")) return;
       const at = /^(\w+):(\d+)$/.exec(mark.dataset.pic); // …or a sheet and a frame outright: "home:3"
       if (at) { dress(mark, at[1], +at[2]); return; }
@@ -623,14 +660,7 @@
     pic.style.backgroundSize = s.cols * 100 + "% " + rows * 100 + "%";
     pic.style.backgroundPosition = part(k % s.cols, s.cols) + " " + part(Math.floor(k / s.cols), rows);
     el.append(old, pic);
-    // not here yet: a moment of nothing rather than one drawing turning into another
-    const root = doc.documentElement;
-    if (!root.classList.contains("covers-" + id)) {
-      const show = () => el.classList.remove("thing--wait");
-      el.classList.add("thing--wait");
-      global.setTimeout(show, PATIENCE_MS);
-      load(id, (ok) => { if (ok) arrived(id); show(); });
-    }
+    ask(id);
     return el;
   }
   // One piece of text: every thing in it is one we have a picture of, or it is left as it
@@ -658,8 +688,14 @@
     if (text.dataset.thing) return;
     text.dataset.thing = e.replace(/\uFE0F/g, "");
     const [id, k] = thingOf(e), s = SHEETS[id], n = (a) => Number(text.getAttribute(a)), size = n("font-size") * 1.26;
+    let here = false;
+    const late = () => { if (!here) text.style.opacity = 1; };
+    text.style.opacity = 0;
+    global.setTimeout(late, api.PATIENCE_MS);
     load(id, (ok) => {
-      if (!ok || !text.parentNode) return;
+      if (!ok) { late(); return; }
+      if (!text.parentNode) return;
+      here = true;
       const box = doc.createElementNS(SVG, "svg"), img = doc.createElementNS(SVG, "image");
       const put = (el, o) => { for (const a in o) el.setAttribute(a, o[a]); };
       put(box, { class: "thing__svg", x: n("x") - size / 2, y: n("y") - n("font-size") * 0.36 - size / 2, width: size, height: size, viewBox: [k % s.cols * s.w, Math.floor(k / s.cols) * s.h, s.w, s.h].join(" "), "aria-hidden": "true" });
@@ -703,8 +739,17 @@
     if (at) frame(at[0], at[1], then); else then(null);
   }
 
+  // If the app opens at the front door its pictures go on NOW, with this file third in line,
+  // not after the sixty scripts behind it. A page that opens on a game fetches none.
+  function doors(screen) {
+    if (!screen || screen.dataset.dressed) return;
+    screen.dataset.dressed = "1";
+    DOORS.forEach((d, k) => dress(screen.querySelector("#start-" + d + " .start-tile__icon, #start-" + d + " .start-tile__art"), "front", k));
+  }
+  if (!global.location.hash) doors(doc.getElementById("screen-start"));
+
   // which sheet an address on the page is ("url(blob:…)" -> "th-animals")
   const sheetOf = (url) => Object.keys(LOADED).find((id) => LOADED[id].url && String(url).indexOf(LOADED[id].url) >= 0) || "";
 
-  global.JoshToys = Object.assign(api, { toy, crate, wagon, letterBalloon, units, numBlock, isoStack, place, load, cover, cutout, dress, wear, marks, things, thingOf, sheetOf, cut, frame, PATIENCE_MS });
+  global.JoshToys = Object.assign(api, { toy, crate, wagon, letterBalloon, units, numBlock, isoStack, place, load, cover, cutout, dress, wear, marks, things, thingOf, sheetOf, cut, frame, doors });
 })(typeof window !== "undefined" ? window : globalThis);

@@ -764,6 +764,7 @@ test("🧸 the day a picture never comes, today's drawings play the whole game; 
     await p.waitForFunction(() => document.querySelector(".puppy__pup .pic--old svg"));
     // a lost connection is not for ever: the next game that asks gets it
     block = "hold";
+    await p.evaluate(() => { window.JoshToys.PATIENCE_MS = 700; });
     await go(p, "hatch-egg");
     await p.evaluate(() => document.querySelector("#screen-hatch-egg .game__again").click());
     await p.waitForFunction(() => document.querySelector(".egg .pic--old"));
@@ -3350,7 +3351,7 @@ test("🍎 a thing is the RIGHT picture and it is painted; it follows when a gam
     await lost.c.route(/toys\/th-/, (r) => r.abort());
     await lost.p.goto(baseURL, { waitUntil: "load" });
     await go(lost.p, "rhyme");
-    await lost.p.waitForFunction(() => document.querySelectorAll("#screen-rhyme .choice .thing").length === 3 && !document.querySelector("#screen-rhyme .thing--wait"), null, { timeout: 5000 });
+    await lost.p.waitForFunction(() => [...document.querySelectorAll("#screen-rhyme .choice .thing__old")].filter((e) => getComputedStyle(e).opacity === "1").length === 3, null, { timeout: 8000 });
     const v = await lost.p.evaluate(() => [...document.querySelectorAll("#screen-rhyme .choice .thing")].map((t) => [getComputedStyle(t.querySelector(".thing__old")).opacity, getComputedStyle(t.querySelector(".thing__new")).display]));
     assert.deepEqual(v, [["1", "none"], ["1", "none"], ["1", "none"]], "the emoji he always had");
   } finally { await lost.c.close(); }
@@ -3501,7 +3502,7 @@ test("🃏 Word Cards: every card's picture is one of these pictures, in the emo
 });
 
 test("🐢 pictures that come late move nothing: in every game and every New Worlds level the things he taps stay where they were, and meanwhile something is there to see", async () => {
-  // On a slow signal the old drawings stand in after 0.7s. They used to be a different
+  // On a very slow signal the old drawings stand in. They used to be a different
   // size from the pictures, so 112 of the 126 games with a picture jumped under his
   // finger the moment it came; three had nothing at all to tap or to count until then.
   const { c, p } = await open({ reducedMotion: "reduce", serviceWorkers: "block" });
@@ -3523,6 +3524,7 @@ test("🐢 pictures that come late move nothing: in every game and every New Wor
   try {
     await p.goto(baseURL, { waitUntil: "domcontentloaded" });
     await p.waitForFunction(() => window.JoshGames && window.JoshGames.length > 250 && window.__TOWN);
+    await p.evaluate(() => { window.JoshToys.PATIENCE_MS = 700; }); // (five seconds, for him)
     const ids = await p.evaluate(() => window.JoshGames.map((g) => g.id));
     const levels = (await p.evaluate(() => window.__TOWN.worlds())).flatMap((w) => w.levels.map((l) => [w.id, l]));
     const game = (id, ms) => p.evaluate(async ([id, ms]) => { location.hash = "#" + id; await new Promise((ok) => setTimeout(ok, ms)); }, [id, ms]);
@@ -3543,6 +3545,129 @@ test("🐢 pictures that come late move nothing: in every game and every New Wor
     assert.deepEqual([...new Set(bare.flatMap((b) => b.split(": ")[1].split(",")))].sort(), ["dotpics", "pizza", "scale", "teaset", "wagon"], "a game with an empty place where its picture goes: " + bare.join("; "));
     assert.deepEqual(small, [], "an emoji that stands in is as big as the picture");
   } finally { come(); await c.close(); }
+});
+
+// Old art he can SEE: a mark, an emoji or a drawing that a picture is about to take the place of.
+// (Flags, a ▶ on a button and her moons are not waiting for a picture; Poopa's world is Josh's own drawings.)
+const OLD_ART = () => {
+  const E = /[0-9]\uFE0F?\u20E3|\p{Extended_Pictographic}/u, out = new Set();
+  const seen = (el) => { for (let e = el; e; e = e.parentElement) { const c = getComputedStyle(e); if (c.display === "none" || Number(c.opacity) < 0.05) return false; } const c = getComputedStyle(el); return c.visibility === "visible" && c.fontSize !== "0px"; };
+  const w = document.createTreeWalker(document.body, 4);
+  while (w.nextNode()) {
+    const t = w.currentNode, u = t.parentElement, d = t.data.replace(/\u25B6(?!\uFE0F)/g, "");
+    if (!E.test(d) || u.closest("script, style, .poopa-screen, .hl-moonchip, .hl-mooncell, .td-screen") || !u.getClientRects().length || !seen(u)) continue;
+    out.add((u.getAttribute("class") || u.id || u.tagName) + " " + d.trim().slice(0, 30));
+  }
+  for (const s of document.querySelectorAll(".cover__old svg, .pic__old > *, .seek-ground [data-set]")) if (s.getClientRects().length && seen(s)) out.add("a drawing in " + (s.closest("[class]").parentElement.getAttribute("class") || "?"));
+  return [...out];
+};
+test("🎨 the old art is NEVER the first thing he sees: with every picture still on its way, no menu, game, level, board, place or card shows an old emoji or drawing", async () => {
+  // The menus used to show their old emojis until their pictures came, every time a shelf was
+  // opened, and a game showed its old drawings after 0.7s: "I still see the old artwork flash".
+  const bad = {}, open3 = await Promise.all([0, 1, 2].map(async () => {
+    const o = await open({ reducedMotion: "reduce", serviceWorkers: "block" });
+    // a sheet never answers, and his five seconds of patience never run out
+    await o.c.addInitScript(() => { const st = window.setTimeout; window.setTimeout = (f, ms, ...a) => (ms >= 5000 ? 0 : st(f, ms, ...a)); });
+    await o.c.route(/assets\/toys\//, () => {});
+    return o;
+  }));
+  const look = async (p, name) => { const v = await p.evaluate(OLD_ART); if (v.length) bad[name] = v; };
+  let screens = 0;
+  try {
+    // the page as it is written, before one script has run: what an app shows as it opens
+    for (const f of ["", "wordcards.html"]) {
+      const { c, p } = await open({ javaScriptEnabled: false, serviceWorkers: "block" });
+      await p.goto(baseURL + f, { waitUntil: "load" }); await look(p, "no scripts yet: " + (f || "the front door")); await c.close(); screens += 1;
+    }
+    const first = open3[0].p;
+    await first.goto(baseURL, { waitUntil: "domcontentloaded" });
+    await first.waitForFunction(() => window.JoshGames && window.__TOWN);
+    assert.ok(await first.evaluate(() => window.JoshToys.PATIENCE_MS) >= 4000, "a picture on an ordinary signal is given time to come");
+    const list = await first.evaluate(() => {
+      const L = ["", "home", "board-night"];
+      document.querySelectorAll(".screen").forEach((s) => { const i = s.id.replace(/^screen-/, ""); if (!/^(td-|start$|board-who$|board-pick$|hole-land$|town-world$)|-play$/.test(i)) L.push(i); }); // (those four are opened with a name, below)
+      window.JoshGames.forEach((g) => L.push(g.id));
+      window.HoleData.LANDS.forEach((l) => L.push("hole-land-" + l.id));
+      window.BoardData.BOXES.forEach((x) => L.push("board-who-" + x.id, "board-pick-" + x.id + "-cpu", ["__BOARD", x.id]));
+      window.SeekData.PLACES.forEach((x) => L.push(["__SEEK", x.id]));
+      window.__TOWN.worlds().forEach((w) => { L.push("town-" + w.id); w.levels.forEach((l) => L.push(["__TOWN", w.id, l])); });
+      return L.filter((x, i) => L.indexOf(x) === i);
+    });
+    const at = (p, x) => p.evaluate(async (y) => {
+      const all = {}; window.BoardData.BOXES.forEach((b) => { all[b.id] = 9; }); // (every box is on the shelf)
+      if (typeof y === "string") { if (/^board-/.test(y)) window.__BOARD.reset({ introSeen: true, done: all }); location.hash = "#" + y; }
+      else if (y[0] === "__BOARD") { window.__BOARD.reset({ introSeen: true, done: all }); window.__BOARD.start(y[1], "river", true, 5, 0, true); }
+      else if (y[0] === "__SEEK") { location.hash = "#seek-play"; window.__SEEK.start(y[1]); }
+      else window.__TOWN.start(y[1], y[2], { seed: 3 });
+      await new Promise((ok) => setTimeout(ok, 40)); await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+      // it is really UP: a walk that opens nothing finds nothing
+      const want = typeof y === "string" ? null : { __BOARD: "screen-board-play", __SEEK: "screen-seek-play", __TOWN: "screen-town-play" }[y[0]];
+      const s = [...document.querySelectorAll(".screen")].filter((e) => !e.hidden).map((e) => e.id);
+      return want ? s.join() === want : typeof y !== "string" || !y || s.join() !== "screen-start";
+    }, x);
+    await Promise.all(open3.map(async ({ p }, k) => {
+      if (k) { await p.goto(baseURL, { waitUntil: "domcontentloaded" }); await p.waitForFunction(() => window.JoshGames && window.__TOWN); }
+      for (let i = k; i < list.length; i += 3) { assert.ok(await at(p, list[i]), "fixture: " + list[i] + " did not open"); await look(p, String(list[i])); screens += 1; }
+      if (k) return;
+      // Word Cards: its menu, and every screen its buttons open
+      await p.goto(baseURL + "wordcards.html", { waitUntil: "domcontentloaded" });
+      const n = await p.evaluate(() => document.querySelectorAll("#menu button:not(.jump)").length);
+      assert.ok(n > 50, "fixture: every button on her menu (" + n + ")");
+      await look(p, "word cards"); screens += 1;
+      for (let i = 0; i < n; i++) {
+        const what = await p.evaluate(async (j) => {
+          const b = document.querySelectorAll("#menu button:not(.jump)")[j]; if (!b.getClientRects().length) return "";
+          b.click(); await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))); return b.textContent.trim();
+        }, i);
+        if (what) { await look(p, "word cards, " + what); screens += 1; }
+        await p.evaluate(() => { document.querySelectorAll(".wrap").forEach((w) => w.classList.toggle("hidden", w.id !== "menu")); });
+      }
+    }));
+    assert.ok(screens > 500, "fixture: every screen was looked at (" + screens + ")");
+    assert.deepEqual(bad, {}, "old art he sees while its picture is on its way");
+  } finally { await Promise.all(open3.map((o) => o.c.close())); }
+});
+
+test("🎨 …and when they do come, every way a picture reaches the screen really shows it: a door, a tile, a round button, a sign, a thing he taps, a toy, a square of a board, and Seek & Find's crowd", async () => {
+  // (one of the ways was left calling something that was gone: Seek & Find waited for ever, and only its party's test knew)
+  const { c, p } = await open({ reducedMotion: "reduce", serviceWorkers: "block" }), errs = [];
+  p.on("pageerror", (e) => errs.push(String(e)));
+  const shown = async (sel, what) => {
+    await p.waitForFunction((q) => { const e = [...document.querySelectorAll(q)].filter((x) => x.getClientRects().length || x.parentElement.getClientRects().length); return e.length && e.every((x) => { const s = getComputedStyle(x); return s.display !== "none" && (x.tagName === "IMG" || x.tagName === "svg" || /blob:/.test(s.backgroundImage)); }); }, sel, { timeout: 8000 })
+      .catch(() => assert.fail(what + ": its picture never showed"));
+    const old = await p.evaluate(OLD_ART); assert.deepEqual(old, [], what);
+  };
+  try {
+    await p.goto(baseURL, { waitUntil: "load" });
+    await shown("#screen-start .cover__new", "the front door");
+    await shown("#sound-toggle .cover__new", "a round button");
+    await go(p, "home"); await shown("#screen-home .cover__new", "his home");
+    await go(p, "rhyme"); await shown("#screen-rhyme .thing__new", "the signs, and the things he taps");
+    await go(p, "dump-truck"); await shown("#screen-dump-truck .pic__sheet", "a toy");
+    await p.evaluate(() => { window.__BOARD.reset({ introSeen: true }); window.__BOARD.start("hen", "river", true, 5, 0, true); });
+    await shown("#screen-board-play .thing__svg", "the squares of the farm");
+    for (const place of ["park", "dino"]) { await p.evaluate((x) => { location.hash = "#seek-play"; window.__SEEK.start(x); }, place); await p.locator("#screen-seek-play").waitFor({ state: "visible" }); await shown("#screen-seek-play .cover__new", "Seek & Find, " + place); }
+    await p.evaluate(() => { location.hash = "#seek-album"; });
+    await p.locator("#screen-seek-album").waitFor({ state: "visible", timeout: 5000 });
+    await shown("#screen-seek-album .cover__new", "the sticker album");
+    assert.deepEqual(errs, []);
+  } finally { await c.close(); }
+});
+
+test("🎨 …and while he waits there is something soft where each picture will be; one dropped request does not cost him the picture", async () => {
+  const { c, p } = await open({ serviceWorkers: "block" });
+  let drop = 2, asked = 0;
+  await c.route(/toys\/tl-numbers\.webp/, (r) => { asked += 1; if (drop > 0) { drop -= 1; r.abort(); } else r.continue(); });
+  try {
+    await p.goto(baseURL + "#home", { waitUntil: "load" });
+    await p.evaluate(() => { location.hash = "#cat-numbers"; });
+    await p.waitForFunction(() => { const s = getComputedStyle(document.querySelector("#screen-cat-numbers .cover--tl-numbers"), "::after"); return s.content !== "none" && Number(s.opacity) > 0.3; }, null, { timeout: 5000 });
+    assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector("#screen-cat-numbers .cover--tl-numbers .cover__old")).opacity), "0", "never the emoji, though the first try is lost");
+    await p.waitForFunction(() => document.documentElement.classList.contains("covers-tl-numbers"), null, { timeout: 8000 });
+    assert.equal(asked, 3, "asked again, twice");
+    const v = await p.evaluate(() => { const t = document.querySelector("#screen-cat-numbers .cover--tl-numbers"); return [getComputedStyle(t.querySelector(".cover__new")).display, getComputedStyle(t.querySelector(".cover__old")).display, getComputedStyle(t, "::after").content]; });
+    assert.deepEqual(v, ["block", "none", "none"], "the picture, and nothing left breathing over it");
+  } finally { await c.close(); }
 });
 
 // A plain emoji he can see: any that is not under its picture. The ▶ on a button is lettering, a moon in her

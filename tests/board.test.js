@@ -3827,7 +3827,7 @@ test("§18 F: the boards show the thinking — Higher or Lower's number line (a 
     assert.ok(sp.shadow, "the food in hand is a SHADOW");
     // …that he can SEE: a dark shape on a white card. (The filter used to sit on the card,
     // which went black with it, and every food was the same black square.)
-    await page.waitForFunction(() => document.querySelector(".bn-card--food .thing:not(.thing--wait)"));
+    await page.waitForFunction(() => document.querySelector(".bn-card--food .thing__new") && getComputedStyle(document.querySelector(".bn-card--food .thing__new")).display !== "none");
     await page.waitForLoadState("networkidle");
     await page.waitForFunction(() => !document.querySelector("body > canvas"), null, { timeout: 15000 }); // (the last board's confetti was still falling over the card: "a color", one run in two)
     const img = decodePng(await page.locator(".bn-pad--0 .bn-card--food").screenshot()), box = { x0: Math.round(img.w * 0.1), x1: Math.round(img.w * 0.9), y0: Math.round(img.h * 0.1), y1: Math.round(img.h * 0.9) };
@@ -4027,6 +4027,28 @@ test("🔢 a whole Number Bingo against the computer: the card shows the mover's
   } finally { await slow(); }
 });
 
+test("🔺 every shape in Game Night is a piece of plastic he could pick up (a side, the light, a rim) in its own colour, and stands out from what it lies on", async () => {
+  await quick();
+  try {
+    const seen = {};
+    for (const [box, sel, onIt] of [["colourmatch", ".bn-cm__hand .bn-cmc svg"], ["grab", ".bn-grab__pick .bn-swatch svg"], ["train", ".bn-carb .bn-wagon__sign svg"], ["hide", ".bn-hider__shirt svg", true], ["shapes", ".bn-bsq__shape svg"]]) {
+      await page.evaluate(() => window.__BOARD.reset({ introSeen: true }));
+      await startGame(box, "river", true, 5, 0);
+      await page.locator(sel).first().waitFor({ state: "visible" });
+      seen[box] = await page.evaluate(([q, on]) => [...document.querySelectorAll(q)].map((v) => {
+        const lum = (c) => { const p = c.match(/[\d.]+/g).slice(0, 3).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2]; };
+        const g = [...v.querySelectorAll("g[fill]")].map((e) => getComputedStyle(e).fill), solid = g.filter((f) => /^rgb/.test(f)), face = solid[solid.length - 1];
+        const bg = on ? getComputedStyle(v.parentElement).backgroundColor : "rgb(255, 255, 255)", a = lum(face), b = lum(bg), side = lum(solid[0]);
+        return { lit: g.some((f) => /jart-lit/.test(f)), side: side < a, off: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), sideOff: (Math.max(side, b) + 0.05) / (Math.min(side, b) + 0.05) };
+      }), [sel, !!onIt]);
+    }
+    for (const box in seen) {
+      assert.ok(seen[box].length >= 3, "fixture: " + box + " shows its shapes");
+      for (const v of seen[box]) { assert.ok(v.lit && v.side, box + ": a side under it and the light over it"); assert.ok(Math.max(v.off, v.sideOff) >= 1.6, box + ": a shape nobody can see on what it lies on, " + v.off.toFixed(2) + ":1"); }
+    }
+  } finally { await slow(); }
+});
+
 test("🔺 a whole Shape Bingo against the computer: the card shows SHAPES with the engine's numbers of sides (never a number or dots), the goal is the die's dots alone, a wrong shape only wiggles, and both cards fill to one party", async () => {
   await page.evaluate(() => window.__BOARD.reset({ introSeen: true }));
   await quick();
@@ -4094,8 +4116,8 @@ test("🎴 a whole Colour Match against the computer: the top card and his hand 
   assert.equal(await page.evaluate(() => [...document.querySelectorAll(".bn-token")].filter((t) => !t.hidden).length), 0, "no tokens: the cards are the pieces");
   const dom = () => page.evaluate(() => ({
     top: document.querySelector(".bn-cm__top").getAttribute("aria-label"),
-    topShapes: document.querySelectorAll(".bn-cm__top svg g").length,
-    hand: [...document.querySelectorAll(".bn-cm__hand .bn-cmc")].map((c) => { const r = c.getBoundingClientRect(); return { k: c.dataset.k == null ? null : Number(c.dataset.k), button: c.tagName === "BUTTON", label: c.getAttribute("aria-label"), shapes: c.querySelectorAll("svg g").length, glow: c.classList.contains("bn-cmc--hint"), l: r.left, r: r.right, w: r.width, h: r.height }; }),
+    topShapes: document.querySelectorAll(".bn-cm__top svg > g").length,
+    hand: [...document.querySelectorAll(".bn-cm__hand .bn-cmc")].map((c) => { const r = c.getBoundingClientRect(); return { k: c.dataset.k == null ? null : Number(c.dataset.k), button: c.tagName === "BUTTON", label: c.getAttribute("aria-label"), shapes: c.querySelectorAll("svg > g").length, glow: c.classList.contains("bn-cmc--hint"), l: r.left, r: r.right, w: r.width, h: r.height }; }),
     deckButton: !!document.querySelector(".bn-cm__deck button.bn-cmdeck"),
   }));
   const s0 = await st(), d0 = await dom();

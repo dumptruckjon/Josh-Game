@@ -7,7 +7,10 @@
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎈</text></svg>">
 <style>
-  :root{ --ground:#1B1035; --ink:#21123F; --card:#FFC93C; }
+  :root{ --ground:#1B1035; --ink:#21123F; --card:#FFC93C;
+    /* What a button stands on: its thick edge. Lilac under white things, a darker shade of the
+       card under colored ones. (It was see-through black, which a night-blue room hides.) */
+    --lip:#b7a6e6; --cardlip:#d99a14; }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
   /* iOS touch hygiene — the same page-wide rule styles/main.css carries, which
      this standalone page does not load. `touch-action` INTERSECTS down the
@@ -63,7 +66,10 @@
   .room img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 100%;animation:roomIn .35s ease-out;}
   @keyframes roomIn{from{opacity:0;}to{opacity:1;}}
   .wrap{position:relative;}
-  /* A picture worn by a mark (scripts/toys.js `cover`): the mark shows until its sheet is here. */
+  /* A picture worn by a mark (scripts/toys.js `cover`). The mark is an emoji until the
+     scripts have run, and must never be the first thing he sees. */
+  html:not(.no-pics) [data-pic]:not(.worn){visibility:hidden;}
+  html:not(.no-pics) .home:not(.worn),html:not(.no-pics) .icon.snd:not(.worn){font-size:0;}
   .cover{display:block;position:relative;width:100%;height:100%;}
   .cover__old{display:flex;align-items:center;justify-content:center;width:100%;height:100%;}
   .cover__new{display:none;width:100%;height:100%;background-repeat:no-repeat;pointer-events:none;}
@@ -72,7 +78,6 @@
      and size (scripts/toys.js `things`), so nothing on a card or a tile moves. */
   .thing{position:relative;display:inline-block;line-height:inherit;}
   .thing__new{display:none;position:absolute;left:50%;top:50%;width:1.26em;height:1.26em;transform:translate(-50%,-50%);background-repeat:no-repeat;pointer-events:none;}
-  .thing--wait > .thing__old{opacity:0;}
   /* The menu's tiles, two across: a picture he knows it by, its name, its count.
      Six tracks, because fillLast() stretches a short last row to the full width. */
   .tiles{grid-auto-rows:1fr;}   /* every row as tall as the tallest, whatever font wraps a name */
@@ -146,7 +151,7 @@
   .mhead{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;}
   .home{
     width:76px;height:76px;border:0;border-radius:99px;background:#fff;
-    color:var(--ink);font-size:32px;line-height:1;text-decoration:none;box-shadow:0 5px 0 rgba(0,0,0,.25);
+    color:var(--ink);font-size:32px;line-height:1;text-decoration:none;box-shadow:0 5px 0 var(--lip);
     display:grid;place-items:center;
   }
   .home:active{transform:scale(.92);}
@@ -155,18 +160,18 @@
   /* ---------- deck ---------- */
   .bar{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:16px;}
   .back{
-    min-width:0;min-height:76px;border:0;border-radius:99px;background:#fff;box-shadow:0 5px 0 rgba(0,0,0,.25);
+    min-width:0;min-height:76px;border:0;border-radius:99px;background:#fff;box-shadow:0 5px 0 var(--lip);
     color:var(--ink);font-family:inherit;font-size:16px;font-weight:800;padding:11px 18px;
     cursor:pointer;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   }
   .back:active{transform:scale(.97);}
   .icon{width:76px;height:76px;border:0;border-radius:99px;
-    background:#fff;color:var(--ink);font-size:26px;cursor:pointer;line-height:1;box-shadow:0 5px 0 rgba(0,0,0,.25);
+    background:#fff;color:var(--ink);font-size:26px;cursor:pointer;line-height:1;box-shadow:0 5px 0 var(--lip);
     font-family:inherit;}
   .icon:active{transform:scale(.92);}
   /* the sound toggle is a STATE, so it reads as on at a glance, not just in
      its label — off by default (RULE 5) and remembered between visits. */
-  .icon.on{background:#FFC93C;color:#21123F;}
+  .icon.on{background:#FFC93C;color:#21123F;--lip:#d99a14;}
   .back:focus-visible,.icon:focus-visible,.nav button:focus-visible{outline:3px solid #fff;outline-offset:3px;}
 
   .meter{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;}
@@ -185,7 +190,8 @@
         border-radius:34px;background:var(--card);overflow:hidden;
         display:flex;flex-direction:column;align-items:center;justify-content:center;
         background-image:linear-gradient(165deg,rgba(255,255,255,.42),rgba(255,255,255,0) 46%);
-        box-shadow:inset 0 4px 0 rgba(255,255,255,.5),0 16px 0 rgba(0,0,0,.28);transition:background-color .35s ease;}
+        box-shadow:inset 0 4px 0 rgba(255,255,255,.5),0 10px 0 var(--lip);transition:background-color .35s ease;}
+  .face,.hprompt,.sstage,.sread,.lgo,.mtile.held,.sw.now{--lip:var(--cardlip);}
   .back-face{transform:rotateY(180deg);}
   .word{font-size:64px;font-weight:800;color:var(--ink);letter-spacing:.02em;line-height:1;white-space:nowrap;}
   /* 1.95..2.49:1 at .42 — the one instruction on the front of a card, and the
@@ -268,10 +274,10 @@
      row of its own. A hidden button makes no track at all, so every other
      deck and 写字's nav lay out exactly as before. */
   .nav{display:grid;grid-auto-flow:column;justify-content:center;gap:22px;}
-  .nav button{width:76px;height:76px;border-radius:99px;border:0;box-shadow:0 6px 0 rgba(0,0,0,.25);
+  .nav button{width:76px;height:76px;border-radius:99px;border:0;box-shadow:0 6px 0 var(--lip);
     background:#fff;color:var(--ink);font-size:40px;font-weight:800;line-height:1;padding-bottom:5px;cursor:pointer;
     transition:transform .12s ease,background .2s ease;}
-  .nav button:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.25);}
+  .nav button:active{transform:translateY(4px);box-shadow:0 2px 0 var(--lip);}
   .nav button:disabled{opacity:.25;}
   /* The 中文 cards' English speaker (owner, 2026-09: "he can't even read
      English yet by himself"). It is 新字's own 🇺🇸 card, so it means the same
@@ -284,10 +290,10 @@
      translucent fill would otherwise turn the white card see-through. */
   .nav .nsay{width:84px;height:76px;padding:0;border:0;border-radius:26px;background:#fff;
              color:var(--ink);font-family:inherit;display:grid;justify-items:center;
-             align-content:center;gap:2px;box-shadow:0 8px 0 rgba(0,0,0,.22);}
+             align-content:center;gap:2px;box-shadow:0 8px 0 var(--lip);}
   .nav .nsay .wear{font-size:34px;}
   .nsayn{font-size:13px;font-weight:800;}
-  .nav .nsay:active{background:#fff;transform:translateY(4px);box-shadow:0 4px 0 rgba(0,0,0,.22);}
+  .nav .nsay:active{background:#fff;transform:translateY(4px);box-shadow:0 4px 0 var(--lip);}
 
   /* ---------- 写字: the writing pad ----------
      A third screen rather than a third face of the card: writing is a
@@ -315,7 +321,7 @@
      zones, not small buttons). 76px because it is now a TAP TARGET and the row
      measured 68 as a div. */
   .wlabel{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;
-          background:#fff;border-radius:22px;padding:12px 16px;box-shadow:0 6px 0 rgba(0,0,0,.25);
+          background:#fff;border-radius:22px;padding:12px 16px;box-shadow:0 6px 0 var(--lip);
           min-height:76px;width:100%;border:0;font:inherit;color:var(--ink);
           text-align:left;cursor:pointer;}
   .wlabel:active{transform:scale(.98);}
@@ -338,7 +344,7 @@
      than collapsing. max-height is what keeps a short landscape phone from
      pushing the nav off the bottom. */
   .wpad{width:100%;max-width:440px;aspect-ratio:1/1;min-height:200px;max-height:100%;
-        background:#fff;border-radius:34px;box-shadow:0 12px 0 rgba(0,0,0,.22);
+        background:#fff;border-radius:34px;box-shadow:0 9px 0 var(--lip);
         touch-action:none;}
   .wpad:focus-visible{outline:4px solid #fff;outline-offset:6px;}
   .wguide{stroke:#EDE6F7;stroke-width:7;stroke-dasharray:26 22;}
@@ -387,7 +393,7 @@
           min-height:0;width:100%;border:0;border-radius:28px;
           padding:clamp(10px,2.5vh,18px) 16px clamp(12px,2.6vh,22px);
           background:#fff;color:var(--ink);font:inherit;cursor:pointer;
-          box-shadow:0 10px 0 rgba(0,0,0,.22);}
+          box-shadow:0 9px 0 var(--lip);}
   .jstage:focus-visible{outline:4px solid #fff;outline-offset:4px;}
   /* Both sized by the HEIGHT as well, because the card is what gives on a short
      screen: at 320x480 a width-sized picture ran out of the top of its card. */
@@ -430,10 +436,10 @@
   .mtile{
     min-height:76px;min-width:0;border:0;border-radius:22px;cursor:pointer;
     font-family:inherit;color:var(--ink);background:#fff;padding:6px;
-    display:grid;place-items:center;box-shadow:0 8px 0 rgba(0,0,0,.22);
+    display:grid;place-items:center;box-shadow:0 8px 0 var(--lip);
     transition:background .25s ease,box-shadow .14s ease;
   }
-  .mtile:active{transform:translateY(4px);box-shadow:0 4px 0 rgba(0,0,0,.22);}
+  .mtile:active{transform:translateY(4px);box-shadow:0 4px 0 var(--lip);}
   .mtile:focus-visible{outline:4px solid #fff;outline-offset:3px;}
   /* what he matches fills its tile, and never outgrows the shortest one (76px) */
   .mchar{font-weight:800;font-size:clamp(2.2rem,min(17vmin,9vh),6rem);line-height:1;}
@@ -442,7 +448,7 @@
      the inter-tile gap and can drop it under the spacing floor — the
      documented Copy Me! defect — while a ring paints outside layout, so the
      measured gap is unchanged. */
-  .mtile.held{background:var(--card);box-shadow:0 0 0 5px #fff,0 8px 0 rgba(0,0,0,.22);}
+  .mtile.held{background:var(--card);box-shadow:0 0 0 5px #fff,0 8px 0 var(--lip);}
   /* A matched pair is CONSUMED, not removed: taking it out of the grid would
      reflow the rows under his thumb mid-round. It keeps its box and goes
      green — a solid fill with FULL-STRENGTH ink, not a dim, because this
@@ -480,8 +486,8 @@
   .hprompt{position:relative;min-height:76px;min-width:0;width:100%;border:0;border-radius:34px;
            background:var(--card);color:var(--ink);font-family:inherit;cursor:pointer;
            display:grid;place-items:center;padding:14px;overflow:hidden;
-           box-shadow:0 12px 0 rgba(0,0,0,.22);}
-  .hprompt.cued{background:#fff;box-shadow:inset 0 0 0 10px var(--card),0 12px 0 rgba(0,0,0,.22);}   /* a picture on it: white paper, as in his books */
+           box-shadow:0 9px 0 var(--lip);}
+  .hprompt.cued{background:#fff;box-shadow:inset 0 0 0 10px var(--card),0 9px 0 var(--lip);}   /* a picture on it: white paper, as in his books */
   .hprompt:active{transform:scale(.98);}
   .hprompt:focus-visible{outline:4px solid #fff;outline-offset:4px;}
   /* The say-it glyph is 写字's own (.wear), for the same reason: 👂 is the
@@ -561,7 +567,7 @@
   /* A page of a picture book: white paper in a yellow frame. (The whole of it was
      yellow, and so are the cat, the moon and the chick.) */
   .sstage{min-height:0;border-radius:34px;background:#fff;border:clamp(4px,1.4vh,12px) solid var(--card);display:grid;place-items:center;
-          overflow:hidden;box-shadow:0 12px 0 rgba(0,0,0,.22);}
+          overflow:hidden;box-shadow:0 9px 0 var(--lip);}
   .spic{font-size:96px;line-height:1;}
   /* Each word is its own tap target, at the 76px floor, 16px apart. The words
      wrap, so the spacing is CHILD MARGINS: flex gap is dropped on Josh's iOS
@@ -570,22 +576,22 @@
   .swords{display:flex;flex-wrap:wrap;justify-content:center;margin:0 -8px -16px;}
   .sw{min-width:76px;min-height:76px;margin:0 8px 16px;padding:0 12px;border:0;border-radius:20px;
       background:#fff;color:var(--ink);font-family:inherit;font-size:clamp(1.6rem,8vmin,2.6rem);
-      font-weight:800;line-height:1;cursor:pointer;box-shadow:0 6px 0 rgba(0,0,0,.22);}
-  .sw:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,.22);}
+      font-weight:800;line-height:1;cursor:pointer;box-shadow:0 6px 0 var(--lip);}
+  .sw:active{transform:translateY(3px);box-shadow:0 3px 0 var(--lip);}
   .sw:focus-visible{outline:4px solid #fff;outline-offset:3px;}
   /* The word being said is LIT: the card's colour and a white ring, full ink.
      A ring, never a scale — a scale on a gapped row eats the gap. */
-  .sw.now{background:var(--card);box-shadow:0 0 0 5px #fff,0 6px 0 rgba(0,0,0,.22);}
+  .sw.now{background:var(--card);box-shadow:0 0 0 5px #fff,0 6px 0 var(--lip);}
   /* The letter team in a team book: an underline in full ink, never a colour
      alone (it must read in any colour vision and on any card hue). */
   .steam{border-bottom:.12em solid var(--ink);padding-bottom:.02em;}
   .book .bteam{font-size:22px;font-weight:900;vertical-align:middle;}
   .snav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:84px;gap:16px;}
   .sgo,.sread{border:0;border-radius:26px;background:#fff;color:var(--ink);font-family:inherit;
-              font-size:34px;line-height:1;cursor:pointer;box-shadow:0 8px 0 rgba(0,0,0,.22);}
+              font-size:34px;line-height:1;cursor:pointer;box-shadow:0 8px 0 var(--lip);}
   .sread{background:var(--card);}
   .sread .wear{font-size:38px;}
-  .sgo:active,.sread:active{transform:translateY(4px);box-shadow:0 4px 0 rgba(0,0,0,.22);}
+  .sgo:active,.sread:active{transform:translateY(4px);box-shadow:0 4px 0 var(--lip);}
   .sgo:focus-visible,.sread:focus-visible{outline:4px solid #fff;outline-offset:3px;}
   /* ◀ on the first page has nowhere to go. It keeps its box, so nothing moves,
      and says so: an inactive control is dimmed, which WCAG 1.4.3 exempts. */
@@ -604,7 +610,7 @@
   .lstage{position:relative;min-height:0;min-width:0;width:100%;border:0;border-radius:34px;
           background:#fff;color:var(--ink);font-family:inherit;cursor:pointer;padding:14px;
           display:grid;grid-template-columns:minmax(0,100%);overflow:hidden;
-          box-shadow:0 12px 0 rgba(0,0,0,.22);}
+          box-shadow:0 9px 0 var(--lip);}
   .lstage:active{transform:scale(.99);}
   .lstage:focus-visible{outline:4px solid #fff;outline-offset:4px;}
   .lstage .wear{position:absolute;top:12px;right:16px;font-size:30px;}
@@ -645,15 +651,15 @@
      give way to the three tiles while he is being asked. */
   .lsay{border:0;border-radius:26px;background:#fff;color:var(--ink);font-family:inherit;cursor:pointer;
         display:grid;justify-items:center;align-content:center;gap:2px;
-        box-shadow:0 8px 0 rgba(0,0,0,.22);}
+        box-shadow:0 8px 0 var(--lip);}
   .lsay .wear{font-size:34px;}
   .lsayn{font-size:13px;font-weight:800;}
-  .lsay:active{transform:translateY(4px);box-shadow:0 4px 0 rgba(0,0,0,.22);}
+  .lsay:active{transform:translateY(4px);box-shadow:0 4px 0 var(--lip);}
   .lsay:focus-visible{outline:4px solid #fff;outline-offset:3px;}
   .lgo{grid-column:2 / -1;border:0;border-radius:26px;background:var(--card);color:var(--ink);
        font-family:inherit;font-size:34px;line-height:1;cursor:pointer;
-       box-shadow:0 8px 0 rgba(0,0,0,.22);}
-  .lgo:active{transform:translateY(4px);box-shadow:0 4px 0 rgba(0,0,0,.22);}
+       box-shadow:0 8px 0 var(--lip);}
+  .lgo:active{transform:translateY(4px);box-shadow:0 4px 0 var(--lip);}
   .lgo:focus-visible{outline:4px solid #fff;outline-offset:3px;}
   /* Four rows at the 76px tap floor plus three 16px gaps is 352px of board, and
      BOTH of those numbers are laws — so on the shortest phone the page's own
@@ -711,7 +717,7 @@
      the drawing keeps the space. */
   @media (max-height:600px){ #learn .lnote{display:none;} }
   @keyframes mnudge{25%{transform:translateX(-7px);}75%{transform:translateX(7px);}}
-  @keyframes mhint{50%{box-shadow:0 0 0 5px #FF6B57,0 8px 0 rgba(0,0,0,.22);}}
+  @keyframes mhint{50%{box-shadow:0 0 0 5px #FF6B57,0 8px 0 var(--lip);}}
   @media (prefers-reduced-motion:reduce){ .card,.fill,.face{transition:none;} .pop,.room img{animation:none;}
     .wmed,.winkin,.wpad.nudge,.wpad.done{animation:none;}
     .mtile{transition:none;} .mtile.miss,.mtile.hintme{animation:none;}
@@ -1171,6 +1177,12 @@ const HANZI = [
 ];
 
 const COLORS = ["#FFC93C","#FF6B57","#3FBFEF","#57C64A","#FF7BB0","#FF9F1C","#2EC4A6","#A46BFF"];
+const LIPS = ["#d99a14","#c93d2c","#1f8dba","#37922c","#cf4583","#cc7300","#17917a","#7a42d6"];
+// The color of the card on the screen, and of the edge it stands on.
+function hue(i){
+  const st = document.documentElement.style, k = i % COLORS.length;
+  st.setProperty("--card", COLORS[k]); st.setProperty("--cardlip", LIPS[k]);
+}
 
 /* ---------- sounds, not letters ----------
    "ship" is THREE sounds (sh-i-p) and the strip used to show four. That is
@@ -2209,7 +2221,7 @@ function render(animate){
   // learning), and fit() still shrinks a long word's.
   if (!isHanzi) fit(lettersEl, Math.max(30, Math.min(Math.round(card.clientWidth * 0.12), 76)), 13);
 
-  document.documentElement.style.setProperty("--card", COLORS[i % COLORS.length]);
+  hue(i);
   countEl.textContent = (i + 1) + " / " + deck.length;
   fillEl.style.width = ((i + 1) / deck.length * 100) + "%";
   prevBtn.disabled = i === 0;
@@ -2370,6 +2382,7 @@ if (window.JoshToys){
     $("room").appendChild(im);
   });
 }
+else document.documentElement.classList.add("no-pics"); // the emojis are all there is
 for (const b of document.querySelectorAll(".jump")) b.addEventListener("click", () => {
   const calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   $(b.dataset.to).scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
@@ -3182,7 +3195,7 @@ function hRender(){
   // Decided per ROUND, so turning sound on halfway through a word does not
   // snatch away a picture he is already using.
   hCued = !soundOn || !window.speechSynthesis;
-  document.documentElement.style.setProperty("--card", COLORS[hi % COLORS.length]);
+  hue(hi);
   hchoices.textContent = "";
   for (const w of hMode.choices(c)){
     const b = document.createElement("button");
@@ -4145,7 +4158,7 @@ function sRender(){
   const b = sBook, n = b.pages.length, end = sPage >= n;
   // The Chinese end page is 好了！ ("all done!") — both characters his own.
   const [pic, line] = end ? [b.cover, sZh() ? "好了！" : "The End!"] : b.pages[sPage];
-  document.documentElement.style.setProperty("--card", COLORS[sBooks().indexOf(b) % COLORS.length]);
+  hue(sBooks().indexOf(b));
   spicEl.textContent = end ? "🎉" : pic;
   swordsEl.textContent = "";
   for (const w of storyWords(line)){
@@ -4644,7 +4657,7 @@ function lShow(phase){
 function lRender(){
   const p = lPage();
   if (!p) return;
-  document.documentElement.style.setProperty("--card", COLORS[p.lesson % COLORS.length]);
+  hue(p.lesson);
   $("lcount").textContent = (lp + 1) + " / " + lPages.length;
   $("lfill").style.width = Math.max(1, Math.round(((lp + 1) / lPages.length) * 100)) + "%";
   if (p.kind === "review"){ lRounds = xinReviewOrder(p.cards, p.lesson); lRound = 0; lShow("ask"); }

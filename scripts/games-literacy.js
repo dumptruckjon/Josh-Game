@@ -356,7 +356,7 @@
         const C = api.C, TR = window.JoshTrace;
         // his own name first, until he has written it once
         const first = !(window.JoshProgress && window.JoshProgress.isWon(cfg.id)) && !api.stage.dataset.wrote;
-        const w = first ? C.WRITE_WORDS[0] : api.fresh(() => api.randItem(C.WRITE_WORDS), (x) => x.word);
+        const w = api.fresh(() => (first ? C.WRITE_WORDS[0] : api.randItem(C.WRITE_WORDS)), (x) => x.word); // (so "another word" is never his name again)
         api.stage.dataset.wrote = "1";
         const letters = w.word.split("").map((ch) => (cfg.small ? ch : ch.toUpperCase()));
         let i = 0;

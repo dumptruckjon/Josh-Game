@@ -211,6 +211,11 @@ body {
   grid-template-columns: repeat(6, minmax(0, 1fr)); /* two big doors a row, or three short ones */
   gap: var(--pad);
 }
+/* EVERY DOOR IS A BUTTON HE CAN SEE IS THICK: a solid edge under it, in its own color (--edge:
+   set here, or by the page in a darker shade of the shelf's color), and it goes down when he
+   presses it. A shadow and not a border, so it takes no room from pages that must fit his phone. */
+.start-tile, .tile, .seek-door, .seek-extra, .town-door, .color-page, .jig-card { box-shadow: 0 6px 0 var(--edge, #c3cfe0), 0 12px 18px rgba(0, 0, 0, 0.14); }
+.start-tile:active, .tile:active, .seek-door:active, .seek-extra:active, .town-door:active, .color-page:active, .jig-card:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--edge, #c3cfe0), 0 4px 8px rgba(0, 0, 0, 0.14); }
 .start-tile { grid-column: span 3; }
 .start-tile.start-tile--short { grid-column: span 2; }
 /* SIX doors (🔍 Seek & Find joined beside 🎲 Game Night, 2026-11). Two
@@ -227,7 +232,6 @@ body {
   border: none;
   border-radius: 28px;
   background: var(--card);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.14);
   display: grid; /* grid gap works on iOS 14.0; flex gap does not */
   grid-template-columns: minmax(0, 100%);
   justify-items: center;
@@ -235,7 +239,6 @@ body {
   gap: 6px;
   padding: 12px;
 }
-.start-tile:active { transform: scale(0.97); }
 /* ONE shared mark box for every door. Measured INK, not boxes: Josh's
    JoshArt.friend portrait inks 56x77 inside a 96x96 box while 👵🏻 inks 58x63
    and 🏰 inks 72x70 at their own font size — so the PRIMARY door carried the
@@ -261,26 +264,26 @@ body {
    wrapped label makes its row taller and drops the label beside it. Sized to
    fit with room in CI's wider DejaVu Sans as well as here. */
 .start-tile__label { font-size: clamp(0.8rem, 4.2vw, 1.15rem); font-weight: 800; color: #4a5568; text-align: center; }
-.start-tile--josh { background: linear-gradient(135deg, #d9f3ff, #9fdcff); }
+.start-tile--josh { background: linear-gradient(135deg, #d9f3ff, #9fdcff); --edge: #6fbbe4; }
 .start-tile--josh .start-tile__label { color: #12507a; }
-.start-tile--hl { background: linear-gradient(135deg, #ffe9c9, #ffcf9e); }
+.start-tile--hl { background: linear-gradient(135deg, #ffe9c9, #ffcf9e); --edge: #e8a868; }
 .start-tile--hl .start-tile__label { color: #7c1f1f; }
-.start-tile--td { background: linear-gradient(135deg, #dfe7ff, #bccdf7); }
+.start-tile--td { background: linear-gradient(135deg, #dfe7ff, #bccdf7); --edge: #8fa6e2; }
 .start-tile--td .start-tile__label { color: #2c3e6b; }
-.start-tile--hole { background: linear-gradient(135deg, #f1e6ff, #d6c2ff); }
+.start-tile--hole { background: linear-gradient(135deg, #f1e6ff, #d6c2ff); --edge: #ae90ec; }
 .start-tile--hole .start-tile__label { color: #4b2a86; }
-.start-tile--board { background: linear-gradient(135deg, #fff0d6, #ffd2a6); }
+.start-tile--board { background: linear-gradient(135deg, #fff0d6, #ffd2a6); --edge: #eba56a; }
 .start-tile--board .start-tile__label { color: #7a2e10; }
-.start-tile--seek { background: linear-gradient(135deg, #e3fbe6, #b9ecc4); }
+.start-tile--seek { background: linear-gradient(135deg, #e3fbe6, #b9ecc4); --edge: #83cb96; }
 .start-tile--seek .start-tile__label { color: #1d5e33; }
 /* 🎨 Color Book (PLAN_COLOR.md), 🧩 Puzzles (PLAN_PUZZLE.md) and ✨ New
    Worlds (PLAN_TOWN.md), doors seven to nine: in portrait they share ONE
    SHORT fourth row, three across, so nine doors take the height seven did. */
-.start-tile--color { background: linear-gradient(135deg, #fff3c4, #ffc9de); }
+.start-tile--color { background: linear-gradient(135deg, #fff3c4, #ffc9de); --edge: #e892b4; }
 .start-tile--color .start-tile__label { color: #8a1d4b; }
-.start-tile--jig { background: linear-gradient(135deg, #e0fbf4, #b5e9ff); }
+.start-tile--jig { background: linear-gradient(135deg, #e0fbf4, #b5e9ff); --edge: #7cc8dc; }
 .start-tile--jig .start-tile__label { color: #0b5563; }
-.start-tile--town { background: linear-gradient(135deg, #e6f7ff, #ffe6f2); }
+.start-tile--town { background: linear-gradient(135deg, #e6f7ff, #ffe6f2); --edge: #c4a6e6; }
 .start-tile--town .start-tile__label { color: #5a2a82; }
 @media (orientation: portrait) {
   .start-tile.start-tile--short { display: grid; min-height: 84px; padding-top: 6px; padding-bottom: 6px; gap: 2px; }
@@ -310,7 +313,6 @@ body {
   min-height: 104px;
   border-radius: 24px;
   background: var(--card);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -318,7 +320,6 @@ body {
   gap: 6px;
   padding: 22px 6px 10px; /* top padding reserves the ⭐ badge corner */
 }
-.tile:active { transform: scale(0.97); }
 .tile__icon { font-size: 2.6rem; line-height: 1; }
 /* The bar's round buttons and a shelf's own name wear pictures too. */
 .btn-round > .cover { width: calc(var(--tap) * 0.7); height: calc(var(--tap) * 0.7); }
@@ -344,11 +345,11 @@ body {
    109px tile with a centred 42px glyph the overlap cannot reach zero without
    moving the badge off the card — 5px is a corner nick, not a collision. */
 .tile__badge { position: absolute; top: 3px; right: 4px; font-size: 1.5rem; line-height: 1; filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35)); }
-.tile--surprise { background: linear-gradient(135deg, #ffe08a, #ff9f43); }
+.tile--surprise { background: linear-gradient(135deg, #ffe08a, #ff9f43); --edge: #d9741a; }
 .tile--surprise .tile__label { color: #6b3d00; } /* was #7a4a10 = 4.24:1 on the painted #ffb95f; now 5.39:1 */
 /* 🌞 Today: a sunny tile with the Surprise tile's dark-brown label, which
    clears AA on both ends of an opaque gradient. */
-.tile--today { background: linear-gradient(135deg, #fff3a8, #ffd24d); grid-column: 1 / -1;
+.tile--today { background: linear-gradient(135deg, #fff3a8, #ffd24d); --edge: #dba51e; grid-column: 1 / -1;
   flex-direction: row; justify-content: center; }
 /* Child margin, not flex gap: Safari 14 drops gap in a flex row. */
 .tile--today .tile__label { margin-left: 14px; font-size: 1.25rem; }
@@ -660,11 +661,14 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
 .cover { display: block; position: relative; width: 1.36em; height: 1.36em; line-height: 1; }
 .cover__old { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
 .cover__new { display: none; width: 100%; height: 100%; background-repeat: no-repeat; pointer-events: none; }
+/* A mark written in index.html is an emoji until the scripts have run, and must never be
+   the first thing he sees (JoshToys.dress marks it worn; `no-pics`: there is no toys.js). */
+html:not(.no-pics) .start-tile__icon:not(.worn), html:not(.no-pics) .start-tile__art:not(.worn) { visibility: hidden; }
+html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.worn), html:not(.no-pics) #home-cards:not(.worn) { font-size: 0; }
 .start-tile__icon .cover, .start-tile__art .cover { width: 100%; height: 100%; }
 /* a thing's picture lies over the emoji a game wrote, which keeps its own place and size (JoshToys.things) */
 .thing { position: relative; display: inline-block; line-height: inherit; }
 .thing__new { display: none; position: absolute; left: 50%; top: 50%; width: 1.26em; height: 1.26em; transform: translate(-50%, -50%); background-repeat: no-repeat; pointer-events: none; }
-.thing--wait > .thing__old { opacity: 0; }
 /* on a big red button a picture stands on a white dot, or an orange arrow is lost on it */
 .btn-big .thing { position: relative; }
 .btn-big .thing::before { content: ""; position: absolute; left: 50%; top: 50%; width: 1.5em; height: 1.5em; border-radius: 50%; background: #fff; transform: translate(-50%, -50%); }
@@ -1668,7 +1672,7 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
 .buddyc__art svg { width: 100%; height: 100%; display: block; }
 
 /* ---------- Sticker Book (the reward collection: one slot per game) ---------- */
-.tile--stickers { background: linear-gradient(135deg, #cdb4ff, #8a7bff); }
+.tile--stickers { background: linear-gradient(135deg, #cdb4ff, #8a7bff); --edge: #6657d8; }
 .tile--stickers .tile__label { color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); background: rgba(0, 0, 0, 0.55); border-radius: 999px; padding: 2px 10px; }
 /* The meter's numeral sits ON the gold fill, so it was a LATENT contrast
    failure that only appeared once the book was nearly full — i.e. exactly when
@@ -1990,6 +1994,7 @@ body.hl-mode .brand { color: #ffe9b0; }
 }
 .hl-hello__who { flex: none; width: 92px; height: 92px; margin: -34px 0 -10px -14px; } /* her panda looks out over the top of the plate */
 .hl-tile {
+  --edge: #c08a2e;
   background: linear-gradient(180deg, #fff6e6 0%, #ffe3bd 100%);
   border: 2px solid rgba(212, 164, 55, 0.65);
 }
@@ -2037,7 +2042,7 @@ body.hl-mode .brand { color: #ffe9b0; }
 }
 .hl-screen .tile--surprise { background: linear-gradient(135deg, #ffd24d, #e0a339); }
 .hl-screen .tile--surprise .tile__label { color: #fff; background: rgba(58, 8, 8, 0.72); border-radius: 999px; padding: 3px 12px; } /* the same pill, so all nine of her home tiles read alike */
-.hl-screen .tile--stickers { background: linear-gradient(135deg, #d63b2a, #8e1414); }
+.hl-screen .tile--stickers { background: linear-gradient(135deg, #d63b2a, #8e1414); --edge: #5e0b0b; }
 .hl-screen .tile--stickers .tile__label { color: #fff; background: rgba(58, 8, 8, 0.72); border-radius: 999px; padding: 3px 12px; } /* beats .hl-tile's dark-red ink on her dark-red tile (audit: was 1.09:1), and wears the same pill as the other eight */
 .hl-sticker { font-size: 2.5rem; }
 /* Her sticker is a motif ON a seal — the shape and colour are two more axes, so
@@ -5289,9 +5294,8 @@ body.seek-mode { background: linear-gradient(165deg, #dcf7e2 0%, #f4fff0 55%, #f
   padding: 12px 8px;
   border-radius: 24px;
   background: linear-gradient(160deg, #ffffff, #e7f7ea);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+  --edge: #86c795;
 }
-.seek-door:active { transform: scale(0.97); }
 .seek-door__pic { width: clamp(84px, 26vw, 116px); height: clamp(84px, 26vw, 116px); display: grid; place-items: center; }
 .seek-door__pic .cover, .seek-extra__pic .cover { width: 100%; height: 100%; }
 .seek-door__pic .cover__old { font-size: 72px; }
@@ -5299,7 +5303,7 @@ body.seek-mode { background: linear-gradient(165deg, #dcf7e2 0%, #f4fff0 55%, #f
 .seek-door__stars { position: absolute; top: 8px; right: 10px; font-weight: 800; color: #5b4300; font-size: 0.95rem; }
 /* a dark gold ring (#b26a00, the buddy chooser's): a pale gold one was 1.30:1
    on the door's near-white card, which the state-ring law measured */
-.seek-door--done { box-shadow: 0 0 0 4px #b26a00, 0 8px 20px rgba(0, 0, 0, 0.12); }
+.seek-door--done { box-shadow: 0 0 0 4px #b26a00, 0 6px 0 4px var(--edge, #c3cfe0), 0 8px 20px rgba(0, 0, 0, 0.12); }
 @media (min-width: 600px) {
   .seek-doors { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .seek-door { min-height: 240px; }
@@ -5364,7 +5368,7 @@ body.in-game .screen.seek-play { flex: 1 1 auto; display: flex; flex-direction: 
 /* a thing: its square off a sheet (JoshToys.cutout), and the emoji it is until that comes */
 .seek-pic > .cover:not(.cover--fill) { width: 100%; height: 100%; }
 .seek-pic .cover__old > svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.seek-wait .seek-pic .cover__old { opacity: 0; }
+.seek-wait .seek-pic .cover__old, .seek-wait .seek-ground [data-set] { opacity: 0; }
 /* the furniture of the ground: a picture each, where its drawing stands */
 .seek-set { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
 .seek-set__it { position: absolute; }
@@ -5597,9 +5601,8 @@ body.in-game .screen.seek-play { flex: 1 1 auto; display: flex; flex-direction: 
   padding: 8px 4px;
   border-radius: 22px;
   background: linear-gradient(160deg, #fff7d6, #ffe7a3);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+  --edge: #dcae3c;
 }
-.seek-extra:active { transform: scale(0.97); }
 .seek-extra__pic { font-size: 2.2rem; line-height: 1; }
 .seek-extra__pic[data-pic] { width: 58px; height: 58px; display: grid; place-items: center; }
 .seek-extra__label { font-size: clamp(0.8rem, 3.8vw, 1.15rem); font-weight: 900; color: #5b3a00; text-align: center; line-height: 1.15; }
@@ -5781,9 +5784,7 @@ body.color-mode { background: linear-gradient(165deg, #fff4d6 0%, #fff9f0 50%, #
   padding: 10px;
   border-radius: 22px;
   background: #ffffff;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
 }
-.color-page:active { transform: scale(0.97); }
 .color-page__pic { display: block; width: 100%; }
 .color-page__pic svg, .cb-thumb { display: block; width: 100%; height: auto; border-radius: 12px; }
 .color-page__num {
@@ -5802,10 +5803,10 @@ body.color-mode { background: linear-gradient(165deg, #fff4d6 0%, #fff9f0 50%, #
   box-shadow: 0 0 0 2px #5b2a86;
 }
 .color-page__star { position: absolute; right: 6px; top: 2px; font-size: 1.7rem; line-height: 1; }
-.color-page--done { box-shadow: 0 0 0 4px #b26a00, 0 8px 20px rgba(0, 0, 0, 0.12); }
+.color-page--done { box-shadow: 0 0 0 4px #b26a00, 0 6px 0 4px var(--edge, #c3cfe0), 0 8px 20px rgba(0, 0, 0, 0.12); }
 /* the page the book suggests next: a slow breathing ring, never a lock */
-.color-page--next { box-shadow: 0 0 0 4px #5b2a86, 0 8px 20px rgba(0, 0, 0, 0.12); animation: cbNext 1.8s ease-in-out infinite; }
-@keyframes cbNext { 0%, 100% { box-shadow: 0 0 0 4px #5b2a86, 0 8px 20px rgba(0, 0, 0, 0.12); } 50% { box-shadow: 0 0 0 8px #5b2a86, 0 8px 20px rgba(0, 0, 0, 0.12); } }
+.color-page--next { box-shadow: 0 0 0 4px #5b2a86, 0 6px 0 4px var(--edge, #c3cfe0), 0 8px 20px rgba(0, 0, 0, 0.12); animation: cbNext 1.8s ease-in-out infinite; }
+@keyframes cbNext { 0%, 100% { box-shadow: 0 0 0 4px #5b2a86, 0 6px 0 4px var(--edge, #c3cfe0), 0 8px 20px rgba(0, 0, 0, 0.12); } 50% { box-shadow: 0 0 0 8px #5b2a86, 0 6px 0 8px var(--edge, #c3cfe0), 0 8px 20px rgba(0, 0, 0, 0.12); } }
 @media (min-width: 600px) {
   .color-pages { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
@@ -6093,17 +6094,15 @@ body.town-mode { background: linear-gradient(165deg, #e8f6ff 0%, #fffaf0 55%, #f
   border: none;
   border-radius: 24px;
   background: linear-gradient(160deg, #ffffff, var(--town-color, #fff3c4));
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
   color: #2b2b3a;
 }
-.town-door:active { transform: scale(0.97); }
 .town-door__pic { font-size: 3.4rem; line-height: 1.1; }
 .town-door__pic--toy { display: grid; place-items: center; width: 108px; height: 84px; }
 .town-door__pic--tile .pic__win { border-radius: 14px; } /* a piece of track fills its picture to the edges */
 .town-door__name { font-size: 1.1rem; font-weight: 900; text-align: center; }
 .town-door__sub { font-size: 1rem; font-weight: 800; color: #3d3d4a; }
-.town-door--done { box-shadow: 0 0 0 4px #b26a00, 0 8px 20px rgba(0, 0, 0, 0.12); }
-.town-door--next { box-shadow: 0 0 0 4px #5b2a86, 0 8px 20px rgba(0, 0, 0, 0.12); animation: townNext 1.8s ease-in-out infinite; }
+.town-door--done { box-shadow: 0 0 0 4px #b26a00, 0 6px 0 4px var(--edge, #c3cfe0), 0 8px 20px rgba(0, 0, 0, 0.12); }
+.town-door--next { box-shadow: 0 0 0 4px #5b2a86, 0 6px 0 4px var(--edge, #c3cfe0), 0 8px 20px rgba(0, 0, 0, 0.12); animation: townNext 1.8s ease-in-out infinite; }
 @media (orientation: portrait) and (min-height: 760px) and (max-width: 599px) {
   .town-levels--2 { --door-k: 1.6; --door-h: 27vh; }
   .town-levels--3 { --door-k: 1.25; --door-h: 19vh; }
@@ -6112,7 +6111,7 @@ body.town-mode { background: linear-gradient(165deg, #e8f6ff 0%, #fffaf0 55%, #f
   .town-levels--few .town-door__pic--toy { width: calc(108px * var(--door-k)); height: calc(84px * var(--door-k)); }
   .town-levels--few .town-door__name { font-size: 1.25rem; }
 }
-@keyframes townNext { 0%, 100% { box-shadow: 0 0 0 4px #5b2a86, 0 8px 20px rgba(0, 0, 0, 0.12); } 50% { box-shadow: 0 0 0 8px #5b2a86, 0 8px 20px rgba(0, 0, 0, 0.12); } }
+@keyframes townNext { 0%, 100% { box-shadow: 0 0 0 4px #5b2a86, 0 6px 0 4px var(--edge, #c3cfe0), 0 8px 20px rgba(0, 0, 0, 0.12); } 50% { box-shadow: 0 0 0 8px #5b2a86, 0 6px 0 8px var(--edge, #c3cfe0), 0 8px 20px rgba(0, 0, 0, 0.12); } }
 .town-reset { display: block; margin: 24px auto 8px; }
 @media (min-width: 600px) {
   .town-doors, .town-levels { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -6490,9 +6489,7 @@ body.jig-mode { background: linear-gradient(165deg, #d8f5ef 0%, #eefaff 50%, #e4
   padding: 8px;
   border-radius: 22px;
   background: #ffffff;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
 }
-.jig-card:active { transform: scale(0.97); }
 .jig-card__pic { position: relative; display: block; width: 100%; padding-top: 133.33%; border-radius: 15px; overflow: hidden; background: #cfe8f5; }
 .jig-card__pic img, .jig-card__pic svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
 .jig-card__pic path { fill: none; stroke: rgba(255, 255, 255, 0.8); stroke-width: 1.6; }
@@ -6516,9 +6513,9 @@ body.jig-mode { background: linear-gradient(165deg, #d8f5ef 0%, #eefaff 50%, #e4
 .jig-card__bar i { display: block; height: 100%; background: #1e8a4c; }
 .jig-card--run .jig-card__bar { display: block; }
 .jig-card--run.jig-card--done .jig-card__bar { right: 56px; }
-.jig-card--done { box-shadow: 0 0 0 4px #b26a00, 0 8px 20px rgba(0, 0, 0, 0.14); }
-.jig-card--next { box-shadow: 0 0 0 4px #0b6b7a, 0 8px 20px rgba(0, 0, 0, 0.14); animation: jigNext 1.8s ease-in-out infinite; }
-@keyframes jigNext { 0%, 100% { box-shadow: 0 0 0 4px #0b6b7a, 0 8px 20px rgba(0, 0, 0, 0.14); } 50% { box-shadow: 0 0 0 8px #0b6b7a, 0 8px 20px rgba(0, 0, 0, 0.14); } }
+.jig-card--done { box-shadow: 0 0 0 4px #b26a00, 0 6px 0 4px var(--edge, #c3cfe0), 0 8px 20px rgba(0, 0, 0, 0.14); }
+.jig-card--next { box-shadow: 0 0 0 4px #0b6b7a, 0 6px 0 4px var(--edge, #c3cfe0), 0 8px 20px rgba(0, 0, 0, 0.14); animation: jigNext 1.8s ease-in-out infinite; }
+@keyframes jigNext { 0%, 100% { box-shadow: 0 0 0 4px #0b6b7a, 0 6px 0 4px var(--edge, #c3cfe0), 0 8px 20px rgba(0, 0, 0, 0.14); } 50% { box-shadow: 0 0 0 8px #0b6b7a, 0 6px 0 8px var(--edge, #c3cfe0), 0 8px 20px rgba(0, 0, 0, 0.14); } }
 @media (min-width: 600px) { .jig-shelf { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 
 .jig-play { --jig-slots: 7; --jig-slot: 80px; }

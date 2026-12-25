@@ -403,8 +403,8 @@ test("🧸 the covers: every door and every box wears ITS OWN picture, because t
   const boxes = require("../scripts/board-data.js").BOXES.map((b) => b.id);
   assert.deepEqual(order("GAMES"), boxes, "Game Night's boxes, in the shelf's own order");
   assert.equal(T.SHEETS.games.n, boxes.length);
-  // the front door: the tool's names beside the doors main.js dresses
-  const doors = /\[([^\]]*)\]\.forEach\(\(d, k\) => \{\s*if \(window\.JoshToys\)/.exec(read("scripts/main.js"))[1].match(/\w+/g);
+  // the front door: the tool's names beside the doors toys.js dresses
+  const doors = T.DOORS;
   const DOOR = { josh: "josh", hl: "hl", fort: "td", hole: "hole", games: "board", seek: "seek", color: "color", jig: "jig", town: "town" };
   assert.deepEqual(order("FRONT").map((n) => DOOR[n]), doors);
   assert.equal(T.SHEETS.front.n, doors.length);

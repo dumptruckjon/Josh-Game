@@ -134,22 +134,18 @@
   // The app opens here. Each tile navigates DIRECTLY to its world — no name
   // gates (removed by request 2026-07): Josh's 200 games, 华丽's 40, the fort,
   // 🕳️ Gobble Hole (2026-09) and 🎲 Game Night (2026-10).
-  // Every door wears a real picture (tools/cover-art.py `front`, in this order),
-  // Josh's too. Only POOPA keeps its own: Josh drew it. They go on the first time the
-  // door is on the screen, so a page that opens on a game fetches none of them.
+  // Every door wears a real picture (JoshToys.doors), from the first time it is on the
+  // screen, so a page that opens on a game fetches none of them.
+  if (!window.JoshToys) document.documentElement.classList.add("no-pics"); // the emojis are all there is
   function dressDoors(screen) {
-    if (screen.dataset.dressed) return;
-    screen.dataset.dressed = "1";
-    ["josh", "hl", "td", "hole", "board", "seek", "color", "jig", "town"].forEach((d, k) => {
-      if (window.JoshToys) window.JoshToys.dress(screen.querySelector("#start-" + d + " .start-tile__icon, #start-" + d + " .start-tile__art"), "front", k);
-    });
+    if (window.JoshToys) window.JoshToys.doors(screen);
     try { if (window.PoopaGame && window.PoopaGame.door) window.PoopaGame.door(); } catch (e) { /* its emoji stays */ }
   }
   function initStart() {
     const screen = document.getElementById("screen-start");
     if (!screen) return;
     // Josh's tile wears his real portrait — the same JoshArt.friend the games use.
-    const face = screen.querySelector("#start-josh .start-tile__art");
+    const mark = screen.querySelector("#start-josh .start-tile__art"), face = mark && (mark.querySelector(".cover__old") || mark);
     if (face) {
       const josh = (C.FRIENDS || []).find((f) => f.name === "Josh") || {};
       let art = "";
@@ -471,6 +467,7 @@
       tile.setAttribute("role", "listitem");
       tile.setAttribute("aria-label", cat.title);
       tile.style.setProperty("--cat-color", cat.color);
+      tile.style.setProperty("--edge", window.JoshLogic.darker(cat.color));
       tile.innerHTML = '<span class="tile__icon" aria-hidden="true"></span><span class="tile__label"></span>';
       tile.querySelector(".tile__icon").textContent = cat.icon;
       tile.querySelector(".tile__label").textContent = cat.tile || cat.title;
@@ -499,6 +496,7 @@
       bar.append(back, title, document.createElement("span"));
       const cgrid = document.createElement("div");
       cgrid.className = "home-grid";
+      cgrid.style.setProperty("--edge", cat.color); // his games stand on their shelf's color
       list.forEach((def) => cgrid.appendChild(gameTile(def)));
       screen.append(bar, cgrid);
       screens.appendChild(screen);
@@ -620,6 +618,7 @@
         tile.className = "tile tap today__tile" + (done ? " is-done" : "");
         tile.type = "button";
         tile.dataset.today = id;
+        tile.style.setProperty("--edge", (CATEGORIES.find((c) => c.id === def.cat) || CATEGORIES[0]).color);
         tile.setAttribute("role", "listitem");
         tile.setAttribute("aria-label", def.title + (done ? ", done" : ""));
         tile.innerHTML = '<span class="tile__icon" aria-hidden="true"></span><span class="tile__label"></span>' +

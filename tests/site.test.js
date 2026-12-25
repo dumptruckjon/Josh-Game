@@ -2136,7 +2136,9 @@ test("guardrail: a state RING must be visible against the surface it rings (WCAG
       if (!RUNTIME.has("." + cls)) continue;                    // a variant, not a state
       const surf = surfaceOf(cls);
       if (surf == null) continue;                               // see COVERAGE LIMIT
-      const colours = coloursIn(Object.values(ring).join(" "));
+      // (a door's thick EDGE, `0 6px 0 4px var(--edge…)`, sits only under it: it is what the door
+      // stands on, in every state, and never what says "done")
+      const colours = coloursIn(Object.values(ring).join(" ").replace(/\b0 [1-9]\d*px 0 \d+px var\(--edge[^)]*\)/g, ""));
       if (selfContrasting(colours)) { judged++; continue; }      // dark beside light reads on any surface
       for (const c of colours) {
         const cr = worst(c, deref(surf));
@@ -5915,6 +5917,7 @@ test("Word Cards: no card wears another card's picture with the gender swapped",
     FAMILIES: "rimes, not cards",
     PAIRS: "which two cards may not be dealt together",
     COLORS: "the card palette",
+    LIPS: "the edge each of those colors stands on",
     SOUND_RULES: "how a word splits into sounds",
     READING: "the derived decks' own definitions",
     HEAR_SKIP: "words the listening game never SAYS (read aloud as letters)",
@@ -6947,12 +6950,35 @@ test("SHIP: every picture is stamped with what is in it, so an update fetches on
   assert.ok(Object.keys(P).length > 240 && Object.values(P).every((h) => /^[0-9a-f]{12}$/.test(h)));
   // both pages know the stamps before toys.js asks for its first picture
   for (const f of PAGES) assert.match(read(f), /pics\.js\?v=__BUILD__"[^\n]*\n[^\n]*scripts\/toys\.js/, f);
+  // …and on the front page it is third in line, not after sixty scripts (4.8MB of them): on a phone's signal
+  // the doors showed their old emojis for two and a half seconds
+  assert.deepEqual([...read("index.html").matchAll(/<script src="scripts\/([\w-]+)\.js/g)].slice(0, 3).map((m) => m[1]), ["pics", "seek-pics", "toys"]);
   // sw.js: one by one and apart from CORE (whose addAll is all or nothing), on a shelf a new build does not clear
   const sw = read("sw.js").replace(/^\s*\/\/.*$/gm, "");
   assert.match(sw, /cache\.addAll\(CORE\.map\(asShipped\)\)\.catch\(\(\) => \{\}\)\)\.then\(stock\)\.then\(tidy\)/, "the scripts first, and never lost to a picture");
   assert.match(sw, /k !== CACHE && k !== SHELF/, "a new build keeps the shelf");
   assert.ok(!/assets\/(toys|puzzles|poopa)/.test(/const CORE = \[([\s\S]*?)\n\];/.exec(sw)[1]), "no picture in CORE");
   assert.equal((sw.match(/shelf\.put\(/g) || []).length, 1, "one way onto the shelf: keep(), which checks the picture is the one its stamp says");
+});
+
+test("SHIP: after an update the phone fetches the new pictures THREE at a time, what the menus wear first, so the one he is waiting for is never last of 250", async () => {
+  // All of them were asked for at once, and shared the line with the picture on the screen:
+  // for as long as that took, the old drawings stood in ("I still see the old artwork flash").
+  const PICS = require("../scripts/pics.js"), asked = [], stored = new Set(["https://x.test/g/assets/toys/truck.webp?h=" + PICS["assets/toys/truck.webp"]]);
+  let now = 0, most = 0, install;
+  const shelf = { match: async (at) => (stored.has(at) ? {} : undefined), put: async () => {}, keys: async () => [], delete: async () => {} };
+  const self = { JoshPics: PICS, registration: { scope: "https://x.test/g/" }, location: { origin: "https://x.test" }, skipWaiting() {}, clients: { claim() {} }, addEventListener(k, fn) { if (k === "install") install = fn; } };
+  const box = { self, importScripts() {}, URL, Request: function (u) { this.url = u; }, Response, Uint8Array, Promise, Object, Array, Set, crypto: globalThis.crypto, setTimeout,
+    caches: { open: async (n) => (n === "josh-pictures" ? shelf : { addAll: async () => {} }), keys: async () => [], delete: async () => {}, match: async () => undefined },
+    fetch: async (u, o) => { asked.push([String(u), (o || {}).priority]); now += 1; most = Math.max(most, now); await new Promise((ok) => setTimeout(ok, 1)); now -= 1; if (asked.length === 9) throw new Error("a dropped request"); return new Response("x", { status: 200 }); } };
+  require("node:vm").runInNewContext(read("sw.js"), box);
+  let done; install({ waitUntil: (q) => { done = q; } }); await done;
+  const names = asked.map(([u]) => /assets\/([^?]+)/.exec(u)[1]);
+  assert.equal(names.length, Object.keys(PICS).length - 1, "every picture but the one the phone had (and one lost request stops nothing)");
+  assert.equal(most, 3, "at most three at once");
+  assert.ok(asked.every(([, p]) => p === "low"), "…and none of them ahead of the page's own");
+  const last = Math.max(...names.map((n, i) => (/toys\/(front|home|hub|games|tl-)/.test(n) ? i : -1))), room = names.findIndex((n) => /toys\/[\w-]+\.jpg/.test(n)), toy = names.findIndex((n) => /toys\/(egg|croc)\.webp/.test(n));
+  assert.ok(last < room && room < toy, "the menus', then the rooms, then the games': " + [last, room, toy]);
 });
 
 test("SHIP: every file that carries __BUILD__ is one the deploy rewrites", () => {
@@ -8468,4 +8494,38 @@ test("nothing Josh or a grown-up reads or hears calls his phone an iPad", () => 
   }
   assert.ok(seen > 15000, "fixture: the strings were read (" + seen + ")");
   assert.deepEqual(bad, []);
+});
+
+test("Word Cards: what a card stands on can be SEEN — a solid edge, a shade darker than the card, changed with it", () => {
+  // Its room is night blue. A see-through black edge under a white tile was there and nobody
+  // could see it, so every tile looked flat beside the menu's chunky buttons.
+  const css = read("wordcards.html").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.deepEqual(css.match(/\dpx 0 rgba\(0,0,0[^)]*\)/g) || [], [], "no edge is see-through black");
+  assert.ok((css.match(/\dpx 0 var\(--lip\)/g) || []).length >= 20, "the tiles stand on --lip");
+  const list = (n) => JSON.parse(new RegExp("const " + n + "\\s*=\\s*(\\[[^\\]]*\\]);").exec(css)[1]);
+  const light = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const cards = list("COLORS"), lips = list("LIPS"), ground = light("#1B1035");
+  assert.equal(lips.length, cards.length, "an edge for every color a card can be");
+  cards.forEach((c, i) => {
+    assert.ok(light(lips[i]) < light(c) * 0.8, c + ": its edge " + lips[i] + " is plainly darker");
+    assert.ok((light(lips[i]) + 0.05) / (ground + 0.05) >= 2, c + ": …and still shows on the night-blue room");
+  });
+  assert.equal((css.match(/setProperty\("--card"/g) || []).length, 1, "one place changes the card's color, and its edge with it");
+});
+
+test("every door he picks from is a THICK button: one rule, a solid edge in its own color, and it goes down when he presses it", () => {
+  const css = read("styles/main.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const doors = [".start-tile", ".tile", ".seek-door", ".seek-extra", ".town-door", ".color-page", ".jig-card"];
+  const rule = (sel) => (css.split("}").find((r) => r.split("{")[0].trim() === sel) || "").split("{")[1] || "";
+  assert.match(rule(doors.join(", ")), /box-shadow: 0 6px 0 var\(--edge, #[0-9a-f]{6}\)/, "the edge");
+  const down = rule(doors.map((d) => d + ":active").join(", "));
+  assert.match(down, /translateY\(4px\)/); assert.match(down, /box-shadow: 0 2px 0 var\(--edge/, "…and pressed, less of it shows");
+  // a door wearing a ring (done, next) keeps its edge under the ring
+  const ringed = css.split("}").filter((r) => /^\s*\.(town-door|seek-door|color-page|jig-card)--(done|next)\s*\{/.test(r) || /@keyframes (townNext|cbNext|jigNext)/.test(r));
+  assert.ok(ringed.length >= 10, "fixture: " + ringed.length);
+  for (const r of ringed) if (/box-shadow/.test(r)) assert.match(r, /0 0 0 \dpx #[0-9a-f]{6}, 0 6px 0 \dpx var\(--edge/, r.trim().slice(0, 60));
+  // the shade is worked out from the shelf's color, in one place
+  const L = require(path.join(root, "scripts/logic.js"));
+  assert.equal(L.darker("#ffffff", 0.5), "#808080"); assert.equal(L.darker("#5ec8ff"), "#4798c2"); assert.equal(L.darker("#000000"), "#000000");
+  for (const f of ["scripts/main.js", "scripts/hl-main.js", "scripts/town-main.js"]) assert.match(read(f), /setProperty\("--edge", (window|global)\.JoshLogic\.darker\(/, f);
 });
