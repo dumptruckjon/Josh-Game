@@ -375,7 +375,9 @@ test("makeSpotDifference: exactly one position changes between the rows", () => 
 
 test("huntSize: harder every round or as hard, and always whole rows — three across to twelve, four across after that (main.css .find__field)", () => {
   const css = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "styles", "main.css"), "utf8");
-  assert.match(css, /\.find__field \{ display: grid; grid-template-columns: repeat\(3, /, "three across");
+  // (a crowd to count is no grid: it lies in rows of its own)
+  assert.match(css, /\.find__field:not\(\.find__field--dense\) \{ display: grid; grid-template-columns: repeat\(3, /, "three across");
+  assert.ok(css.indexOf(".find__field:has(> :nth-child(13)) { grid-template-columns: repeat(4,") > css.indexOf(".find__field:not(.find__field--dense) { display: grid;"), "four across comes after three, or it would never win");
   assert.match(css, /\.find__field:has\(> :nth-child\(13\)\) \{ grid-template-columns: repeat\(4, /, "four across from the thirteenth card");
   const all = [0, 1, 2, 3, 4, 5].map((r) => L.huntSize(r));
   all.forEach((n, r) => { assert.equal(n % (n > 12 ? 4 : 3), 0, "round " + r + ": " + n + " cards leave no lonely one"); if (r) assert.ok(n >= all[r - 1]); });
