@@ -46,7 +46,7 @@
       const heroArt = (c) => (window.JoshArt && window.JoshArt.pic) ? window.JoshArt.pic.hero(c) : "🕷️";
       function newRound() {
         const size = 9 + round * 2; // harder each round
-        const r = L.makeFindHero(POOL, size);
+        const r = api.fresh(() => L.makeFindHero(POOL, size), (x) => x.target + x.count);
         need = r.count; found = 0;
         target.innerHTML = "";
         target.append(
@@ -90,7 +90,7 @@
 
       function newRound() {
         const size = 9 + round * 2;
-        const r = L.makeCrowd(C.FIND_POOL, size);
+        const r = api.fresh(() => L.makeCrowd(C.FIND_POOL, size), (x) => x.odd);
         api.setPrompt("They're all the same but ONE. Find it!", ["👀", "🕵️", "👆"]);
         api.speak();
         field.innerHTML = "";
@@ -125,7 +125,7 @@
       api.stage.append(target, field, choices);
 
       function newRound() {
-        const r = L.makeFindCount(C.FIND_POOL, 12 + round * 2);
+        const r = api.fresh(() => L.makeFindCount(C.FIND_POOL, 12 + round * 2), (x) => x.target);
         target.innerHTML = "";
         target.append(
           api.el("span", { class: "find__targetEmoji", text: r.target }),
@@ -412,7 +412,7 @@
 
       function newRound() {
         const size = 8 + round * 2; // 8 → 16
-        const r = L.makeTwins(C.FIND_POOL, size);
+        const r = api.fresh(() => L.makeTwins(C.FIND_POOL, size), (x) => x.twin);
         firstPicked = null;
         api.setPrompt("Find the TWO that are the same!", ["👀", "👯", "👆"]);
         api.speak();
@@ -462,7 +462,7 @@
 
       function newRound() {
         const size = 9 + round * 2;
-        const r = L.makeCategoryHunt(C.FIND_CATEGORIES, size);
+        const r = api.fresh(() => L.makeCategoryHunt(C.FIND_CATEGORIES, size), (x) => x.catId);
         need = r.count; got = 0;
         // Show a meta category icon PLUS three example members ("find things LIKE
         // these"), so a non-reader reads it as a whole group, not one exact emoji.
@@ -507,14 +507,13 @@
     skill: "letter recognition [M→W]",
     start(api) {
       const ROUNDS = 3;
-      let round = 0, lastTarget = null, need = 0;
+      let round = 0, need = 0;
       const targetEl = api.el("div", { class: "lh__target" });
       const field = api.el("div", { class: "lh__field" });
       api.stage.append(targetEl, field);
 
       function newRound() {
-        const r = L.makeLetterHunt(C.HUNT_LETTERS, undefined, { lastTarget, mixCase: api.shouldRamp(2) });
-        lastTarget = r.target;
+        const r = api.fresh(() => L.makeLetterHunt(C.HUNT_LETTERS, undefined, { mixCase: api.shouldRamp(2) }), (x) => x.target);
         need = r.need;
         api.setPrompt("Pop every " + r.target + " balloon!", ["🔎", "🎈", r.target], "Pop every balloon with " + r.target + "!");
         api.speak();
@@ -554,7 +553,7 @@
     skill: "numeral recognition [M→W]",
     start(api) {
       const ROUNDS = 3;
-      let round = 0, lastTarget = null, need = 0;
+      let round = 0, need = 0;
       const targetEl = api.el("div", { class: "lh__target" });
       const field = api.el("div", { class: "lh__field" });
       api.stage.append(targetEl, field);
@@ -562,8 +561,8 @@
         const ramp = api.shouldRamp(2);
         const lo = ramp ? 7 : 1, hi = ramp ? 19 : 9;
         const pool = []; for (let n = lo; n <= hi; n++) pool.push(String(n));
-        const r = L.makeLetterHunt(pool, undefined, { lastTarget, mixCase: false });
-        lastTarget = r.target; need = r.need;
+        const r = api.fresh(() => L.makeLetterHunt(pool, undefined, { mixCase: false }), (x) => x.target);
+        need = r.need;
         api.setPrompt("Pop every " + r.target + " balloon!", ["🔎", "🎈", r.target], "Pop every balloon with the number " + r.target + "!");
         api.speak();
         targetEl.textContent = r.target;
@@ -650,7 +649,7 @@
   // ---- Whose Tracks? (infer the animal from its footprints) [W] ----
   // Each track TYPE maps to ONE animal, so the drawn track uniquely identifies
   // the answer among any three distinct-animal choices (no ambiguity).
-  function trackSVG(type) {
+  function trackSVG(type) { // drawn flat, for a phone that never got the picture
     const stamp = {
       paw: '<g><circle cx="0" cy="14" r="7"/><circle cx="-9" cy="2" r="3.2"/><circle cx="-3" cy="-3" r="3.2"/><circle cx="3" cy="-3" r="3.2"/><circle cx="9" cy="2" r="3.2"/></g>',
       snake: '<path d="M-14 0 Q-7 -12 0 0 T14 0" stroke="#3a2417" stroke-width="4" fill="none" stroke-linecap="round"/>',
@@ -682,7 +681,9 @@
       const ROUNDS = 4;
       let round = 0, asked = [], r = null;
       const items = (api.C.TRACKS || []).map((t) => ({ q: t.track, a: t.animal, name: t.name }));
-      const scene = api.el("div", { class: "tracks__scene art-fill", aria: { hidden: "true" } });
+      // prints pressed into the mud of a path, one picture for each of TRACKS, in its order
+      const prints = window.JoshToys.toy("prints", (f) => trackSVG(items[f].q));
+      const scene = api.el("div", { class: "tracks__scene", aria: { hidden: "true" } }, [prints.el]);
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(scene, chips);
       function newRound() {
@@ -690,7 +691,7 @@
         asked.push(r.idx);
         api.setPrompt("Who made these tracks?", ["🐾", "🤔", "👉"]);
         api.speak();
-        scene.innerHTML = trackSVG(r.item.q);
+        prints.show(r.idx);
         chips.innerHTML = "";
         r.choices.forEach((ch) => {
           const b = api.el("button", {
@@ -724,18 +725,19 @@
     start(api) {
       const ROUNDS = 4;
       let round = 0, asked = [];
-      const pond = api.el("div", { class: "more__pond", aria: { hidden: "true" } });
+      const pond = api.el("div", { class: "pond__water more__pond" });
+      const scene = api.el("div", { class: "pond__scene", aria: { hidden: "true" } }, [window.JoshToys.toy("pond", () => "").el, pond]); // Duck Pond's own pond
       const choices = api.el("div", { class: "choices choices--2" });
-      api.stage.append(pond, choices);
+      api.stage.append(scene, choices);
       function newRound() {
         const r = L.makeSceneCompare(api.C.SCENE_KINDS, undefined, asked); asked.push(r.idx);
         // Build a shuffled mix so neither kind is clustered (real counting).
         const mix = [];
         for (let i = 0; i < r.a.n; i++) mix.push(r.a.emoji);
         for (let i = 0; i < r.b.n; i++) mix.push(r.b.emoji);
-        api.shuffle(mix);
         pond.innerHTML = "";
-        mix.forEach((e) => pond.appendChild(api.el("span", { class: "more__item" }, [e])));
+        pond.style.setProperty("--n", String(L.perRow(mix.length, 5))); // one row, or two even ones
+        api.shuffle(mix).forEach((e) => pond.appendChild(api.el("span", { class: "more__item" }, [e])));
         api.setPrompt("Which are there more of?", [r.a.emoji, "❓", r.b.emoji]);
         api.speak();
         choices.innerHTML = "";
@@ -935,15 +937,13 @@
   F.register({
     id: "sandwich-shop", icon: "🥪", title: "Sandwich Shop", skill: "functional category [M]",
     start(api) {
-      const ROUNDS = 3; let round = 0, lastIdx = -1;
+      const ROUNDS = 3; let round = 0;
       const tray = api.el("div", { class: "sandwich__tray", aria: { hidden: "true" } });
       const grid = api.el("div", { class: "choices choices--3 sandwich__grid" });
       api.stage.append(tray, grid);
       function newRound() {
         const sets = api.C.MEAL_SETS || [];
-        let idx = api.randInt(0, sets.length - 1);
-        if (sets.length > 1 && idx === lastIdx) idx = (idx + 1) % sets.length;
-        lastIdx = idx;
+        const idx = api.fresh(() => api.randInt(0, sets.length - 1), (x) => x);
         const set = sets[idx];
         const foods = set.foods.slice();
         const sillies = api.shuffle(set.sillies.slice()).slice(0, Math.max(0, 9 - foods.length));
@@ -1024,7 +1024,7 @@
       const grid = api.el("div", { class: "choices choices--3 fix__grid" });
       api.stage.append(grid);
       function newRound() {
-        const r = L.makeHalvesDeck(POOL, undefined);
+        const r = api.fresh(() => L.makeHalvesDeck(POOL), (x) => x.toys.map((t) => t.emoji || t).sort().join());
         let held = null, joined = 0;
         grid.innerHTML = "";
         api.setPrompt("Find the two halves that make a toy!", ["🧩", "👆", "😊"]);
@@ -1076,13 +1076,13 @@
     start(api) {
       const scene = api.C.SPY_SCENE, NAMES = api.C.SPY_SHAPE_NAMES || {};
       const ROUNDS = 3;
-      let round = 0, lastShape = null, found = 0, need = 0;
+      let round = 0, found = 0, need = 0;
       // A visible target swatch so a SOUND-OFF non-reader sees which shape to hunt.
       const target = api.el("div", { class: "spy__target", aria: { hidden: "true" } });
       const wrap = api.el("div", { class: "spy__wrap" });
       api.stage.append(target, wrap);
       function newRound() {
-        const r = L.makeShapeSpy(scene, undefined, lastShape); lastShape = r.shape; found = 0; need = r.need;
+        const r = api.fresh(() => L.makeShapeSpy(scene), (x) => x.shape); found = 0; need = r.need;
         wrap.innerHTML = "";
         const nm = NAMES[r.shape] || (r.shape + "s");
         const exemplar = (r.zones.find((z) => z.shape === r.shape) || {}).emoji || "🔎";

@@ -460,7 +460,7 @@
     skill: "sink vs float [M] — predict & test",
     start(api) {
       const ROUNDS = 5;
-      let round = 0, lastItem = null, r = null;
+      let round = 0, r = null;
       const tub = api.el("div", { class: "tub", aria: { hidden: "true" } }, [window.JoshToys.toy("tank", () => "🛁").el]);
       const floater = api.el("span", { class: "tub__item" });
       const water = api.el("div", { class: "tub__water" });
@@ -469,8 +469,7 @@
       api.stage.append(tub, bins);
 
       function newRound() {
-        r = L.makeSinkFloat(C.SINK_FLOAT_SET, undefined, lastItem);
-        lastItem = r.item;
+        r = api.fresh(() => L.makeSinkFloat(C.SINK_FLOAT_SET), (x) => x.item);
         api.setPrompt("Will it sink or float?", ["👀", "🛁", "🤔"]);
         api.speak();
         floater.textContent = r.item;
@@ -847,13 +846,14 @@
   F.register({
     id: "life-cycle", icon: "🐛", title: "Baby to Big!", skill: "life cycles [W]",
     start(api) {
-      const ROUNDS = 3;
+      const ROUNDS = 3, asked = [];
       let round = 0, step = 0;
       const track = api.el("div", { class: "story__track" });
       const choices = api.el("div", { class: "choices choices--3" });
       api.stage.append(track, choices);
       function newRound() {
-        const r = L.makeStoryOrder(C.LIFE_CYCLES);
+        const r = L.makeStoryOrder(C.LIFE_CYCLES, undefined, asked);
+        asked.push(r.idx);
         step = 0;
         api.setPrompt("Put it in order — baby to big!", ["🥚", "➡️", "🦋"], "Put the " + r.name + " in order, from baby to big!");
         api.speak();

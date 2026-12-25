@@ -147,6 +147,9 @@
     blooms: { w: 240, h: 290, n: 6, cols: 6 },
     roads: { w: 360, h: 440, n: 6, cols: 3 },
     lane: { w: 760, h: 240, n: 1, cols: 1 },
+    prints: { w: 720, h: 298, n: 6, cols: 2 }, // Whose Tracks?: one for each of TRACKS
+    giraffe: { w: 512, h: 832, n: 2, cols: 2 }, // the ruler of Build a Number and Team Number Tower: watching, and glad it is done
+    homeway: { w: 760, h: 236, n: 18, cols: 2 }, // Which Path Leads Home?: every road of PATH_TRIOS, open and then with a river across it
     homecar: { w: 260, h: 190, n: 1, cols: 1 },
     seasons: { w: 360, h: 320, n: 4, cols: 2 },
     spots: { w: 300, h: 270, n: 20, cols: 5 },
@@ -169,6 +172,7 @@
     guzheng: { w: 740, h: 170, n: 5, cols: 1 },
     zodiac: { w: 230, h: 230, n: 12, cols: 6 },     // the next five are each in the order of a list in hl-content.js
     dishes: { w: 260, h: 210, n: 16, cols: 8 },
+    hlsteps: { w: 260, h: 200, n: 12, cols: 6 },
     hlthings: { w: 210, h: 210, n: 10, cols: 5 },
     festivals: { w: 240, h: 200, n: 6, cols: 6 },
     hlstall: { w: 210, h: 200, n: 6, cols: 6 },
@@ -188,6 +192,8 @@
     kart: { w: 260, h: 180, n: 2, cols: 2 },
     house: { w: 200, h: 190, n: 1, cols: 1 },
     crayon: { w: 300, h: 300, n: 6, cols: 6 },
+    fuscroll: { w: 740, h: 900, n: 1, cols: 1 },
+    maobi: { w: 300, h: 300, n: 1, cols: 1 },
     dotpics: { w: 444, h: 624, n: 11, cols: 4 },
     crates: { w: 340, h: 300, n: 12, cols: 6 },
     hunt: { w: 240, h: 300, n: 8, cols: 4 },
@@ -529,6 +535,24 @@
     return el;
   }
 
+  // Where a number tower is built: a plate, and a giraffe beside it whose neck is the
+  // ruler, 1 to 10, each number level with its own block. It has the room of all ten
+  // blocks from the start, so nothing under it moves as the tower grows.
+  function numTower(colors) {
+    const giraffe = toy("giraffe", () => '<svg viewBox="0 0 512 832"><rect x="8" y="780" width="496" height="44" rx="10" fill="#5cc46a"/><rect x="84" y="140" width="92" height="648" rx="26" fill="#ffce4a"/><ellipse cx="140" cy="104" rx="66" ry="54" fill="#ffce4a"/><rect x="96" y="150" width="68" height="630" rx="8" fill="#ffe6ae"/></svg>');
+    const marks = span("tower__marks"), stack = span("build__tower"), el = span("tower", giraffe.el, marks, stack);
+    for (let n = 1; n <= 10; n++) { const m = span("tower__mark"); m.textContent = n; marks.append(m); }
+    marks.setAttribute("aria-hidden", "true");
+    let count = 0;
+    const level = () => [...marks.children].forEach((m, i) => m.classList.toggle("is-on", i < count));
+    return {
+      el, stack,
+      add() { count += 1; stack.insertBefore(numBlock(count, colors[(count - 1) % colors.length]), stack.firstChild); level(); return count; },
+      done(friend) { giraffe.show(1); if (friend) { stack.innerHTML = ""; stack.append(friend); el.classList.add("tower--friend"); } },
+      clear() { count = 0; stack.innerHTML = ""; giraffe.show(0); el.classList.remove("tower--friend"); level(); },
+    };
+  }
+
   // Blocks seen from their corner, each [column, row] on the floor, the far ones
   // first so a near one stands in front.
   function isoStack(cells, k) {
@@ -751,5 +775,5 @@
   // which sheet an address on the page is ("url(blob:…)" -> "th-animals")
   const sheetOf = (url) => Object.keys(LOADED).find((id) => LOADED[id].url && String(url).indexOf(LOADED[id].url) >= 0) || "";
 
-  global.JoshToys = Object.assign(api, { toy, crate, wagon, letterBalloon, units, numBlock, isoStack, place, load, cover, cutout, dress, wear, marks, things, thingOf, sheetOf, cut, frame, doors });
+  global.JoshToys = Object.assign(api, { toy, crate, wagon, letterBalloon, units, numBlock, numTower, isoStack, place, load, cover, cutout, dress, wear, marks, things, thingOf, sheetOf, cut, frame, doors });
 })(typeof window !== "undefined" ? window : globalThis);

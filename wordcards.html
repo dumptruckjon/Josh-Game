@@ -556,6 +556,27 @@
      button's own label says "read". */
   .book{position:relative;}
   .book .done{position:absolute;top:10px;right:12px;font-size:22px;line-height:1;}
+  /* A deck or a game he has been all the way through wears one too. */
+  .fst{position:absolute;top:6px;right:8px;font-size:24px;line-height:1;pointer-events:none;}
+  .chip.team .fst{top:-10px;right:-8px;}   /* on the corner: "ow" and "oa" reach nearly to the edge */
+  .all,.mode{position:relative;}
+  /* ---------- the end of a deck: the party ----------
+     Over the screen he finished, which stays where it was behind it. */
+  .fin{position:fixed;top:0;right:0;bottom:0;left:0;z-index:40;display:grid;place-items:center;padding:20px;
+    padding:calc(20px + env(safe-area-inset-top,0px)) 20px calc(20px + env(safe-area-inset-bottom,0px));background:rgba(33,18,63,.72);}
+  .finbox{width:100%;max-width:420px;max-height:100%;overflow-y:auto;overscroll-behavior:contain;border-radius:34px;padding:18px 18px 26px;text-align:center;
+    background:linear-gradient(180deg,#fffdf4,#ffe7a3);color:var(--ink);box-shadow:0 0 0 6px #fff,0 12px 0 6px #e0a526;}
+  .finwho{width:min(58vw,30vh,240px);margin:0 auto;font-size:96px;line-height:1;}
+  .finwho .cover--fill{height:0;padding-top:100%;}
+  .finwho .cover__old,.finwho .cover__new{position:absolute;top:0;left:0;}
+  .finbox h2{font-size:clamp(30px,9vw,40px);font-weight:900;line-height:1.1;margin:4px 0 2px;color:var(--ink);opacity:1;text-align:center;}
+  .finbox p{font-size:20px;font-weight:800;line-height:1.25;margin:0 0 16px;}
+  .finnav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;}
+  .finnav button{min-height:84px;border:0;border-radius:26px;background:#fff;color:var(--ink);font-family:inherit;font-size:40px;font-weight:900;line-height:1;cursor:pointer;box-shadow:0 7px 0 #e0a526;}
+  .finnav button:active{transform:translateY(4px);box-shadow:0 3px 0 #e0a526;}
+  .finnav button:focus-visible{outline:4px solid var(--ink);outline-offset:3px;}
+  .fin.is-up .finbox{animation:finup .5s cubic-bezier(.2,.9,.3,1.2);}
+  @keyframes finup{from{transform:translateY(60px) scale(.7);opacity:0;}to{transform:none;opacity:1;}}
   /* The reader: bar, meter, the picture, the words, and ◀ 🗣️ ▶. The picture
      is the one row that can give, so it is the 1fr; it is sized from its REAL
      box by sFit(), for the reason the listening tile's picture is. */
@@ -719,7 +740,7 @@
   @keyframes mnudge{25%{transform:translateX(-7px);}75%{transform:translateX(7px);}}
   @keyframes mhint{50%{box-shadow:0 0 0 5px #FF6B57,0 8px 0 var(--lip);}}
   @media (prefers-reduced-motion:reduce){ .card,.fill,.face{transition:none;} .pop,.room img{animation:none;}
-    .wmed,.winkin,.wpad.nudge,.wpad.done{animation:none;}
+    .wmed,.winkin,.wpad.nudge,.wpad.done,.fin.is-up .finbox{animation:none;}
     .mtile{transition:none;} .mtile.miss,.mtile.hintme{animation:none;}
     .lbrush{transition:none !important;} }
 </style>
@@ -989,6 +1010,19 @@
   <div class="grid" id="grid"></div>
 </div>
 
+<div class="fin hidden" id="fin" role="dialog" aria-modal="true" aria-labelledby="finh" aria-describedby="finp">
+  <div class="finbox">
+    <div class="finwho" id="finwho" aria-hidden="true"></div>
+    <h2 id="finh">You did it!</h2>
+    <p id="finp"></p>
+    <div class="finnav">
+      <button id="finback" type="button" aria-label="Back to the menu">&lsaquo;</button>
+      <button id="finagain" type="button" aria-label="Again, from the start"><span aria-hidden="true">&#128257;</span></button>
+    </div>
+  </div>
+</div>
+
+<script src="scripts/effects.js?v=__BUILD__"></script>
 <script src="scripts/pics.js?v=__BUILD__"></script>
 <script src="scripts/toys.js?v=__BUILD__"></script>
 <script src="scripts/hanzi-strokes.js?v=__BUILD__"></script>
@@ -2059,6 +2093,67 @@ function chip(host, icon, label, count, color, onGo, say, pic, ex){
   host.appendChild(b);
   return b;
 }
+/* ---------- the end of a deck ----------
+   He turned the last of 46 cards and ▶ went dead; he cleared the thirtieth board and
+   the first came back without a word. Every deck and every game here ends the same way
+   now: his own buddy with both arms up, how many he did, and a ⭐ on the button he came
+   in by. ONE owner, so a new game's ending cannot be forgotten in part.
+   `key` is the game's own saved place: the end puts it back to the start, and it is the
+   name the ⭐ is kept under. */
+const finEl = $("fin");
+let finDo = null;
+function finUp(){ return !finEl.classList.contains("hidden"); }
+const FIN_TODAY = ["wc-at-hztoday", "wc-write-today-at"]; // today's six are new tomorrow, whether or not he has opened them yet
+function finDone(){
+  let v = [], day = "";
+  try { v = JSON.parse(localStorage.getItem("wc-finished") || "[]"); } catch (e) {}
+  try { day = (JSON.parse(localStorage.getItem("wc-hztoday")) || {}).day; } catch (e) {}
+  return Array.isArray(v) ? v.filter((k) => typeof k === "string" && (day === hzDayKey() || FIN_TODAY.indexOf(k) < 0)) : [];
+}
+function paintFinished(){
+  const done = finDone();
+  document.querySelectorAll("[data-fin]").forEach((b) => {
+    const has = done.indexOf(b.dataset.fin) >= 0, st = b.querySelector(".fst");
+    if (has && !st){ const s = document.createElement("span"); s.className = "fst"; s.setAttribute("role", "img"); s.setAttribute("aria-label", "finished"); s.textContent = "\u2b50"; b.appendChild(s); }
+    if (!has && st) st.remove();
+    // a button with a name of its own says it there; the others say the star's
+    const l = b.getAttribute("aria-label");
+    if (l) b.setAttribute("aria-label", l.replace(/, finished$/, "") + (has ? ", finished" : ""));
+  });
+}
+function howMany(n, one, more){ return n === 1 ? "1 " + one + "!" : "All " + n + " " + more + "!"; }
+// Josh's site leaves the name of his buddy's picture for this page (scripts/buddy.js).
+function finBuddy(){
+  let id = ""; try { id = localStorage.getItem("josh-buddy-pic") || ""; } catch (e) {}
+  return /^bud-[a-z0-9]+$/.test(id) && window.JoshToys && JoshToys.SHEETS[id] ? id : "bud-star";
+}
+function fin(key, words, again, back){
+  if (finUp()) return;
+  try {
+    localStorage.removeItem(key);
+    const d = finDone(); if (d.indexOf(key) < 0){ d.push(key); localStorage.setItem("wc-finished", JSON.stringify(d)); }
+  } catch (e) {}
+  paintFinished();
+  finDo = { again, back };
+  $("finp").textContent = words;
+  $("finwho").innerHTML = window.JoshToys ? JoshToys.cover(finBuddy(), 1, "\u2b50", true) : "\u2b50";
+  if (window.JoshToys) JoshToys.things($("finagain"), true);
+  finEl.classList.remove("hidden");
+  finEl.classList.remove("is-up"); void finEl.offsetWidth; finEl.classList.add("is-up");
+  try { window.JoshEffects.confetti({ colors: COLORS }); } catch (e) {}
+  speakParts([["You did it! " + words, "en-US"]]);
+  $("finagain").focus({ preventScroll: true });
+}
+function finClose(what){
+  if (!finUp()) return;
+  const go = finDo && finDo[what]; finDo = null;
+  finEl.classList.add("hidden");
+  try { speechSynthesis.cancel(); } catch (e) {}
+  if (go) go();
+}
+$("finagain").addEventListener("click", () => finClose("again"));
+$("finback").addEventListener("click", () => finClose("back"));
+
 const READING = [
   ["🔤","First Words", "#2EC4A6", firstWords,  "first",  "shuffle"],
   ["🎵","Word Families","#FFC93C", familyDeck, "family", "grouped"],
@@ -2067,7 +2162,7 @@ const READING = [
 ];
 for (const r of READING){
   const list = r[3]();
-  chip($("readGrid"), r[0], r[1], list.length, r[2], () => start(list, r[1], r[4], r[5]), "", {first:"w-first", family:"w-families", team:"w-teams", sight:"w-sight"}[r[4]]);
+  chip($("readGrid"), r[0], r[1], list.length, r[2], () => start(list, r[1], r[4], r[5]), "", {first:"w-first", family:"w-families", team:"w-teams", sight:"w-sight"}[r[4]]).dataset.fin = "wc-at-" + r[4];
 }
 /* Josh's profile puts phonograms on the WORKING list — his challenge edge —
    and the splitter already knew every one of these while exactly three (sh, ch
@@ -2077,14 +2172,14 @@ for (const r of READING){
 let teamIdx = 0;
 for (const t of teamDecks()){
   const pg = t[0], list = t[1], like = "like " + list[0][0];
-  chip($(BOSSY.test(pg) ? "bossyGrid" : "teamGrid"), pg, like, list.length,
+  const b = chip($(BOSSY.test(pg) ? "bossyGrid" : "teamGrid"), pg, like, list.length,
        COLORS[teamIdx++ % COLORS.length],
-       () => start(list, pg + " team", "team:" + pg, "grouped"), pg + ", " + like, "", list[0][1])
-    .classList.add("team");
+       () => start(list, pg + " team", "team:" + pg, "grouped"), pg + ", " + like, "", list[0][1]);
+  b.classList.add("team"); b.dataset.fin = "wc-at-team:" + pg;
 }
 for (const c of CATS){
   const list = WORDS.filter(w => w[2] === c.key);
-  chip($("grid"), c.icon, c.label, list.length, c.color, () => start(list, c.label, c.key, "shuffle"), "", "c-" + c.key);
+  chip($("grid"), c.icon, c.label, list.length, c.color, () => start(list, c.label, c.key, "shuffle"), "", "c-" + c.key).dataset.fin = "wc-at-" + c.key;
 }
 fillLast($("teamGrid"), 3); fillLast($("bossyGrid"), 3);
 $("allBtn").querySelector("small").textContent = WORDS.length + " cards";
@@ -2225,7 +2320,14 @@ function render(animate){
   countEl.textContent = (i + 1) + " / " + deck.length;
   fillEl.style.width = ((i + 1) / deck.length * 100) + "%";
   prevBtn.disabled = i === 0;
-  nextBtn.disabled = i === deck.length - 1;
+  // the last card's ▶ is a 🎆: there is something after it (a mark that is no card's
+  // answer: a ⭐ would have told him what "star" is)
+  const last = i === deck.length - 1;
+  if (nextBtn.dataset.last !== String(last)){
+    nextBtn.dataset.last = String(last);
+    nextBtn.innerHTML = last ? '<span class="wear" aria-hidden="true">\ud83c\udf86</span>' : "&rsaquo;";
+    nextBtn.setAttribute("aria-label", last ? "Finish" : "Next card");
+  }
   // The English speaker follows the CARD, so it is never offered on one it
   // cannot speak. A deck is one kind throughout, so it never appears or
   // vanishes mid-deck and the row never reflows under his thumb.
@@ -2293,7 +2395,11 @@ function unflipInstantly(){
 
 function go(step){
   const n = i + step;
-  if (n < 0 || n >= deck.length) return;
+  if (n < 0 || !deck.length) return;
+  if (n >= deck.length){
+    fin(atKey(), howMany(deck.length, "card", "cards"), () => { i = 0; saveAt(); unflipInstantly(); render(true); }, () => backBtn.click());
+    return;
+  }
   i = n; saveAt(); unflipInstantly(); render(true);
 }
 
@@ -2584,8 +2690,13 @@ function wShow(){
     if (!writeEl.classList.contains("hidden")) wInk();
   }, 420);
 }
-function wGo(step){
+function wGo(step, past){
   if (!wDeck.length) return;
+  const d = wData();
+  if (step === 1 && !past && wKey && wi === wDeck.length - 1 && d && wStep >= d.s.length){
+    fin(wKey, howMany(wDeck.length, "character", "characters"), () => wGo(1, true), () => $("wback").click());
+    return;
+  }
   wi = (wi + step + wDeck.length) % wDeck.length;
   wStep = 0; wMiss = 0; wPath = []; wPid = null; wLock = false; wHelped = false;
   if (wKey) try { localStorage.setItem(wKey, String(wi)); } catch (e) {}
@@ -2879,8 +2990,12 @@ function mRestart(){
   mRender();
 }
 
-function mGo(step){
+function mGo(step, past){
   if (!mRounds.length) return;
+  if (step === 1 && !past && mr === mRounds.length - 1){
+    fin(mKey, howMany(mRounds.length, "board", "boards"), () => mGo(1, true), () => $("mback").click());
+    return;
+  }
   mr = (mr + step + mRounds.length) % mRounds.length;
   try { localStorage.setItem(mKey, String(mr)); } catch (e) {}
   mRender();
@@ -3134,6 +3249,7 @@ function hzToday(){
     localStorage.setItem("wc-hzshown", JSON.stringify(shown));
     localStorage.removeItem("wc-at-hztoday");   // a new day starts at its first card
     localStorage.removeItem("wc-write-today-at");
+    localStorage.setItem("wc-finished", JSON.stringify(finDone().filter((k) => FIN_TODAY.indexOf(k) < 0))); // …and has not been done yet
   } catch (e) {}
   return chars;
 }
@@ -3249,8 +3365,12 @@ function hTap(b){
 }
 /* Modular, like 写字 and 配对: every index is a real word, so finishing the
    last one simply starts the ladder again. */
-function hGo(step){
+function hGo(step, past){
   if (!hDeck.length) return;
+  if (step === 1 && !past && hi === hDeck.length - 1){
+    fin(hMode.key, hMode.zh ? howMany(hDeck.length, "character", "characters") : howMany(hDeck.length, "word", "words"), () => hGo(1, true), () => $("hback").click());
+    return;
+  }
   hi = (hi + step + hDeck.length) % hDeck.length;
   hSaveAt(hi);
   hRender();
@@ -3352,6 +3472,10 @@ function uPaint(){
   const bk = uBook(n);
   $("ubook").classList.toggle("hidden", !bk);
   if (bk) $("ubook").querySelector("small").textContent = bk.pages.length + " pages";
+  const u = "unit-" + (n + 1);
+  $("ucards").dataset.fin = "wc-at-" + u; $("uwrite").dataset.fin = "wc-write-" + u + "-at";
+  $("umatch").dataset.fin = "wc-match-" + u + "-at"; $("uhear").dataset.fin = "wc-hzhear-" + u + "-at";
+  paintFinished();
 }
 function uBook(n){ return HZ_STORIES.find((b) => b.unit === n + 1) || null; }
 UNITS.forEach((u, n) => {
@@ -4382,8 +4506,12 @@ function jTap(b){
   jTimer = setTimeout(() => { jTimer = 0; jGo(1); }, SENT_BEAT);
 }
 /* Modular, like the other boards: every sentence is a real place to stop. */
-function jGo(step){
+function jGo(step, past){
   if (!jPool.length) return;
+  if (step === 1 && !past && ji === jPool.length - 1){
+    fin(jKey(), howMany(jPool.length, "sentence", "sentences"), () => jGo(1, true), () => $("jback").click());
+    return;
+  }
   ji = (ji + step + jPool.length) % jPool.length;
   jSave();
   jRender();
@@ -4770,6 +4898,7 @@ $("learnBtn").addEventListener("click", () => {
 });
 
 document.addEventListener("keydown", e => {
+  if (finUp()){ if (e.key === "Escape") finClose("back"); return; }
   if (!writeEl.classList.contains("hidden")){
     if (wOpts.done) return;               // a lesson's one character: nowhere to go
     if (e.key === "ArrowRight") wGo(1);
@@ -4789,6 +4918,11 @@ deckEl.addEventListener("touchend", e => {
   if (Math.abs(dx) > 60) go(dx < 0 ? 1 : -1);
   startX = null;
 }, {passive:true});
+
+// Each way in, by the saved place of the game behind it: that is where its ⭐ goes.
+for (const [id, key] of [["allBtn", "wc-at-all"], ["hanziBtn", "wc-at-hanzi"], ["hzTodayBtn", "wc-at-hztoday"], ["hzTodayWriteBtn", "wc-write-today-at"], ["writeBtn", "wc-write-at"],
+  ["matchBtn", "wc-match-at"], ["hearBtn", HEAR_EN.key], ["hzHearBtn", HEAR_ZH.key], ["sentBtn", SENT_KEY], ["sentEnBtn", SENT_KEY_EN]]) $(id).dataset.fin = key;
+paintFinished();
 
 window.addEventListener("resize", () => { if (deck.length) render(false); hFit(); lFit(); sFitWords(); sFit(); });
 </script>

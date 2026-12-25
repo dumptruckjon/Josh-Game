@@ -58,7 +58,7 @@
       api.mascot();
 
       function newRound() {
-        const r = L.makeRhyme(C.RHYME_GROUPS);
+        const r = api.fresh(() => L.makeRhyme(C.RHYME_GROUPS), (x) => x.target.word);
         api.setPrompt("Which one rhymes?", ["👀", "👂", "❓"], "Which one rhymes?" + " " + (r.target.word));
         api.speak();
         target.textContent = r.target.emoji;
@@ -102,7 +102,7 @@
         });
       }
       function newRound() {
-        const r = L.makeCVC(C.CVC_WORDS);
+        const r = api.fresh(() => L.makeCVC(C.CVC_WORDS), (x) => x.word);
         word = r.word; filled = 0; slotEls = []; letterBtns = [];
         api.setPrompt("Spell the word!", ["👀", "🔤", "🔊"], "Spell the word!" + " " + (word));
         api.speak();
@@ -192,7 +192,7 @@
       api.stage.append(itemEl, bins);
 
       function newRound() {
-        const r = L.makeSort(C.DIGRAPH_SETS[0]);
+        const r = api.fresh(() => L.makeSort(C.DIGRAPH_SETS[0]), (x) => x.item);
         api.setPrompt("Does it start with sh or ch?", ["👀", "👂", "🔠"], "Does it start with sh or ch?" + " " + ((C.DIGRAPH_WORDS || {})[r.item] || ""));
         api.speak();
         itemEl.textContent = r.item; itemEl.style.visibility = "";
@@ -267,7 +267,7 @@
       api.stage.append(pic, wordEl, choices);
 
       function newRound() {
-        const r = L.makeMissingLetter(C.CVC_WORDS);
+        const r = api.fresh(() => L.makeMissingLetter(C.CVC_WORDS), (x) => x.word);
         api.setPrompt("Which letter is missing?", ["👀", "🔤", "❓"], "Which letter is missing?" + " " + (r.word));
         api.speak();
         pic.textContent = r.emoji;
@@ -410,7 +410,7 @@
       api.stage.append(target, field);
 
       function newRound() {
-        const r = L.makeRhymeHunt(C.RHYME_GROUPS, 6);
+        const r = api.fresh(() => L.makeRhymeHunt(C.RHYME_GROUPS, 6), (x) => x.target.word);
         need = r.count; got = 0;
         target.innerHTML = "";
         target.append(
@@ -661,7 +661,7 @@
     start(api) {
       const ROUNDS = 4;
       const GOLD = "#ffd24d";
-      let round = 0, lastStart = -1, r = null;
+      let round = 0, r = null;
       const train = api.el("div", { class: "at__train train", aria: { hidden: "true" } });
       const engine = window.JoshToys.toy("loco", () => "🚂"); // it puffs when the train is whole
       engine.el.classList.add("train__engine");
@@ -670,8 +670,7 @@
       api.mascot();
 
       function newRound() {
-        r = L.makeAlphaTrain(undefined, lastStart);
-        lastStart = r.start;
+        r = api.fresh(() => L.makeAlphaTrain(), (x) => x.answer);
         api.setPrompt("Which letter is missing?", ["🚂", "🔤", "🤔"], "Which letter is missing from the train?");
         api.speak();
         train.innerHTML = ""; engine.show(0);

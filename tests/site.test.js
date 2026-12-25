@@ -1688,7 +1688,27 @@ test("guardrail: a game remembers EVERY question it has asked, never only the la
     // …and a list nothing is ever put on remembers nothing
     for (const g of src.split("F.register({").slice(1)) if (/\basked = \[\]/.test(g)) assert.match(g, /\basked\.push\(/, f + " " + (g.match(/id: "([^"]+)"/) || [])[1] + " keeps a list of what it asked and never writes on it");
   }
-  assert.ok(lists >= 35, "fixture: the games that draw from a list keep one (" + lists + ")");
+  assert.ok(lists >= 30, "fixture: the games that draw from a list keep one (" + lists + ")");
+  // …and EVERY game with rounds remembers, one of the two ways: `asked`, or api.fresh
+  // (80 of them did not, and asked "7 o'clock", "2 o'clock", "7 o'clock"), unless there
+  // is nothing in it that could come twice:
+  const NOTHING_TO_REPEAT = {
+    "set-table": "one table, laid twice", "web-reveal": "webs, with somebody behind them", "star-search": "the stars, every time", "hl-lantern": "the lanterns, every time",
+    "match-all": "three pairs, dealt", "smallest-hunt": "the biggest, or the tiniest", "long-short": "longer, or shorter", "full-glass": "the fullest, or the emptiest", "fruit-graph": "most, or fewest, of a new graph",
+    "hide-seek": "a new place each round", "balloon": "a balloon", "color-number": "each picture once, in order", "web-swing": "the same street", "car-wash": "a dirty car", "hl-fu-hunt": "always 福",
+    "hl-sudoku": "a new board", "drive-home": "a new road", "nickel-trade": "five pennies make a nickel", "count-down": "from the top", "number-maker": "nine numbers, shuffled", "landform-maker": "an island, a lake, a bay",
+    "name-spell": "his name, then his friends'", "name-hunt": "his name, then his friends'", "build-word-4": "the words, shuffled",
+  }, forgets = [], used = new Set();
+  for (const f of files) {
+    const src = read("scripts/" + f).replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'])\/\/.*$/gm, "$1");
+    for (const g of src.split(/(?=\n    id: ")/).slice(1)) {
+      const id = g.match(/id: "([^"]+)"/)[1], body = g.slice(0, g.search(/\n  \}\);/));
+      if (!/ROUNDS/.test(body) || /asked\.push|api\.fresh\(|freshIndex/.test(body)) continue;
+      if (NOTHING_TO_REPEAT[id]) used.add(id); else forgets.push(id);
+    }
+  }
+  assert.deepEqual(forgets, [], "games with rounds that forget what they asked");
+  assert.deepEqual(Object.keys(NOTHING_TO_REPEAT).filter((id) => !used.has(id)), [], "an excuse nobody needs any more");
   assert.doesNotMatch(read("scripts/logic.js"), /=== last\w*\) \w+ = \(\w+ \+ 1\) % \w+\.length/, "and the makers all go through unasked()");
 });
 
@@ -2357,7 +2377,6 @@ test("guardrail: no NEW flex+gap rule may space tappable children (iOS 14.2 has 
     ".listen__scene",
     ".ml__word",
     ".more__panel",
-    ".more__pond",
     ".mt__car",
     ".muncher__card",
     ".muncher__tower",
@@ -2369,7 +2388,6 @@ test("guardrail: no NEW flex+gap rule may space tappable children (iOS 14.2 has 
     ".pizza__plate",
     ".pizza__plates",
     ".pond__scene",
-    ".pv__built",
     ".pv__pile",
     ".race__lane",
     ".race__track",
@@ -2394,8 +2412,7 @@ test("guardrail: no NEW flex+gap rule may space tappable children (iOS 14.2 has 
     ".truck__rig",
     ".wh__row",
     ".wi__clues",
-    ".word__slots",
-    ".wp__path"
+    ".word__slots"
   ]);
   // The FORT's stylesheet was never scanned — the guardrail read main.css only,
   // so all 16 of td.css's flex+gap rules shipped unaudited, and on Josh's iPad
@@ -3062,7 +3079,10 @@ test("the Sticker Book's DOM has ONE owner — both books build through JoshStic
   const st = read("scripts/stickers.js");
   assert.match(st, /function meter\(\)/, "JoshStickers owns the star meter");
   assert.match(st, /function slot\(def, art, opts\)/, "…and the slot");
-  assert.match(st, /global\.JoshStickers = \{ artFor, meter, slot \}/, "…and exports both");
+  const out = (/global\.JoshStickers = \{([^}]*)\}/.exec(st) || ["", ""])[1].split(",").map((x) => x.trim());
+  for (const k of ["meter", "slot", "open", "paintNew"]) assert.ok(out.includes(k), `…and exports ${k}`);
+  // …and the new ones are stuck in by one hand, in both books
+  assert.ok(/JoshStickers\.open\(ss, false\)/.test(read("scripts/main.js")) && /ST\.open\(book, true\)/.test(read("scripts/hl-main.js")), "both books open through JoshStickers.open");
   for (const f of ["scripts/main.js", "scripts/hl-main.js"]) {
     const src = read(f);
     assert.ok(/ST\.meter\(\)/.test(src), `${f} must build its meter through JoshStickers.meter()`);
@@ -4412,6 +4432,10 @@ test("CI: the triage tool names the failure, tells ours from GitHub's, and never
   // a test that died on a transport error is transient, and one that did not is not
   const net = T.classify("not ok 1 - live boots\n  ---\n  error: 'page.goto: Peer failed to perform TLS handshake'\n  ...\n# tests 1\n# pass 0\n# fail 1");
   assert.equal(net.primary.id, "network");
+  // …and so is one that waited on a page the live server had turned away (run #648: "ours: fix forward", eighteen times)
+  const away = (e) => T.classify("not ok 1 - a map opens\n  ---\n  error: |-\n    page.click: Timeout 30000ms exceeded.\n      (the page was at /, showing screen-start, with 0 games; files that did not arrive: main.js?v=1 " + e + ")\n  ...\n# tests 1\n# pass 0\n# fail 1").primary.id;
+  assert.equal(away("answered 429"), "network");
+  assert.equal(away("answered 404"), "test-failure", "a file that is not in the build is ours");
   // a green run is green whatever text it contains
   assert.equal(T.classify("ok 1 - mentions No artifacts named \"github-pages\"\n  ---\n  duration_ms: 3\n  ...\n# tests 1\n# pass 1\n# fail 0\n# cancelled 0").primary.id, "pass");
   // every signature has a fixture that it really classifies
@@ -5274,6 +5298,30 @@ test("a page that loads WITHOUT one of its scripts is retried, then named", asyn
   assert.equal(r, H.NAV_ATTEMPTS, "…after exactly the bounded number of tries");
 });
 
+test("a server that says 'too many requests' is waited out, longer each time; it is still red, and says so, if it never stops", async () => {
+  // Run #648: 18 live tests in a row met a page with no scripts, because GitHub had stopped
+  // answering the machine for a few minutes. Three quick tries are one try.
+  const H = require("./helpers.js"), was = H.busy.waits, warn = console.warn, said = [], real = global.setTimeout, slept = [];
+  let n = 0;
+  const pageThat = (bad, status) => ({ goto: async () => { if (++n > 20) throw new Error("RUNAWAY"); return { status: () => (n <= bad ? status : 200) }; }, evaluate: async () => [] });
+  const open = async (p) => H.withNavRetries({ newPage: async () => p, newContext: async () => ({ newPage: async () => p }) }).newPage();
+  assert.ok(was.length >= 4 && was.every((w, i) => !i || w > was[i - 1]) && was.reduce((a, b) => a + b) >= 120, "the waits grow, and add up to minutes: " + was);
+  console.warn = (m) => said.push(String(m));
+  global.setTimeout = (fn, ms) => { slept.push(ms); return real(fn, 0); };
+  try {
+    await (await open(pageThat(2, 429))).goto("https://example.test/");
+    assert.equal(n, 3, "asked again until it answers");
+    assert.deepEqual(slept, was.slice(0, 2).map((w) => w * 1000), "after a longer wait each time");
+    assert.match(said[0], /the page itself \(answered 429\).*waiting/, "and the log says why it is waiting");
+    n = 0; slept.length = 0;
+    await assert.rejects(async () => (await open(pageThat(99, 503))).goto("https://example.test/"), /the page itself \(answered 503\)/, "a site that is really down is red");
+    assert.equal(n, was.length + 1, "after every wait, once more, and then no more");
+    n = 0;
+    const lost = await (await open(pageThat(99, 404))).goto("https://example.test/");
+    assert.equal(lost.status() + "/" + n, "404/1", "a page that is not there is nobody's traffic jam: no waiting for a 404");
+  } finally { console.warn = warn; global.setTimeout = real; }
+});
+
 test("on the live site a test window has no service worker unless its test asks for one", async () => {
   // Each new window is a new phone, and a new phone's worker sends for all 25MB of the
   // app's pictures: hundreds of windows a run, against a server that is not ours.
@@ -5945,6 +5993,7 @@ test("Word Cards: no card wears another card's picture with the gender swapped",
     STORIES: "read-along books: a page's picture illustrates its sentence, it is not an answer",
     HZ_STORIES: "the Chinese read-along books: as STORIES",
     UNITS: "his class's list as strings of characters, held to the transcription; every character on it IS a card",
+    FIN_TODAY: "the saved places whose star lasts one day",
   };
   const declared = [...src.matchAll(/^\s*const ([A-Z][A-Z_0-9]*) = \[/gm)].map((m) => m[1]);
   assert.ok(declared.length >= 5, `only ${declared.length} arrays found — the scan failed open`);
@@ -6901,7 +6950,8 @@ test("Word Cards: the say-it button's glyph is none of the deck's own pictures",
   // card that shows a character's picture.
   const src = read("wordcards.html");
   const ent = (t) => t.replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d))).trim();
-  const says = [...src.matchAll(/<span class="wear"[^>]*>([\s\S]*?)<\/span>/g)].map((m) => ent(m[1]));
+  // (the last card's button is written by the script, so its mark is in \\uXXXX: a ⭐ there told him what "star" is)
+  const says = [...src.matchAll(/<span class="wear"[^>]*>([\s\S]*?)<\/span>/g)].map((m) => ent(m[1]).replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16))));
   assert.ok(says.length >= 4,
     `the writing pad, the listening game and both English buttons each carry a say-it glyph (saw ${says.length})`);
 
@@ -8545,4 +8595,17 @@ test("every door he picks from is a THICK button: one rule, a solid edge in its 
   const L = require(path.join(root, "scripts/logic.js"));
   assert.equal(L.darker("#ffffff", 0.5), "#808080"); assert.equal(L.darker("#5ec8ff"), "#4798c2"); assert.equal(L.darker("#000000"), "#000000");
   for (const f of ["scripts/main.js", "scripts/hl-main.js", "scripts/town-main.js"]) assert.match(read(f), /setProperty\("--edge", (window|global)\.JoshLogic\.darker\(/, f);
+});
+
+test("a shuffle is never thrown away: it gives back a NEW list, so a line that only calls it changes nothing", () => {
+  // More in the Pond counted two kinds that were meant to be mixed and always stood in
+  // two neat groups, and Grandma's three things were always the top row (2026-12).
+  let used = 0;
+  for (const f of [...SCRIPTS, ...PAGES]) {
+    const src = read(f).replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
+    used += (src.match(/\.shuffle\(/g) || []).length; // the games' own (api.shuffle, L.shuffle); Seek & Find's works in place, and says so
+    const lost = src.match(/(?:^|[;{}])\s*(?:[\w$]+\.)+shuffle\([^;{}]*\)\s*;/gm) || [];
+    assert.deepEqual(lost.map((x) => x.trim()), [], f + " shuffles a list and keeps the old one");
+  }
+  assert.ok(used > 30, "fixture: the scan still finds the shuffles (" + used + ")");
 });

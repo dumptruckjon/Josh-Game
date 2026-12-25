@@ -48,7 +48,7 @@
       const chips = api.el("div", { class: "choices choices--3 hl-choices" });
       api.stage.append(row, chips);
       function newRound() {
-        const r = L.makeWhoHid(HL.ZODIAC, undefined);
+        const r = api.fresh(() => L.makeWhoHid(HL.ZODIAC), (x) => x.lineup[x.hiddenIdx].name);
         api.setPrompt("红包后面藏的是谁？", ["🧧", "🤔", "👉"]);
         api.speak();
         row.innerHTML = "";
@@ -141,7 +141,7 @@
       }
       replay.addEventListener("click", () => { if (!demoing) { step = 0; playDemo(); } });
       function newRound() {
-        r = L.makeBeat(undefined, api.shouldRamp(2) ? 4 : 3);
+        r = api.fresh(() => L.makeBeat(undefined, api.shouldRamp(2) ? 4 : 3), (x) => x.seq.join());
         step = 0;
         api.setPrompt("看一看敲的顺序，再照样敲！", ["👀", "🥁", "👉"]);
         api.speak();
@@ -164,7 +164,7 @@
       const chips = api.el("div", { class: "choices choices--3 hl-choices" });
       api.stage.append(line, chips);
       function newRound() {
-        r = L.makeBigAdd(undefined, api.shouldRamp(2));
+        r = api.fresh(() => L.makeBigAdd(undefined, api.shouldRamp(2)), (x) => [x.a, x.b].sort().join());
         api.setPrompt("心算一下等于几？", ["➕", "🧠", "👉"], r.a + "加" + r.b + "等于几？");
         api.speak();
         line.textContent = r.a + " + " + r.b + " = ？";
@@ -201,7 +201,7 @@
       const chips = api.el("div", { class: "choices choices--3 hl-choices" });
       api.stage.append(line, chips);
       function newRound() {
-        r = L.makeMissingAddend(undefined, { max: api.shouldRamp(2) ? 20 : 9 });
+        r = api.fresh(() => L.makeMissingAddend(undefined, { max: api.shouldRamp(2) ? 20 : 9 }), (x) => x.a + "," + x.sum);
         api.setPrompt("空里该填几？", ["❓", "🧠", "👉"], r.a + "加几等于" + r.sum + "？");
         api.speak();
         line.textContent = r.a + " + ？ = " + r.sum;
@@ -235,14 +235,13 @@
     skill: "十二生肖顺序",
     start(api) {
       const ROUNDS = 4;
-      let round = 0, lastStart = -1, r = null;
+      let round = 0, r = null;
       const names = HL.ZODIAC.map((z) => z.name);
       const row = api.el("div", { class: "hl-run hl-zorun", aria: { hidden: "true" } });
       const chips = api.el("div", { class: "choices choices--3 hl-choices" });
       api.stage.append(row, chips);
       function newRound() {
-        r = L.makeOrderTrain(names, undefined, { window: 4, lastStart });
-        lastStart = r.start;
+        r = api.fresh(() => L.makeOrderTrain(names, undefined, { window: 4 }), (x) => x.answer);
         api.setPrompt("生肖排排队——缺了谁？", ["🐲", "🤔", "👉"]);
         api.speak();
         row.innerHTML = "";
@@ -279,15 +278,13 @@
     skill: "传统节日",
     start(api) {
       const ROUNDS = 4;
-      let round = 0, lastItem = null, r = null, set = null;
+      let round = 0, r = null, set = null;
       const itemEl = api.el("div", { class: "hl-bigline hl-festitem" });
       const bins = api.el("div", { class: "choices choices--3 hl-choices" });
       api.stage.append(itemEl, bins);
       function newRound() {
-        set = api.randItem(HL.FESTIVAL_SETS);
-        r = L.makeSort(set, undefined);
-        for (let tries = 0; tries < 6 && r.item === lastItem; tries++) r = L.makeSort(set, undefined);
-        lastItem = r.item;
+        r = api.fresh(() => L.makeSort(api.randItem(HL.FESTIVAL_SETS)), (x) => x.item);
+        set = HL.FESTIVAL_SETS.find((s) => s.name === r.setName);
         api.setPrompt("「" + r.item + "」是哪个节日的风俗？", ["🏮", "🤔", "👉"]);
         api.speak();
         itemEl.textContent = r.item;
@@ -355,13 +352,12 @@
     skill: "四季常识",
     start(api) {
       const ROUNDS = 4;
-      let round = 0, lastItem = null, r = null;
+      let round = 0, r = null;
       const itemEl = api.el("div", { class: "hl-bigline" });
       const bins = api.el("div", { class: "choices choices--4 hl-choices hl-seasonrow" });
       api.stage.append(itemEl, bins);
       function newRound() {
-        r = L.makeSeasonItem(HL.HL_SEASONS, undefined, lastItem);
-        lastItem = r.item;
+        r = api.fresh(() => L.makeSeasonItem(HL.HL_SEASONS), (x) => x.item);
         // NOT 🍂: that is 秋's own answer-chip icon (hl-content.js HL_SEASONS), so
         // the picture strip was pointing straight at one of the four answers on
         // every round — and 「腊梅」 is 冬, so it pointed at a WRONG one 3 rounds in
@@ -402,7 +398,7 @@
       const grid = api.el("div", { class: "hl-grid3 hl-maskgrid" });
       api.stage.append(grid);
       function newRound() {
-        r = L.makeTwins(HL.MASK_COLORS, 6, undefined);
+        r = api.fresh(() => L.makeTwins(HL.MASK_COLORS, 6), (x) => x.twin);
         found = 0;
         api.setPrompt("找出两张一模一样的脸谱！", ["🎭", "👀", "✌️"]);
         api.speak();
@@ -419,7 +415,7 @@
             if (!cell.correct) { api.tryAgain(b); return; }
             if (b.dataset.done) return;
             b.dataset.done = "1"; delete b.dataset.correct;
-            b.classList.add("hl-maskbtn--hit");
+            b.classList.add("is-found");
             found += 1;
             if (found >= 2) {
               api.say("两张脸谱一模一样！");
@@ -441,14 +437,12 @@
     skill: "谜语",
     start(api) {
       const ROUNDS = 3;
-      let round = 0, lastIdx = -1;
+      let round = 0;
       const card = api.el("div", { class: "hl-riddlecard" });
       const chips = api.el("div", { class: "choices choices--3 hl-choices" });
       api.stage.append(card, chips);
       function newRound() {
-        let idx = api.pickIndex(HL.RIDDLES.length, lastIdx);
-        lastIdx = idx;
-        const r = HL.RIDDLES[idx];
+        const r = api.fresh(() => api.randItem(HL.RIDDLES), (x) => x.q);
         api.setPrompt("猜一猜，是什么？", ["🏮", "🤔", "👉"], r.q + "猜一猜，是什么？");
         api.speak();
         card.style.minHeight = ""; card.textContent = r.q;
@@ -546,7 +540,7 @@
       const chips = api.el("div", { class: "choices choices--3 hl-choices" });
       api.stage.append(field, chips);
       function newRound() {
-        r = L.makeFindCount(HL.KOI_POOL.map((k) => k.emoji), 12, undefined);
+        r = api.fresh(() => L.makeFindCount(HL.KOI_POOL.map((k) => k.emoji), 12), (x) => x.target);
         api.setPrompt("池塘里有几" + mwOf[r.target] + nameOf[r.target] + "？", ["🐟", "🧮", "🤔"]);
         api.speak();
         pond.innerHTML = "";
@@ -587,7 +581,7 @@
       const grid = api.el("div", { class: "hl-grid4" });
       api.stage.append(targetEl, grid);
       function newRound() {
-        r = L.makeFindHero(HL.SPOT_POOL, 12, 1, undefined);
+        r = api.fresh(() => L.makeFindHero(HL.SPOT_POOL, 12, 1), (x) => x.target);
         // NAME the quarry. It used to say "find IT" and show the target only as
         // a picture, so with sound on — her instruction channel — the round
         // never said what to look for.
@@ -632,7 +626,7 @@
         return s;
       }
       function newRound() {
-        r = L.makeConjunctionHunt(HL.HL_HUNT_COLORS, HL.HL_HUNT_SHAPES, 9, undefined);
+        r = api.fresh(() => L.makeConjunctionHunt(HL.HL_HUNT_COLORS, HL.HL_HUNT_SHAPES, 9), (x) => x.color.key + " " + x.shape);
         api.setPrompt("找到" + r.color.key + "的" + r.shape + "！", ["🔍", "🎨", "👉"]);
         api.speak();
         clueEl.textContent = r.color.key + " + " + r.shape;
@@ -680,7 +674,7 @@
       // stretch separates the things being compared.
       api.stage.append(api.el("div", { class: "hl-diffwrap" }, [topRow, vs, botRow]));
       function newRound() {
-        r = L.makeSpotDifference(HL.SPOT_POOL, api.shouldRamp(2) ? 5 : 4, undefined);
+        r = api.fresh(() => L.makeSpotDifference(HL.SPOT_POOL, api.shouldRamp(2) ? 5 : 4), (x) => x.after[x.diffIndex]);
         api.setPrompt("两幅图哪里不一样？点下面那一个！", ["🖼️", "👀", "☝️"]);
         api.speak();
         topRow.innerHTML = "";
@@ -785,13 +779,12 @@
     skill: "月相变化",
     start(api) {
       const ROUNDS = 3;
-      let round = 0, lastStart = -1, r = null;
+      let round = 0, r = null;
       const row = api.el("div", { class: "hl-run hl-moonrow", aria: { hidden: "true" } });
       const chips = api.el("div", { class: "choices choices--3 hl-choices" });
       api.stage.append(row, chips);
       function newRound() {
-        r = L.makeOrderTrain(HL.MOON, undefined, { window: 4, lastStart });
-        lastStart = r.start;
+        r = api.fresh(() => L.makeOrderTrain(HL.MOON, undefined, { window: 4 }), (x) => x.answer);
         api.setPrompt("月亮慢慢变圆——缺的是哪个？", ["🌙", "🤔", "👉"]);
         api.speak();
         row.innerHTML = "";
@@ -823,40 +816,33 @@
     },
   });
 
-  // 描福字 — trace the dots over a big watermark 福, in order.
+  // 描福字 — write a real 福 on red paper, its 13 strokes in their true order.
+  // A tap on the number writes a whole stroke; a finger can write it too
+  // (scripts/trace.js does both). It turns to gold when it is finished.
   reg("hlc-calm", {
     id: "hl-fu-trace", icon: "🖌️", title: "描福字",
-    skill: "手眼描画",
+    skill: "毛笔笔顺",
     start(api) {
-      let step = 0;
-      const box = api.el("div", { class: "hl-fubox" });
-      const mark = api.el("span", { class: "hl-fumark", aria: { hidden: "true" }, text: "福" });
-      box.appendChild(mark);
-      const dots = HL.FU_PATH.map((p, i) => {
-        const d = api.el("button", {
-          class: "hl-fudot tap", type: "button",
-          style: { left: p.x + "%", top: p.y + "%" },
-          dataset: i === 0 ? { correct: "1" } : {}, aria: { label: "第" + (i + 1) + "笔" },
-        }, [String(i + 1)]);
-        d.addEventListener("click", () => {
-          if (d.dataset.done) return;
-          if (i !== step) { api.tryAgain(d); return; }
-          d.dataset.done = "1"; delete d.dataset.correct;
-          d.classList.add("hl-fudot--done");
-          // Speak the ORDINAL, not the digit: "第三笔", never a bare "3".
-          api.say("第" + (HL.CN_NUM[i] || String(i + 1)) + "笔");
-          step += 1;
-          if (step < dots.length) dots[step].dataset.correct = "1";
-          else {
-            mark.classList.add("hl-fumark--done");
-            api.win({ say: "福字描好了，福气到家！" });
-          }
-        });
-        box.appendChild(d);
-        return d;
+      // the 1024 box of the strokes on the scroll's paper (370 x 450 points)
+      const K = 0.262, X = (x) => (185 + (x - 486) * K) / 3.7, Y = (y) => (230 - (y - 411) * K) / 4.5;
+      const place = "matrix(" + [K / 3.7, 0, 0, -K / 4.5, X(0), Y(0)].map((n) => n.toFixed(5)).join(" ") + ")";
+      const nth = (i) => "第" + HL.cnNum(i + 1) + "笔，" + HL.FU_STROKES[i].name;
+      // the day the scroll's picture does not come: red paper between two sticks, so there is something to write on
+      const PAPER = '<svg viewBox="0 0 370 450" aria-hidden="true"><rect x="32" y="16" width="306" height="418" fill="#d5321f" stroke="#f3c552" stroke-width="7"/><g fill="#7d4a22"><rect x="12" y="4" width="346" height="20" rx="10"/><rect x="12" y="426" width="346" height="20" rx="10"/></g></svg>';
+      const scroll = window.JoshToys.toy("fuscroll", () => PAPER), brush = window.JoshToys.toy("maobi", () => "🖌️");
+      scroll.el.classList.add("fu-scroll");
+      const b = window.JoshTrace.board({
+        brush: true, look: "tr--fu", sheet: scroll.el, tip: brush.el,
+        strokes: HL.FU_STROKES.map((s) => ({ shape: s.shape, place, line: s.mid.map(([x, y]) => [X(x), Y(y)]) })),
+        label: (i) => String(i / 2 + 1), aria: (i) => nth(i / 2), quiet: () => true,
+        onStop(i) { if (i % 2) api.say(nth((i - 1) / 2)); },
+        onDone(ms) {
+          b.el.style.setProperty("--wait", ms + "ms");
+          api.win({ say: "福字写好了，福气到家！", after: ms + 1500 });
+        },
       });
-      api.stage.append(box);
-      api.setPrompt("跟着数字，一笔一笔描个福字！", ["🖌️", "🧧", "☝️"]);
+      api.stage.append(b.el);
+      api.setPrompt("跟着数字，一笔一笔写个福字！", ["🖌️", "🧧", "☝️"]);
       api.speak();
     },
   });
@@ -891,7 +877,7 @@
           if (b.dataset.done) return;
           if (Number(b.dataset.rank) !== step) { api.tryAgain(b); return; }
           b.dataset.done = "1"; delete b.dataset.correct;
-          b.classList.add("hl-teastep--done");
+          b.classList.add("is-found"); b.dataset.nth = String(step + 1);
           table.show(step + 1);
           api.say(t.emoji);
           step += 1;

@@ -593,11 +593,12 @@
   // --- Put the Story in Order (tap 3 pictures first -> next -> last) -------
   // Each sequence is given in TRUE temporal order; we shuffle for display and
   // tag every tile with its correct rank (0,1,2).
-  function makeStoryOrder(sequences, rng = Math.random) {
+  // `asked`: the ones this game has had already (`idx` says which this one is).
+  function makeStoryOrder(sequences, rng = Math.random, asked) {
     if (!Array.isArray(sequences) || !sequences.length) throw new Error("makeStoryOrder needs sequences");
-    const seq = sequences[randInt(0, sequences.length - 1, rng)];
+    const draw = randInt(0, sequences.length - 1, rng), idx = asked ? unasked(draw, sequences.length, asked) : draw, seq = sequences[idx];
     const tiles = shuffle(seq.steps.map((emoji, rank) => ({ emoji, rank })), rng);
-    return { name: seq.name, order: seq.steps, tiles };
+    return { idx, name: seq.name, order: seq.steps, tiles };
   }
 
   // --- The Big Red One (feature-conjunction search: match BOTH clues) ------
@@ -1322,12 +1323,12 @@
     opts = opts || {};
     const colorsAll = opts.colors || [{ key: "red", hex: "#e23636" }, { key: "blue", hex: "#2b6cff" }, { key: "green", hex: "#38b000" }, { key: "yellow", hex: "#f4c430" }];
     const cols = sample(colorsAll, 2, rng);
-    const sizes = ["big", "small"];
+    const sizes = shuffle(["big", "small"], rng); // either row may be the big one, or the answer is always a small one
     const shown = [
-      { size: "big", color: cols[0] }, { size: "big", color: cols[1] },
-      { size: "small", color: cols[0] },
+      { size: sizes[0], color: cols[0] }, { size: sizes[0], color: cols[1] },
+      { size: sizes[1], color: cols[0] },
     ];
-    const missing = { size: "small", color: cols[1] };
+    const missing = { size: sizes[1], color: cols[1] };
     const all = [];
     for (const s of sizes) for (const c of cols) all.push({ size: s, color: c });
     const distractors = shuffle(all.filter((x) => !(x.size === missing.size && x.color.key === missing.color.key)), rng).slice(0, 2);
@@ -1335,12 +1336,15 @@
     return { cols, sizes, shown, missing, choices };
   }
   // Left or Right (the star may be a decoy — the question is about SIDES).
-  function makeLeftRight(rng, last) {
-    const rnd = rng || Math.random;
+  // `asked`: the rounds so far. Two new things every time, and the same side may come
+  // twice running (never three times): it used to go left, right, left, right, so the
+  // other one from last time was always right and nobody had to listen.
+  function makeLeftRight(things, rng, asked) {
+    const rnd = rng || Math.random, seen = asked || [], [p, q] = seen.slice(-2), now = q || p;
     let side = rnd() < 0.5 ? "left" : "right";
-    if (side === last) side = side === "left" ? "right" : "left";
-    const starSide = rnd() < 0.5 ? "left" : "right";
-    return { side, starSide, correctIdx: side === "left" ? 0 : 1 };
+    if (p && q && p.side === q.side) side = q.side === "left" ? "right" : "left";
+    const pair = shuffle(things.filter((t) => !now || !now.pair.includes(t)), rnd).slice(0, 2);
+    return { side, pair, correctIdx: side === "left" ? 0 : 1 };
   }
   // Count the blocks (single-height iso layouts, so every top face is visible).
   function makeBlockCount(layouts, rng, last) {
@@ -1601,6 +1605,18 @@
     let idx = Math.floor(rnd() * trios.length);
     idx = unasked(idx, trios.length, last);
     return { idx, trio: trios[idx], answerIdx: Math.floor(rnd() * trios[idx].length) };
+  }
+  // The road on one of its cards, in the units of the card's picture: the line of
+  // content.js fitted between the edges, then on to the house's own door. The ONE owner
+  // of where it runs: tools/toy-art.py draws the picture from it and the spider walks
+  // it, so she can never step off the road he sees. The third point is where a river
+  // cuts it, if one does.
+  const HOME_ROAD = { w: 380, h: 118, door: [326, 86] };
+  function homeRoad(line) {
+    const raw = line.split(" ").map((p) => p.split(",").map(Number)), ys = raw.map((p) => p[1]);
+    const lo = Math.min(...ys), hi = Math.max(...ys);
+    const [dx, dy] = HOME_ROAD.door; // it comes in along the ground, never from behind the house
+    return raw.map(([x, y], i) => [Math.round(16 + (x / 100) * 268), i === raw.length - 1 ? dy : Math.round(30 + ((y - lo) / (hi - lo || 1)) * 60)]).concat([[dx, dy]]);
   }
   // Who's Behind the Curtain? — the answer + 2 distractors, each a DISTINCT
   // silhouette class (never two look-alike shapes together — shadow-match lesson).
@@ -1870,7 +1886,7 @@
 
   // How many places wide a pattern or a count lies on its tray: one row up to six, or
   // two rows as even as they go (never five and one).
-  const perRow = (n) => (n > 6 ? Math.ceil(n / 2) : n);
+  const perRow = (n, most) => (n > (most || 6) ? Math.ceil(n / 2) : n);
 
   const API = {
     todayPicks, dayRng, TODAY_OTHERS,
@@ -1883,7 +1899,7 @@
     makeWhoEats, unasked, makePartPick, makeHelperTool,
     makeCoinMix, makeOrdinal, makeAboutFive, makeGraphPick, makeGlassPick,
     makePartnerUp, makeCategoryCount, makeSizePick,
-    makeCopyGrid, makeMirrorHalf, makeFitsInside, makeWhichPath, makeCurtainPeek, makeDressOrder,
+    makeCopyGrid, makeMirrorHalf, makeFitsInside, makeWhichPath, homeRoad, HOME_ROAD, makeCurtainPeek, makeDressOrder,
     makeTreasureClue, makeRhymePairsDeck, makeNameHunt, makeBalance,
     makeStoryAdd, makeCompound, makeAnalogy, makeHalvesDeck,
     makeHowTall, makePartsPick, makeBlendPick, makeMissingPart, makeForkRun, makeShapeSpy, makeHideSpots,

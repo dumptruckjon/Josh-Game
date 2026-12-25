@@ -196,9 +196,10 @@ async function whatItShows(page) {
   return (it ? `the page was at ${it.at} (${it.state}), showing ${it.screens.join(", ") || "no screen"}, with ${it.games} games` : "the page did not answer")
     + (lost.length ? `; files that did not arrive: ${lost.join(", ")}` : "") + ((page.__errs || []).length ? `; errors on the page: ${page.__errs.join(" | ")}` : "");
 }
-function sayWhatItShows(page, name) {
-  const real = page[name].bind(page);
-  page[name] = async (...args) => {
+function sayWhatItShows(page, name, on) {
+  on = on || page;
+  const real = on[name].bind(on);
+  on[name] = async (...args) => {
     try { return await real(...args); } catch (e) {
       if (e && e.name === "TimeoutError") e.message += `\n  (${await whatItShows(page)})`;
       throw e;
@@ -213,11 +214,19 @@ function sayWhatItShows(page, name) {
 // `__BOARD` and `JoshAudio` undefined. One navigation's flake became 88 reds
 // that named no script. So `goto` and `reload` share ONE guarded loop: two
 // copies of a retry are how one of them goes stale.
+//
+// And a server that says "too many requests" (or is on its knees) is not one lost file: it
+// says so to EVERYTHING for minutes. In run #648 that was 18 reds in a row, each of them a
+// page with no scripts on it. Trying again one second later only asks once more; so those
+// answers are waited out, longer each time, and then it is red and says so.
+const busy = { waits: [5, 15, 30, 60, 90] }; // seconds
+const BUSY = /answered (429|5\d\d)/;
 function guardNav(page, name, real) {
   return async function (...args) {
     const what = name === "reload" ? "reload of " + (page.url ? page.url() : "the page") : String(args[0]);
-    let last;
-    for (let i = 1; i <= NAV_ATTEMPTS; i++) {
+    let last, quick = 0, slow = 0;
+    for (;;) {
+      let full = false;
       try {
         const res = await real(...args);
         // …and then the same question one layer down. A script that fetched
@@ -225,26 +234,28 @@ function guardNav(page, name, real) {
         // connection that never opened — and a script genuinely missing from
         // the build fails every attempt and is then named, which is strictly
         // better than the five downstream assertions it used to produce.
-        const refused = await refusedFiles(page);
+        const refused = await refusedFiles(page), st = res && typeof res.status === "function" ? res.status() : 0;
+        if (st === 429 || st >= 500) refused.push(`the page itself (answered ${st})`);
         const gone = (await missingScripts(page)).filter((f) => !refused.some((r) => r.startsWith(f.split("?")[0] + " "))).concat(refused);
         if (!gone.length) return res;
+        full = gone.some((g) => BUSY.test(g));
         last = new Error(`the page loaded but these scripts did not run: ${gone.join(", ")}`);
-        if (i === NAV_ATTEMPTS) break;
+        if (full ? slow >= busy.waits.length : ++quick >= NAV_ATTEMPTS) break;
         console.warn(`  ⚠️  ${what} booted without ${gone.join(", ")} — ` +
-          `attempt ${i} of ${NAV_ATTEMPTS}, retrying`);
-        await new Promise((r) => setTimeout(r, 1000 * i));
-        // Going to an address the page is already at, #and all, loads nothing: leave first,
-        // or the second and third tries only look at the same half-built page again.
-        if (name === "goto" && page.url) await real("about:blank");
-        continue;
+          (full ? `the server is busy: waiting ${busy.waits[slow]}s, then again` : `attempt ${quick} of ${NAV_ATTEMPTS}, retrying`));
       } catch (err) {
         last = err;
         if (!TRANSIENT.test(String(err && err.message))) throw err;   // a real failure, unmasked
-        if (i === NAV_ATTEMPTS) break;
+        if (++quick >= NAV_ATTEMPTS) break;
         console.warn(`  ⚠️  ${what} failed (${String(err.message).split("\n")[0]}) — ` +
-          `attempt ${i} of ${NAV_ATTEMPTS}, retrying`);
-        await new Promise((r) => setTimeout(r, 1000 * i));
+          `attempt ${quick} of ${NAV_ATTEMPTS}, retrying`);
+        await new Promise((r) => setTimeout(r, 1000 * quick));
+        continue;
       }
+      await new Promise((r) => setTimeout(r, 1000 * (full ? busy.waits[slow++] : quick)));
+      // Going to an address the page is already at, #and all, loads nothing: leave first,
+      // or the next tries only look at the same half-built page again.
+      if (name === "goto" && page.url) await real("about:blank");
     }
     throw last;
   };
@@ -264,7 +275,8 @@ function watchCrash(page) {
 function retryNavigation(page) {
   watchCrash(page);
   watchFiles(page);
-  for (const wait of ["waitForSelector", "waitForFunction"]) if (typeof page[wait] === "function") sayWhatItShows(page, wait);
+  for (const wait of ["waitForSelector", "waitForFunction", "click"]) if (typeof page[wait] === "function") sayWhatItShows(page, wait);
+  if (typeof page.locator === "function") { const find = page.locator.bind(page); page.locator = (...a) => { const l = find(...a); sayWhatItShows(page, "waitFor", l); return l; }; }
   page.goto = guardNav(page, "goto", page.goto.bind(page));
   if (typeof page.reload === "function") page.reload = guardNav(page, "reload", page.reload.bind(page));
   return page;
@@ -406,7 +418,7 @@ module.exports = {
   fastRounds,
   findChromium, webkitAvailable, startServer, launchBrowser, launchMobileBrowser, ROOT,
   missingScripts, refusedFiles,
-  withNavRetries, NAV_ATTEMPTS, TRANSIENT, crash,
+  withNavRetries, NAV_ATTEMPTS, TRANSIENT, busy, crash,
   decodePng,
   BOARD_MIDTURN,
 };

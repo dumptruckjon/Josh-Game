@@ -284,11 +284,9 @@ test("MOON_NAMES names every phase, so the moon game can SAY its own answer", ()
 
 test("CN_NUM: a spoken ordinal is a WORD, not a digit", () => {
   // 描福字 used to say the bare "1".."7" printed in each dot — the digit-shaped
-  // cousin of speaking a picture. It reads them off this table now, so it must
-  // cover every stroke in FU_PATH.
+  // cousin of speaking a picture. It reads them off this table now.
   assert.deepEqual(HL.CN_NUM, ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"]);
-  assert.ok(HL.CN_NUM.length >= HL.FU_PATH.length,
-    "every 福 stroke needs a Chinese ordinal to be spoken by");
+  assert.deepEqual([1, 9, 10, 11, 13, 19, 20, 21, 90].map((n) => HL.cnNum(n)), ["一", "九", "十", "十一", "十三", "十九", "二十", "二十一", "九十"]);
 });
 
 test("ECHO_INSTRUMENTS: three distinct Chinese percussion voices", () => {
@@ -303,29 +301,34 @@ test("BREATHE lines exist and are Chinese", () => {
   for (const k of ["in", "out", "done"]) assert.ok(isCJK(HL.BREATHE[k]), `BREATHE.${k}`);
 });
 
-// ---------- 🖌️ 福-trace geometry: the dots must PASS the mobile tap audit ----------
-test("FU_PATH dots stay tappable: no overlap and >=14px gaps at 320px-wide layout", () => {
-  // Mirror of tests/mobile.test.js's audit, applied to the trace layout the CSS
-  // produces at its tightest: a 292px-wide, 430px-tall box with 76px dots
-  // centred on each point. If a future path edit crowds two dots, this fails
-  // BEFORE the browser suite does.
-  const W = 292, H = 430, SIZE = 76, MIN_GAP = 14;
-  const boxes = HL.FU_PATH.map((p) => {
-    assert.ok(p.x >= 8 && p.x <= 92 && p.y >= 8 && p.y <= 92, "dot centres must stay inside the box");
-    const cx = (p.x / 100) * W, cy = (p.y / 100) * H;
-    return { x: cx - SIZE / 2, y: cy - SIZE / 2, r: cx + SIZE / 2, b: cy + SIZE / 2 };
+// ---------- 🖌️ 描福字: a real 福, in its real order ----------
+test("福 is written with its 13 true strokes, in order, each the kind of stroke it is called and in the direction a brush goes", () => {
+  // 礻 (点 横撇 竖 点), then 一, 口 and 田. The game used to have seven dots that were
+  // no strokes at all, and called them "第一笔", "第二笔"…
+  assert.deepEqual(HL.FU_STROKES.map((s) => s.name), ["点", "横撇", "竖", "点", "横", "竖", "横折", "横", "竖", "横折", "横", "竖", "横"]);
+  const DIR = {                                  // from its first point to its last (y runs up)
+    点: (dx, dy) => dx > 0 && dy < 0,            // down to the right
+    横: (dx, dy) => dx > 0 && Math.abs(dy) < dx * 0.35,
+    竖: (dx, dy) => dy < 0 && Math.abs(dx) < -dy * 0.6,
+    横撇: (dx, dy) => dx < 0 && dy < 0,
+    横折: (dx, dy) => dx > 0 && dy < 0,
+  };
+  HL.FU_STROKES.forEach((s, i) => {
+    const a = s.mid[0], z = s.mid[s.mid.length - 1], far = Math.max(...s.mid.map((p) => p[0]));
+    assert.ok(DIR[s.name](z[0] - a[0], z[1] - a[1]), `stroke ${i + 1} is no ${s.name}: ${a} → ${z}`);
+    if (s.name === "横撇") assert.ok(far > a[0] + 150, "across first, then the sweep");
+    if (s.name === "横折") assert.ok(s.mid.some((p) => p[0] > z[0] - 60 && p[1] > z[1] + 60), "across, then down");
+    // its middle runs inside its own shape's box, or the ink would miss it
+    const n = s.shape.match(/-?[\d.]+/g).map(Number), xs = n.filter((_, k) => !(k % 2)), ys = n.filter((_, k) => k % 2);
+    for (const [x, y] of s.mid) assert.ok(x >= Math.min(...xs) - 2 && x <= Math.max(...xs) + 2 && y >= Math.min(...ys) - 2 && y <= Math.max(...ys) + 2, `stroke ${i + 1}: the middle leaves the stroke at ${x},${y}`);
   });
-  assert.ok(boxes.length >= 5, "a trace needs a real path");
-  for (let i = 0; i < boxes.length; i++) {
-    for (let j = i + 1; j < boxes.length; j++) {
-      const a = boxes[i], c = boxes[j];
-      const ox = Math.min(a.r, c.r) - Math.max(a.x, c.x);
-      const oy = Math.min(a.b, c.b) - Math.max(a.y, c.y);
-      assert.ok(!(ox > 1 && oy > 1), `dots ${i + 1} and ${j + 1} overlap`);
-      if (ox > 4) assert.ok(Math.max(a.y, c.y) - Math.min(a.b, c.b) >= MIN_GAP, `dots ${i + 1}/${j + 1} vertically too close`);
-      else if (oy > 4) assert.ok(Math.max(a.x, c.x) - Math.min(a.r, c.r) >= MIN_GAP, `dots ${i + 1}/${j + 1} horizontally too close`);
-    }
-  }
+  // 礻 on the left, 畐 on the right; 一 above 口 above 田
+  const top = (i) => Math.max(...HL.FU_STROKES[i].mid.map((p) => p[1])), left = (i) => HL.FU_STROKES[i].mid[0][0];
+  assert.ok([0, 1, 2, 3].every((i) => left(i) < 430) && [4, 5, 6, 7, 8, 9, 10, 11, 12].every((i) => left(i) > 430));
+  assert.ok(top(4) > top(5) && top(5) > top(8), "一, then 口, then 田");
+  // the outlines are somebody's font: its licence is named beside them
+  const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "../scripts/hl-content.js"), "utf8");
+  assert.match(src.slice(src.indexOf("CN_NUM"), src.indexOf("FU_STROKES: [")), /hanzi-writer-data[\s\S]*ARPHIC PUBLIC LICENSE \(ARPHICPL\.TXT/);
 });
 
 // ===== Deep-audit truth pins (审计) =====

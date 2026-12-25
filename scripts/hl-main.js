@@ -251,9 +251,14 @@
       meter.set(won, games.length, "🏮");
       book.dataset.won = String(won);
     };
-    navScreen(book, refreshHlStickers);
+    navScreen(book, () => {
+      refreshHlStickers();
+      const fresh = ST.open(book, true);
+      if (fresh) sayZh(HL.newStickers(fresh));
+    });
     refreshHlStickers();
     screens.appendChild(book);
+    ST.paintNew();
   }
 
   // ---- Theme: red & gold whenever the current screen belongs to her world ----

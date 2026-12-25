@@ -40,7 +40,7 @@ test("🧸 the pictures that ship are exactly the ones the page knows, and each 
   assert.deepEqual(fs.readdirSync(DIR).sort(), ids.map((i) => i + ".webp").concat(T.PLACES.map((p) => p + ".jpg")).sort(), "nothing missing, nothing left over");
   // tiles that meet edge to edge fill their frames: the tools mark those True
   const SOLID = [...(read("tools/toy-art.py") + read("tools/town-art.py")).matchAll(/^@toy\(\d+, \d+, \d+, \d+, True\)\ndef t_(\w+)/gm)].map((m) => m[1]);
-  assert.deepEqual(SOLID, ["sand", "cardback", "gntiles", "landform", "orchard", "track"]);
+  assert.deepEqual(SOLID, ["sand", "cardback", "gntiles", "homeway", "prints", "landform", "orchard", "track"]);
   let total = 0;
   for (const id of ids) {
     const s = T.SHEETS[id], f = webp(path.join(DIR, id + ".webp"));
@@ -276,6 +276,10 @@ test("🃏🕳️ every picture on his word cards and everything Gobble can eat 
   const covers = [...page.matchAll(/cover:\s*"([^"]+)"/g)].map((m) => m[1].replace(/\uFE0F/g, ""));
   assert.ok(covers.length > 95, "fixture: the books' covers were found (" + covers.length + ")");
   assert.deepEqual([...new Set(covers)].filter((e) => !small.includes(same[e] || e)), [], "a cover that would bring a big sheet to the shelf");
+  // More in the Pond asks with the animals themselves, in the signs: a swan there brought a big sheet, one round in four
+  const pond = require("../scripts/content.js").SCENE_KINDS.flatMap((k) => [k.a, k.b]).map((e) => e.replace(/\uFE0F/g, ""));
+  assert.ok(pond.length >= 8 && new Set(pond).size === pond.length, "fixture: the pond's animals, each once");
+  assert.deepEqual(pond.filter((e) => !small.includes(same[e] || e)), [], "a sign over the pond that would bring a big sheet");
   // Gobble Hole: everything on the ground of every place, its finale, and what the renderer draws itself
   const H = require("../scripts/hole-data.js"), eaten = new Set();
   for (const s of H.SCENES) { for (const t of s.tiers) for (const i of t.items) eaten.add(i[0]); eaten.add(s.finale.e); }
@@ -465,6 +469,10 @@ test("👵🏻 her words have pictures: every dish, animal, festival, stall and 
   assert.equal(new Set(dishes).size, dishes.length, "no dish is on both lists, or it would have two pictures");
   assert.equal(n("dishes"), dishes.length);
   assert.deepEqual(drawn("dishes"), dishes);
+  // 先后顺序's twelve little pictures, in the order its three jobs are done
+  assert.deepEqual(/^STEPS = "([^"]+)"\.split\(\)$/m.exec(read("tools/toy-art.py"))[1].split(" "), HL.SEQUENCES.flatMap((s) => s.steps));
+  assert.equal(n("hlsteps"), HL.SEQUENCES.length * 4, "four steps each, which is how a card finds its own");
+  assert.deepEqual(HL.STEP_EMOJI.map((e) => e.length), HL.SEQUENCES.map((s) => s.steps.length));
   assert.equal(n("zodiac"), HL.ZODIAC.length);
   assert.deepEqual(drawn("zodiac"), HL.ZODIAC.map((z) => z.name));
   assert.equal(n("hlstall"), HL.MARKET.length);

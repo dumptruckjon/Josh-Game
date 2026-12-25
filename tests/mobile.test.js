@@ -414,6 +414,8 @@ test("💩 Poopa fits every screen: his shelf, a page, the tooth brushing and th
           P.open(k === "page 1" ? 1 : 4, k === "page 1" ? 0 : 2, k === "brushing" ? 1 : 0);
           if (k === "brushing") window.PoopaLogic.startBrush(P.state());
         }, what);
+        // (the page is measured once it is drawn: on a busy machine its first frame took more than 200ms)
+        await page.waitForFunction(() => window.__POOPA.stage() && window.__POOPA.stage().view.k !== 1, null, { timeout: 15000 });
         await page.waitForTimeout(what === "brushing" ? 500 : 200);
         if (what === "brushing") assert.equal(await page.evaluate(() => window.__POOPA.state().phase), "brush", "fixture: he is brushing");
         await noOverflow(page, `poopa ${what}@${at}`);

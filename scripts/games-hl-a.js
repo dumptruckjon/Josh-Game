@@ -59,6 +59,8 @@
     stall: (name) => HLArt.pic("hlstall", stallAt(name), (HL.MARKET[stallAt(name)] || {}).emoji),
     // 春夏秋冬, through Josh's own four windows (toys.js `seasons` starts with winter).
     season: (i) => HLArt.pic("seasons", (i + 1) % 4, HL.HL_SEASONS[i].icon),
+    // The n-th step of the q-th thing in HL.SEQUENCES (four steps each).
+    step: (q, n) => HLArt.pic("hlsteps", q * 4 + n, HL.STEP_EMOJI[q][n]),
     // A picture with its name under it, for a card.
     named: (el, words) => [el, Object.assign(document.createElement("span"), { className: "hl-picname", textContent: words })],
   };
@@ -76,7 +78,7 @@
       const grid = api.el("div", { class: "hl-grid3" });
       api.stage.append(grid);
       function newRound() {
-        r = L.makeTwins(allTiles(), 9, undefined);
+        r = api.fresh(() => L.makeTwins(allTiles(), 9), (x) => x.twin);
         found = 0;
         api.setPrompt("找出一样的两张牌！", ["🀄", "👀", "✌️"]);
         api.speak();
@@ -164,15 +166,12 @@
     skill: "顺子接龙",
     start(api) {
       const ROUNDS = 4;
-      let round = 0, lastStart = -1, r = null, suit = "筒";
+      let round = 0, r = null;
       const row = api.el("div", { class: "hl-run", aria: { hidden: "true" } });
       const chips = api.el("div", { class: "choices choices--3 hl-choices" });
       api.stage.append(row, chips);
       function newRound() {
-        suit = api.randItem(HL.TILE_SUITS);
-        const list = HL.TILE_NUMBERS.map((n) => n + suit);
-        r = L.makeOrderTrain(list, undefined, { window: 4, lastStart });
-        lastStart = r.start;
+        r = api.fresh(() => { const suit = api.randItem(HL.TILE_SUITS); return L.makeOrderTrain(HL.TILE_NUMBERS.map((n) => n + suit), undefined, { window: 4 }); }, (x) => x.answer);
         api.setPrompt("缺了哪张牌？", ["🀄", "🤔", "👉"]);
         api.speak();
         row.innerHTML = "";
@@ -210,7 +209,7 @@
       const grid = api.el("div", { class: "hl-grid3" });
       api.stage.append(grid);
       function newRound() {
-        const r = L.makeCrowd(allTiles(), 9, undefined);
+        const r = api.fresh(() => L.makeCrowd(allTiles(), 9), (x) => x.odd);
         api.setPrompt("哪张牌不一样？", ["🀄", "👀", "☝️"]);
         api.speak();
         grid.innerHTML = "";
@@ -237,13 +236,12 @@
     skill: "点数",
     start(api) {
       const ROUNDS = 4;
-      let round = 0, lastN = 0;
+      let round = 0;
       const field = api.el("div", { class: "hl-countfield", aria: { hidden: "true" } });
       const chips = api.el("div", { class: "choices choices--3 hl-choices" });
       api.stage.append(field, chips);
       function newRound() {
-        const r = L.makeQuickPeek(undefined, 6, lastN);
-        lastN = r.n;
+        const r = api.fresh(() => L.makeQuickPeek(undefined, 6), (x) => x.n);
         api.setPrompt("桌上有几张牌？", ["🀄", "🧮", "🤔"]);
         api.speak();
         field.innerHTML = "";
@@ -276,7 +274,7 @@
     skill: "瞬间记忆",
     start(api) {
       const ROUNDS = 4;
-      let round = 0, lastN = 0, shown = false;
+      let round = 0, shown = false;
       const box = api.el("div", { class: "qp__box hl-peekbox" });
       const dots = api.el("div", { class: "qp__dots", aria: { hidden: "true" } });
       const envelope = window.JoshToys.toy("lanterns", () => "🧧"); envelope.show(4);
@@ -290,8 +288,7 @@
         if (shown) api.say("看！");
       });
       function newRound() {
-        const r = L.makeQuickPeek(undefined, 6, lastN);
-        lastN = r.n;
+        const r = api.fresh(() => L.makeQuickPeek(undefined, 6), (x) => x.n);
         shown = false;
         box.classList.remove("qp__box--open");
         api.setPrompt("掀开红包看一眼——有几个？", ["🧧", "👀", "🔢"]);
@@ -330,14 +327,13 @@
     skill: "唐诗",
     start(api) {
       const ROUNDS = 4;
-      let round = 0, lastKey = null, r = null;
+      let round = 0, r = null;
       const promptEl = api.el("div", { class: "hl-bigline" });
       const byline = api.el("div", { class: "hl-byline" });
       const chips = api.el("div", { class: "choices hl-lines" });
       api.stage.append(promptEl, byline, chips);
       function newRound() {
-        r = L.makePoemNext(HL.POEMS, undefined, lastKey);
-        lastKey = r.key;
+        r = api.fresh(() => L.makePoemNext(HL.POEMS), (x) => x.key);
         api.setPrompt("下一句是什么？", ["📜", "🤔", "👉"], r.prompt + "。下一句是什么？");
         api.speak();
         promptEl.textContent = r.prompt + "，";
@@ -503,7 +499,7 @@
             if (!cell.correct) { api.tryAgain(b); return; }
             if (b.dataset.done) return;
             b.dataset.done = "1"; delete b.dataset.correct;
-            b.classList.add("hl-charcell--hit");
+            b.classList.add("is-found");
             api.say(r.target + "！");
             need -= 1;
             if (need <= 0) {
@@ -529,7 +525,7 @@
       const grid = api.el("div", { class: "hl-grid3" });
       api.stage.append(grid);
       function newRound() {
-        const r = L.makeCharCrowd(HL.CHAR_PAIRS, 9, undefined);
+        const r = api.fresh(() => L.makeCharCrowd(HL.CHAR_PAIRS, 9), (x) => [x.base, x.odd].sort().join());
         api.setPrompt("满屏都是「" + r.base + "」，藏着一个不一样的字！", ["🈳", "👀", "☝️"]);
         api.speak();
         grid.innerHTML = "";
@@ -625,7 +621,7 @@
       const afterRow = api.el("div", { class: "hl-row hl-row--after" });
       api.stage.append(beforeRow, label, afterRow);
       function newRound() {
-        const r = L.makeSpotDifference(HL.SPOT_POOL, 4, undefined);
+        const r = api.fresh(() => L.makeSpotDifference(HL.SPOT_POOL, 4), (x) => x.after[x.diffIndex]);
         api.setPrompt("下面这排，哪个变了？", ["👀", "🔄", "☝️"]);
         api.speak();
         beforeRow.innerHTML = "";
@@ -677,7 +673,7 @@
         });
       });
       function newRound() {
-        r = L.makeMenuMemory(HL.DISHES, undefined, { k: 3, n: 6 });
+        r = api.fresh(() => L.makeMenuMemory(HL.DISHES, undefined, { k: 3, n: 6 }), (x) => x.menu.slice().sort().join());
         got = 0;
         api.setPrompt("先记住这三道菜！", ["🥢", "🧠", "📝"]);
         api.speak(); api.say("今天点的菜是：" + r.menu.join("，") + "。");
@@ -696,7 +692,7 @@
             if (!cell.correct) { api.tryAgain(b); return; }
             if (b.dataset.done) return;
             b.dataset.done = "1"; delete b.dataset.correct;
-            b.classList.add("hl-dish--hit");
+            b.classList.add("is-found");
             api.say(cell.name + "，点上了！");
             got += 1;
             if (got >= r.k) {
@@ -717,13 +713,14 @@
     id: "hl-seq-order", icon: "1️⃣", title: "先后顺序",
     skill: "顺序整理",
     start(api) {
-      const ROUNDS = 3;
+      const ROUNDS = 3, asked = [];
       let round = 0, next = 0, r = null;
       const nameEl = api.el("div", { class: "hl-byline" });
       const row = api.el("div", { class: "choices hl-steps" });
       api.stage.append(nameEl, row);
       function newRound() {
-        r = L.makeStoryOrder(HL.SEQUENCES, undefined);
+        r = L.makeStoryOrder(HL.SEQUENCES, undefined, asked);
+        asked.push(r.idx);
         next = 0;
         api.setPrompt("按先后顺序，一步一步点！", ["1️⃣", "2️⃣", "3️⃣"], r.name + "，先做什么？按顺序点一点。");
         api.speak();
@@ -731,16 +728,17 @@
         row.innerHTML = "";
         r.tiles.forEach((t) => {
           const b = api.el("button", {
-            class: "choice hl-dish tap", type: "button",
+            class: "choice hl-dish hl-pictop tap", type: "button",
             dataset: t.rank === 0 ? { correct: "1" } : {}, aria: { label: t.emoji },
-          }, [t.emoji]);
+          }, HLArt.named(HLArt.step(r.idx, t.rank), t.emoji));
           b.addEventListener("click", () => {
+            if (b.dataset.nth) return;
             if (t.rank !== next) { api.tryAgain(b); return; }
-            b.classList.add("hl-dish--hit");
+            b.classList.add("is-found"); b.dataset.nth = String(next + 1);
             b.removeAttribute("data-correct");
             api.say(t.emoji + "！");
             next += 1;
-            const upcoming = [...row.querySelectorAll("button")].find((x) => !x.classList.contains("hl-dish--hit") && r.tiles[[...row.children].indexOf(x)].rank === next);
+            const upcoming = [...row.querySelectorAll("button")].find((x) => !x.dataset.nth && r.tiles[[...row.children].indexOf(x)].rank === next);
             if (upcoming) upcoming.dataset.correct = "1";
             if (next >= r.order.length) {
               round += 1;
@@ -770,7 +768,7 @@
       api.stage.append(api.el("div", { class: "hl-sum" }, [stall, line]), chips);
       const thing = (x) => api.el("span", { class: "hl-stall" }, HLArt.named(HLArt.stall(x.name), x.name + " " + x.price + "元"));
       function newRound() {
-        r = L.makeMarket(HL.MARKET, undefined);
+        r = api.fresh(() => L.makeMarket(HL.MARKET), (x) => [x.a.name, x.b.name].sort().join());
         api.setPrompt("一共多少元？", ["🥬", "➕", "💰"], r.a.name + r.a.price + "元，" + r.b.name + r.b.price + "元，一共多少元？");
         api.speak();
         stall.innerHTML = "";
@@ -803,13 +801,12 @@
     skill: "减法心算",
     start(api) {
       const ROUNDS = 4;
-      let round = 0, lastCost = 0, r = null;
+      let round = 0, r = null;
       const line = api.el("div", { class: "hl-bigline" });
       const chips = api.el("div", { class: "choices choices--3 hl-choices" });
       api.stage.append(line, chips);
       function newRound() {
-        r = L.makeChange(undefined, lastCost);
-        lastCost = r.cost;
+        r = api.fresh(() => L.makeChange(), (x) => x.cost);
         api.setPrompt("该找回多少元？", ["💴", "➖", "🤔"], "付了10元，东西" + r.cost + "元，该找回多少元？");
         api.speak();
         line.textContent = "付 10元 − 花 " + r.cost + "元 = 找 ?元";
@@ -887,7 +884,7 @@
       const cards = api.el("div", { class: "choices hl-compare" });
       api.stage.append(cards);
       function newRound() {
-        const r = L.makeNumberCompare(11, 99, undefined);
+        const r = api.fresh(() => L.makeNumberCompare(11, 99), (x) => [x.a, x.b].sort().join());
         api.setPrompt("哪个数大？", ["⚖️", "🤔", "👉"], r.a + "和" + r.b + "，哪个大？");
         api.speak();
         cards.innerHTML = "";

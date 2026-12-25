@@ -1,6 +1,6 @@
 # 🧸 Real pictures in Josh's games
 
-**Status: BUILT (2026-12), twenty-seven parts.** The owner, after Puzzle World's art: "Now that
+**Status: BUILT (2026-12), thirty-nine parts.** The owner, after Puzzle World's art: "Now that
 we have the new art engine what else can/should we improve?", then "Yes. Do those
 and then keep going." Each part shipped on its own.
 
@@ -39,6 +39,9 @@ and then keep going." Each part shipped on its own.
 | 31 | Seek & Find again: shelves and a window for the Toy Room, the Airport's front, the market's sky; nothing floats | built |
 | 32 | Gobble himself: his eyes, the 59 things he wears, the ways through a place, its big solid blocks and the counting tray | built |
 | 33 | Thick buttons everywhere: a solid edge in its own color under every door, tile and card | built |
+| 34-37 | no flash of old art; wooden trays and giraffe towers; a real 福; no question twice in a game | built |
+| 38 | the sticker he won: it pops up at his first win, flies home, and is stuck into the book before his eyes | built |
+| 39 | Word Cards: the end of every deck and game is a party with his buddy, and its button wears a star | built |
 
 **Left alone on purpose:** flags (a flag is a flag), the Color Book's
 pages (line drawings, to be colored), the fort, and POOPA (Josh's own art).
@@ -629,6 +632,61 @@ Part 35, the plainest boards become toys (from a photo of all 260 games side by 
   a column at a time, in the color of whoever's turn it was. **Team Countdown** puts out real lights.
 - **Nothing jumps when he is right**: Make Ten and Add It Up took his answer off the screen the moment he tapped
   it, and the board slid down into the gap. His number stays, ringed.
+
+Part 36, the last flat road, the prints in the mud and four bare boards:
+
+- **Which Path Leads Home?** Each card is a little piece of country now: a road with stones along it, trees, his
+  house, and a real river across the wrong ones (`homeway`, every road open and then cut). `JoshLogic.homeRoad`
+  is the one owner of where a road runs: the tool draws from it and the spider walks it. A third set of roads,
+  so the three rounds never repeat one. What grows on a card grows in the same places with a river or without.
+- **Build a Number, Team Number Tower**: a giraffe whose neck is the ruler, 1 to 10, beside a building plate
+  (`giraffe`, `JoshToys.numTower`). Each number stands level with its own block and lights up as he gets there.
+  The tower has the room of ten blocks from the start: the button used to slide down under his finger.
+- **Build the Number**: the tray has two halves, 10 | 1, so the 2 of 29 has a place of its own.
+- **A card he has used up, or a pile that is too much**, goes flat and grey like the ruled-out ones of part 35.
+- **Whose Tracks?** The prints are pressed into the mud of a path (`prints`: ONE surface with the feet pushed into
+  it, so each has a floor, a wall and a soft rim). The snake has no feet: one long wave, right across.
+- **More in the Pond** is Duck Pond's own pond, and everything in it belongs in one (there used to be cars). Its two
+  kinds were meant to be mixed and always stood in two neat groups; Grandma's three things were always the top row.
+  Both lists were shuffled and the answer thrown away. `site.test.js` bans that, and `toys.test.js` starts all 260
+  games fourteen times over and fails one whose right answer never changes place (eight are an order, and named).
+
+Part 37, a real 福, and what a photo of three rounds of every game showed:
+
+- **描福字** had seven dots that were no strokes at all, called "第一笔", "第二笔". It is a real 福 now, on a red
+  paper scroll with a writing brush (`fuscroll`, `maobi`): its 13 strokes in their true order and direction, each
+  with its own shape (`HL.FU_STROKES`, from the same data as Word Cards' 写字). One tap writes a whole stroke, a
+  finger can write it too, each is counted and called by its name ("第二笔，横撇"), and it turns to gold.
+  `JoshTrace.board({ brush: true })` does it: the ink is the stroke's middle drawn wide, seen only inside its shape.
+- **A card she had tapped rightly looked the same as before** in 先后顺序, 找福字, 脸谱找对 and 泡茶: their rules lost to
+  `.game--hl .choice`. One rule marks them all now (`is-found`: a green ring and a ✓, or which one it was).
+- **先后顺序** has a picture for each of its twelve steps (`hlsteps`), and does each of its three jobs once.
+- **No game with rounds forgets what it asked.** Eighty did, or remembered only the last: "7 o'clock, 2 o'clock,
+  7 o'clock". They all draw through `api.fresh` (or keep `asked`), and a test plays every one of them.
+- **Fireworks Show and Star Search** have a new night: hills behind the town instead of a hard line, a moon with
+  its light round it, and Josh and three friends on a blanket, looking up.
+- **Left or Right?** went left, right, left, right, so nobody had to listen. **Finish the Grid**'s answer was always
+  the small one. **Duck Pond**: a quick right answer brings the rest of the ducks at once, before they are counted.
+
+Part 38, the sticker he won:
+
+- **A first win put a sticker in his book and nothing told him.** Now it pops up over the buddy's cheer (the game's own
+  picture, die-cut, "New sticker!"), waits a moment, and flies into 🏠. It takes no tap: Again and 🏠 work all the while
+  and take it away. A second win of the same game has none. (`showSticker` in framework.js, `JoshStickers.prize`.)
+- **The Sticker Book's tile counts the new ones** (`josh-stickers-new`, in the order he won them; whatever is stored there,
+  only games he really has won come out), and when he opens the book they are **stuck in before his eyes**, one by one,
+  each scrolled to. A finger anywhere ends the show and they are all in. `JoshStickers.open` does both books; Grandma's
+  are hers, in Chinese, and the grown-ups' reset of his leaves hers alone.
+
+Part 39, the end of a deck in Word Cards:
+
+- **▶ went dead on the last card**, and 配对, 听一听, 句子 and 写字 just started over. Every deck and every game there
+  ends the same way now: his own buddy with both arms up, "You did it! All 46 cards!" (said too, with the sound on),
+  confetti, ‹ and 🔁. One owner, `fin()` in wordcards.html; the last card's ▶ is a 🎆 (no card's picture, so it gives nothing away). 写字 has a party only for a last
+  character he really wrote.
+- **The button he came in by wears a ⭐** from then on (`wc-finished`, by the game's own saved place). Today's six are
+  new every day, so theirs goes.
+- Word Cards knows no roster, so Josh's site leaves the name of his buddy's picture for it (`josh-buddy-pic`, buddy.js).
 
 To add a game: write its line in `tools/tile-sheets.py`, put its id in the same place in
 `TILES` (toys.js), and run `python3 tools/tile-art.py bits --out /tmp/bits` (and

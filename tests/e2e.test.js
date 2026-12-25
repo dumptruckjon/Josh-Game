@@ -2235,8 +2235,8 @@ test("华丽: a quiz SAYS its own answer, and an ordinal is a word not a digit",
     `月亮圆缺 must NAME the phase it just filled in; heard: ${JSON.stringify(moon)}`);
 
   const fu = await said("hl-fu-trace", 2);
-  assert.ok(fu.some((s) => /^第[一二三四五六七八九十]笔$/.test(s)),
-    `描福字 must speak "第一笔", not a bare digit; heard: ${JSON.stringify(fu)}`);
+  assert.ok(fu.includes("第一笔，点"),
+    `描福字 must say which stroke it is and what it is called, not a bare digit; heard: ${JSON.stringify(fu)}`);
   assert.ok(!fu.some((s) => /^\d+$/.test(s)),
     `描福字 must never speak a bare numeral; heard: ${JSON.stringify(fu)}`);
 });
@@ -2588,7 +2588,7 @@ test("a script that never arrives is NOTICED, not left to five downstream failur
 test("a file the server REFUSES is noticed too, the retry really loads the page again, and a wait that runs out says what was on the screen", async () => {
   // Run #647: one map game never opened on the live site, and thirty seconds later the log
   // said only that. An error page has a body, so the check above took it for the script.
-  const warn = console.warn, said = [];
+  const warn = console.warn, said = [], { busy } = require("./helpers.js"), waits = busy.waits;
   const open = async (times, addr) => {
     const ctx = await browser.newContext({ serviceWorkers: "block" });
     let asked = 0;
@@ -2600,7 +2600,9 @@ test("a file the server REFUSES is noticed too, the retry really loads the page 
     return { ctx, p, threw, asked };
   };
   // refused once: the second try is a real load, though the address (its # and all) is the same
-  const one = await open(1, "#wa-map");
+  busy.waits = [0, 0, 0, 0];
+  let one, all;
+  try { one = await open(1, "#wa-map"); all = await open(99, ""); } finally { busy.waits = waits; }
   try {
     assert.equal(one.threw, "", "a script refused once must be fetched again, not fail the run");
     assert.equal(one.asked, 2, "the second try must ask the server again");
@@ -2608,8 +2610,8 @@ test("a file the server REFUSES is noticed too, the retry really loads the page 
     await one.p.waitForSelector("#screen-wa-map:not([hidden]) .map__stage", { timeout: 5000 });
   } finally { await one.ctx.close(); }
   // refused every time: red, by name
-  const all = await open(99, "");
   try {
+    assert.equal(all.asked, 5, "a busy server is asked again after each wait, and then no more");
     assert.match(all.threw, /did not run: .*games-world\.js \(answered 503\)/, "a script the server never gives must be named");
     // …and a wait on that half-built page says what is there instead of what is not
     await all.p.evaluate(() => { location.hash = "#wa-map"; });
@@ -2617,6 +2619,8 @@ test("a file the server REFUSES is noticed too, the retry really loads the page 
     await all.p.waitForSelector("#screen-wa-map:not([hidden])", { timeout: 600 }).catch((e) => { why = e.message; });
     assert.match(why, /showing screen-start, with \d+ games/, `a wait that runs out must say what the page showed (${why})`);
     assert.match(why, /games-world\.js\S* answered 503/, "…and which file it is missing");
+    why = ""; await all.p.locator("#screen-wa-map").waitFor({ state: "visible", timeout: 400 }).catch((e) => { why = e.message; });
+    assert.match(why, /showing screen-start/, "a locator that waits says it too");
   } finally { await all.ctx.close(); }
 });
 
@@ -3222,7 +3226,7 @@ test("Word Cards: the sound-out strip scales with the card", async () => {
         const next = document.getElementById("next");
         const first = parseFloat(getComputedStyle(L).fontSize), pic = parseFloat(getComputedStyle(document.querySelector(".back-face .pic")).fontSize);
         let over = 0, n = 0;
-        while (next && !next.disabled && n++ < 600) {
+        while (next && document.getElementById("fin").classList.contains("hidden") && n++ < 600) { // (to the party after the last card)
           // layout-only, so the back face's 3D transform cannot skew it
           if (L.scrollWidth > card.clientWidth - 44) over += 1;
           if (face.scrollHeight > face.clientHeight) over += 1;
@@ -3875,7 +3879,7 @@ test("Word Cards: the strip stays LARGE text, so its .7 ink keeps the 3.0 bar", 
       const L = document.querySelector(".letters");
       const next = document.getElementById("next");
       let min = Infinity, worst = "", n = 0;
-      while (next && !next.disabled && n++ < 700) {
+      while (next && document.getElementById("fin").classList.contains("hidden") && n++ < 700) { // (to the party after the last card)
         const s = parseFloat(getComputedStyle(L).fontSize);
         if (s < min) { min = s; worst = document.getElementById("word").textContent; }
         next.click();
@@ -9127,43 +9131,58 @@ test("the owner's new picks play as designed: Story Dice, Hunt at Home and the �
   }
 });
 
-test("Which Path Leads Home?: the right road is whole and inside its picture, every other one has a river across it", async () => {
-  // The roads were drawn as they came, up to 16 units below a picture 60 tall,
-  // so the picture cut the RIGHT road in the middle too: all three cards looked
-  // broken, and the question had no answer he could see (2026-12, found by
-  // looking at a screenshot; every test of the game passed).
+test("Which Path Leads Home?: the right road is whole, every other one has a river across it, and the picture's road is the line the spider walks", async () => {
+  // The first roads were drawn as they came, taller than their picture, so the
+  // RIGHT road was cut in the middle too and the question had no answer he could
+  // see (2026-12, found by looking at a screenshot; every test of the game passed).
   await openGame("which-path");
-  const seen = new Set();
-  for (let k = 0; k < 24 && seen.size < 6; k++) {
+  const seen = new Map();
+  for (let k = 0; k < 40 && seen.size < 9; k++) {
     const r = await page.evaluate(() => {
       const s = document.getElementById("screen-which-path");
       if (s.dataset.won) s.querySelector(".game__again").click();
       return [...s.querySelectorAll(".wp__path")].map((c) => {
-        const svg = c.querySelector("svg"), road = c.querySelector(".wp__road"), river = c.querySelector(".wp__river");
-        const v = svg.viewBox.baseVal, b = road.getBBox(), pad = 9; // half the road's own width
-        const card = c.getBoundingClientRect(), pic = svg.getBoundingClientRect(), q = river && river.getBBox();
-        return { d: road.getAttribute("d"), right: c.dataset.correct === "1", river: !!river, w: pic.width,
-          whole: b.x - pad >= 0 && b.y - pad >= 0 && b.x + b.width + pad <= v.width && b.y + b.height + pad <= v.height,
-          pieces: (road.getAttribute("d").match(/M/g) || []).length,
-          inCard: pic.top >= card.top - 1 && pic.bottom <= card.bottom + 1,
-          across: !river || (q.y <= b.y - pad && q.y + q.height >= b.y + b.height + pad && q.x > b.x && q.x + q.width < b.x + b.width) };
+        const card = c.getBoundingClientRect(), pic = c.querySelector(".wp__map > .pic"), b = pic.getBoundingClientRect(), l = c.querySelector(".wp__line").getBoundingClientRect();
+        return { d: c.querySelector(".wp__road").getAttribute("d"), right: c.dataset.correct === "1", frame: +pic.dataset.frame, w: b.width,
+          inCard: b.top >= card.top - 1 && b.bottom <= card.bottom + 1 && b.left >= card.left - 1 && b.right <= card.right + 1,
+          onIt: Math.max(Math.abs(l.left - b.left), Math.abs(l.top - b.top), Math.abs(l.width - b.width), Math.abs(l.height - b.height)) };
       });
     });
     assert.equal(r.length, 3, "three roads");
     assert.equal(r.filter((c) => c.right).length, 1, "one right answer");
     for (const c of r) {
-      seen.add(c.d);
-      assert.ok(c.w > 150, `the picture is ${c.w}px wide`);
-      assert.ok(c.whole, `a road runs out of its picture, which cuts it: ${c.d}`);
+      assert.ok(c.w > 280, `the picture is ${c.w}px wide`);
       assert.ok(c.inCard, "the picture stays inside its card");
-      assert.equal(c.pieces, 1, "a road is drawn in one piece");
-      assert.equal(c.river, !c.right, c.right ? "the right road has a river across it" : "a wrong road looks whole");
-      assert.ok(c.across, "the river runs right across the road");
+      assert.ok(c.onIt < 1.5, `the line she walks lies ${c.onIt}px off the picture`);
+      assert.equal(c.frame % 2, c.right ? 0 : 1, c.right ? "the right road has a river across it" : "a wrong road looks whole");
+      if (seen.has(c.d)) assert.equal(seen.get(c.d), c.frame >> 1, "one road, one picture");
+      seen.set(c.d, c.frame >> 1);
     }
     await page.evaluate(() => { const t = document.querySelector("#screen-which-path [data-correct]"); if (t) t.click(); });
     await page.waitForFunction(() => { const s = document.getElementById("screen-which-path"); return s.dataset.won || s.querySelector("[data-correct]"); });
   }
-  assert.equal(seen.size, 6, "all six roads were looked at");
+  assert.equal(seen.size, 9, "all nine roads were looked at");
+  assert.equal(new Set(seen.values()).size, 9, "every road has a picture of its own");
+  // The pictures themselves: sand under the whole line on an open road, water in the
+  // middle of a cut one, and no water on an open one (a petal or two is blue-ish).
+  const pics = await page.evaluate(async (roads) => {
+    const s = JoshToys.SHEETS.homeway, im = new Image(); im.src = "./assets/toys/homeway.webp"; await im.decode();
+    const c = document.createElement("canvas"); c.width = s.w; c.height = s.h; const x = c.getContext("2d", { willReadFrequently: true });
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path"), k = s.w / JoshLogic.HOME_ROAD.w, out = [];
+    for (const [d, i] of roads) for (const cut of [0, 1]) {
+      const f = i * 2 + cut; x.clearRect(0, 0, s.w, s.h); x.drawImage(im, (f % s.cols) * s.w, Math.floor(f / s.cols) * s.h, s.w, s.h, 0, 0, s.w, s.h);
+      const at = (px, py) => { const q = x.getImageData(Math.round(px * k), Math.round(py * k), 1, 1).data; return q[2] > q[0] + 30 && q[2] > 150 ? "water" : q[0] > 190 && q[0] >= q[1] && q[0] > q[2] + 25 ? "sand" : "other"; };
+      path.setAttribute("d", d); const n = path.getTotalLength(), on = []; for (let u = 0; u <= 60; u++) { const q = path.getPointAtLength((n * u) / 60); on.push([q.x, at(q.x, q.y)]); }
+      let wet = 0; for (let px = 4; px < 250; px += 3) for (let py = 4; py < 114; py += 3) if (at(px, py) === "water") wet += 1;
+      out.push({ f, cut, sand: on.filter((q) => q[1] === "sand").length / on.length, water: on.filter((q) => q[1] === "water").length, wet });
+    }
+    return out;
+  }, [...seen]);
+  assert.equal(pics.length, 18);
+  for (const q of pics) {
+    if (q.cut) assert.ok(q.water >= 4 && q.wet > 250, `picture ${q.f} should have a river across its road: ${JSON.stringify(q)}`);
+    else assert.ok(q.sand >= 0.9 && q.water === 0 && q.wet < 6, `picture ${q.f} should be an open road right under the line: ${JSON.stringify(q)}`);
+  }
   // the right road ends with the spider at home
   await openGame("home-hunt"); await openGame("which-path");
   await page.evaluate(() => { const s = document.getElementById("screen-which-path"); if (s.dataset.won) s.querySelector(".game__again").click(); window.JoshFramework.pace = 1; });
@@ -9172,11 +9191,11 @@ test("Which Path Leads Home?: the right road is whole and inside its picture, ev
       const c = document.querySelector("#screen-which-path [data-correct]"), w = c.querySelector(".wp__walker"), at = () => parseFloat(w.style.left), a = at();
       const spiders = [...document.querySelectorAll("#screen-which-path .wp__path")].map((p) => { const r = p.querySelector(".wp__walker").getBoundingClientRect(), q = p.getBoundingClientRect(); return r.left >= q.left - 2 && r.right <= q.right && r.width > 24; });
       c.click();
-      for (let i = 0; i < 80 && at() < 88; i++) await new Promise((ok) => setTimeout(ok, 25));
+      for (let i = 0; i < 80 && at() < 85.5; i++) await new Promise((ok) => setTimeout(ok, 25));
       await new Promise((ok) => setTimeout(ok, 40));
       return [a, at(), w.querySelector(".pic").dataset.frame, spiders.join()]; // the walk stops the moment its card leaves the page, so home was reached on screen
     });
-    assert.ok(walk[0] < 17 && walk[1] >= 88, `the spider walks the whole road before the next one comes (${walk})`);
+    assert.ok(walk[0] < 17 && walk[1] >= 84, `the spider walks the whole road before the next one comes (${walk})`);
     assert.deepEqual(walk.slice(2), ["1", "true,true,true"], "she waves when she is home, and one stands at the start of every road");
   } finally { await page.evaluate(() => { window.JoshFramework.pace = 0.03; }); }
 });
@@ -9308,30 +9327,78 @@ test("⚖️ Team Balance: the tilted scale never rises into the turn label abov
   for (const m of worst) assert.ok(m.inside >= 0, `the scale's raised end is cut off (${JSON.stringify(m)})`);
 });
 
-test("🐾 Whose Tracks?: every print is big enough to read — the prints ARE the question", async () => {
+test("🐾 Whose Tracks?: every print is big enough to read, and is the print of the animal he is asked for", async () => {
   // Each print was ~30px on a phone, smaller than the answer pictures under
-  // it. Every kind of print is drawn and measured on screen.
+  // it — and the prints ARE the question. They are pressed into real mud now
+  // (toys.js "prints"), so the picture itself is measured: how big the dark
+  // hollows of each are, on his phone, and that no two animals leave the same.
   await openGame("whose-tracks");
-  const kinds = await page.evaluate(() => [...new Set(window.JoshContent.TRACKS.map((t) => t.track))]);
-  const sizes = {};
-  for (let k = 0; k < 40 && Object.keys(sizes).length < kinds.length; k++) {
-    const m = await page.evaluate((kinds) => {
-      const s = document.getElementById("screen-whose-tracks");
-      const c = s.querySelector("[data-correct]"), pic = c && c.textContent.trim();
-      const t = window.JoshContent.TRACKS.find((x) => x.animal === pic);
-      const g = [...s.querySelectorAll(".tracks__scene svg > g")].map((e) => e.getBoundingClientRect());
-      return { kind: t && t.track, min: Math.min(...g.map((r) => Math.max(r.width, r.height))), n: g.length };
-    }, kinds);
-    if (m.kind) sizes[m.kind] = m;
-    // next round (or Again after the win), so every kind of print turns up
-    await page.evaluate(() => { const s = document.getElementById("screen-whose-tracks"); if (s.dataset.won) s.querySelector(".game__again").click(); else s.querySelector("[data-correct]").click(); });
-    await page.waitForTimeout(1300);
+  const seen = {};
+  for (let k = 0; k < 40 && Object.keys(seen).length < 6; k++) {
+    const m = await page.evaluate(() => {
+      const s = document.getElementById("screen-whose-tracks"), c = s.querySelector("[data-correct]"), p = s.querySelector(".tracks__scene > .pic"), T = window.JoshContent.TRACKS;
+      return c && { want: T.findIndex((t) => c.textContent.trim() === t.animal), frame: +p.dataset.frame, w: p.getBoundingClientRect().width };
+    });
+    if (m) { assert.equal(m.frame, m.want, "the prints belong to the right answer"); assert.ok(m.w > 280, "the path is " + m.w + "px wide"); seen[m.frame] = m.w; }
+    await page.evaluate(() => { const s = document.getElementById("screen-whose-tracks"); if (s.dataset.won) s.querySelector(".game__again").click(); else { const c = s.querySelector("[data-correct]"); if (c) c.click(); } });
+    await page.waitForFunction(() => { const s = document.getElementById("screen-whose-tracks"); return s.dataset.won || s.querySelector("[data-correct]"); });
   }
-  assert.ok(Object.keys(sizes).length >= 4, `fixture: several kinds of print were drawn (${JSON.stringify(sizes)})`);
-  for (const [k, m] of Object.entries(sizes)) {
-    assert.equal(m.n, 3, `the ${k} track is three prints`);
-    assert.ok(m.min >= 44, `a ${k} print is only ${Math.round(m.min)}px — too small to read`);
-  }
+  assert.equal(Object.keys(seen).length, 6, "every animal's prints were looked at");
+  const marks = await page.evaluate(async () => {
+    const s = JoshToys.SHEETS.prints, im = new Image(); im.src = "./assets/toys/prints.webp"; await im.decode();
+    const c = document.createElement("canvas"); c.width = s.w; c.height = s.h; const x = c.getContext("2d", { willReadFrequently: true }), out = [];
+    for (let f = 0; f < s.n; f++) {
+      x.clearRect(0, 0, s.w, s.h); x.drawImage(im, (f % s.cols) * s.w, Math.floor(f / s.cols) * s.h, s.w, s.h, 0, 0, s.w, s.h);
+      const d = x.getImageData(0, 0, s.w, s.h).data, dark = (i) => d[i] < 185 && d[i] > d[i + 1] + 15 && d[i + 1] > d[i + 2]; // the wet bottom of a print: brown, and darker than the path
+      const thirds = [0, 1, 2].map((t) => { let a = 1e9, b = -1, l = 1e9, r = -1, n = 0; for (let py = 24; py < s.h - 24; py += 2) for (let px = Math.round((t * s.w) / 3); px < ((t + 1) * s.w) / 3; px += 2) if (dark((py * s.w + px) * 4)) { n += 1; a = Math.min(a, py); b = Math.max(b, py); l = Math.min(l, px); r = Math.max(r, px); } return { n, w: r - l, h: b - a }; });
+      const key = []; for (let gy = 0; gy < 12; gy++) for (let gx = 0; gx < 30; gx++) { let n = 0; for (let q = 0; q < 16; q++) if (dark((Math.floor(((gy + (q >> 2) / 4) * s.h) / 12) * s.w + Math.floor(((gx + (q & 3) / 4) * s.w) / 30)) * 4)) n += 1; key.push(n > 6 ? 1 : 0); }
+      out.push({ thirds, key });
+    }
+    return out;
+  });
+  const scale = Math.min(...Object.values(seen)) / 720;
+  marks.forEach((m, f) => m.thirds.forEach((t, i) => assert.ok(t.n > 250 && Math.max(t.w, t.h) * scale >= 44, `picture ${f}, print ${i + 1}: ${Math.round(Math.max(t.w, t.h) * scale)}px of ${t.n} dark dots — too small to read`)));
+  marks.forEach((a, f) => marks.slice(f + 1).forEach((b, g) => { const n = a.key.filter((v, i) => v !== b.key[i]).length; assert.ok(n >= 22, `pictures ${f} and ${f + 1 + g} look alike (${n})`); }));
+});
+
+test("a card that was tapped rightly LOOKS it: in every game, while the round goes on, it is not the same card as before", async () => {
+  // Grandma's 先后顺序, 找福字, 脸谱找对 and 泡茶 marked nothing: the four rules for it
+  // lost to `.game--hl .choice`, so with the sound off a right tap did nothing she
+  // could see. Every game is played from the registry; the card is read before and
+  // after its tap, with everything on it.
+  const OK = {                                     // the answer is somewhere else on the page
+    "world-hello": "the friend says hello above", "team-song": "the note is played", "set-clock": "the hand moves on the clock", "plant-care": "the plant drinks, and grows", "hl-menu": "the button that hides the menu",
+  }, same = {};
+  let read = 0;
+  const look = async (part, parts) => {
+    const ctx = await browser.newContext({ viewport: { width: 402, height: 874 }, reducedMotion: "reduce" }), p = await ctx.newPage();
+    try {
+      await p.goto(baseURL, { waitUntil: "load" });
+      const ids = (await p.evaluate(() => window.JoshGames.map((g) => g.id))).filter((_, i) => i % parts === part);
+      for (const id of ids) {
+        const v = await p.evaluate(async (id) => {
+          const wait = (n) => new Promise((ok) => setTimeout(ok, n)), s = document.getElementById("screen-" + id);
+          const PROP = ["backgroundImage", "backgroundColor", "color", "borderTopColor", "borderTopWidth", "boxShadow", "opacity", "transform", "outlineStyle", "visibility", "display", "filter", "content"];
+          const one = (e, ps) => { const c = getComputedStyle(e, ps); return PROP.map((q) => c[q]).join(); };
+          const snap = (e) => [e, ...e.querySelectorAll("*")].slice(0, 30).map((x) => one(x) + one(x, "::after") + one(x, "::before") + (x.dataset.frame || "") + (x.children.length ? "" : x.textContent) + (x.getAttribute("d") || "")).join("|");
+          window.JoshFramework.pace = 0.03;
+          location.hash = "#" + id; await wait(20); s.__start(); await wait(20);
+          let n = 0, bad = 0;
+          for (let k = 0; k < 14 && !s.dataset.won; k++) {
+            const e = s.querySelector("[data-correct]"); if (!e) { await wait(30); continue; }
+            e.style.transition = "none"; const was = snap(e); e.click(); await wait(12);
+            if (!e.isConnected || !e.getClientRects().length || e.dataset.correct || !s.querySelector("[data-correct]")) continue; // a new round, or the same one again
+            n += 1; if (snap(e) === was) bad += 1;
+          }
+          return [n, bad];
+        }, id);
+        read += v[0]; if (v[1]) same[id] = v[1] + " of " + v[0];
+      }
+    } finally { await ctx.close(); }
+  };
+  await Promise.all([0, 1, 2].map((k) => look(k, 3)));
+  assert.ok(read > 250, "fixture: " + read + " cards read");
+  assert.deepEqual(Object.keys(same).filter((id) => !OK[id]), [], "tapped rightly, and not a thing changed on it: " + JSON.stringify(same));
 });
 
 test("a right answer is never followed by the SAME question — every game that draws one, from the registry", async () => {
@@ -9343,13 +9410,13 @@ test("a right answer is never followed by the SAME question — every game that 
   // key on the screen. Every game whose screen keeps that log is played for
   // ten rounds or more (Again after a win), on a fast clock, and no two
   // rounds running may share a key.
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
-  const p = await ctx.newPage();
-  try {
+  const logs = {}, starts = {};
+  const play = async (part, parts) => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" }), p = await ctx.newPage(); // (a clock belongs to a whole context)
+    try {
     await p.clock.install();
     await p.goto(baseURL, { waitUntil: "load" });
-    const ids = await p.evaluate(() => window.JoshGames.filter((g) => !g.hl).map((g) => g.id));
-    const logs = {}, starts = {};
+    const ids = (await p.evaluate(() => window.JoshGames.map((g) => g.id))).filter((_, i) => i % parts === part);
     for (const id of ids) {
       await p.evaluate((h) => { location.hash = h; }, "#" + id);
       await p.clock.runFor(200);
@@ -9370,10 +9437,15 @@ test("a right answer is never followed by the SAME question — every game that 
       await p.evaluate(() => { location.hash = "#home"; });
       await p.clock.runFor(100);
     }
+    } finally { await ctx.close(); }
+  };
+  {
+    await Promise.all([0, 1, 2].map((k) => play(k, 3)));
     const n = Object.keys(logs).length;
-    assert.ok(n >= 15, `fixture: the games that draw a fresh question were found and played (${n}: ${Object.keys(logs)})`);
+    assert.ok(n >= 95, `fixture: the games that draw a fresh question were found and played (${n}: ${Object.keys(logs)})`);
     for (const [id, log] of Object.entries(logs)) {
       assert.ok(log.length >= 8, `fixture: ${id} was played for only ${log.length} rounds`);
+      assert.ok(log.every((q) => !/undefined|NaN|\[object/.test(String(q))), `${id}'s questions have no name of their own: ${log[0]}`);
       for (let k = 1; k < log.length; k++) assert.notEqual(log[k], log[k - 1], `${id} asked "${log[k]}" twice running (${log.join(", ")})`);
     }
     // …and in one game a question only comes back once he has had all the others:
@@ -9388,8 +9460,8 @@ test("a right answer is never followed by the SAME question — every game that 
         assert.deepEqual(back < 0 ? [] : later, [], `${id} asked "${one[back]}" again while it still had others (${one.join(", ")})`);
       });
     }
-    assert.ok(games >= 15, "fixture: whole games were read (" + games + ")");
-  } finally { await ctx.close(); }
+    assert.ok(games >= 95, "fixture: whole games were read (" + games + ")");
+  }
 });
 
 test("a wrong tap's shake never MOVES the button — in every game, with motion and with reduced motion", async () => {
@@ -9502,7 +9574,7 @@ test("Word Cards: 句子 — EVERY sentence on a full shelf can be built, in ord
     }
     assert.deepEqual(bad, [], "a sentence could not be built cleanly by following its flag");
     assert.equal(texts.size, full.n, "the walk must meet every sentence once");
-    assert.equal(await pg.evaluate(() => ji), 0, "after the last sentence the board must come round to the first");
+    assert.deepEqual(await pg.evaluate(() => { const up = finUp(); document.getElementById("finagain").click(); return [up, ji]; }), [true, 0], "after the last sentence there is a party, and Again comes round to the first");
 
     // ── the same word twice: no shipped sentence has one yet (measured: 0 of
     // the pool), so the "either tile" rule is proven on an injected sentence a
@@ -9724,7 +9796,7 @@ test("Word Cards 🧩 Build a sentence (English): EVERY sentence from his Storie
     }
     assert.deepEqual(bad, [], "an English sentence could not be built cleanly by following its flag");
     assert.equal(texts.size, info.n, "the walk must meet every sentence once");
-    assert.equal(await pg.evaluate(() => ji), 0, "after the last sentence the board comes round to the first");
+    assert.deepEqual(await pg.evaluate(() => { const up = finUp(); document.getElementById("finagain").click(); return [up, ji]; }), [true, 0], "after the last sentence there is a party, and Again comes round to the first");
 
     // Its own place: go on two, leave, come back to the same sentence — and
     // 句子's place never moved.
@@ -9856,4 +9928,137 @@ test("📊 Grown-ups: each Chinese unit shows how many of its characters he KNOW
     }
     assert.deepEqual(errs, [], "no page errors");
   } finally { await ctx.close(); }
+});
+
+// THE END OF A DECK (2026-12). ▶ went dead on the last card, and the three games that go
+// round simply started over: a child who had done all 46 was told nothing.
+const WC_ENDS = {
+  // the button he comes in by, the game's saved place, how many, what they are called, and how the last one is finished
+  "[data-fin='wc-at-team:oa']": { key: "wc-at-team:oa", n: () => deck.length, what: "cards", last: () => {}, on: "#next" },
+  "#hzTodayBtn": { key: "wc-at-hztoday", n: () => deck.length, what: "cards", last: () => {}, on: "#next" },
+  "#matchBtn": { key: "wc-match-at", n: () => mRounds.length, what: "boards", last: () => { for (const c of mRound().slice()) for (const t of document.querySelectorAll("#match .mtile")) if (t.dataset.ch === c[0]) t.click(); } },
+  "#hearBtn": { key: "wc-hear-at", n: () => hDeck.length, what: "words", last: () => document.querySelector('#hchoices [data-word="' + hCard()[0] + '"]').click() },
+  "#hzHearBtn": { key: "wc-hzhear-at", n: () => hDeck.length, what: "characters", last: () => document.querySelector('#hchoices [data-word="' + hCard()[0] + '"]').click() },
+  "#sentBtn": { key: "wc-sent-at", n: () => jPool.length, what: "sentences", last: () => { for (let k = 0; k < 12; k++) { const t = document.querySelector("#jtiles [data-correct]"); if (t) t.click(); } } },
+  "#sentEnBtn": { key: "wc-sent-en-at", n: () => jPool.length, what: "sentences", last: () => { for (let k = 0; k < 12; k++) { const t = document.querySelector("#jtiles [data-correct]"); if (t) t.click(); } } },
+  "#writeBtn": { key: "wc-write-at", n: () => wDeck.length, what: "characters", last: async () => { while (wStep < wData().s.length) { document.getElementById("wshow").click(); await new Promise((ok) => setTimeout(ok, 30)); } }, on: "#wnext" },
+};
+const wcPage = async (opts, seed) => {
+  const c = await browser.newContext(Object.assign({ viewport: { width: 402, height: 874 }, isMobile: true, hasTouch: true, reducedMotion: "reduce", serviceWorkers: "block" }, opts || {}));
+  const p = await c.newPage(); p.errs = []; p.on("pageerror", (e) => p.errs.push(e.message));
+  await p.addInitScript(() => { // the voice, as text
+    window.__said = [];
+    Object.defineProperty(window, "speechSynthesis", { value: { speak: (u) => window.__said.push([u.text, u.lang]), cancel() {}, getVoices: () => [], addEventListener() {} } });
+  });
+  if (seed) await p.addInitScript(seed);
+  await p.goto(baseURL + "wordcards.html", { waitUntil: "load" });
+  return { c, p };
+};
+// put him on the last one of it, by the game's own hand, and finish that one
+const wcFinish = (p, sel) => p.evaluate(async ([sel, src]) => {
+  const E = (0, eval)("(" + src + ")"), nap = (ms) => new Promise((ok) => setTimeout(ok, ms)), up = () => !document.getElementById("fin").classList.contains("hidden");
+  document.querySelector(sel).click();
+  const n = E.n();
+  if (E.what === "cards") { i = n - 1; render(false); } else if (E.what === "boards") { mr = n - 1; mRender(); } else if (E.what === "sentences") { ji = n - 1; jRender(); }
+  else if (E.on === "#wnext") { wi = n - 1; wRender(); } else { hi = n - 1; hRender(); }
+  const early = up();
+  await E.last();
+  if (E.on) { document.querySelector(E.on).click(); }
+  for (let k = 0; k < 400 && !up(); k++) await nap(10);
+  return { n, early, up: up(), key: E.key, what: E.what };
+}, [sel, "{" + Object.entries(WC_ENDS[sel]).map(([k, v]) => k + ":" + (typeof v === "function" ? v.toString() : JSON.stringify(v))).join(",") + "}"]);
+
+test("Word Cards: the end of every deck and every game is a party — his own buddy cheers, it says how many he did, and the button he came in by wears a star", async () => {
+  const { c, p } = await wcPage({}, () => { if (!localStorage.getItem("seeded")) { localStorage.setItem("seeded", "1"); localStorage.setItem("josh-buddy-pic", "bud-river"); localStorage.setItem("wc-sound", "1"); } });
+  try {
+    for (const sel of Object.keys(WC_ENDS)) {
+      const r = await wcFinish(p, sel), words = "All " + r.n + " " + r.what + "!";
+      assert.ok(r.up && !r.early && r.n > 3, sel + ": a party, and not before the last one: " + JSON.stringify(r));
+      const v = await p.evaluate(() => ({ says: document.getElementById("finp").textContent, who: document.querySelector("#finwho .cover").className, up: document.querySelector("#finwho .cover").dataset.cover, said: window.__said.slice(-1)[0], at: document.activeElement.id }));
+      assert.equal(v.says, words, sel);
+      assert.ok(/cover--bud-river/.test(v.who) && v.up === "1", "the buddy he picked, with his arms up: " + v.who);
+      assert.deepEqual(v.said, ["You did it! " + words, "en-US"], sel);
+      assert.equal(await p.evaluate((k) => localStorage.getItem(k), r.key), null, sel + ": next time it starts from the start");
+      // Again: the first one, and the party is gone
+      await p.evaluate(() => { window.__at0 = null; document.getElementById("finagain").click(); });
+      const first = await p.evaluate((w) => ({ up: !document.getElementById("fin").classList.contains("hidden"), at: w === "cards" ? i : w === "boards" ? mr : w === "sentences" ? ji : document.getElementById("write").classList.contains("hidden") ? hi : wi }), r.what);
+      assert.deepEqual(first, { up: false, at: 0 }, sel + ": again, from the first one");
+      // …and once more, this time back to the menu
+      const back = sel; await p.evaluate(() => [...document.querySelectorAll(".wrap:not(.hidden) .back")].forEach((b) => b.click()));
+      await wcFinish(p, back);
+      await p.evaluate(() => document.getElementById("finback").click());
+      const m = await p.evaluate((q) => ({ menu: !document.getElementById("menu").classList.contains("hidden"), open: document.querySelectorAll(".wrap:not(.hidden)").length, stars: document.querySelector(q).querySelectorAll(".fst").length }), sel);
+      assert.deepEqual(m, { menu: true, open: 1, stars: 1 }, sel + ": the menu, and one star on its button");
+    }
+    // the stars are there tomorrow, on those and no others
+    await p.reload({ waitUntil: "load" });
+    const stars = await p.evaluate(() => [...document.querySelectorAll("[data-fin]")].filter((b) => b.querySelector(".fst")).map((b) => b.dataset.fin).sort());
+    assert.deepEqual(stars, Object.values(WC_ENDS).map((e) => e.key).sort());
+    assert.match(await p.getAttribute("[data-fin='wc-at-team:oa']", "aria-label"), /^oa, like \w+, \d+ cards, finished$/);
+    // …but today's six are new tomorrow, before he has opened them and after
+    await p.evaluate(() => { const v = JSON.parse(localStorage.getItem("wc-hztoday")); v.day = "2020-01-01"; localStorage.setItem("wc-hztoday", JSON.stringify(v)); });
+    await p.reload({ waitUntil: "load" });
+    assert.equal(await p.locator("#hzTodayBtn .fst").count(), 0, "a new day's six have not been done");
+    await p.evaluate(() => { document.getElementById("hzTodayBtn").click(); backBtn.click(); });
+    await p.reload({ waitUntil: "load" });
+    assert.equal(await p.locator("#hzTodayBtn .fst").count(), 0, "…and opening them is not doing them");
+    assert.equal(await p.locator("#matchBtn .fst").count(), 1);
+    assert.deepEqual(p.errs, []);
+  } finally { await c.close(); }
+});
+
+test("Word Cards: the party is earned, stands alone, and holds nothing up", async () => {
+  const { c, p } = await wcPage({}, () => { localStorage.setItem("josh-buddy-pic", "../../x"); if (!localStorage.getItem("wc-finished")) localStorage.setItem("wc-finished", '{"a":1}'); });
+  try {
+    assert.equal(await p.locator(".fst").count(), 0, "junk in the store is no star");
+    // 写字: ▶ past the last character without writing it is only a step
+    await p.click("#writeBtn");
+    await p.evaluate(() => { wi = wDeck.length - 1; wRender(); wGo(1); });
+    assert.deepEqual(await p.evaluate(() => [finUp(), wi]), [false, 0], "a character he did not write earns nothing");
+    await p.evaluate(() => $("wback").click());
+    // the last card says something is coming, and the others do not
+    await p.evaluate(() => document.querySelector("[data-fin='wc-at-team:oa']").click());
+    const nav = () => p.evaluate(() => [$("next").textContent.trim(), $("next").getAttribute("aria-label"), $("next").disabled]);
+    assert.deepEqual(await nav(), ["\u203a", "Next card", false]);
+    await p.evaluate(() => { i = deck.length - 1; render(false); });
+    assert.deepEqual(await nav(), ["\u{1f386}", "Finish", false]);
+    await p.waitForTimeout(500);
+    await p.tap("#next");
+    await p.waitForSelector("#fin:not(.hidden)");
+    // junk for a buddy: the star cheers instead
+    assert.match(await p.evaluate(() => document.querySelector("#finwho .cover").className), /cover--bud-star/);
+    // everything under it waits
+    await p.keyboard.press("ArrowLeft"); await p.keyboard.press("ArrowRight");
+    assert.deepEqual(await p.evaluate(() => [finUp(), i === deck.length - 1]), [true, true]);
+    assert.equal(await p.evaluate(() => { const r = $("card").getBoundingClientRect(); return !!document.elementFromPoint(r.left + 8, r.bottom - 8).closest("#fin"); }), true, "no tap reaches the card behind it");
+    await p.keyboard.press("Escape");
+    assert.deepEqual(await p.evaluate(() => [finUp(), menu.classList.contains("hidden")]), [false, false]);
+    // one card is a card
+    await p.evaluate(() => { localStorage.setItem("wc-pile", '["cat"]'); });
+    await p.reload({ waitUntil: "load" });
+    await p.evaluate(() => { $("pileBtn").click(); go(1); });
+    assert.equal(await p.textContent("#finp"), "1 card!");
+    assert.deepEqual(p.errs, []);
+  } finally { await c.close(); }
+  // it fits every screen, whole, with room to tap
+  for (const [w, h] of [[402, 874], [390, 844], [375, 667], [320, 568], [320, 480], [844, 390], [667, 375]]) {
+    const { c: c2, p: q } = await wcPage({ viewport: { width: w, height: h } });
+    try {
+      await q.evaluate(() => { document.querySelector("#allBtn").click(); i = deck.length - 1; go(1); });
+      const v = await q.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(), b = r(".finbox"), a = r("#finback"), g = r("#finagain"); return { in: a.top >= 0 && g.bottom <= innerHeight && b.left >= 0 && b.right <= innerWidth, w: Math.min(a.width, g.width), h: Math.min(a.height, g.height), gap: g.left - a.right, who: r("#finwho").width, top: b.top, scrolls: document.querySelector(".finbox").scrollHeight - document.querySelector(".finbox").clientHeight }; });
+      assert.ok(v.in && v.top >= 0 && v.scrolls <= 1 && v.w >= 76 && v.h >= 76 && v.gap >= 16 && v.who >= 90, w + "x" + h + ": " + JSON.stringify(v));
+    } finally { await c2.close(); }
+  }
+});
+
+test("the buddy he picks on his home is the one who cheers in Word Cards", async () => {
+  const c = await browser.newContext({ viewport: { width: 402, height: 874 }, serviceWorkers: "block" }), p = await c.newPage();
+  try {
+    await p.goto(baseURL, { waitUntil: "load" });
+    const all = await p.evaluate(() => JoshBuddy.list().map((b) => { const was = localStorage.getItem("josh-buddy-pic"); JoshBuddy.choose(b.id); return [b.pic, localStorage.getItem("josh-buddy-pic"), was]; }));
+    assert.equal(all[0][2], all[0][0], "somebody is there from the first day: " + all[0]);
+    assert.ok(all.length >= 12 && all.every((x) => x[0] && x[0] === x[1]), JSON.stringify(all));
+    await p.goto(baseURL + "wordcards.html", { waitUntil: "load" });
+    for (const [pic] of all) assert.equal(await p.evaluate((id) => { localStorage.setItem("josh-buddy-pic", id); return finBuddy(); }, pic), pic, "Word Cards has a picture of every one of them");
+  } finally { await c.close(); }
 });

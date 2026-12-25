@@ -860,7 +860,7 @@
     ],
     // More-in-scene: two kinds counted against each other.
     SCENE_KINDS: [
-      { a: "🐟", b: "🦆" }, { a: "⭐", b: "🌙" }, { a: "🚗", b: "🚌" }, { a: "🍎", b: "🍌" },
+      { a: "🐟", b: "🦆" }, { a: "🐸", b: "🐢" }, { a: "⛵", b: "🦦" }, { a: "🦫", b: "🐠" }, // all of them at home in a pond (there used to be cars in it)
     ],
     // Little Detective: 6 UNIQUE kind×color cards, so a (kind + color) clue pair
     // always narrows to exactly one. Each emoji truly is that kind and color.
@@ -1058,11 +1058,14 @@
       [true, true, true, false, true, false, false, true, false],   // T
       [false, false, true, false, true, false, true, false, false], // forward-slash
     ],
+    // Left or Right? — any two of these stand side by side; which they are never matters
+    LEFT_RIGHT: ["🐶", "🚗", "🍎", "🦖", "⚽", "🐸", "🚀", "🧸", "🎈", "🐱", "🍌", "🐝"],
     // Which Path Leads Home? — each trio is 3 polylines (hero left → house right);
     // the generator picks the unbroken one, the game draws the others with a gap.
     PATH_TRIOS: [
       ["6,50 30,26 54,54 78,34 94,50", "6,50 34,64 58,44 82,64 94,50", "6,50 24,72 50,56 76,72 94,50"],
       ["6,50 22,34 46,52 70,32 94,50", "6,50 30,66 54,48 78,66 94,50", "6,50 40,40 56,72 80,44 94,50"],
+      ["6,30 26,64 52,36 74,70 94,50", "6,70 28,44 50,70 76,30 94,50", "6,44 24,30 48,66 72,56 94,50"],
     ],
     // What Goes First? — ONLY physically-forced dressing orders (a truth test
     // restates these). Judgment-call pairs (hat/scarf) are intentionally excluded.

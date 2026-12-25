@@ -725,6 +725,7 @@ test("makeStoryOrder: tiles are the sequence, tagged with true ranks 0..n", () =
   const rng = mulberry32(52);
   for (let i = 0; i < 3000; i++) {
     const r = L.makeStoryOrder(content.STORY_SEQUENCES, rng);
+    assert.equal(content.STORY_SEQUENCES[r.idx].name, r.name, "it says which one it is");
     assert.equal(r.tiles.length, r.order.length, "a tile per step");
     // ranks are a full permutation of 0..n-1
     assert.deepEqual([...r.tiles.map((t) => t.rank)].sort((a, b) => a - b), r.order.map((_, i) => i));
@@ -1429,27 +1430,35 @@ test("makePatternFix: blank is interior; answer is the true unit value; one corr
   }
 });
 test("makeMatrix2: exactly one choice matches BOTH the missing size and color", () => {
-  const rng = mulberry32(401);
+  const rng = mulberry32(401), size = { big: 0, small: 0 };
   for (let i = 0; i < 500; i++) {
     const r = L.makeMatrix2(rng);
     assert.equal(r.cols.length, 2);
-    assert.equal(r.missing.size, "small");
+    size[r.missing.size] += 1;
+    assert.deepEqual([r.shown[0].size, r.shown[2].size], [r.shown[1].size, r.missing.size], "a row is all one size");
+    assert.deepEqual([r.shown[0].color.key, r.shown[1].color.key], [r.shown[2].color.key, r.missing.color.key], "…and a column all one color");
     const both = r.choices.filter((c) => c.size === r.missing.size && c.color.key === r.missing.color.key);
     assert.equal(both.length, 1, "exactly one both-match");
     assert.ok(both[0].correct);
     assert.equal(r.choices.filter((c) => c.correct).length, 1);
     assert.equal(r.choices.length, 3);
   }
+  assert.ok(size.big > 180 && size.small > 180, "the answer is a big one as often as a small one (it was always small): " + JSON.stringify(size));
 });
-test("makeLeftRight: correctIdx matches the asked side; alternates from last", () => {
-  const rng = mulberry32(402);
-  let last = null;
-  for (let i = 0; i < 400; i++) {
-    const r = L.makeLeftRight(rng, last);
-    assert.equal(r.correctIdx, r.side === "left" ? 0 : 1);
-    assert.notEqual(r.side, last);
-    last = r.side;
+test("makeLeftRight: the right answer is the side he is asked for, two new things every round, and the sides cannot be guessed", () => {
+  const rng = mulberry32(402); let same = 0, pairs = 0;
+  for (let g = 0; g < 400; g++) {
+    const asked = [];
+    for (let k = 0; k < 5; k++) {
+      const r = L.makeLeftRight(content.LEFT_RIGHT, rng, asked), last = asked[asked.length - 1];
+      assert.equal(r.correctIdx, r.side === "left" ? 0 : 1);
+      assert.ok(r.pair.length === 2 && r.pair[0] !== r.pair[1] && r.pair.every((t) => content.LEFT_RIGHT.includes(t)));
+      if (last) { pairs += 1; if (last.side === r.side) same += 1; assert.ok(!r.pair.some((t) => last.pair.includes(t)), "both things are new"); }
+      asked.push(r);
+    }
+    for (let k = 2; k < 5; k++) assert.ok(new Set(asked.slice(k - 2, k + 1).map((r) => r.side)).size === 2, "never one side three times running");
   }
+  assert.ok(same / pairs > 0.25 && same / pairs < 0.5, "the same side comes again about four times in ten, so 'the other one' is no answer: " + same / pairs);
 });
 test("makeBlockCount: n equals the layout's cell count; single-height only", () => {
   const rng = mulberry32(403);

@@ -1765,13 +1765,17 @@ test("🪙 the money: the coins in the piggy add up to its number, a penny and a
   const piles = await page.evaluate(() => [...document.querySelectorAll("#screen-nickel-trade .nickel__pile")].map((p) => { const R = p.getBoundingClientRect(); const c = [...p.querySelectorAll(".cent")].map((e) => e.getBoundingClientRect()); return { says: p.getAttribute("aria-label"), n: c.length, out: c.filter((r) => r.x < R.x || r.right > R.right || r.y < R.y || r.bottom > R.bottom).length }; }));
   for (const p of piles) { assert.equal(p.says, p.n + " pennies"); assert.equal(p.out, 0, "every penny is on its card"); }
   await go(page, "coin-shop");
-  const price = Number((await page.locator("#screen-coin-shop .coin__price").textContent()).replace(/\D/g, ""));
+  const costs = async () => Number((await page.locator("#screen-coin-shop .coin__price").textContent()).replace(/\D/g, ""));
+  let price = await costs();
+  if (price < 2) { await page.evaluate(() => document.querySelector("#screen-coin-shop .game__again").click()); price = await costs(); } // (never the same price twice running)
+  assert.ok(price >= 2, "fixture: there is a look at it before it is sold (" + price + ")");
   for (let k = 1; k <= price; k++) {
     await tap(page, "#screen-coin-shop .coin__penny[data-correct]");
     if (k === 1) await drawn(page, "coin-shop");
     const at = await page.evaluate(() => { const r = (s) => document.querySelector("#screen-coin-shop " + s).getBoundingClientRect(), S = r(".coin__shop"), up = (y) => (y - S.top) / S.height, g = r(".coin__sticker"), t = r(".coin__price"); return { stands: up(g.bottom), under: up(g.top), left: (g.left - S.left) / S.width, right: (g.right - S.left) / S.width, tag: [(t.left - S.left) / S.width, (t.right - S.left) / S.width, up(t.top), up(t.bottom)], coins: [...document.querySelectorAll("#screen-coin-shop .coin__slot .cent")].map((c) => { const q = c.getBoundingClientRect(); return [(q.left - S.left) / S.width, (q.right - S.left) / S.width, up(q.top), up(q.bottom)]; }) }; });
     // the picture's own places: the awning ends at 31% and the counter's top runs from 67% to 73%; the row on the front is 14% to 86% across, 76% to 92.5% down
-    assert.ok(at.stands > 0.67 && at.stands < 0.74 && at.under > 0.29 && at.left > 0.24 && at.right < 0.76, "what he is buying stands on the counter, under the awning, clear of the flower and the bell: " + JSON.stringify(at));
+    // (once it is sold it jumps for joy: the last look can catch it in the air)
+    if (k < price) assert.ok(at.stands > 0.67 && at.stands < 0.74 && at.under > 0.29 && at.left > 0.24 && at.right < 0.76, "what he is buying stands on the counter, under the awning, clear of the flower and the bell: " + JSON.stringify(at));
     assert.ok(at.tag[0] > 0.6 && at.tag[1] < 0.92 && at.tag[2] > 0.3 && at.tag[3] < 0.62, "its price hangs beside it: " + at.tag);
     for (const c of at.coins) assert.ok(c[0] > 0.135 && c[1] < 0.865 && c[2] > 0.755 && c[3] < 0.93, "every place for a penny is in the row on the front: " + c);
     assert.deepEqual(await page.evaluate(() => { const s = [...document.querySelectorAll("#screen-coin-shop .coin__slot .cent")]; return [s.filter((c) => c.classList.contains("cent--penny")).length, s.length]; }), [k, price], "a penny in a ring for each he pays");
@@ -2349,6 +2353,19 @@ test("🦆 Duck Pond: as many of them as the story says, every one in the water,
   }
 });
 
+test("🦆 Duck Pond: a quick right answer brings the rest of them at once, so there are that many to be counted", async () => {
+  await page.evaluate(() => { const L = window.JoshLogic, was = L.makeStoryAdd; L.makeStoryAdd = (actors) => { L.makeStoryAdd = was; return { a: 2, b: 5, total: 7, actor: actors[0], choices: [{ n: 6 }, { n: 7, correct: true }, { n: 8 }] }; }; });
+  await go(page, "duck-add");
+  await page.evaluate(() => document.getElementById("screen-duck-add").__start());
+  const n = await page.evaluate(async () => { // sooner than the second lot swims in by itself (0.65s)
+    const s = document.querySelector("#screen-duck-add"), all = () => s.querySelectorAll(".pond__actor").length, out = [all()];
+    s.querySelector(".choice[data-correct]").click(); out.push(all());
+    await new Promise((ok) => setTimeout(ok, 1000)); out.push(all());
+    return out;
+  });
+  assert.deepEqual(n, [2, 7, 7], "two, then all seven with the tap, and nobody comes twice");
+});
+
 test("🐸 Number Line Hop: a frog waits on the pad with no number, off to the side of it, and hops when the number is there", async () => {
   await go(page, "line-hop");
   await drawn(page, "line-hop");
@@ -2549,6 +2566,8 @@ test("🧱 the tower of ten: every number on the front of its own block, one col
     assert.deepEqual(up, k < want ? Array.from({ length: k }, (_, i) => [k - i, k - i - 1]) : [], "after " + k + " of " + want);
   }
   assert.equal(await page.locator(N + ".build__friend").count(), 1, "the tower is a friend now");
+  const end = await page.evaluate((q) => { const s = document.querySelector(q.trim()), at = (e) => s.querySelector(e).getBoundingClientRect(), f = at(".build__friend .pic, .build__friend svg"); return { g: +s.querySelector(".tower > .pic").dataset.frame, on: s.querySelectorAll(".tower__mark.is-on").length, buddy: getComputedStyle(s.querySelector(".tower .game__mascot")).visibility, fits: f.left >= 0 && f.right <= innerWidth + 1, hides: f.left < at(".tower__marks").right - 30 }; }, N);
+  assert.deepEqual(end, { g: 1, on: want, buddy: "hidden", fits: true, hides: false }, "the giraffe is glad, her ruler is lit up to the number, and only the number friend stands on the plate");
   await go(page, "friend-race");
   await drawn(page, "friend-race");
   const R = "#screen-friend-race ";
@@ -2671,6 +2690,80 @@ test("👆 a real finger writes: the line follows it, wobbles and all; a scribbl
   assert.ok(v.done && v.step === 3, "a J, drawn by hand: " + JSON.stringify(v));
   assert.equal(await p.evaluate(() => window.scrollY), 0);
   await c.close();
+});
+
+test("🖌️ 描福字: one tap writes one whole stroke of a real 福 with the brush's own point, a double tap writes one, a finger can write it, and it turns to gold", async () => {
+  const { c, p } = await open({ reducedMotion: "no-preference" });
+  try {
+    await p.goto(baseURL + "#hl-fu-trace", { waitUntil: "load" });
+    await p.evaluate(() => localStorage.setItem("josh-muted", "1"));
+    await drawn(p, "hl-fu-trace");
+    const L = "#screen-hl-fu-trace ";
+    await said(p);
+    // the brush's point is where the page thinks it is, and the paper's own words are not crossed by it
+    const point = await p.evaluate(async () => {
+      const T = window.JoshToys, s = T.SHEETS.maobi, img = new Image(); img.src = T.srcOf("maobi"); await img.decode();
+      const k = document.createElement("canvas"); k.width = s.w; k.height = s.h; const x = k.getContext("2d"); x.drawImage(img, 0, 0, s.w, s.h);
+      const d = x.getImageData(0, 0, s.w, s.h).data; let best = -1e9, at = null;
+      for (let i = 3; i < d.length; i += 4) if (d[i] > 120) { const px = ((i - 3) / 4) % s.w, py = Math.floor((i - 3) / 4 / s.w); if (py - px > best) { best = py - px; at = [px / s.w, py / s.h]; } }
+      return at;
+    });
+    assert.ok(Math.abs(point[0] - 0.08) < 0.035 && Math.abs(point[1] - 0.92) < 0.035, "the brush's point: " + point);
+    // what is painted: how many strokes are ink, and the color of each stroke's middle on the screen
+    const look = () => p.evaluate((q) => {
+      const el = document.querySelector(q + ".tr"), dots = [...el.querySelectorAll(".tr__dot")], d = dots.find((b) => b.getClientRects().length);
+      const t = el.querySelector(".tr__tip").getBoundingClientRect(), b = d && d.getBoundingClientRect(), n = b && d.querySelector(".tr__num").getBoundingClientRect();
+      return { ink: [...el.querySelectorAll(".tr__dry")].filter((e) => getComputedStyle(e).visibility === "visible").length, ghosts: el.querySelectorAll(".tr__ghost").length,
+        number: d ? d.textContent : "", says: d ? d.getAttribute("aria-label") : "", tap: b && [b.width, b.height], shown: dots.filter((e) => e.getClientRects().length).length,
+        near: b && Math.hypot(t.x + t.width * 0.08 - b.x - b.width / 2, t.y + t.height * 0.92 - b.y - b.height / 2), num: n && n.width, step: +(el.dataset.step || 0), over: document.documentElement.scrollHeight - innerHeight };
+    }, L);
+    const NAME = ["点", "横撇", "竖", "点", "横", "竖", "横折", "横", "竖", "横折", "横", "竖", "横"], NTH = "一 二 三 四 五 六 七 八 九 十 十一 十二 十三".split(" ");
+    let v = await look();
+    assert.deepEqual([v.ghosts, v.ink, v.number, v.shown, v.over], [13, 0, "1", 1, 0], "thirteen pale strokes, one number, and it fits his phone");
+    for (let i = 0; i < 13; i++) {
+      v = await look();
+      assert.deepEqual([v.ink, v.number, v.says], [i, String(i + 1), "第" + NTH[i] + "笔，" + NAME[i]]);
+      assert.ok(v.tap[0] >= 75 && v.tap[1] >= 75 && v.near < 40, "a big number, the brush beside it: " + JSON.stringify(v));
+      const at = await p.locator(L + ".tr__dot--next").boundingBox();
+      await p.touchscreen.tap(at.x + at.width / 2, at.y + at.height / 2);
+      if (i === 5) await p.touchscreen.tap(at.x + at.width / 2, at.y + at.height / 2); // the hammer, where the 7th stroke begins right beside the 6th: still one stroke
+      if (i < 12) await p.waitForFunction(([q, n]) => { const d = document.querySelector(q + ".tr__dot--next"); return d && d.getClientRects().length && d.textContent === n; }, [L, String(i + 2)], { timeout: 4000 });
+      await p.waitForTimeout(380); // the brush walks over to the next number
+    }
+    assert.deepEqual((await said(p)).filter((t) => /^第/.test(t)), NTH.map((n, i) => "第" + n + "笔，" + NAME[i]), "each stroke is counted and called by its name, once");
+    await p.waitForFunction((q) => document.querySelector(q).dataset.won === "1", L.trim());
+    await p.waitForTimeout(1200);
+    assert.equal(await p.evaluate((q) => getComputedStyle(document.querySelector(q + ".tr__dry")).fill, L), "rgb(255, 212, 94)", "gold");
+    // …and a finger: down the middle of the first stroke, wobbling
+    await p.locator(L + ".game__again").tap();
+    await p.waitForFunction((q) => document.querySelector(q + ".tr").dataset.step === undefined, L);
+    const cdp = await c.newCDPSession(p), touch = (type, pts) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
+    const way = await p.evaluate((q) => {
+      const HL = window.HualiContent, el = document.querySelector(q + ".tr"), r = el.getBoundingClientRect(), g = el.querySelectorAll(".tr__ghost")[1], m = g.getScreenCTM();
+      return HL.FU_STROKES[0].mid.concat(HL.FU_STROKES[1].mid).map(([x, y]) => { const t = new DOMPoint(x, y).matrixTransform(m); return [t.x, t.y]; });
+    }, L);
+    const path = way.flatMap((a, k) => (k ? [0.25, 0.5, 0.75, 1].map((f) => [way[k - 1][0] + (a[0] - way[k - 1][0]) * f, way[k - 1][1] + (a[1] - way[k - 1][1]) * f]) : [a]));
+    const part = () => p.evaluate((q) => [...document.querySelectorAll(q + ".tr__ink")].reduce((n, i) => n + (i.getAttribute("d").match(/[ML]/g) || []).length, 0), L); // points of wet ink
+    const cut = path.length - 25; // where the second stroke begins: 7 points along its middle, then on
+    await touch("touchStart", [path[0]]);
+    for (let k = 0; k < path.length; k++) await touch("touchMove", [[path[k][0] + 7 * Math.sin(k), path[k][1]]]);
+    await p.waitForTimeout(120);
+    v = await look();
+    assert.deepEqual([v.ink, v.step, await part()], [1, 2, 0], "a brush is lifted between two strokes: one long scribble is one stroke");
+    await touch("touchEnd", []);
+    await touch("touchStart", [path[cut - 12]]);
+    let most = 0;
+    for (let k = cut - 12; k < path.length; k++) {
+      await touch("touchMove", [[path[k][0] + 5 * Math.sin(k), path[k][1]]]);
+      if (k === cut) { await p.waitForTimeout(60); most = await part(); }
+    }
+    await p.waitForTimeout(120);
+    v = await look();
+    await touch("touchEnd", []);
+    assert.ok(most > 3 && most < 14, "half way across, half of it is ink — it never jumps to the sweep below: " + most);
+    assert.ok(v.ink === 2 && v.step === 4, "two strokes, by hand: " + JSON.stringify(v));
+    assert.equal(await p.evaluate(() => window.scrollY), 0);
+  } finally { await c.close(); }
 });
 
 test("✨ Dot to Dot: each picture is exactly the shape its dots draw, is not there until the last dot, and is said by name", async () => {
@@ -2856,7 +2949,7 @@ test("🧱 ones and tens: ten little cubes stand exactly as tall as a ten, what 
   await go(page, "place-value"); await drawn(page, "place-value");
   const P = "#screen-place-value ", want = +(await page.locator(P + ".pv__target").textContent());
   let sum = 0;
-  while (sum < want) { const ten = want - sum >= 10; await tap(page, P + ".pv__pile[data-correct]"); sum += ten ? 10 : 1; assert.deepEqual(await count(P + ".pv__built .units"), [sum], "built so far"); }
+  while (sum < want) { const ten = want - sum >= 10; await tap(page, P + ".pv__pile[data-correct]"); sum += ten ? 10 : 1; assert.deepEqual([...(await count(P + ".pv__half:first-child .units")), "|", ...(await count(P + ".pv__half:last-child .units"))], [sum - (sum % 10), "|", sum % 10], "built so far: the tens in their half, the ones in theirs"); }
   await page.locator(P + ".btn-big[data-correct]").waitFor({ state: "visible" });
 });
 
@@ -3013,9 +3106,10 @@ test("🀄 Grandma's tiles: each is the tile it says it is, a card turns over to
     }, [id, thing]);
     // six is the fullest and turns up one time in five: ask for it (the online run met it, and two lanterns touched)
     await page.evaluate((id) => {
-      const L = window.JoshLogic, real = L.makeQuickPeek;
-      L.makeQuickPeek = (...a) => { let r; do { r = real(...a); } while (r.n !== 6); L.makeQuickPeek = real; return r; };
+      const L = window.JoshLogic, real = L.makeQuickPeek; // (every draw of this round is a six: a game that has just shown one draws again)
+      L.makeQuickPeek = (...a) => { let r; do { r = real(...a); } while (r.n !== 6); return r; };
       document.querySelector("#screen-" + id + " .game__again").click();
+      L.makeQuickPeek = real;
     }, id);
     await ready(page);
     let v = await see();
@@ -3117,6 +3211,7 @@ test("👵🏻 a picture for every word she is asked about: the right one on eve
   // Read off the page: which picture each card shows, next to the word on it.
   const read = (id, q) => page.evaluate(([id, q]) => {
     const H = window.HualiContent, A = window.HualiArt, at = { zodiac: H.ZODIAC.map((z) => z.name), dishes: A.DISH_ORDER, hlthings: H.SPOT_POOL.map((e) => H.SPOT_NAMES[e]), festivals: A.FEASTS.map((f) => f.label), hlstall: H.MARKET.map((m) => m.name), seasons: ["冬", "春", "夏", "秋"] };
+    at.hlsteps = H.SEQUENCES.flatMap((s) => s.steps);
     return [...document.querySelectorAll("#screen-" + id + " " + q)].map((e) => {
       const p = e.querySelector(".pic"), w = e.querySelector(".hl-picname, .hl-bigline"), g = document.createRange();
       const P = p && p.getBoundingClientRect(), E = e.getBoundingClientRect(); let clear = true;
@@ -3147,6 +3242,25 @@ test("👵🏻 a picture for every word she is asked about: the right one on eve
   assert.ok(deck.length === 10 && deck.every((c) => c.tile === c.face && !c.shown), "ten cards, each with its own animal, all face down: " + JSON.stringify(deck));
   await page.locator("#screen-hl-memory .hl-card").first().tap();
   assert.equal(await page.evaluate(() => [...document.querySelectorAll("#screen-hl-memory .hl-card")].map((b) => +(getComputedStyle(b.querySelector(".hl-cardface")).display !== "none") + "" + +(getComputedStyle(b.querySelector(".hl-cardback")).display !== "none")).join()), "10" + ",01".repeat(9), "the one she turns shows its animal and not its back");
+
+  // 先后顺序: a picture for every step, and each she has done says which one it was
+  const jobs = new Set(), order = await page.evaluate(() => window.HualiContent.SEQUENCES.map((s) => s.steps));
+  await go(page, "hl-seq-order");
+  for (let k = 0; k < 3; k++) {
+    await ready(page);
+    const cards = good(await read("hl-seq-order", ".hl-dish"), 4, "seq order"), steps = order.find((s) => s.includes(cards[0].is));
+    jobs.add(steps.join());
+    assert.deepEqual(cards.map((c) => c.is).sort(), steps.slice().sort(), "the four steps of one job");
+    for (let n = 1; n <= 4; n++) {
+      const one = page.locator('#screen-hl-seq-order .hl-dish[aria-label="' + steps[n - 1] + '"]');
+      await one.tap();
+      if (n === 4 && k === 2) break;
+      const mark = await one.evaluate((e) => { const a = getComputedStyle(e, "::after"), s = getComputedStyle(e); return [a.content, a.backgroundColor, s.borderTopColor, /inset/.test(s.boxShadow), a.position]; });
+      assert.deepEqual(mark, ['"' + n + '"', "rgb(44, 122, 63)", "rgb(44, 122, 63)", true, "absolute"], steps[n - 1] + " is marked as number " + n);
+    }
+    if (k < 2) await page.waitForFunction((was) => ![...document.querySelectorAll("#screen-hl-seq-order .hl-dish")].some((b) => was.includes(b.getAttribute("aria-label"))), steps);
+  }
+  assert.equal(jobs.size, 3, "all three jobs, each once");
 
   for (const [id, before, after] of [["hl-changed", "#screen-hl-changed .hl-row:not(.hl-row--after) > .pic", ".hl-spot"], ["hl-diff", "#screen-hl-diff .hl-diffrow--ref .pic", ".hl-diffbtn"]]) {
     await go(page, id); await ready(page);
@@ -3895,4 +4009,266 @@ test("🔟 Team Count by 2s: every turn fills one column of the ten-frame in tha
     await page.evaluate(() => document.querySelector("#screen-team-rocket [data-correct]").click());
   }
   assert.deepEqual(await lit(), Array(5).fill(false), "and it is dark at zero");
+}));
+
+test("🦒 the number towers: the giraffe's 1 to 10 stand level with their own blocks, and the button never moves under his finger", async () => {
+  for (const [id, btn] of [["team-build", ".coop__pair"], ["number-builder", ".btn-big"]]) for (const [w, h] of [[402, 874], [375, 667], [320, 568]]) {
+    const { c, p } = await open({ serviceWorkers: "block", reducedMotion: "reduce", viewport: { width: w, height: h } });
+    try {
+      await p.goto(baseURL, { waitUntil: "load" });
+      if (id === "number-builder") await p.evaluate(() => { const r = Math.random; window.__r = r; Math.random = () => 0.9999; const s = document.getElementById("screen-number-builder"); location.hash = "#number-builder"; return new Promise((ok) => setTimeout(() => { s.querySelector(".game__again").click(); Math.random = r; ok(); }, 120)); });
+      else await p.evaluate(() => { location.hash = "#team-build"; return new Promise((ok) => setTimeout(ok, 120)); });
+      const S = "#screen-" + id + " ", see = () => p.evaluate(([q, btn]) => {
+        const all = (e) => [...document.querySelectorAll(q + e)], mid = (r) => r.top + r.height / 2, box = (e) => e.getBoundingClientRect();
+        const text = (e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
+        const b = document.querySelector(q + btn), t = box(document.querySelector(q + ".tower")), sign = document.querySelector(q + ".build__target");
+        return { btn: Math.round(box(b).top), tower: [t.left, t.right], w: innerWidth, over: document.documentElement.scrollHeight - innerHeight,
+          marks: all(".tower__mark").map((m) => [m.textContent, mid(text(m)), m.classList.contains("is-on")]), blocks: all(".build__block").map((k) => [k.textContent, mid(box(k)), box(k).left, box(k).height]),
+          neck: Math.max(...all(".tower__mark").map((m) => text(m).right)), sign: sign && [text(sign).left, text(sign).right, box(sign).left, box(sign).right] };
+      }, [S, btn]);
+      const v0 = await see();
+      assert.deepEqual(v0.marks.map((m) => m[0]), ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]);
+      assert.equal(v0.marks.filter((m) => m[2]).length, 0, "no number is lit before the first block");
+      for (let k = 1; k <= 9; k++) {
+        await p.evaluate((q) => document.querySelector(q + "[data-correct]").click(), S);
+        const v = await see();
+        assert.equal(v.btn, v0.btn, id + " at " + w + ": the button moved when block " + k + " went on");
+        assert.deepEqual(v.marks.filter((m) => m[2]).map((m) => m[0]), v.marks.slice(0, k).map((m) => m[0]), "lit up to " + k);
+      }
+      await p.waitForTimeout(450); // the last block has landed
+      const v = await see();
+      assert.equal(v.blocks.length, 9, id + ": nine blocks up");
+      for (const [n, y, left, tall] of v.blocks) {
+        const m = v.marks.find((q) => q[0] === n);
+        assert.ok(Math.abs(m[1] - y) < tall * 0.25, `${id} at ${w}: block ${n} is ${Math.round(m[1] - y)}px off its number on the ruler`);
+        assert.ok(left > v.neck + 4, `${id} at ${w}: block ${n} covers the ruler's numbers`);
+      }
+      if (v.sign) assert.ok(v.sign[0] >= v.sign[2] + 2 && v.sign[1] <= v.sign[3] - 2 && v.sign[3] <= v.w - 8, "10 fits its sign, and the sign the phone: " + v.sign);
+      if (h === 874) assert.ok(v.over <= 0, id + " is " + v.over + "px too tall");
+    } finally { await c.close(); }
+  }
+});
+
+test("🏢 tens | ones: nine tens and nine ones all lie inside their own half of the tray, on a small phone too", async () => {
+  for (const [w, h] of [[402, 874], [360, 640], [320, 568]]) {
+    const { c, p } = await open({ serviceWorkers: "block", reducedMotion: "reduce", viewport: { width: w, height: h } });
+    try {
+      await p.goto(baseURL + "#place-value", { waitUntil: "load" });
+      await p.waitForFunction(() => document.querySelectorAll("#screen-place-value .pv__half .units").length === 2);
+      const r = await p.evaluate(() => {
+        const halves = [...document.querySelectorAll("#screen-place-value .pv__half")], tray = document.querySelector("#screen-place-value .pv__built").getBoundingClientRect();
+        [[9, 0], [0, 9]].forEach((n, i) => halves[i].querySelector(".units").replaceWith(JoshToys.units(...n))); // 99, the most he is ever asked for
+        return { heads: halves.map((x) => x.querySelector(".pv__head").textContent), pics: halves.map((x) => x.querySelectorAll(".pic").length), tray: [tray.left, tray.right, innerWidth],
+          out: halves.flatMap((x) => { const b = x.getBoundingClientRect(), head = x.querySelector(".pv__head").getBoundingClientRect(); return [...x.querySelectorAll(".pic")].filter((e) => { const q = e.getBoundingClientRect(); return q.left < b.left - 0.5 || q.right > b.right + 0.5 || q.top < head.bottom - 1 || q.bottom > b.bottom + 0.5; }).length; }) };
+      });
+      assert.deepEqual(r.heads, ["10", "1"]); assert.deepEqual(r.pics, [9, 1]);
+      assert.deepEqual(r.out, [0, 0], "at " + w + " a block leaves its half: " + JSON.stringify(r));
+      assert.ok(r.tray[0] >= 8 && r.tray[1] <= r.tray[2] - 8, "the tray fits the phone: " + r.tray);
+    } finally { await c.close(); }
+  }
+});
+
+test("a card he has used up stays a card: solid and grey, with only what is ON it faded (the room never shows through)", onNewPhone(async (page) => {
+  for (const [id, taps, off] of [["build-word", 1, ".choice--used"], ["story-order", 1, ".choice--used"], ["team-puzzle", 2, ".choice--used"], ["place-value", 0, ".pv__pile--off"], ["piggy-bank", 0, ".coin--off"]]) {
+    await go(page, id);
+    const S = "#screen-" + id + " ";
+    for (let k = 0; k < taps; k++) await page.evaluate((q) => document.querySelector(q + "[data-correct]").click(), S);
+    // a pile that is too much: tap on until there is one (the round always comes to it)
+    for (let k = 0; k < 12 && !(await page.locator(S + off).count()); k++) await page.evaluate((q) => { const e = document.querySelector(q + "[data-correct]"); if (e) e.click(); }, S);
+    await page.waitForTimeout(350);
+    const r = await page.evaluate(([q, off]) => {
+      const e = document.querySelector(q + off), s = getComputedStyle(e), n = (c) => c.match(/[\d.]+/g).map(Number);
+      const kids = [...e.children].map((k) => +getComputedStyle(k).opacity), words = [...e.childNodes].some((k) => k.nodeType === 3 && k.textContent.trim());
+      return { opacity: +s.opacity, bg: n(s.backgroundColor), kids, words, ink: n(s.color) };
+    }, [S, off]);
+    assert.equal(r.opacity, 1, id + ": the whole card is see-through");
+    assert.ok((r.bg[3] === undefined || r.bg[3] === 1) && Math.min(...r.bg.slice(0, 3)) > 200, id + ": its face is solid and pale: " + r.bg);
+    assert.ok(r.kids.every((o) => o < 0.5), id + ": what is on it fades: " + r.kids);
+    if (r.words) assert.ok(Math.min(...r.ink.slice(0, 3)) > 140, id + ": its letter goes grey too: " + r.ink);
+  }
+}));
+
+test("🎲 the right answer moves about: in no game is it always in the same place, unless the game is an ORDER", onNewPhone(async (page) => {
+  // each of these starts at a place of its own on purpose
+  const ORDER = { "abc-dots": "A comes first", "dot-dot": "1 comes first", "landform-maker": "an island starts in the middle", "team-song": "the first note", "web-swing": "building 1", "team-house": "a house starts with its floor", "car-wash": "soap comes first" };
+  const r = await page.evaluate(async () => {
+    window.JoshFramework.pace = 0.03; const out = [];
+    window.__big = {}; window.__signs = 0; // …and, while it is here: a sign over any of these rounds that is not off the one small sheet
+    for (const g of window.JoshGames) {
+      location.hash = "#" + g.id; await new Promise((ok) => setTimeout(ok, 20));
+      const s = document.getElementById("screen-" + g.id), places = new Set(); let n = 0, of = 0;
+      for (let k = 0; k < 14; k++) {
+        s.querySelector(".game__again").click();
+        await Promise.resolve(); // (a sign puts its picture on a moment after it is written)
+        s.querySelectorAll(".game__icons .thing").forEach((t) => { window.__signs += 1; if (!t.classList.contains("thing--th-small")) window.__big[g.id + " " + t.dataset.thing] = 1; });
+        const a = s.querySelector("[data-correct]"); if (!a) continue;
+        const like = [...a.parentElement.children].filter((e) => e.classList[0] === a.classList[0]), at = like.map((e, i) => (e.dataset.correct ? i : -1)).filter((i) => i >= 0);
+        if (like.length >= 3 && at.length < like.length) { n += 1; of = like.length; places.add(at.join()); }
+      }
+      if (n >= 8) out.push([g.id, places.size, [...places][0], of]);
+    }
+    return out;
+  });
+  assert.ok(r.length >= 120, "fixture: the walk found the games with a choice to make (" + r.length + ")");
+  const [big, signs] = await page.evaluate(() => [Object.keys(window.__big), window.__signs]);
+  assert.ok(signs > 5000, "fixture: the signs were seen (" + signs + ")");
+  assert.deepEqual(big, [], "a sign that brings a big sheet with it");
+  const stuck = r.filter((x) => x[1] === 1);
+  assert.deepEqual(stuck.filter((x) => !ORDER[x[0]]).map((x) => x[0] + " always at " + x[2] + " of " + x[3]), []);
+  assert.deepEqual(Object.keys(ORDER).filter((id) => !stuck.some((x) => x[0] === id)), [], "an exception nothing uses");
+}));
+
+test("🦆 More in the Pond: both kinds swim in the water, mixed together, in one row or two even ones", onNewPhone(async (page) => {
+  await go(page, "more-in-scene"); await drawn(page, "more-in-scene");
+  const S = "#screen-more-in-scene "; let grouped = 0, rounds = 0, most = 0;
+  for (let k = 0; k < 24; k++) {
+    await page.evaluate((q) => { const s = document.querySelector(q.trim()); if (s.dataset.won) s.querySelector(".game__again").click(); }, S);
+    const r = await page.evaluate((q) => {
+      const box = (e) => e.getBoundingClientRect(), pic = box(document.querySelector(q + ".pond__scene > .pic")), items = [...document.querySelectorAll(q + ".more__item")];
+      const mid = (e) => { const b = box(e); return [(b.left + b.width / 2 - pic.left - pic.width / 2) / (pic.width * 0.42), (b.top + b.height / 2 - pic.top - pic.height / 2) / (pic.height * 0.4)]; };
+      const rows = {}; items.forEach((e) => { const y = Math.round((box(e).top + 4) / 14); rows[y] = (rows[y] || 0) + 1; });
+      return { kinds: items.map((e) => e.textContent.trim()), dry: items.filter((e) => { const [x, y] = mid(e); return x * x + y * y > 1; }).length, rows: Object.keys(rows).length, chips: [...document.querySelectorAll(q + ".more__choice")].map((b) => [b.textContent.trim(), !!b.dataset.correct]) };
+    }, S);
+    const n = (e) => r.kinds.filter((x) => x === e).length, [a, b] = r.chips;
+    assert.equal(a[1], n(a[0]) > n(b[0]), "the right answer is the kind there is more of: " + r.kinds.join(""));
+    assert.equal(r.dry, 0, "somebody is out of the water: " + r.kinds.join(""));
+    const turns = r.kinds.filter((x, i) => i && x !== r.kinds[i - 1]).length; rounds += 1; if (turns === 1) grouped += 1; most = Math.max(most, r.kinds.length);
+    await page.evaluate((q) => document.querySelector(q + "[data-correct]").click(), S);
+    await page.waitForFunction((q) => { const s = document.querySelector(q.trim()); return s.dataset.won || s.querySelector("[data-correct]"); }, S);
+  }
+  assert.ok(most >= 7, "fixture: a full pond was seen (" + most + ")");
+  assert.ok(grouped < rounds / 2, "the two kinds stood in two groups " + grouped + " times of " + rounds + ": they are not mixed");
+}));
+
+// ⭐ PART 38: THE STICKER HE WON. A first win puts a sticker in his book, and until
+// 2026-12 nothing told him: the book filled up behind his back.
+const winNow = (page, id) => page.evaluate(async (id) => {
+  for (const k in window.JoshToys.TILES) if (window.JoshToys.TILES[k].includes(id)) await new Promise((ok) => window.JoshToys.load("tl-" + k, ok)); // its picture is on his phone already
+  window.JoshFramework.pace = 0.02;
+  location.hash = "#" + id;
+  const s = document.getElementById("screen-" + id), nap = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  while (s.hidden) await nap(10);
+  if (s.dataset.won) s.querySelector(".game__again").click();
+  for (let k = 0; k < 400 && !s.dataset.won; k++) { const e = s.querySelector("[data-correct]"); if (e) e.click(); await nap(12); }
+  window.JoshFramework.pace = 1;
+  return s.dataset.won === "1";
+}, id);
+const fresh = (page) => page.evaluate(() => [...document.querySelectorAll(".tile--stickers")].map((t) => [(t.querySelector(".tile__new") || {}).textContent || "", t.getAttribute("aria-label")]));
+
+test("⭐ his FIRST win of a game shows him its sticker: its own picture pops up, touches nothing he can tap, and flies home; a second win has none", onNewPhone(async (page) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.evaluate(() => { localStorage.setItem("josh-muted", "0"); window.__said = []; window.JoshAudio.say = (t) => window.__said.push(t); });
+  assert.ok(await winNow(page, "odd-one-out"));
+  const S = "#screen-odd-one-out ";
+  await page.waitForSelector(S + ".win-sticker.is-here", { timeout: 6000 });
+  await page.waitForTimeout(700); // it has landed
+  const v = await page.evaluate((S) => {
+    const r = (q) => document.querySelector(S + q).getBoundingClientRect(), a = r(".win-sticker"), b = r(".game__again"), pic = document.querySelector(S + ".win-sticker .cover__new"), book = document.querySelector('.sticker-slot[data-sticker="odd-one-out"] .sticker-slot__art');
+    window.JoshToys.wear(document.getElementById("screen-stickers")); // (the book asks for its pictures when it is opened)
+    const at = (e) => { const c = e.querySelector(".cover__new"); return c.style.backgroundPosition + c.parentNode.className; };
+    return { in: a.left >= 0 && a.right <= innerWidth && a.top >= 0, clear: a.bottom <= b.top + 1, w: a.width, gap: b.top - a.bottom, tap: document.elementFromPoint(a.left + a.width / 2, a.top + a.height / 2).closest(".win-sticker") !== null,
+      painted: getComputedStyle(pic).backgroundImage.startsWith("url(") && pic.getBoundingClientRect().width > 100, same: at(document.querySelector(S + ".win-sticker")) === at(book), says: document.querySelector(S + ".win-sticker__name").textContent, name: document.querySelector(S + ".win-sticker__name").getBoundingClientRect().width };
+  }, S);
+  assert.ok(v.in && v.clear && v.w > 150 && v.name > 90, "big, on the screen, and above Again: " + JSON.stringify(v));
+  assert.equal(v.tap, false, "a tap goes through it");
+  assert.ok(v.painted && v.same, "it is the very picture that goes into his book");
+  assert.equal(v.says, "New sticker!");
+  await page.waitForSelector(S + ".win-sticker.is-off", { timeout: 4000 });
+  const off = await page.evaluate((S) => { // where it is going, read off its own flight (one frame near the end is easily missed on a busy machine)
+    const e = document.querySelector(S + ".win-sticker"), h = document.querySelector(S + ".game__home").getBoundingClientRect(), to = (k) => parseFloat(e.style.getPropertyValue(k));
+    return { miss: Math.hypot(e.offsetLeft + e.offsetWidth / 2 + to("--to-x") - h.left - h.width / 2, e.offsetTop + e.offsetHeight / 2 + to("--to-y") - h.top - h.height / 2), moves: getComputedStyle(e).transitionProperty };
+  }, S);
+  assert.ok(off.miss < 6 && /transform/.test(off.moves), "it flies into 🏠: " + JSON.stringify(off));
+  await page.waitForFunction((S) => !document.querySelector(S + ".win-sticker"), S, { timeout: 3000 });
+  assert.equal((await page.evaluate(() => window.__said)).filter((t) => t === "You won a sticker!").length, 1);
+  // again: he has that one
+  assert.ok(await winNow(page, "odd-one-out"));
+  await page.waitForTimeout(1800);
+  assert.equal(await page.locator(".win-sticker").count(), 0, "a sticker is won once");
+}));
+
+test("⭐ the sticker holds nothing up: Again and 🏠 take it away at once, and it never comes up somewhere else", onNewPhone(async (page) => {
+  assert.ok(await winNow(page, "odd-one-out"));
+  await page.waitForSelector("#screen-odd-one-out .win-sticker.is-here", { timeout: 6000 });
+  await page.waitForTimeout(400);
+  await page.locator("#screen-odd-one-out .game__again").tap();
+  await settles(() => page.locator(".win-sticker").count(), 0, "Again, and the next game starts clean");
+  assert.ok(await winNow(page, "which-more"));
+  await page.waitForTimeout(400); // not up yet
+  await tap(page, "#screen-which-more .game__home");
+  await page.waitForFunction(() => document.querySelector("#screen-which-more").hidden);
+  await page.waitForTimeout(1600);
+  assert.equal(await page.locator(".win-sticker").count(), 0, "he left: no sticker over the shelf");
+  await go(page, "which-more");
+  assert.equal(await page.locator(".win-sticker").count(), 0);
+  // …and with less motion it simply shows, and goes
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  assert.ok(await winNow(page, "missing-letter"));
+  await page.waitForSelector("#screen-missing-letter .win-sticker.is-here", { timeout: 6000 });
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".win-sticker.is-here")).animationName), "none");
+  await page.waitForFunction(() => !document.querySelector(".win-sticker"), null, { timeout: 5000 });
+}));
+
+test("⭐ the Sticker Book's tile counts the new ones, the book sticks them in before his eyes, and then none are new; Grandma's are hers", onNewPhone(async (page) => {
+  // stickers from before are not new, and junk in the store is nothing at all
+  await page.evaluate(() => { localStorage.setItem("josh-won-rhyme", "1"); });
+  for (const junk of ["{", "7", '["nope", 3, null, "color-sort"]', '{"a":1}']) {
+    await page.evaluate((j) => { localStorage.setItem("josh-stickers-new", j); }, junk);
+    await page.reload(); await page.waitForFunction(() => window.JoshGames && document.querySelector(".hl-tile.tile--stickers"));
+    assert.deepEqual((await fresh(page)).map((x) => x[0]), ["", ""], "junk: " + junk);
+  }
+  await page.evaluate(() => localStorage.removeItem("josh-stickers-new"));
+  for (const id of ["odd-one-out", "which-more", "missing-letter", "hl-riddle"]) assert.ok(await winNow(page, id), id);
+  assert.deepEqual(await fresh(page), [["3", "Sticker book, 3 new"], ["1", "🏮 我的贴纸，1张新的"]]);
+  await page.reload(); await page.waitForFunction(() => window.JoshGames && document.querySelector(".hl-tile.tile--stickers"));
+  assert.deepEqual((await fresh(page)).map((x) => x[0]), ["3", "1"], "it waits until he looks, whenever that is");
+  await go(page, "home");
+  const spot = await page.evaluate(() => { const t = document.querySelector("#screen-home .tile--stickers"), n = t.querySelector(".tile__new").getBoundingClientRect(), r = t.getBoundingClientRect(), l = t.querySelector(".tile__label").getBoundingClientRect(); return { in: n.top >= r.top && n.right <= r.right, big: Math.min(n.width, n.height), off: n.bottom <= l.top }; });
+  assert.ok(spot.in && spot.off && spot.big >= 28, JSON.stringify(spot));
+
+  await page.evaluate(() => {
+    window.__stuck = []; const B = document.getElementById("screen-stickers");
+    new MutationObserver((ms) => ms.forEach((m) => { const s = m.target; if (s.classList.contains("plop") && !/plop/.test(m.oldValue || "") && !window.__stuck.some((x) => x[0] === s.dataset.sticker)) { const r = s.getBoundingClientRect(); window.__stuck.push([s.dataset.sticker, r.top >= 0 && r.bottom <= innerHeight]); } })).observe(B, { subtree: true, attributes: true, attributeOldValue: true, attributeFilter: ["class"] });
+    window.__said = []; localStorage.setItem("josh-muted", "0"); window.JoshAudio.say = (t) => window.__said.push(t);
+  });
+  await page.locator("#screen-home .tile--stickers").tap();
+  await page.waitForSelector("#screen-stickers:not([hidden])");
+  assert.ok(await page.locator("#screen-stickers .sticker-slot.is-waiting").count() >= 1, "they are not in it yet");
+  assert.deepEqual((await fresh(page)).map((x) => x[0]), ["", "1"], "seen: his are not new any more, and hers still are");
+  await page.waitForFunction(() => window.__stuck.length === 3, null, { timeout: 8000 });
+  const stuck = await page.evaluate(() => window.__stuck);
+  assert.deepEqual(stuck.map((x) => x[0]).sort(), ["missing-letter", "odd-one-out", "which-more"]);
+  assert.ok(stuck.every((x) => x[1]), "each one is on the screen when it goes in: " + JSON.stringify(stuck));
+  assert.deepEqual(await page.evaluate(() => window.__said), ["Look! 3 new stickers!"]);
+  await settles(() => page.locator("#screen-stickers .sticker-slot.is-waiting").count(), 0, "all of them are in");
+  assert.equal(await page.locator("#screen-stickers .sticker-slot.is-won").count(), 4, "with the one he had");
+  await go(page, "home"); await go(page, "stickers"); await page.waitForTimeout(700);
+  assert.equal(await page.evaluate(() => window.__stuck.length), 3, "the second time there is nothing new");
+
+  // a finger on the page ends the show: they are all simply there
+  for (const id of ["rhyme-train", "take-away"]) assert.ok(await winNow(page, id), id);
+  await go(page, "stickers");
+  assert.equal(await page.locator("#screen-stickers .sticker-slot.is-waiting").count(), 2);
+  await page.touchscreen.tap(201, 8);
+  await settles(() => page.locator("#screen-stickers .sticker-slot.is-waiting").count(), 0, "a finger, and they are in");
+  await page.waitForTimeout(900);
+  assert.equal(await page.evaluate(() => document.querySelectorAll("#screen-stickers .plop").length), 0, "and nothing jumps about under it");
+
+  // hers
+  await page.evaluate(() => { window.__said = []; window.JoshAudio.say = (t) => window.__said.push(t); });
+  await go(page, "hl-stickers");
+  assert.deepEqual(await page.evaluate(() => window.__said), ["看，一张新贴纸！"]);
+  await page.waitForFunction(() => document.querySelector('#screen-hl-stickers .sticker-slot[data-sticker="hl-riddle"].plop'), null, { timeout: 4000 });
+  assert.deepEqual((await fresh(page)).map((x) => x[0]), ["", ""]);
+}));
+
+test("⭐ a grown-up's reset leaves no new stickers behind, and never touches Grandma's", onNewPhone(async (page) => {
+  for (const id of ["odd-one-out", "hl-riddle"]) assert.ok(await winNow(page, id), id);
+  await go(page, "home");
+  await page.locator("#reset-stars").tap();
+  await page.locator(".gate__input").fill("reset");
+  await page.locator(".gate__ok").tap();
+  await settles(async () => JSON.stringify((await fresh(page)).map((x) => x[0])), '["","1"]', "his are gone, hers is waiting");
+  assert.ok(await winNow(page, "odd-one-out"));
+  await page.waitForSelector("#screen-odd-one-out .win-sticker.is-here", { timeout: 6000 }); // and he can win it all over again
 }));

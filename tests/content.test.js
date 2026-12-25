@@ -362,6 +362,24 @@ test("a finger may wander: every letter, number, road and outline is drawn by a 
   }
   assert.ok(lines > 500, "walked " + lines);
 });
+test("a brush stroke that folds back is not cut across: a finger going back towards its start never pulls the ink far on", () => {
+  const T = require("../scripts/trace.js"), HL = require("../scripts/hl-content.js"), w = 346, h = 421, K = 0.262;
+  const px = (a, b) => Math.hypot((a[0] - b[0]) * w / 100, (a[1] - b[1]) * h / 100);
+  const stops = T.stopsOf(HL.FU_STROKES.map((s) => ({ line: s.mid.map(([x, y]) => [(185 + (x - 486) * K) / 3.7, (230 - (y - 411) * K) / 4.5]) })));
+  assert.equal(stops.length, 26, "down and up, thirteen times");
+  const worst = (room) => Math.max(...stops.filter((s) => s.line.length).flatMap((s) => s.line.slice(1, T.N).map((_, q) => {
+    let most = 0;
+    for (let j = 0; j <= q + 1; j++) { let far = 0; for (let k = q + 2, to = T.follow(s.line, q + 1, s.line[j], w, h, room); k <= to; k++) far += px(s.line[k - 1], s.line[k]); most = Math.max(most, far); }
+    return most;
+  })));
+  assert.ok(worst(T.CLOSE) < 34, "a jump of " + worst(T.CLOSE).toFixed(0) + "px");
+  assert.ok(worst(T.NEAR) > 50, "fixture: with a letter's wide room, it would jump right across");
+  for (const s of stops) if (s.line.length) {      // …and going forward it does follow, wobble and all
+    let at = 0;
+    s.line.forEach((p, k) => { at = T.follow(s.line, at, [p[0] + Math.sin(k * 0.7) * 12 / w * 100, p[1] + Math.cos(k * 0.9) * 12 / h * 100], w, h, T.CLOSE); });
+    assert.ok(at >= T.N - 5, `stroke ${s.stroke + 1}: a wobbly finger got ${at} of ${T.N} along`);
+  }
+});
 test("Dot to Dot: a real outline that closes itself, dots a finger can tell apart, one picture each, easy ones first", () => {
   const W = 292, H = 430, SIZE = 76, GAP = 14, P = content.DOT_PICTURES;
   assert.equal(P.length, require("../scripts/toys.js").SHEETS.dotpics.n, "a picture for each");
@@ -1005,6 +1023,20 @@ test("W7 path trios: each layout is 3 polyline strings of points", () => {
   for (const trio of content.PATH_TRIOS) {
     assert.equal(trio.length, 3);
     for (const poly of trio) assert.ok(/^[\d., ]+$/.test(poly) && poly.split(" ").length >= 3, "a path is >=3 points");
+  }
+});
+test("Which Path Leads Home?: every road fits its card, goes on to the right and ends at the house's door, and no round asks for a road twice", () => {
+  const { w, h, door } = LOGIC.HOME_ROAD, roads = content.PATH_TRIOS.flat().map(LOGIC.homeRoad);
+  assert.ok(content.PATH_TRIOS.length >= 3, "three rounds, so three sets of roads");
+  assert.equal(new Set(roads.map((r) => r.join(" "))).size, roads.length, "every road is a different one");
+  for (const r of roads) {
+    assert.deepEqual(r[r.length - 1], door, "it ends at the door");
+    assert.equal(r[r.length - 2][1], door[1], "it comes in along the ground, not from behind the house");
+    r.forEach(([x, y], i) => {
+      assert.ok(x >= 24 && x <= w - 24 && y >= 24 && y <= h - 20, `a road leaves its card at ${x},${y}`);
+      if (i) assert.ok(x > r[i - 1][0] + 20, "it always goes on towards the house");
+    });
+    assert.ok(r[2][0] - 40 > r[0][0] + 20 && r[2][0] + 40 < door[0] - 60, "there is road to see on both sides of where a river runs");
   }
 });
 test("W7 dress order: only physically-forced pairs, each with emoji+name", () => {

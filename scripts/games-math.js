@@ -52,7 +52,7 @@
       function newRound() {
         const eater = api.randItem(C.EATERS);
         who = C.EATERS.indexOf(eater) * 3;
-        const n = api.randInt(1, 8);
+        const n = api.fresh(() => api.randInt(1, 8), (x) => x);
         const snack = api.randItem(C.SNACKS);
         let fed = 0;
 
@@ -109,15 +109,16 @@
       let round = 0, target = 0, count = 0;
 
       const targetEl = api.el("div", { class: "build__target", aria: { hidden: "true" } });
-      const tower = api.el("div", { class: "build__tower" });
+      const tower = window.JoshToys.numTower(C.BLOCK_COLORS);
       const addBtn = api.el("button", { class: "btn-big", type: "button", dataset: { correct: "1" } }, ["➕ Add a block"]);
       const nextBtn = api.el("button", { class: "btn-big build__next", type: "button", hidden: "" }, ["Next ▶"]);
-      api.stage.append(targetEl, tower, addBtn, nextBtn);
+      tower.el.append(targetEl); // the number to build, on a sign beside the tower
+      api.stage.append(tower.el, addBtn, nextBtn);
 
       function newRound() {
-        target = api.randInt(1, 10);
+        target = api.fresh(() => api.randInt(1, 10), (x) => x);
         count = 0;
-        tower.innerHTML = "";
+        tower.clear();
         targetEl.textContent = target;
         addBtn.hidden = false;
         addBtn.dataset.correct = "1";
@@ -127,13 +128,11 @@
 
       addBtn.addEventListener("click", () => {
         if (count >= target) return;
-        count += 1;
-        tower.insertBefore(window.JoshToys.numBlock(count, C.BLOCK_COLORS[(count - 1) % C.BLOCK_COLORS.length]), tower.firstChild);
+        count = tower.add();
         api.say(String(count));
         if (count === target) {
           // The plain blocks morph into a friendly number-friend character.
-          tower.innerHTML = "";
-          tower.appendChild(api.el("div", {
+          tower.done(api.el("div", {
             class: "build__friend pop",
             html: (window.JoshArt && window.JoshArt.pic)
               ? window.JoshArt.pic.number(target, C.BLOCK_COLORS[(target - 1) % C.BLOCK_COLORS.length])
@@ -153,7 +152,7 @@
       });
 
       newRound();
-      api.mascot(); // the buddy fills the empty phone below the play (iPhone 17 Pro pass)
+      tower.el.append(api.mascot()); // his buddy stands on the plate and watches, too
     },
   });
 
@@ -174,10 +173,9 @@
       api.stage.append(path, choices);
 
       function newRound() {
-        const step = api.randItem(C.SKIP_STEPS);
         const len = 5 + Math.min(round, 2); // longer runs to track as it goes (5 → 7)
-        const r = L.makeSkipCount(step, len);
-        api.setPrompt("Count by " + step + "s. Which is missing?", ["👀", "🐸", "❓"]);
+        const r = api.fresh(() => L.makeSkipCount(api.randItem(C.SKIP_STEPS), len), (x) => x.step + ":" + x.answer);
+        api.setPrompt("Count by " + r.step + "s. Which is missing?", ["👀", "🐸", "❓"]);
         api.speak();
 
         path.innerHTML = ""; path.style.setProperty("--n", L.perRow(len));
@@ -224,7 +222,7 @@
       api.stage.append(scene, eq, choices);
 
       function newRound() {
-        const r = L.makeTakeAway();
+        const r = api.fresh(() => L.makeTakeAway(), (x) => x.start + "-" + x.minus);
         const obj = api.randItem(C.COUNT_OBJECTS);
         api.setPrompt("Some hop away. How many are left?", ["👀", "👋", "🔢"]);
         api.speak();
@@ -303,7 +301,7 @@
         ask.hidden = false;
       }
       function newRound() {
-        const r = L.makeCompare();
+        const r = api.fresh(() => L.makeCompare(), (x) => [x.a, x.b].sort().join());
         const obj = api.randItem(C.COUNT_OBJECTS);
         const diff = Math.abs(r.a - r.b);
         let picked = false;
@@ -351,7 +349,7 @@
       api.stage.append(shop, pile, nextBtn);
 
       function newRound() {
-        price = api.randInt(1, 5);
+        price = api.fresh(() => api.randInt(1, 5), (x) => x);
         paid = 0;
         const sticker = api.randItem(C.STICKERS);
         goods.innerHTML = "";
@@ -458,7 +456,7 @@
         }, 240);
       }
       function newRound() {
-        const r = L.makeAddition();
+        const r = api.fresh(() => L.makeAddition(), (x) => [x.a, x.b].sort().join());
         const sum = r.a + r.b;
         api.setPrompt("How many all together?", ["👀", "➕", "🔢"]);
         api.speak();
@@ -557,7 +555,9 @@
       const ROUNDS = 4;
       let round = 0, target = 0, total = 0;
       const targetEl = api.el("div", { class: "pv__target", aria: { hidden: "true" } });
-      const built = api.el("div", { class: "pv__built" });
+      // the tray has two halves, so the 1 of 19 is a place of its own: tens | ones
+      const half = (n) => api.el("div", { class: "pv__half" }, [api.el("span", { class: "pv__head", aria: { hidden: "true" } }, [n])]);
+      const tens = half("10"), ones = half("1"), built = api.el("div", { class: "pv__built" }, [tens, ones]);
       const tensBtn = api.el("button", { class: "pv__pile tap", type: "button", aria: { label: "add ten" } }, [window.JoshToys.units(1, 0), api.el("span", { class: "pv__plus" }, ["+10"])]);
       const onesBtn = api.el("button", { class: "pv__pile tap", type: "button", aria: { label: "add one" } }, [api.el("span", { class: "pv__one" }, [window.JoshToys.toy("isocube", () => "").el]), api.el("span", { class: "pv__plus" }, ["+1"])]);
       const piles = api.el("div", { class: "pv__piles" }, [tensBtn, onesBtn]);
@@ -573,11 +573,10 @@
         // (a +10 tap with < 10 to go was a silent no-op). Mirrors piggy-bank coins.
         tensBtn.classList.toggle("pv__pile--off", remaining < 10);
         onesBtn.classList.toggle("pv__pile--off", remaining < 1);
-        built.innerHTML = "";
-        const t = L.tensOnes(total);
-        const all = window.JoshToys.units(t.tens, t.ones);
-        built.appendChild(all);
-        if (total > 0 && all.lastChild && !t.ones) all.lastChild.classList.add("pop"); // the newest rod pops in; a one just stands on the ones
+        const t = L.tensOnes(total), rods = window.JoshToys.units(t.tens, 0);
+        built.querySelectorAll(".units").forEach((u) => u.remove());
+        tens.append(rods); ones.append(window.JoshToys.units(0, t.ones));
+        if (total > 0 && rods.lastChild && !t.ones) rods.lastChild.classList.add("pop"); // the newest rod pops in; a one just stands on the ones
       }
       function check() {
         if (total === target) {
@@ -589,7 +588,7 @@
       }
       function newRound() {
         // Climb toward 99 in later rounds (his ten-board-to-100 is mastered).
-        target = round < 2 ? api.randInt(11, 39) : api.randInt(41, 99);
+        target = api.fresh(() => (round < 2 ? api.randInt(11, 39) : api.randInt(41, 99)), (x) => x);
         total = 0;
         targetEl.textContent = String(target);
         api.setPrompt("Build the number " + target + "!", ["👀", "🔟", "1️⃣"]);
@@ -624,7 +623,7 @@
       api.stage.append(targetEl, wrap, addBtn, nextBtn);
 
       function newRound() {
-        const t = L.makeTeen();
+        const t = api.fresh(() => L.makeTeen(), (x) => x.target);
         target = t.target; filled = 0;
         targetEl.textContent = String(target);
         addBtn.hidden = false; addBtn.dataset.correct = "1";
@@ -677,7 +676,7 @@
         else { advBtn.disabled = false; advBtn.dataset.correct = "1"; setBtn.hidden = true; delete setBtn.dataset.correct; }
       }
       function newRound() {
-        target = L.randInt(1, 12);
+        target = api.fresh(() => L.randInt(1, 12), (x) => x);
         hand = L.randInt(1, 12);
         if (hand === target) hand = (hand % 12) + 1;
         targetEl.textContent = "Make it " + target + " o'clock";
@@ -781,7 +780,7 @@
       }
 
       function newRound() {
-        const r = L.makeBigAdd(undefined, round >= 2); // later rounds may carry past ten
+        const r = api.fresh(() => L.makeBigAdd(undefined, round >= 2), (x) => [x.a, x.b].sort().join()); // later rounds may carry past ten
         api.setPrompt("Put them together — how many all together?", ["👀", "➕", "🔢"]);
         api.speak();
         board.innerHTML = "";
@@ -869,7 +868,7 @@
         } else refresh();
       }
       function newRound() {
-        const r = L.makePiggyBank();
+        const r = api.fresh(() => L.makePiggyBank(), (x) => x.price);
         price = r.price; worth = 0;
         got.innerHTML = ""; pig.show(0);
         tag.textContent = "Fill to " + price + "¢";
@@ -918,7 +917,7 @@
         // Adaptive: stay in 1–10 until Josh shows mastery (2 clean wins in a row),
         // then ramp into the teens — and drop back to 1–10 if he stumbles.
         const max = api.shouldRamp(2) ? 19 : 10;
-        const r = L.makeNumberCompare(1, max);
+        const r = api.fresh(() => L.makeNumberCompare(1, max), (x) => [x.a, x.b].sort().join());
         api.setPrompt("The muncher wants the BIGGER number!", ["👀", "🐊", "🔢"]);
         api.speak();
         cards.innerHTML = ""; croc.show(0);
@@ -949,7 +948,7 @@
       function plates() { return [...row.querySelectorAll(".fs__plate")]; }
 
       function newRound() {
-        r = L.makeFairShare(undefined, api.shouldRamp(2));
+        r = api.fresh(() => L.makeFairShare(undefined, api.shouldRamp(2)), (x) => x.friends + "x" + x.per);
         dealt = 0;
         treat = api.randItem(C.SHARE_TREATS || ["🍪"]);
         api.setPrompt("Share them out — one each!", ["🍪", "🤲", "😊"], "Share the treats so everyone gets the same!");
@@ -1009,7 +1008,7 @@
       const C = api.C;
       const L = window.JoshLogic;
       const ROUNDS = 4;
-      let round = 0, lastN = 0, r = null, shown = false;
+      let round = 0, r = null, shown = false;
       const stagebox = api.el("div", { class: "qp__box" });
       const dots = api.el("div", { class: "qp__dots", aria: { hidden: "true" } });
       const puff = window.JoshToys.toy("puff", () => "☁️"); // asleep over them, then up and peeping too
@@ -1026,8 +1025,7 @@
       });
 
       function newRound() {
-        r = L.makeQuickPeek(undefined, api.shouldRamp(2) ? 6 : 5, lastN);
-        lastN = r.n;
+        r = api.fresh(() => L.makeQuickPeek(undefined, api.shouldRamp(2) ? 6 : 5), (x) => x.n);
         shown = false; puff.show(0);
         stagebox.classList.remove("qp__box--open");
         api.setPrompt("Peek! How many do you see?", ["☁️", "👀", "🔢"]);
@@ -1066,7 +1064,7 @@
     start(api) {
       const L = window.JoshLogic;
       const ROUNDS = 4;
-      let round = 0, lastStart = -1, r = null, frog = null;
+      let round = 0, r = null, frog = null;
       const line = api.el("div", { class: "line__row", aria: { hidden: "true" } }); // lily pads, and a frog on the one with no number
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(line, chips);
@@ -1074,8 +1072,7 @@
         const ramp = api.shouldRamp(2);
         const lo = ramp ? 8 : 0, hi = ramp ? 20 : 10;
         const list = []; for (let n = lo; n <= hi; n++) list.push(String(n));
-        r = L.makeOrderTrain(list, undefined, { window: 4, lastStart });
-        lastStart = r.start;
+        r = api.fresh(() => L.makeOrderTrain(list, undefined, { window: 4 }), (x) => x.answer);
         api.setPrompt("Which number is missing?", ["🐸", "🔢", "👉"]);
         api.speak();
         line.innerHTML = "";
@@ -1158,7 +1155,7 @@
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(wings, chips);
       function newRound() {
-        r = L.makeDouble(undefined, api.shouldRamp(2) ? 5 : 3);
+        r = api.fresh(() => L.makeDouble(undefined, api.shouldRamp(2) ? 5 : 3), (x) => x.n);
         api.setPrompt(r.n + " and " + r.n + " — how many in all?", ["🦋", "➕", "🤔"], r.n + " spots and " + r.n + " spots. How many in all?");
         api.speak();
         fly.show(r.n - 1);
@@ -1358,12 +1355,12 @@
     id: "coin-mix", icon: "💰", title: "Coin Mix-Up", skill: "money: nickel + pennies [W]",
     start(api) {
       const L = window.JoshLogic;
-      const ROUNDS = 4; let round = 0, last = -1;
+      const ROUNDS = 4; let round = 0;
       const pile = api.el("div", { class: "coinmix__pile", aria: { hidden: "true" } });
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(pile, chips);
       function newRound() {
-        const r = L.makeCoinMix(undefined, last); last = r.total;
+        const r = api.fresh(() => L.makeCoinMix(), (x) => x.total);
         pile.innerHTML = "";
         pile.appendChild(api.el("span", { class: "coinmix__coin coinmix__coin--nickel" }, ["5¢"]));
         for (let i = 0; i < r.pennies; i++) pile.appendChild(api.el("span", { class: "coinmix__coin coinmix__coin--penny" }, ["1¢"]));
@@ -1392,14 +1389,13 @@
     id: "ordinal-line", icon: "🥇", title: "First, Second, Third!", skill: "ordinal words [P]",
     start(api) {
       const L = window.JoshLogic;
-      const ROUNDS = 4; let round = 0, last = -1;
+      const ROUNDS = 4; let round = 0;
       const ORD = ["1st", "2nd", "3rd", "4th", "5th"];
       const POOL = (api.C.ANIMALS || []).map((a) => a.emoji || a).filter((e) => typeof e === "string");
       const line = api.el("div", { class: "ord__line" });
       api.stage.append(line);
       function newRound() {
-        const r = L.makeOrdinal(undefined, { last });
-        last = r.ord;
+        const r = api.fresh(() => L.makeOrdinal(undefined, {}), (x) => x.ord);
         const animals = api.shuffle((POOL.length ? POOL : ["🐶", "🐱", "🐰", "🐸", "🐵"]).slice()).slice(0, r.len);
         api.setPrompt("Tap the " + ORD[r.ord - 1] + " one in line!", ["🍦", "🔢", "👉"]);
         api.speak();
@@ -1431,13 +1427,13 @@
     id: "about-five", icon: "🖐️", title: "More or Fewer than 5?", skill: "number sense [W]",
     start(api) {
       const L = window.JoshLogic;
-      const ROUNDS = 4; let round = 0, last = -1;
+      const ROUNDS = 4; let round = 0;
       const OBJ = api.C.COUNT_OBJECTS || ["⭐"];
       const scene = api.el("div", { class: "af__scene", aria: { hidden: "true" } });
       const bins = api.el("div", { class: "choices choices--2" });
       api.stage.append(scene, bins);
       function newRound() {
-        const r = L.makeAboutFive(undefined, last); last = r.n;
+        const r = api.fresh(() => L.makeAboutFive(), (x) => x.n);
         const em = api.randItem(OBJ);
         scene.innerHTML = "";
         for (let i = 0; i < r.n; i++) scene.appendChild(api.el("span", { class: "af__item" }, [em]));
@@ -1533,12 +1529,12 @@
     id: "partner-up", icon: "👫", title: "Partner Up!", skill: "odd / even [P]",
     start(api) {
       const L = window.JoshLogic;
-      const ROUNDS = 4; let round = 0, last = -1;
+      const ROUNDS = 4; let round = 0;
       const banner = api.el("div", { class: "partner__say", aria: { live: "polite" } }, ["Can every duck find a partner?"]);
       const pond = api.el("div", { class: "choices choices--3 partner__pond" });
       api.stage.append(banner, pond);
       function newRound() {
-        const r = L.makePartnerUp(undefined, last); last = r.n;
+        const r = api.fresh(() => L.makePartnerUp(), (x) => x.n);
         let held = null, paired = 0;
         banner.textContent = "Can every duck find a partner?";
         api.setPrompt("Tap two ducks to pair them!", ["🦆", "🤝", "🦆"]);
@@ -1629,7 +1625,7 @@
       const L = window.JoshLogic;
       const C = api.C;
       const ROUNDS = 4;
-      let round = 0, last = -1, crew = [];
+      let round = 0, crew = [];
       // The pond, and in it whoever the story is about: each STORY_ACTORS animal
       // knows its picture (`pic`), and a frog or a duck has one for being counted.
       const water = window.JoshToys.toy("pond", () => "");
@@ -1638,7 +1634,7 @@
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(scene, chips);
       function newRound() {
-        const r = L.makeStoryAdd(C.STORY_ACTORS, undefined, last); last = r.total;
+        const r = api.fresh(() => L.makeStoryAdd(C.STORY_ACTORS), (x) => x.total);
         pond.innerHTML = ""; crew = [];
         pond.classList.toggle("pond__water--full", r.total > 6);
         const aPart = r.a === 1 ? "one " + (r.actor.one || r.actor.name) + " " + (r.actor.verbOne || r.actor.verb) : numberWord(r.a) + " " + r.actor.name + " " + r.actor.verb;
@@ -1653,12 +1649,15 @@
           pond.appendChild(api.el("span", { class: "pond__actor pop" + (extra ? " pond__actor--extra" : ""), aria: { hidden: "true" } }, [t.el]));
         }
         for (let i = 0; i < r.a; i++) addDuck(false);
-        api.later(() => { for (let i = 0; i < r.b; i++) addDuck(true); }, 650);
+        let coming = true; // the rest come a moment later, or at once if he already has the answer: then they are all there to be counted
+        const arrive = () => { if (coming) for (let i = 0; i < r.b; i++) addDuck(true); coming = false; };
+        api.later(arrive, 650);
         chips.innerHTML = "";
         r.choices.forEach((ch) => {
           const b = api.el("button", { class: "choice choice--num tap", type: "button", text: String(ch.n), dataset: ch.correct ? { correct: "1" } : {}, aria: { label: String(ch.n) } });
           b.addEventListener("click", () => {
             if (!ch.correct) { api.tryAgain(b); return; }
+            arrive();
             const all = crew; // counted one by one, and the next story waits until the last of them has been
             all.forEach((t, i) => api.later(() => { const el = t.el.parentNode; el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); t.show(r.actor.pic[1]); api.say(String(i + 1)); }, i * 200));
             round += 1;
@@ -1682,7 +1681,7 @@
       const L = window.JoshLogic;
       const THINGS = api.C.TALL_THINGS || [];
       const ROUNDS = 3;
-      let round = 0, last = -1, n = 0, stacked = 0, name = "";
+      let round = 0, n = 0, stacked = 0, name = "";
       // Every picture on the sheet is exactly as tall as the next, so --n (how
       // many blocks) makes the giraffe just as high as the blocks that measure it.
       const pic = window.JoshToys.toy("talls", (f) => (THINGS[f] || {}).emoji || "");
@@ -1693,7 +1692,7 @@
       const addBtn = api.el("button", { class: "btn-big tall__add", type: "button" }, ["➕ Add a block"]);
       api.stage.append(measure, addBtn);
       function newRound() {
-        const r = L.makeHowTall(THINGS, undefined, last); n = r.height; last = n; stacked = 0;
+        const r = api.fresh(() => L.makeHowTall(THINGS), (x) => x.height); n = r.height; stacked = 0;
         col.innerHTML = "";
         // ghost slots show the target height (control of error is visual)
         for (let i = 0; i < n; i++) col.appendChild(api.el("span", { class: "tall__slot" }));

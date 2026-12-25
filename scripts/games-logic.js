@@ -27,7 +27,7 @@
         // feature (three arrows up, one down; three red, one blue) — real visual
         // discrimination instead of "spot the odd kind".
         const feature = round >= 2 && Array.isArray(C.ODD_FEATURES) && C.ODD_FEATURES.length;
-        const r = feature ? L.makeOddFeature(C.ODD_FEATURES) : L.makeOddOneOut(C.ODD_GROUPS);
+        const r = api.fresh(() => (feature ? L.makeOddFeature(C.ODD_FEATURES) : L.makeOddOneOut(C.ODD_GROUPS)), (x) => x.odd + (x.base || ""));
         api.setPrompt("Tap the one that is different.", ["👀", "👉", "❓"]);
         api.speak();
         grid.innerHTML = "";
@@ -70,8 +70,7 @@
       api.stage.append(seqEl, choicesEl);
 
       function newRound() {
-        const pair = api.randItem(C.PATTERN_SETS);
-        const { sequence, choices } = L.makePattern(pair, allTokens);
+        const { sequence, choices } = api.fresh(() => L.makePattern(api.randItem(C.PATTERN_SETS), allTokens), (x) => x.sequence.join());
         api.setPrompt("What comes next?", ["👀", "➡️", "❓"]);
         api.speak();
 
@@ -164,7 +163,7 @@
       function newRound() {
         // Grade more items as the rounds go on (3 → 4 → 5).
         const n = round < 2 ? 3 : (round < 4 ? 4 : 5);
-        const r = L.makeOrder(C.ORDER_POOL, n);
+        const r = api.fresh(() => L.makeOrder(C.ORDER_POOL, n), (x) => x.emoji);
         count = r.count; need = 1;
         api.setPrompt("Tap them from small to big!", ["👀", "🔼", "😊"]);
         api.speak();
@@ -288,7 +287,7 @@
         // so it never plays the trivial always-"1-2-3-4" it used to.
         const len = round < 2 ? 4 : 5;
         const maxStart = round < 2 ? 6 : 15;
-        const r = L.makeNumberSequence(len, maxStart);
+        const r = api.fresh(() => L.makeNumberSequence(len, maxStart), (x) => x.values.join());
         count = len; step = 0;
         api.setPrompt("Tap the numbers in order, smallest first!", ["👀", "🔢", "🔼"]);
         api.speak();
@@ -332,7 +331,7 @@
       api.stage.append(beforeRow, label, afterRow);
 
       function newRound() {
-        const r = L.makeSpotDifference(C.SPOT_POOL, 3);
+        const r = api.fresh(() => L.makeSpotDifference(C.SPOT_POOL, 3), (x) => x.after[x.diffIndex]);
         api.setPrompt("One picture changed. Tap it!", ["👀", "🔀", "👉"]);
         api.speak();
         beforeRow.innerHTML = "";
@@ -374,7 +373,7 @@
       api.stage.append(clue, grid);
 
       function newRound() {
-        const r = L.makeDeduce(COLORS.map((c) => c.key), ITEMS.map((i) => i.key));
+        const r = api.fresh(() => L.makeDeduce(COLORS.map((c) => c.key), ITEMS.map((i) => i.key)), (x) => x.clueColor + " " + x.clueItem);
         const colorOf = (k) => COLORS.find((c) => c.key === k);
         const itemOf = (k) => ITEMS.find((i) => i.key === k);
         api.setPrompt("Find the one that matches BOTH clues!", ["👀", "🔎", "🕵️"]);
@@ -478,14 +477,15 @@
     skill: "sequencing / what happens next [W]",
     start(api) {
       const C = api.C;
-      const ROUNDS = 4;
+      const ROUNDS = 4, asked = [];
       let round = 0, step = 0;
       const track = api.el("div", { class: "story__track" });
       const choices = api.el("div", { class: "choices choices--3" });
       api.stage.append(track, choices);
 
       function newRound() {
-        const r = L.makeStoryOrder(C.STORY_SEQUENCES);
+        const r = L.makeStoryOrder(C.STORY_SEQUENCES, undefined, asked);
+        asked.push(r.idx);
         step = 0;
         api.setPrompt("What happens first, next, last?", ["1️⃣", "2️⃣", "3️⃣"]);
         api.speak();
@@ -541,7 +541,7 @@
       function newRound() {
         // Adaptive: ramp from a 3×3 to the harder 4×4 grid once Josh has it mastered.
         const n = api.shouldRamp(2) ? 4 : 3;
-        const r = L.makeLatinSquare(api.randItem(n === 4 ? QUADS : TRIOS), undefined, n);
+        const r = L.makeLatinSquare(api.fresh(() => api.randItem(n === 4 ? QUADS : TRIOS), (x) => x.join()), undefined, n);
         api.setPrompt("Which picture is missing?", ["👀", "🧩", "❓"]);
         api.speak();
         grid.classList.toggle("sudoku__grid--4", n === 4);
@@ -586,7 +586,7 @@
     start(api) {
       const C = api.C;
       const ROUNDS = 4;
-      let round = 0, lastName = null, r = null;
+      let round = 0, r = null;
       const card = api.el("div", { class: "pf__card", aria: { hidden: "true" } });
       const hole = api.el("span", { class: "pf__hole" });
       const squeak = window.JoshToys.toy("gnmaze", () => "🐭"); squeak.show(2); // Game Night's mouse, up on its cheese
@@ -601,8 +601,7 @@
       const gap = (shape) => window.JoshArt.plastic(shape.svg, "#a8740f", { shadow: true });
 
       function newRound() {
-        r = L.makePieceFit(C.SHAPES, undefined, lastName);
-        lastName = r.shape.name;
+        r = api.fresh(() => L.makePieceFit(C.SHAPES), (x) => x.shape.name);
         api.setPrompt("Which piece fits the hole?", ["🧩", "👀", "👉"], "The mouse nibbled a hole! Which piece fits?");
         api.speak();
         hole.innerHTML = gap(r.shape);
@@ -647,7 +646,7 @@
       api.stage.append(row, chips);
 
       function newRound() {
-        r = L.makeWhoHid(C.ANIMALS, undefined);
+        r = api.fresh(() => L.makeWhoHid(C.ANIMALS), (x) => x.lineup[x.hiddenIdx].name);
         // Meet the line-up first; the question is asked once the cloud has moved.
         api.setPrompt("Who is hiding under the cloud?", ["👀", "☁️", "🤔"], "Look who's here: " + r.lineup.map((c) => c.name).join(", ") + "!");
         api.speak();
@@ -767,7 +766,7 @@
       replay.addEventListener("click", () => { if (!demoing) { step = 0; playDemo(); } });
 
       function newRound() {
-        r = L.makeBeat(undefined, api.shouldRamp(2) ? 3 : 2);
+        r = api.fresh(() => L.makeBeat(undefined, api.shouldRamp(2) ? 3 : 2), (x) => x.seq.join());
         step = 0;
         api.setPrompt("Watch the beat — then copy it!", ["👀", "🥁", "👉"]);
         api.speak();
@@ -836,8 +835,7 @@
       const choices = api.el("div", { class: "choices choices--3" });
       api.stage.append(row, choices);
       function newRound() {
-        const pair = api.randItem(C.PATTERN_SETS);
-        const r = L.makePatternFix(pair, allTokens);
+        const r = api.fresh(() => L.makePatternFix(api.randItem(C.PATTERN_SETS), allTokens), (x) => x.cells.join() + x.blankIdx);
         api.setPrompt("What is missing in the middle?", ["🔁", "❓", "🧩"]);
         api.speak();
         row.innerHTML = ""; row.style.setProperty("--n", L.perRow(r.cells.length));
@@ -888,7 +886,7 @@
         return window.JoshArt.plastic('<circle cx="50" cy="50" r="' + r + '"/>', cell.color.hex);
       }
       function newRound() {
-        const r = L.makeMatrix2();
+        const r = api.fresh(() => L.makeMatrix2(), (x) => x.shown.map((c) => c.size + c.color.key).join());
         api.setPrompt("Which one finishes the grid?", ["🔲", "❓", "🧩"]);
         api.speak();
         grid.innerHTML = "";
@@ -927,19 +925,18 @@
     skill: "left / right spatial [P]",
     start(api) {
       const ROUNDS = 5;
-      let round = 0, last = null;
+      let round = 0; const asked = [];
       const boxes = api.el("div", { class: "lr__boxes" });
       api.stage.append(boxes);
       function newRound() {
-        const r = L.makeLeftRight(undefined, last); last = r.side;
+        const r = L.makeLeftRight(api.C.LEFT_RIGHT, undefined, asked); asked.push(r);
         const arrow = r.side === "left" ? "👈" : "👉";
-        api.setPrompt(r.side === "left" ? "Tap the one on the LEFT!" : "Tap the one on the RIGHT!", [arrow, "🟦", arrow]);
+        api.setPrompt(r.side === "left" ? "Tap the one on the LEFT!" : "Tap the one on the RIGHT!", [arrow, "👂", arrow]);
         api.speak();
         boxes.innerHTML = "";
         for (let i = 0; i < 2; i++) {
-          const isStar = (i === 0 ? "left" : "right") === r.starSide;
           const b = api.el("button", {
-            class: "choice lr__box tap", type: "button", text: isStar ? "⭐" : "🟦",
+            class: "choice lr__box tap", type: "button", text: r.pair[i],
             dataset: i === r.correctIdx ? { correct: "1" } : {}, aria: { label: i === 0 ? "left one" : "right one" },
           });
           b.addEventListener("click", () => {
@@ -1171,7 +1168,7 @@
       api.stage.append(box, row);
       function newRound() {
         const r = L.makeFitsInside();
-        const toy = api.randItem(TOYS);
+        const toy = api.fresh(() => api.randItem(TOYS), (x) => x);
         api.setPrompt("Which toy fits INSIDE the box?", ["📦", "🤔", "👉"]);
         api.speak();
         row.innerHTML = "";
@@ -1202,31 +1199,23 @@
       const C = api.C; const ROUNDS = 3; let round = 0, asked = [];
       const paths = api.el("div", { class: "wp__paths" });
       api.stage.append(paths);
-      // A road that winds from one side of the card to the other, always whole
-      // inside it: its own heights are fitted to the picture. (They used to be
-      // drawn as they came, up to 16 units below a 60-unit picture, so the RIGHT
-      // road was cut in the middle too and looked as broken as the others.) A
-      // wrong road has a river across it, from the top of the card to the bottom.
-      const PW = 232, PH = 88;
-      function pathSVG(points, broken) {
-        const raw = points.split(" ").map((p) => p.split(",").map(Number));
-        const ys = raw.map((p) => p[1]), lo = Math.min(...ys), hi = Math.max(...ys);
-        const pts = raw.map(([x, y]) => [Math.round(12 + (x / 100) * (PW - 24)), Math.round(24 + ((y - lo) / (hi - lo || 1)) * (PH - 44))]);
-        let d = "M" + pts[0].join(" ");
-        for (let i = 0; i < pts.length - 1; i++) {
-          const h = (pts[i + 1][0] - pts[i][0]) / 2; // flat at every bend, so the curve never passes one
-          d += " C" + (pts[i][0] + h) + " " + pts[i][1] + " " + (pts[i + 1][0] - h) + " " + pts[i + 1][1] + " " + pts[i + 1].join(" ");
-        }
-        const road = (w, c, more) => '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"' + (more || "") + "/>";
-        let svg = '<svg viewBox="0 0 ' + PW + " " + PH + '" class="wp__svg" aria-hidden="true">' +
-          road(18, "#5d8f3a", ' transform="translate(0 4)" opacity="0.45"') + road(17, "#9c6b34", ' transform="translate(0 2.5)"') + road(17, "#c08a4a") + road(13, "#e6b877", ' class="wp__road"') + road(2.5, "#fff6e0", ' stroke-dasharray="7 9"');
-        if (broken) {
-          const m = pts[Math.floor(pts.length / 2)][0], bank = (x) => " C" + (x + 12) + " 30 " + (x - 12) + " 58 " + x + " " + PH;
-          const water = "M" + (m - 19) + " 0" + bank(m - 19) + " L" + (m + 19) + " " + PH + " C" + (m + 7) + " 58 " + (m + 31) + " 30 " + (m + 19) + " 0 Z";
-          svg += '<path d="' + water + '" fill="#e9d29a" stroke="#e9d29a" stroke-width="9"/><path class="wp__river" d="' + water + '" fill="#4fb8ef" stroke="#2f93cf" stroke-width="3"/>';
-          for (const y of [18, 44, 70]) svg += '<path d="M' + (m - 11) + " " + y + ' q5.5 -7 11 0 t11 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>';
-        }
-        return { svg: svg + "</svg>", at: pts[0] };
+      // Each card is one little piece of country: a road to his house, and a river
+      // right across it on the wrong ones (toys.js "homeway": every road of
+      // PATH_TRIOS open, then cut). L.homeRoad owns where a road runs, for the
+      // picture and for the spider who walks it.
+      const PW = L.HOME_ROAD.w, PH = L.HOME_ROAD.h;
+      const line = (pts) => pts.slice(1).reduce((d, p, i) => {
+        const a = pts[i], m = (a[0] + p[0]) / 2; // flat at every bend, so the curve never passes one
+        return d + " C" + m + " " + a[1] + " " + m + " " + p[1] + " " + p.join(" ");
+      }, "M" + pts[0].join(" "));
+      // the same card drawn flat, for a phone that never got the picture
+      function flat(pts, broken) {
+        const d = line(pts), m = pts[2][0], [dx, dy] = L.HOME_ROAD.door;
+        const road = (w, c) => '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>';
+        const water = "M" + (m - 20) + " 0 C" + (m - 8) + " 40 " + (m - 32) + " 76 " + (m - 20) + " " + PH + " L" + (m + 20) + " " + PH + " C" + (m + 8) + " 76 " + (m + 32) + " 40 " + (m + 20) + " 0 Z";
+        return '<svg viewBox="0 0 ' + PW + " " + PH + '"><rect width="' + PW + '" height="' + PH + '" fill="#a8dc7e"/>' + road(20, "#b57f45") + road(15, "#efc88c") +
+          (broken ? '<path d="' + water + '" fill="#4fb8ef" stroke="#f3dda6" stroke-width="6"/>' : "") +
+          '<rect x="' + (dx - 40) + '" y="' + (dy - 32) + '" width="54" height="34" fill="#fff3df"/><path d="M' + (dx - 48) + " " + (dy - 32) + " L" + (dx - 13) + " " + (dy - 62) + " L" + (dx + 22) + " " + (dy - 32) + ' Z" fill="#ee5a4c"/><rect x="' + (dx - 8) + '" y="' + (dy - 24) + '" width="15" height="26" fill="#2b93d6"/></svg>';
       }
       // the spider stands on the road at a spot of the picture
       function stand(who, x, y) { who.style.left = (x / PW) * 100 + "%"; who.style.top = (y / PH) * 100 + "%"; }
@@ -1248,15 +1237,18 @@
         api.speak();
         paths.innerHTML = "";
         r.trio.forEach((pts, i) => {
-          const way = pathSVG(pts, i !== r.answerIdx), pic = window.JoshToys.toy("spider", () => "🕷️");
+          const cut = i !== r.answerIdx, road = L.homeRoad(pts), pic = window.JoshToys.toy("spider", () => "🕷️");
+          const card = window.JoshToys.toy("homeway", () => flat(road, cut));
+          card.show((r.idx * r.trio.length + i) * 2 + (cut ? 1 : 0));
           const who = api.el("span", { class: "wp__walker" }, [pic.el]);
-          stand(who, way.at[0], way.at[1]);
-          const map = api.el("span", { class: "wp__map", html: way.svg });
+          stand(who, road[0][0], road[0][1]);
+          const map = api.el("span", { class: "wp__map" }, [card.el]);
+          map.insertAdjacentHTML("beforeend", '<svg class="wp__line" viewBox="0 0 ' + PW + " " + PH + '" aria-hidden="true"><path class="wp__road" d="' + line(road) + '" fill="none"/></svg>'); // the line she walks
           map.appendChild(who);
           const b = api.el("button", {
             class: "choice wp__path tap", type: "button",
             dataset: i === r.answerIdx ? { correct: "1" } : {}, aria: { label: "path" },
-          }, [map, api.el("span", { class: "wp__home" }, [window.JoshToys.toy("house", () => "🏠").el])]);
+          }, [map]);
           b.addEventListener("click", () => {
             if (i !== r.answerIdx) { api.tryAgain(b); api.say("Oh no, a river break!"); return; }
             b.classList.add("wp__path--go");

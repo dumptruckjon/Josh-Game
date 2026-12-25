@@ -21,11 +21,27 @@
   function isWon(id) {
     try { return localStorage.getItem(keyFor(id)) === "1"; } catch (e) { return false; }
   }
+  // Says whether this was his FIRST win of it: that one has a sticker in it.
   function markWon(id) {
-    if (!id) return;
+    if (!id) return false;
+    const before = isWon(id);
     try { localStorage.setItem(keyFor(id), "1"); } catch (e) { /* storage may be unavailable */ }
+    const first = !before && isWon(id);
+    if (first) keepNew(newIds().concat([id]));
     // The launcher listens for this to badge the tile + fill the sticker slot.
     try { global.dispatchEvent(new CustomEvent("josh-won", { detail: { id: id } })); } catch (e) { /* ignore */ }
+    return first;
+  }
+  // The stickers he has won and not yet SEEN in the book, in the order he won them.
+  // Whatever is stored there, only games he really has won come back out.
+  const NEW_KEY = "josh-stickers-new";
+  function newIds() {
+    let all = [];
+    try { all = JSON.parse(localStorage.getItem(NEW_KEY)); } catch (e) { /* none, or junk */ }
+    return Array.isArray(all) ? all.filter((id, i) => typeof id === "string" && all.indexOf(id) === i && isWon(id)) : [];
+  }
+  function keepNew(ids) {
+    try { if (ids.length) localStorage.setItem(NEW_KEY, JSON.stringify(ids)); else localStorage.removeItem(NEW_KEY); } catch (e) { /* ignore */ }
   }
   function wonIds() {
     const out = [];
@@ -52,7 +68,7 @@
     return n;
   }
 
-  global.JoshProgress = { isWon, markWon, wonIds, wonCount, clear, PREFIX };
+  global.JoshProgress = { isWon, markWon, wonIds, wonCount, clear, newIds, PREFIX };
 
   // ---- JoshStickers: a deterministic sticker per game, reusing JoshArt ----
   // A stable hash of the game id picks the art kind + colour, so a given game
@@ -246,5 +262,85 @@
     return el;
   }
 
-  global.JoshStickers = { artFor, meter, slot };
+  // ---------------------------------------------------------------------
+  // THE STICKER HE WON. Until 2026-12 the prize for a first win went into a book he
+  // was not looking at, and nothing said so. Now he sees it three times: it pops up at
+  // the party and flies home (the framework, through `prize`), the book's tile
+  // wears how many new ones wait in it, and they go in one by one when he opens it.
+  // Both worlds go through here; hers are the ones whose games begin with "hl-".
+  // ---------------------------------------------------------------------
+  const isHers = (id) => id.indexOf("hl-") === 0;
+  const news = (hers) => newIds().filter((id) => isHers(id) === !!hers);
+  const calm = () => !!(global.matchMedia && global.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+  // The sticker itself: the game's own picture, die-cut, with its name for the prize.
+  // The picture is asked for at once and shown later, so it is not an empty card.
+  function prize(def, words) {
+    const el = document.createElement("div");
+    el.className = "win-sticker";
+    el.setAttribute("aria-hidden", "true");
+    const card = document.createElement("div"), pic = document.createElement("span"), name = document.createElement("b");
+    card.className = "win-sticker__card"; pic.className = "win-sticker__pic"; name.className = "win-sticker__name";
+    pic.dataset.pic = def.id;
+    name.textContent = words;
+    card.appendChild(pic);
+    el.append(card, name);
+    return el;
+  }
+  // Is its picture here yet? A sticker with nothing on it is worse than none: the book has it.
+  const painted = (el) => { const c = el.querySelector(".cover__new"); return !!c && global.getComputedStyle(c).backgroundImage !== "none"; };
+
+  // How many new ones wait, on each book's own tile.
+  function paintNew() {
+    document.querySelectorAll(".tile--stickers").forEach((tile) => {
+      const hers = tile.classList.contains("hl-tile"), n = news(hers).length;
+      let b = tile.querySelector(".tile__new");
+      if (!n) { if (b) b.remove(); }
+      else {
+        if (!b) { b = document.createElement("span"); b.className = "tile__new"; b.setAttribute("aria-hidden", "true"); tile.appendChild(b); }
+        b.textContent = String(n);
+      }
+      if (!tile.dataset.name) tile.dataset.name = tile.getAttribute("aria-label");
+      tile.setAttribute("aria-label", tile.dataset.name + (!n ? "" : hers ? "，" + n + "张新的" : ", " + n + " new"));
+    });
+  }
+
+  // The book is opened: the new ones are not in it yet, and go in one by one, each
+  // scrolled to. A finger on the page ends the show and they are all simply there.
+  const SHOW_MAX = 8;
+  let ending = null;
+  function open(screen, hers) {
+    if (ending) ending();
+    screen.querySelectorAll(".plop").forEach((s) => s.classList.remove("plop")); // (or last time's would jump again)
+    const ids = news(hers);
+    if (!ids.length) return 0;
+    keepNew(newIds().filter((id) => isHers(id) !== !!hers));
+    paintNew();
+    const slots = Array.from(screen.querySelectorAll(".sticker-slot")).filter((s) => ids.indexOf(s.dataset.sticker) >= 0);
+    const show = slots.slice(0, SHOW_MAX);
+    show.forEach((s) => s.classList.add("is-waiting"));
+    let timer = 0, k = 0;
+    const end = ending = () => {
+      clearTimeout(timer); ending = null;
+      show.forEach((s) => s.classList.remove("is-waiting"));
+      ["pointerdown", "wheel"].forEach((e) => document.removeEventListener(e, end));
+    };
+    ["pointerdown", "wheel"].forEach((e) => document.addEventListener(e, end, { passive: true }));
+    const next = () => {
+      const s = show[k];
+      if (!s || screen.hidden) { end(); return; }
+      s.scrollIntoView({ block: "center", behavior: k && !calm() ? "smooth" : "auto" });
+      timer = setTimeout(() => {
+        if (screen.hidden) { end(); return; }
+        s.classList.remove("is-waiting"); s.classList.add("plop");
+        try { global.JoshAudio.tone(523.25 * Math.pow(2, [0, 2, 4, 5, 7, 9, 11, 12][k] / 12), { duration: 0.3, gain: 0.2 }); } catch (e) { /* no sound */ }
+        k += 1;
+        timer = setTimeout(next, 650);
+      }, 420);
+    };
+    timer = setTimeout(next, 60); // after the page has gone back to its top
+    return slots.length;
+  }
+
+  global.JoshStickers = { artFor, meter, slot, prize, painted, paintNew, open };
 })(typeof window !== "undefined" ? window : globalThis);

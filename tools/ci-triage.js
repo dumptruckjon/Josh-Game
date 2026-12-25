@@ -83,7 +83,7 @@ const SIGNATURES = [
 ];
 
 // Transport errors. A test that died on one of these is not a product failure.
-const NETWORK = /ECONNRESET|ETIMEDOUT|EAI_AGAIN|ENOTFOUND|socket hang up|Peer failed to perform TLS handshake|net::ERR_[A-Z_]+|502 Bad Gateway|503 Service Unavailable/;
+const NETWORK = /ECONNRESET|ETIMEDOUT|EAI_AGAIN|ENOTFOUND|socket hang up|Peer failed to perform TLS handshake|net::ERR_[A-Z_]+|502 Bad Gateway|503 Service Unavailable|answered (?:429|5\d\d)\b/; // (the last is what tests/helpers.js says of a server that turned the page away)
 
 // A GitHub job log prefixes every line with its timestamp; TAP does not.
 const STAMP = /^\d{4}-\d\d-\d\dT[\d:.]+Z ?/;

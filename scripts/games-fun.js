@@ -501,7 +501,7 @@
     start(api) {
       const L = window.JoshLogic;
       const ROUNDS = 5;
-      let round = 0, lastItem = null, r = null;
+      let round = 0, r = null;
       const itemEl = api.el("div", { class: "sw__item", aria: { hidden: "true" } });
       const grid = api.el("div", { class: "sw__grid" });
       api.stage.append(itemEl, grid);
@@ -527,8 +527,7 @@
       });
 
       function newRound() {
-        r = L.makeSeasonItem(C.SEASONS, undefined, lastItem);
-        lastItem = r.item;
+        r = api.fresh(() => L.makeSeasonItem(C.SEASONS), (x) => x.item);
         api.setPrompt("Which season does it belong to?", ["👀", "🌈", "👉"], "Where does this belong? Which season?");
         api.speak();
         itemEl.textContent = r.item;

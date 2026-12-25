@@ -318,6 +318,7 @@
     document.querySelectorAll(".screen:not(.hl-screen) .tile__badge, #home-grid .tile__badge").forEach((b) => b.remove());
     document.querySelectorAll("#screen-stickers .sticker-slot.is-won").forEach((s) => s.classList.remove("is-won"));
     if (typeof refreshStickers === "function") refreshStickers();
+    window.JoshStickers.paintNew(); // nothing he has not won can be new
     return n;
   }
 
@@ -526,13 +527,12 @@
       todayWon(e.detail.id);
       markTileWon(e.detail.id);
       const slot = document.querySelector('.sticker-slot[data-sticker="' + e.detail.id + '"]');
-      if (slot && !slot.classList.contains("is-won")) {
-        slot.classList.add("is-won");
-        slot.classList.remove("plop"); void slot.offsetWidth; slot.classList.add("plop");
-      }
+      if (slot) slot.classList.add("is-won"); // it is stuck in before his eyes when he opens the book (JoshStickers.open)
       if (typeof refreshStickers === "function") refreshStickers();
+      window.JoshStickers.paintNew();
     });
 
+    window.JoshStickers.paintNew();
     window.addEventListener("hashchange", route);
     route();
   }
@@ -1176,6 +1176,8 @@
         if (window.JoshToys) { window.JoshToys.place("playroom", ss); window.JoshToys.wear(ss); } // the book lies open on the playroom floor
         if (typeof refreshStickers === "function") refreshStickers();
         window.scrollTo(0, 0);
+        const fresh = window.JoshStickers.open(ss, false);
+        if (fresh && A.say) A.say(fresh === 1 ? "Look! A new sticker!" : "Look! " + fresh + " new stickers!");
         return;
       }
     }

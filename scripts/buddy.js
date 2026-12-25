@@ -31,9 +31,13 @@
     return ROSTER.length ? ROSTER[0].id : null; // default = the first roster buddy
   }
   function current() { return get(currentId()); }
+  // Word Cards is a page of its own and knows no roster: his buddy's picture is left
+  // for it by name, so the friend who cheers there is the one he picked here.
+  function leavePic() { try { const b = current(); if (b && b.pic) localStorage.setItem(KEY + "-pic", b.pic); } catch (e) { /* ignore */ } }
   function choose(id) {
     if (!ROSTER.some((b) => b.id === id)) return;
     try { localStorage.setItem(KEY, id); } catch (e) { /* ignore */ }
+    leavePic();
     try { global.dispatchEvent(new CustomEvent("josh-buddy", { detail: { id: id } })); } catch (e) { /* ignore */ }
   }
   // His buddy as a real picture (two of them: saying hello, and `cheer`, both
@@ -107,5 +111,6 @@
     render();
   }
 
+  leavePic();
   global.JoshBuddy = { KEY, list, get, current, currentId, choose, art, mount };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -171,7 +171,7 @@
     // last letter of a word he spelled was never drawn at all). They all end a
     // round here now, and while the board is closed the answer he tapped wears a
     // green ring (`is-right`, main.css).
-    let closedBoard = null, pending = null, pendingTimer = 0, winDue = false, recorded = false, answered = null;
+    let closedBoard = null, pending = null, pendingTimer = 0, winDue = false, recorded = false, firstWin = false, answered = null;
     function closeBoard() {
       closedBoard = new WeakSet();
       for (const n of stage.querySelectorAll("*")) closedBoard.add(n);
@@ -204,11 +204,11 @@
     }
     function record() {
       if (recorded) return;
-      recorded = true;
+      recorded = true; firstWin = false;
       // Record the win in ONE place (JoshProgress) so the ⭐ badge, the Sticker
       // Book, and the launcher all read the same source of truth. Fallback keeps
       // it working if the progress module ever fails to load.
-      if (global.JoshProgress) { global.JoshProgress.markWon(def.id); return; }
+      if (global.JoshProgress) { firstWin = global.JoshProgress.markWon(def.id) === true; return; }
       try { localStorage.setItem("josh-won-" + def.id, "1"); } catch (e) { /* ignore */ }
       try { window.dispatchEvent(new CustomEvent("josh-won", { detail: { id: def.id } })); } catch (e) { /* ignore */ }
     }
@@ -449,6 +449,7 @@
           }
         } catch (e) { /* ignore */ }
         record(); // once per play, even when a win({ after }) recorded it at the tap
+        if (firstWin) showSticker();
       },
       // Gentle "try again": a soft bump, a kind word, nothing punishing.
       tryAgain(node) {
@@ -473,6 +474,35 @@
       },
     };
 
+    // HIS FIRST WIN OF A GAME HAS A STICKER IN IT, and he sees it: it pops up over the
+    // buddy's cheer, stays a moment, and flies into 🏠, where the book is. It takes
+    // no tap and holds nothing up: Again works all the while, and takes it away.
+    function dropSticker() { screen.querySelectorAll(".win-sticker").forEach((n) => n.remove()); }
+    function showSticker() {
+      const ST = global.JoshStickers;
+      if (!ST || !ST.prize || !live()) return;
+      const s = ST.prize(def, zh ? HL.NEW_STICKER : "New sticker!");
+      screen.appendChild(s);
+      if (global.JoshToys && global.JoshToys.wear) global.JoshToys.wear(s);
+      let waits = 10; // its picture is nearly always here; on a slow day it gets two more seconds, and then the book has it anyway
+      const up = () => {
+        if (!live()) { s.remove(); return; }
+        if (!ST.painted(s)) { if (waits--) api.later(up, 200); else s.remove(); return; }
+        s.classList.add("is-here");
+        cue(() => { A.tone(880, { duration: 0.18, gain: 0.18 }); });
+        api.later(() => cue(() => { A.tone(1318.5, { duration: 0.4, gain: 0.18 }); }), 110);
+        sayLive(zh ? HL.NEW_STICKER_SAY : "You won a sticker!");
+        api.later(() => {
+          const a = s.getBoundingClientRect(), b = homeBtn.getBoundingClientRect();
+          s.style.setProperty("--to-x", Math.round(b.left + b.width / 2 - a.left - a.width / 2) + "px");
+          s.style.setProperty("--to-y", Math.round(b.top + b.height / 2 - a.top - a.height / 2) + "px");
+          s.classList.add("is-off");
+          api.later(() => { s.remove(); homeBtn.classList.remove("is-given"); void homeBtn.offsetWidth; homeBtn.classList.add("is-given"); }, 620);
+        }, 1700);
+      };
+      api.later(up, 1200);
+    }
+
     // THE FINISHED SCREEN FITS THE PHONE. The button a win reveals makes the page
     // taller, and MEASURED 2026-12 on the iPhone 17 Pro, scrolling down to it
     // pushed 🏠 up under the Dynamic Island in 31 of 260 games (all of 古筝's bar
@@ -487,6 +517,7 @@
 
     function start() {
       clearTimers(); // stale api.later timers from the previous run die here
+      dropSticker();
       echoUntil = 0; finished = null; // a fresh game has no finished round to guard
       reopen(); recorded = false; // …no closed board, no round waiting to end, nothing recorded
       screen.classList.remove("is-won", "is-tight");
@@ -517,7 +548,7 @@
     screen.__onShow = () => { if (pending) runPending(); else speak(); if (screen.dataset.won) fitWin(); };
     // Navigation kills the game's timers (audit) — and PAUSES a round's end: the
     // answered board stays closed and the next round waits for the child.
-    screen.__onHide = () => { clearTimers(); clearTimeout(pendingTimer); pendingTimer = 0; };
+    screen.__onHide = () => { clearTimers(); dropSticker(); clearTimeout(pendingTimer); pendingTimer = 0; };
     return screen;
   }
 

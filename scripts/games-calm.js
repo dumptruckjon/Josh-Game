@@ -231,14 +231,14 @@
       let friend = api.friend();
       if (friend.name === "Josh") friend = api.friend();
       const players = [{ name: "Josh", emoji: "🕷️" }, { name: friend.name, emoji: "🕸️" }];
-      let turn = 0, count = 0;
+      let turn = 0;
 
       const turnEl = api.el("div", { class: "coop__turn", aria: { live: "polite" } });
-      const tower = api.el("div", { class: "build__tower" });
+      const tower = window.JoshToys.numTower(api.C.BLOCK_COLORS);
       const p0 = api.el("button", { class: "coop__btn tap", type: "button", aria: { label: players[0].name + " add block" } }, [coopFace(players[0]), " Add block"]);
       const p1 = api.el("button", { class: "coop__btn tap", type: "button", aria: { label: players[1].name + " add block" } }, [coopFace(players[1]), " Add block"]);
       const btns = api.el("div", { class: "coop__lanes coop__pair" }, [p0, p1]);
-      api.stage.append(turnEl, tower, btns);
+      api.stage.append(turnEl, tower.el, btns);
       const laneBtns = [p0, p1];
 
       function update() {
@@ -251,11 +251,9 @@
       }
       function add(i) {
         if (i !== turn) { api.tryAgain(laneBtns[i]); return; }
-        count += 1;
-        // numbered like a Numberblock — count aloud as it grows
-        tower.insertBefore(window.JoshToys.numBlock(count, api.C.BLOCK_COLORS[(count - 1) % api.C.BLOCK_COLORS.length]), tower.firstChild);
+        const count = tower.add(); // numbered like a Numberblock — count aloud as it grows
         api.say(String(count));
-        if (count >= GOAL) { api.win({ say: "You built a tower of ten together! Yay!" }); return; }
+        if (count >= GOAL) { tower.done(); api.win({ say: "You built a tower of ten together! Yay!" }); return; }
         turn = turn === 0 ? 1 : 0;
         update();
       }
@@ -812,7 +810,7 @@
     start(api) {
       const L = window.JoshLogic;
       const ROUNDS = 4;
-      let round = 0, lastBlank = -1, r = null;
+      let round = 0, r = null;
       const train = api.el("div", { class: "dt__train train", aria: { hidden: "true" } });
       const engine = window.JoshToys.toy("loco", () => "🚂"); // it puffs when the week is whole
       engine.el.classList.add("train__engine");
@@ -820,8 +818,7 @@
       api.stage.append(train, chips);
 
       function newRound() {
-        r = L.makeDayTrain(C.DAYS, undefined, lastBlank);
-        lastBlank = r.blankIdx;
+        r = api.fresh(() => L.makeDayTrain(C.DAYS), (x) => x.blankIdx);
         api.setPrompt("Which day is missing?", ["📅", "🚂", "🤔"], "Which day is missing? It comes after " + C.DAYS[r.blankIdx - 1].name + "!");
         api.speak();
         train.innerHTML = ""; engine.show(0); train.appendChild(engine.el);
@@ -859,7 +856,7 @@
     start(api) {
       const C = api.C;
       const L = window.JoshLogic;
-      const ROUNDS = 2;
+      const ROUNDS = 2, asked = [];
       let round = 0, step = 0, turn = 0;
       let friend = api.friend(); if (friend.name === "Josh") friend = api.friend();
       const players = [{ name: "Josh", emoji: "🕷️" }, { name: friend.name, emoji: "🕸️", art: friend.art }];
@@ -868,7 +865,8 @@
       const choices = api.el("div", { class: "choices choices--3" });
       api.stage.append(turnEl, track, choices);
       function newRound() {
-        const r = L.makeStoryOrder(C.STORY_SEQUENCES);
+        const r = L.makeStoryOrder(C.STORY_SEQUENCES, undefined, asked);
+        asked.push(r.idx);
         step = 0;
         api.setPrompt("Take turns! What happens first, next, last?", ["1️⃣", "2️⃣", "3️⃣"]);
         api.speak();
@@ -1102,8 +1100,7 @@
       const cells = [];
       targets.forEach((t) => cells.push({ emoji: t.emoji, say: t.say, target: true }));
       api.shuffle(toys.slice()).slice(0, 9 - targets.length).forEach((e) => cells.push({ emoji: e, target: false }));
-      api.shuffle(cells);
-      cells.forEach((c) => {
+      api.shuffle(cells).forEach((c) => { // (its answer used to be thrown away: her three things were always the top row)
         const b = api.el("button", {
           class: "choice grandma__cell tap", type: "button", text: c.emoji,
           dataset: c.target ? { correct: "1" } : {}, aria: { label: "thing" },
@@ -1138,7 +1135,7 @@
       const L = window.JoshLogic;
       const MONTHS = api.C.MONTHS || [];
       const ROUNDS = 4;
-      let round = 0, lastStart = -1, r = null;
+      let round = 0, r = null;
       const train = api.el("div", { class: "dt__train mt__train train", aria: { hidden: "true" } });
       const engine = window.JoshToys.toy("loco", () => "🚂");
       engine.el.classList.add("train__engine");
@@ -1146,8 +1143,7 @@
       api.stage.append(train, chips);
       function car(m) { return '<span class="mt__ico">' + m.icon + '</span><span class="mt__abbr">' + m.abbr + "</span>"; }
       function newRound() {
-        r = L.makeOrderTrain(MONTHS, undefined, { window: 4, lastStart });
-        lastStart = r.start;
+        r = api.fresh(() => L.makeOrderTrain(MONTHS, undefined, { window: 4 }), (x) => x.answer.abbr);
         api.setPrompt("Which month is missing?", ["📅", "🚂", "🤔"]);
         api.speak();
         train.innerHTML = ""; engine.show(0); train.appendChild(engine.el);
@@ -1419,7 +1415,7 @@
       const ROUNDS = 3;
       let friend = api.friend(); if (friend.name === "Josh") friend = api.friend();
       const players = [{ name: "Josh", emoji: "🕷️" }, { name: friend.name, emoji: "🕸️", art: friend.art }];
-      let round = 0, turn = 0, n = 0, right = 0, last = -1;
+      let round = 0, turn = 0, n = 0, right = 0;
 
       const turnEl = api.el("div", { class: "coop__turn", aria: { live: "polite" } });
       // The post, the beam and the two pans are pictures of their own (toys.js
@@ -1446,7 +1442,7 @@
         scale.classList.toggle("bal__scale--level", diff === 0);
       }
       function newRound() {
-        const r = L.makeBalance(undefined, last); n = r.n; last = n; right = 0;
+        const r = api.fresh(() => L.makeBalance(), (x) => x.n); n = r.n; right = 0;
         const load = [leftPan, rightPan].map((p) => p.querySelector(".bal__load"));
         load.forEach((l) => { l.innerHTML = ""; });
         for (let i = 0; i < n; i++) load[0].appendChild(block());
@@ -1514,7 +1510,7 @@
         padRow.appendChild(b); return b;
       });
       function newRound() {
-        target = api.randInt(0, PADS.length - 1);
+        target = api.fresh(() => api.randInt(0, PADS.length - 1), (x) => x);
         if (target === lastTarget) target = (target + 1) % PADS.length;
         lastTarget = target;
         const follower = leader === 0 ? 1 : 0;
