@@ -4727,6 +4727,9 @@ test("🐛 baby to big and put in order: a stage no emoji has is a picture of it
     await go(page, id);
     await page.evaluate((id) => document.getElementById("screen-" + id).__start(), id);
     const want = cyc.steps.map((s) => (/^(\w+):(\d+)\|/.exec(s) || [s, "", s]).slice(1));
+    // the signs over it say "baby, then big", never a step of what he is putting in order
+    const signs = await page.evaluate((S) => document.querySelector(S + ".game__icons").textContent, S);
+    if (id === "life-cycle") assert.ok(signs.length > 3 && !cyc.steps.some((s) => signs.includes(s.split("|").pop())), cyc.name + ": " + signs);
     const cols = await page.evaluate((S) => new Set([...document.querySelectorAll(S + ".choice")].map((b) => Math.round(b.getBoundingClientRect().left))).size, S);
     assert.equal(cols, want.length === 4 ? 2 : 3, id + "/" + cyc.name + ": " + cols + " in a row");
     for (const [n, [sheet, k]] of want.entries()) {

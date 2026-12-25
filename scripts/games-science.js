@@ -859,7 +859,7 @@
         const r = L.makeStoryOrder(C.LIFE_CYCLES, undefined, asked);
         asked.push(r.idx);
         step = 0;
-        api.setPrompt("Put it in order — baby to big!", ["🥚", "➡️", "🦋"], "Put the " + r.name + " in order, from baby to big!");
+        api.setPrompt("Put it in order — baby to big!", ["👶", "➡️", "👨"], "Put the " + r.name + " in order, from baby to big!");
         api.speak();
         track.innerHTML = ""; track.style.setProperty("--n", r.order.length);
         choices.className = "choices choices--" + (r.order.length === 4 ? 2 : 3); // four stages: two and two
