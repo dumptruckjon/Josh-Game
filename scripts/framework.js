@@ -196,6 +196,7 @@
       const fn = pending;
       reopen(); // the new round is built on an OPEN board
       if (fn) { try { fn(); } catch (e) { console.error("Josh: game '" + def.id + "' failed:", e); } }
+      fitBuddy();
     }
     function schedulePending(ms) {
       clearTimeout(pendingTimer);
@@ -295,8 +296,10 @@
 
     // HE NEVER TAKES THE BOARD'S ROOM: where he would make the page taller than the screen
     // (a round with more on it, a short phone, a wider font) he steps aside, and is back
-    // for the next round that has room. Asked at every new question, and whenever the
-    // board grows in the middle of one.
+    // for the next round that has room. Asked the moment a round is dealt and after every
+    // tap and timer that can change the board (asked only at the next frame, real Safari
+    // was caught with the page 100px too tall in between), and by the board itself
+    // whenever it grows for any other reason.
     function fitBuddy() {
       if (!mascotEl || !mascotEl.isConnected || screen.hidden) return;
       const d = document.documentElement, over = () => d.scrollHeight - d.clientHeight;
@@ -307,6 +310,7 @@
       if (over() >= was) mascotEl.classList.remove("is-aside"); // it is not him that is in the way
     }
     if (global.ResizeObserver) { try { new ResizeObserver(fitBuddy).observe(stage); } catch (e) { /* asked at each question anyway */ } }
+    stage.addEventListener("click", fitBuddy); // (on its way up, so the game has already answered the tap)
 
     // Wave-3 adaptivity: a "clean first-try streak" — rounds won with NO miss
     // since the last win. A game can read api.shouldRamp() to gently raise
@@ -333,7 +337,6 @@
         currentPrompt = spoken || text || "";
         promptText.textContent = text || "";
         iconsEl.textContent = (icons || []).join(" ");
-        requestAnimationFrame(fitBuddy); // (once the round is on the board)
       },
       say: (t, o) => sayLive(t, o),
       // A FRESH question: never the one he just answered. `make()` builds a
@@ -367,7 +370,7 @@
       // voice itself (audit). NEVER for the end of a round: navigation cancels
       // it and nothing ever re-runs it, so the child comes back to the answered
       // board — that is what nextRound is for.
-      later(fn, ms) { const id = setTimeout(() => { timers.delete(id); fn(); }, ms); timers.add(id); return id; },
+      later(fn, ms) { const id = setTimeout(() => { timers.delete(id); fn(); fitBuddy(); }, ms); timers.add(id); return id; },
       // The round has been ANSWERED: close its board and run `fn` (usually
       // newRound) after a beat of `ms`. Nothing on the closed board answers any
       // more — a wrong chip is not "try again", the winner cannot win twice, and
@@ -401,7 +404,6 @@
           mascotEl = el("div", { class: "game__mascot art-fill", html: svg, aria: { hidden: "true" } });
         }
         stage.appendChild(mascotEl); // (re)attach after a stage rebuild
-        requestAnimationFrame(fitBuddy);
         return mascotEl;
       },
       // A correct round in a multi-round game (celebrate, keep going).
@@ -540,17 +542,22 @@
     // THE FRIEND WHO JUMPED IN STAYS where the board has left him room: a game that ends
     // with everything popped, paired or flown away ended on an empty meadow. (With a buddy
     // beside the board already, that one goes on cheering.) Room: nothing that can be seen
-    // on the board stands where he does.
+    // on the board stands where he does. (Seen: a picture is one square of a big sheet, and
+    // the rest of the sheet, hidden behind its window, reached into his place and sent him
+    // away from an empty board.)
     function roomFor(who) {
-      const r = who.getBoundingClientRect(), w = r.width * 0.2, me = { l: r.left + w, r: r.right - w, t: r.top + r.height * 0.06, b: r.bottom };
-      const clear = (e) => { // …and nothing inside it: a thing that has faded away takes all of itself with it
+      const r = who.getBoundingClientRect(), w = r.width * 0.2, me = { l: r.left + w, r: r.right - w, t: r.top + r.height * 0.1, b: r.bottom };
+      const all = { left: -1e6, right: 1e6, top: -1e6, bottom: 1e6 };
+      const clear = (e, win) => { // …and nothing inside it: a thing that has faded away takes all of itself with it
         const c = getComputedStyle(e);
         if (c.display === "none" || +c.opacity < 0.06) return true;
-        const q = e.getBoundingClientRect(), under = q.width && q.height && q.right > me.l && q.left < me.r && q.bottom > me.t && q.top < me.b;
+        const b = e.getBoundingClientRect(), q = { left: Math.max(b.left, win.left), right: Math.min(b.right, win.right), top: Math.max(b.top, win.top), bottom: Math.min(b.bottom, win.bottom) };
+        const under = q.right > q.left && q.bottom > q.top && q.right > me.l && q.left < me.r && q.bottom > me.t && q.top < me.b;
         if (under && c.visibility !== "hidden" && ((!e.children.length && (e.textContent.trim() || e instanceof SVGElement || e.tagName === "IMG")) || c.backgroundImage !== "none" || !/^(transparent|rgba\(.*, 0\))$/.test(c.backgroundColor) || parseFloat(c.borderTopWidth) > 0)) return false;
-        return [...e.children].every(clear);
+        const inside = c.overflowX === "visible" ? win : q;
+        return [...e.children].every((n) => clear(n, inside));
       };
-      return [...stage.children].every(clear);
+      return [...stage.children].every((n) => clear(n, all));
     }
 
     // THE FINISHED SCREEN FITS THE PHONE. The button a win reveals makes the page
@@ -589,6 +596,7 @@
       // No scene of its own? Then it stands in its shelf's room.
       const T = global.JoshToys, home = T && T.ROOMS && T.ROOMS[def.hl ? "hl" : def.cat];
       if (home && !screen.querySelector(":scope > .place")) T.place(home, stage);
+      fitBuddy();
     }
 
     screen.__start = start;

@@ -3762,6 +3762,9 @@ test("📱 iPhone 17 Pro: every game fits ONE screen from the first tap to the p
             tall = Math.max(tall, D.scrollHeight - D.clientHeight);
             const t = [...s.querySelectorAll("[data-correct],[data-toy]")].find((e) => !e.disabled);
             if (t) t.click();
+            // …and at once, in the very same moment as the tap: his buddy steps aside with the round,
+            // not a frame later (real Safari was caught in between, and Grandma's menu was 100px too tall)
+            if (t && !s.dataset.won) tall = Math.max(tall, D.scrollHeight - D.clientHeight);
             await nap(20);
           }
           if (!s.dataset.won) return { tall, won: false };
@@ -3801,6 +3804,43 @@ test("📱 iPhone 17 Pro: every game fits ONE screen from the first tap to the p
   } finally {
     for (const { ctx } of pages) await ctx.close();
   }
+});
+
+test("📱 iPhone 17 Pro: his buddy steps aside AT ONCE when a round needs his room — dealt, tapped, on a timer or after an answer — and is back the moment there is room", async () => {
+  // Real Safari was caught between two frames with Grandma's menu 100px taller than the phone:
+  // he was asked to step aside at the next frame, not with the round. The board's own watcher
+  // (ResizeObserver) hides such a gap most of the time, so here there is none: a made-up game
+  // whose board grows in each of the four ways a real one can, looked at in the very same moment.
+  const { ctx, p } = await ip17Page();
+  try {
+    await p.addInitScript(() => { delete window.ResizeObserver; });
+    await p.goto(baseURL, { waitUntil: "load" });
+    const r = await p.evaluate(async () => {
+      const F = window.JoshFramework, D = document.documentElement, out = {};
+      let api, box, first = 500;
+      const grow = (h) => { box.style.height = h + "px"; };
+      const def = { id: "fit-buddy", icon: "🐼", title: "Fit", skill: "test", cat: "calm", start(a) {
+        api = a; api.setPrompt("tap", ["👉"]); box = document.createElement("button"); box.style.cssText = "width:200px;flex:none"; grow(first); api.stage.append(box); api.mascot();
+        box.addEventListener("click", () => grow(+box.dataset.to));
+      } };
+      const s = F.buildGameScreen(def); document.getElementById("screens").append(s); document.querySelectorAll(".screen").forEach((x) => { x.hidden = x !== s; }); document.body.classList.add("in-game");
+      const look = (k) => { const m = s.querySelector(".game__mascot"); out[k] = [D.scrollHeight - D.clientHeight, getComputedStyle(m).display === "none" ? "aside" : "here"]; };
+      s.__start(); look("dealt big");
+      box.dataset.to = 80; box.click(); look("tapped small");
+      box.dataset.to = 500; box.click(); look("tapped big");
+      await new Promise((ok) => { api.later(() => { grow(80); Promise.resolve().then(() => { look("timer small"); ok(); }); }, 5); });
+      await new Promise((ok) => { api.later(() => { grow(500); Promise.resolve().then(() => { look("timer big"); ok(); }); }, 5); });
+      F.pace = 0.01;
+      await new Promise((ok) => { api.nextRound(() => { grow(80); Promise.resolve().then(() => { look("round small"); ok(); }); }, 300); });
+      await new Promise((ok) => { api.nextRound(() => { grow(500); Promise.resolve().then(() => { look("round big"); ok(); }); }, 300); });
+      first = 80; s.__start(); look("dealt small");
+      grow(1400); box.dataset.to = 1400; box.click(); look("too big for the phone without him");
+      return out;
+    });
+    for (const k of ["dealt big", "tapped big", "timer big", "round big"]) assert.deepEqual([Math.max(0, r[k][0]), r[k][1]], [0, "aside"], k + ": " + JSON.stringify(r));
+    for (const k of ["dealt small", "tapped small", "timer small", "round small"]) assert.deepEqual([Math.max(0, r[k][0]), r[k][1]], [0, "here"], k + ": " + JSON.stringify(r));
+    assert.ok(r["too big for the phone without him"][0] > 0, "fixture: a board taller than the phone on its own");
+  } finally { await ctx.close(); }
 });
 
 // Josh's home: 🌞 Today across the top, then the category tiles. Their count

@@ -17693,4 +17693,6 @@ picture sheets. Measure the one thing you mean.
 one of it: nothing did. (2) **A prize that is worked out from what is won must still be WRITTEN DOWN once he has it**, or the next
 game we add takes it off him. (3) A small picture on a colored tile needs an edge of its own; the first cup was on the page, passed
 its test, and could not be seen in the photo. (4) Several e2e tests lean on the ones before them, so run alone they fail for that:
-read why before fixing anything.
+read why before fixing anything. (5) **Run #651 was red twice more, and "it only happens sometimes" was true of both**: a
+page put right at the next frame is wrong until then (put it right in the same moment), and a check of "is anything in his way?" asked
+about the hidden part of a picture. Win one game twelve times before calling it a flake.

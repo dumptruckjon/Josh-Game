@@ -4015,6 +4015,28 @@ test("🎉 the friend who jumps in STAYS where the game left him room: not on an
     for (const id of ["memory", "garden", "find-twins"]) assert.equal((await play(id)).n, 0, id + ": there is a board where he would stand");
     const q = await play("first-sound");
     assert.deepEqual([q.n, q.m], [0, "visible"], "the one beside the board is him: never two");
+    // ROOM is about what can be SEEN. A picture is one square of a big sheet, and the rest of the sheet
+    // reaches past its window: found when the treasure chest sent him away from an empty board, one
+    // game in two. `where`: the foot of a window, measured from the top of his own box.
+    const beside = (where, hides) => p.evaluate(async ({ where, hides }) => {
+      const nap = (ms) => new Promise((ok) => setTimeout(ok, ms)), s = document.getElementById("screen-bubbles");
+      location.hash = "#bubbles"; await nap(60); s.__start();
+      const w = document.createElement("div"), sheet = document.createElement("div");
+      w.style.cssText = "position:fixed;left:40%;width:20%;height:60px;top:-200px;" + (hides ? "overflow:hidden;" : "");
+      sheet.style.cssText = "height:300px;background:#a33;"; w.append(sheet); s.querySelector(".game__stage").append(w);
+      for (let i = 0; i < 400 && !s.dataset.won; i++) { const t = s.querySelector("[data-correct]"); if (t) t.click(); await nap(4); }
+      let him; for (let i = 0; i < 100 && !(him = s.querySelector(".win-hero")); i++) await nap(10);
+      const h = him.offsetParent ? him.offsetParent.getBoundingClientRect() : { top: 0 }, top = getComputedStyle(him).position === "fixed" ? him.offsetTop : h.top + him.offsetTop;
+      w.style.top = top + where - 60 + "px";
+      for (let i = 0; i < 100 && s.querySelector(".win-hero"); i++) await nap(50);
+      return { n: s.querySelectorAll(".win-stay").length, top: Math.round(top), left: w.isConnected };
+    }, { where, hides });
+    const beyond = await beside(-20, true), foot = await beside(14, true), seen = await beside(-20, false), under = await beside(60, true);
+    assert.ok(beyond.left && beyond.top > 300, "fixture: the picture is still on the finished board, above him " + JSON.stringify(beyond));
+    assert.equal(beyond.n, 1, "a sheet hidden behind its window is not standing where he does");
+    assert.equal(foot.n, 1, "a picture's foot at the air over his head is not in his way");
+    assert.equal(seen.n, 0, "the same thing with nothing to hide it IS in his way");
+    assert.equal(under.n, 0, "and so is a picture that comes down over him");
     // he walks home in the middle of the party: nobody is standing there on another screen
     await p.evaluate(() => { location.hash = "#bubbles"; }); await p.waitForSelector("#screen-bubbles:not([hidden])");
     await p.evaluate(() => { const s = document.getElementById("screen-bubbles"); for (let i = 0; i < 40 && !s.dataset.won; i++) { const t = s.querySelector("[data-correct]"); if (t) t.click(); } location.hash = "#home"; });

@@ -737,6 +737,13 @@ Part 43, a gold cup for a whole shelf:
   it is worked out from the games themselves. The grown-ups' reset of his stars takes his cups and leaves hers.
 - On its tile it stands on a white medal: gold on the orange tile was there and nobody could see it.
 
+Two things the online run found in part 41, fixed with part 43 (framework.js):
+
+- **His buddy steps aside AT ONCE.** `fitBuddy()` was asked at the next frame, and real Safari was caught in between with
+  Grandma's menu 100px too tall. It is asked in the same moment now: a round dealt, a tap, a timer (`api.later`), an answer.
+- **Room is what can be SEEN.** `roomFor()` had counted the hidden part of a picture's sheet, and the air over his own head,
+  so the treasure chest sent him away from an empty board in one game out of two.
+
 To add a game: write its line in `tools/tile-sheets.py`, put its id in the same place in
 `TILES` (toys.js), and run `python3 tools/tile-art.py bits --out /tmp/bits` (and
 `python3 tools/hole-art.py hbits --out /tmp/bits`), then
