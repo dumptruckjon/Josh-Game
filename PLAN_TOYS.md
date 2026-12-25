@@ -42,6 +42,8 @@ and then keep going." Each part shipped on its own.
 | 34-37 | no flash of old art; wooden trays and giraffe towers; a real 福; no question twice in a game | built |
 | 38 | the sticker he won: it pops up at his first win, flies home, and is stuck into the book before his eyes | built |
 | 39 | Word Cards: the end of every deck and game is a party with his buddy, and its button wears a star | built |
+| 40 | his buddy thinks with him when a tap was not the one; Grandma's panda stands on the rug in 27 of her games | built |
+| 41 | endings: a friend stays at the party, his buddy joins 28 more games, no lonely last card, rockets that really leave | built |
 
 **Left alone on purpose:** flags (a flag is a flag), the Color Book's
 pages (line drawings, to be colored), the fort, and POOPA (Josh's own art).
@@ -687,6 +689,29 @@ Part 39, the end of a deck in Word Cards:
 - **The button he came in by wears a ⭐** from then on (`wc-finished`, by the game's own saved place). Today's six are
   new every day, so theirs goes.
 - Word Cards knows no roster, so Josh's site leaves the name of his buddy's picture for it (`josh-buddy-pic`, buddy.js).
+
+Part 40, a friend who thinks with him:
+
+- **A wrong tap was a wobble.** The buddy beside the question shook for a moment and stood there smiling, and with the
+  sound off that was all he was told. Every buddy has one more picture now, always the LAST on his sheet: a hand at his
+  chin and a little cloud with a "?" over his head. He goes on thinking until the answer is found (`.mascot--wiggle`,
+  `--think` from `cover()` in toys.js), throws his arms up when it is, and says hello to the next question.
+- **Grandma's games had an empty red rug.** Her panda stands on it now in 27 of them and does the same three things
+  (`api.mascot()` gives her the panda, Josh his buddy). Not where a panda is what she has to find, and not on a short
+  screen, where her cards need the room.
+- 句子: with three or five words the last tile stands in the middle.
+
+Part 41, how a game ends (from a photo of all 260 winning screens, twice):
+
+- **Games where everything is popped, paired or flown away ended on an empty meadow.** The friend who jumps in at the
+  party stays there now (`.win-stay`), but only where the board has left him room: `roomFor()` in framework.js looks at
+  everything on the board that can be seen. Where a buddy stands beside the board already, that one goes on cheering, so
+  there is never a second. `crowd: true` on a game (the fireworks) means people are in its picture and he stays out.
+- **28 more quiz games got his buddy** beside the question, so a wrong tap there shows him something too. He never takes
+  the board's room: `fitBuddy()` sends him aside in a round that would not fit the phone with him, and back for the next.
+- **A last row that is not full stands in the middle** (`.choices--3/--2/--4`, `.hl-grid4`, bubbles, the countdown):
+  one card alone at the left looked like something was missing. Hunts lay out whole rows (`huntSize`).
+- **Both rockets leave.** They stopped half-faded over the game's name. And "(2 players)" is on the shelf only.
 
 To add a game: write its line in `tools/tile-sheets.py`, put its id in the same place in
 `TILES` (toys.js), and run `python3 tools/tile-art.py bits --out /tmp/bits` (and

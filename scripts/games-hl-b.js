@@ -47,6 +47,7 @@
       const row = api.el("div", { class: "hl-lineup", aria: { hidden: "true" } });
       const chips = api.el("div", { class: "choices choices--3 hl-choices" });
       api.stage.append(row, chips);
+      api.mascot();
       function newRound() {
         const r = api.fresh(() => L.makeWhoHid(HL.ZODIAC), (x) => x.lineup[x.hiddenIdx].name);
         api.setPrompt("红包后面藏的是谁？", ["🧧", "🤔", "👉"]);
@@ -89,6 +90,7 @@
       const pad = api.el("div", { class: "cb__pad hl-echopad" });
       const replay = api.el("button", { class: "btn-big cb__replay", type: "button", aria: { label: "再看一遍" } }, ["▶ 再看一遍"]);
       api.stage.append(pad, replay);
+      api.mascot();
       const drums = INS.map((d, i) => {
         const kit = window.JoshToys.toy("hlbeat", () => d.emoji); // the drum, the gong, the wood fish: quiet, then just struck
         kit.show(i * 2);
@@ -163,6 +165,7 @@
       const line = api.el("div", { class: "hl-bigline hl-mathline" });
       const chips = api.el("div", { class: "choices choices--3 hl-choices" });
       api.stage.append(line, chips);
+      api.mascot();
       function newRound() {
         r = api.fresh(() => L.makeBigAdd(undefined, api.shouldRamp(2)), (x) => [x.a, x.b].sort().join());
         api.setPrompt("心算一下等于几？", ["➕", "🧠", "👉"], r.a + "加" + r.b + "等于几？");
@@ -200,6 +203,7 @@
       const line = api.el("div", { class: "hl-bigline hl-mathline" });
       const chips = api.el("div", { class: "choices choices--3 hl-choices" });
       api.stage.append(line, chips);
+      api.mascot();
       function newRound() {
         r = api.fresh(() => L.makeMissingAddend(undefined, { max: api.shouldRamp(2) ? 20 : 9 }), (x) => x.a + "," + x.sum);
         api.setPrompt("空里该填几？", ["❓", "🧠", "👉"], r.a + "加几等于" + r.sum + "？");
@@ -240,6 +244,7 @@
       const row = api.el("div", { class: "hl-run hl-zorun", aria: { hidden: "true" } });
       const chips = api.el("div", { class: "choices choices--3 hl-choices" });
       api.stage.append(row, chips);
+      api.mascot();
       function newRound() {
         r = api.fresh(() => L.makeOrderTrain(names, undefined, { window: 4 }), (x) => x.answer);
         api.setPrompt("生肖排排队——缺了谁？", ["🐲", "🤔", "👉"]);
@@ -282,6 +287,7 @@
       const itemEl = api.el("div", { class: "hl-bigline hl-festitem" });
       const bins = api.el("div", { class: "choices choices--3 hl-choices" });
       api.stage.append(itemEl, bins);
+      api.mascot();
       function newRound() {
         r = api.fresh(() => L.makeSort(api.randItem(HL.FESTIVAL_SETS)), (x) => x.item);
         set = HL.FESTIVAL_SETS.find((s) => s.name === r.setName);
@@ -319,6 +325,7 @@
       const dishEl = api.el("div", { class: "hl-served" });
       const chips = api.el("div", { class: "choices choices--3 hl-choices" });
       api.stage.append(dishEl, chips);
+      api.mascot();
       function newRound() {
         r = L.makePairPick(items, undefined, asked);
         asked.push(r.idx);
@@ -397,6 +404,7 @@
       let round = 0, found = 0, r = null;
       const grid = api.el("div", { class: "hl-grid3 hl-maskgrid" });
       api.stage.append(grid);
+      api.mascot();
       function newRound() {
         r = api.fresh(() => L.makeTwins(HL.MASK_COLORS, 6), (x) => x.twin);
         found = 0;
@@ -441,6 +449,7 @@
       const card = api.el("div", { class: "hl-riddlecard" });
       const chips = api.el("div", { class: "choices choices--3 hl-choices" });
       api.stage.append(card, chips);
+      api.mascot();
       function newRound() {
         const r = api.fresh(() => api.randItem(HL.RIDDLES), (x) => x.q);
         api.setPrompt("猜一猜，是什么？", ["🏮", "🤔", "👉"], r.q + "猜一猜，是什么？");
@@ -484,6 +493,7 @@
       let round = 0, need = 0;
       const grid = api.el("div", { class: "hl-grid3" });
       api.stage.append(grid);
+      api.mascot();
       function newRound() {
         const K = api.shouldRamp(2) ? 4 : 3;
         const distract = HL.LANTERN_POOL.filter((e) => e !== "🏮");
@@ -539,6 +549,7 @@
       const field = api.el("div", { class: "hl-pondbox", aria: { hidden: "true" } }, [water.el, pond]);
       const chips = api.el("div", { class: "choices choices--3 hl-choices" });
       api.stage.append(field, chips);
+      api.mascot();
       function newRound() {
         r = api.fresh(() => L.makeFindCount(HL.KOI_POOL.map((k) => k.emoji), 12), (x) => x.target);
         api.setPrompt("池塘里有几" + mwOf[r.target] + nameOf[r.target] + "？", ["🐟", "🧮", "🤔"]);
@@ -620,6 +631,7 @@
       const clueEl = api.el("div", { class: "hl-bigline hl-clue" });
       const grid = api.el("div", { class: "hl-grid3" });
       api.stage.append(clueEl, grid);
+      api.mascot();
       function shapeEl(cell) {
         const s = api.el("span", { class: "hl-shape art-fill", aria: { hidden: "true" } });
         s.innerHTML = window.JoshArt.plastic({ "圆形": '<circle cx="50" cy="50" r="34"/>', "三角": '<path d="M50 18 L84 80 L16 80 Z"/>', "方形": '<rect x="18" y="18" width="64" height="64" rx="4"/>' }[cell.shape], cell.color.hex);
@@ -673,6 +685,7 @@
       // all of them that is the feature working. It is only a defect when the
       // stretch separates the things being compared.
       api.stage.append(api.el("div", { class: "hl-diffwrap" }, [topRow, vs, botRow]));
+      api.mascot();
       function newRound() {
         r = api.fresh(() => L.makeSpotDifference(HL.SPOT_POOL, api.shouldRamp(2) ? 5 : 4), (x) => x.after[x.diffIndex]);
         api.setPrompt("两幅图哪里不一样？点下面那一个！", ["🖼️", "👀", "☝️"]);
@@ -783,6 +796,7 @@
       const row = api.el("div", { class: "hl-run hl-moonrow", aria: { hidden: "true" } });
       const chips = api.el("div", { class: "choices choices--3 hl-choices" });
       api.stage.append(row, chips);
+      api.mascot();
       function newRound() {
         r = api.fresh(() => L.makeOrderTrain(HL.MOON, undefined, { window: 4 }), (x) => x.answer);
         api.setPrompt("月亮慢慢变圆——缺的是哪个？", ["🌙", "🤔", "👉"]);

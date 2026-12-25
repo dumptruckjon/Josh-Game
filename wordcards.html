@@ -409,6 +409,8 @@
   .jstage.done .jslot.in{color:#2c7a3f;}
   .jear{position:absolute;top:12px;right:14px;}
   .jtiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(76px,auto);gap:16px;}
+  /* three or five words: the last one stands in the middle, not alone at the left */
+  .jtiles > .jtile:last-child:nth-child(odd){grid-column:1 / -1;justify-self:center;width:calc(50% - 8px);}
   .jword{font-family:var(--hz-face);font-weight:800;font-size:clamp(1.9rem,9vmin,2.6rem);line-height:1.1;}
   /* English: the page's own face, not the Chinese one, and a little smaller —
      an English word is several letters wide where a character is one square. */
@@ -419,6 +421,7 @@
      across (two rows), at a size the longest word still fits. */
   @media (orientation:portrait) and (max-height:700px){
     #sent.en .jtiles.many{grid-template-columns:repeat(3,minmax(0,1fr));}
+    #sent.en .jtiles.many > .jtile:last-child:nth-child(odd){grid-column:auto;justify-self:stretch;width:auto;}
     #sent.en .jtiles.many .jword{font-size:clamp(1.1rem,6vmin,1.6rem);}
   }
   /* A phone on its side has no height for the card above the tiles, so they

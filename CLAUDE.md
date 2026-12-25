@@ -11261,7 +11261,7 @@ tooling.
 │   ├── town-art.py             # 🧸 the pictures in New Worlds (the digger, the kitchen's foods, the street, the garden bed, the trains and their track, the animal band, Shape Builder's blocks, the marble's ramps and bucket, a theatre and a playroom to stand in): the same workshop as toy-art.py, which it imports, with the same options
 │   ├── icon-art.py             # ⭐ the app's own icon (the smiling star, as a toy) and launch.jpg, what his iPhone 17 Pro shows until the front door is there
 │   ├── cover-art.py            # 🧸 the covers: a picture for every world on the front door (Josh and his grandma among them), for each of the New Worlds, for the eleven tiles on his own home and for all 44 Game Night boxes; the same workshop again, and `fit()` fills each frame by measuring the model through the camera
-│   ├── buddy-art.py            # 🧸 his fifteen buddies and 华丽's panda (five friends, three web heroes, three pups, three number friends, a star): a sheet each, saying hello and cheering, and for the friends a portrait; his FAMILY (Mom, Dad, Grandma: a portrait each, `JoshArt.family`); and the CROWDS, small, one sheet each: the heroes to tell apart by color, all six rescue pups, the number friends 1 to 10; the same workshop again
+│   ├── buddy-art.py            # 🧸 his fifteen buddies and 华丽's panda (five friends, three web heroes, three pups, three number friends, a star): a sheet each, saying hello, cheering, for the friends a portrait, and always LAST thinking (a wrong tap: `--think`); his FAMILY (Mom, Dad, Grandma: a portrait each, `JoshArt.family`); and the CROWDS, small, one sheet each: the heroes to tell apart by color, all six rescue pups, the number friends 1 to 10; the same workshop again
 │   ├── tile-art.py             # 🧸 the pictures on the shelves: `bits` renders fifty-five small models (an ear, a magnet, a mahjong tile…), `shelves` puts every tile together through tile-sheets.py
 │   ├── tile-sheets.py          # 🧸 one line a game: which frames of which sheets make its tile, and where; also the round buttons' six pictures. The order is `TILES` in scripts/toys.js, held to it by a test. Gobble Hole's and Seek & Find's doors are here too
 │   ├── hole-art.py             # 🧸 the small models only Gobble Hole's doors needed (a fire truck, the big top, a volcano…) and Word Cards' storybook and sun; tile-sheets.py calls them `hbits`
@@ -17671,3 +17671,13 @@ day) has to be checked when it is READ, not only when the next day's are dealt: 
 until he tapped it. (3) A guard in two places cannot be tested in either; the party's keys are held off in one. (4) `$(…)` in an
 unquoted heredoc runs as a command: a test came out with a hole in it, and eight deliberate breaks "failed" for that
 alone. Read WHY a break is red.
+
+**A FRIEND WHO THINKS, AND HOW A GAME ENDS (2026-12; PLAN_TOYS.md, parts 40 and 41).** (1) **Ask what a wrong tap SHOWS him with
+the sound off.** It was a wobble; now his buddy puts a hand to his chin. (2) **Look at all the last screens side by side**: the
+games where everything flies away ended on nothing at all. (3) Something that stands beside the board has to know when to step
+aside: measure the page after it is on the board, not before. **And a check must look after the page has been painted**: mine asked
+one step too early and named a game that was fine. (4) **Read your own whole change back before shipping it**: a careless
+search-and-replace had emptied the front door's rule, 3,000 lines from where I was working. (5) **Run #650 was red on two tests that
+raced**: one measured the old drawing, which has a size only until its picture arrives, and one handed a game its question ONCE,
+so whichever start came second got a random one. Hold the answer for as long as the game is dealing (`dealt()` in toys.test.js),
+and measure the thing he sees, not the thing it replaced.

@@ -62,6 +62,7 @@
         api.speak();
 
         tray.innerHTML = "";
+        tray.classList.toggle("feed__tray--threes", n === 5 || n === 6);
         for (let i = 0; i < n; i++) {
           const b = api.el("button", {
             class: "feed__snack tap", type: "button", text: snack,
@@ -1016,6 +1017,7 @@
       stagebox.append(dots, cloud);
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(stagebox, chips);
+      api.mascot();
 
       cloud.addEventListener("click", () => {
         shown = !shown;
@@ -1189,6 +1191,7 @@
       const ROUNDS = 4; let round = 0, lastAsk = null, r = null;
       const rows = api.el("div", { class: "cater" });
       api.stage.append(rows);
+      api.mascot();
       function newRound() {
         r = L.makeLengthPick(undefined, lastAsk); lastAsk = r.ask;
         api.setPrompt(r.ask === "longest" ? "Tap the LONGEST!" : "Tap the SHORTEST!", ["📏", r.ask === "longest" ? "↔️" : "🤏", "👉"]);
@@ -1324,6 +1327,7 @@
       const shapeEl = api.el("div", { class: "sides__shape", aria: { hidden: "true" } });
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(shapeEl, chips);
+      api.mascot();
       function newRound() {
         r = L.makeSideCount(C.SIDE_SHAPES, undefined, asked); asked.push(r.idx);
         api.setPrompt("How many sides?", ["🔺", "🔢", "👉"]);
@@ -1359,6 +1363,7 @@
       const pile = api.el("div", { class: "coinmix__pile", aria: { hidden: "true" } });
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(pile, chips);
+      api.mascot();
       function newRound() {
         const r = api.fresh(() => L.makeCoinMix(), (x) => x.total);
         pile.innerHTML = "";
@@ -1432,6 +1437,7 @@
       const scene = api.el("div", { class: "af__scene", aria: { hidden: "true" } });
       const bins = api.el("div", { class: "choices choices--2" });
       api.stage.append(scene, bins);
+      api.mascot();
       function newRound() {
         const r = api.fresh(() => L.makeAboutFive(), (x) => x.n);
         const em = api.randItem(OBJ);

@@ -545,6 +545,7 @@
     id: "fireworks",
     icon: "🎆",
     title: "Fireworks Show",
+    crowd: true, // he and three friends are in the picture, looking up
     skill: "cause→effect / counting [P]",
     start(api) {
       api.setPrompt("Tap the sky for fireworks!", ["👆", "🎆", "✨"]);
