@@ -209,6 +209,7 @@
 
     // Greet her when her home opens (the gate used to do this on unlock).
     navScreen(home, () => {
+      window.JoshStickers.paintCups(home, true); window.JoshToys && window.JoshToys.wear(home);
       // her panda, put on the first time she comes in: Josh's home must not fetch it
       const who = hello.firstChild;
       if (!who.querySelector(".cover")) try { who.innerHTML = window.JoshArt.pic.panda(false); } catch (e) { /* 🐼 */ }
@@ -229,6 +230,8 @@
     const ST = window.JoshStickers;
     const meter = ST.meter();
     book.appendChild(meter.el);
+    const cups = ST.cupShelf(HL.CATEGORIES.filter((c) => byCat[c.id]).map((c) => ({ key: c.id, title: c.title, icon: c.icon, hash: "#hl-cat-" + c.id, pic: c.id })));
+    book.appendChild(cups.el);
 
     const sgrid = document.createElement("div");
     sgrid.className = "sticker-grid";
@@ -249,6 +252,7 @@
         if (isWon) won += 1;
       });
       meter.set(won, games.length, "🏮");
+      cups.paint();
       book.dataset.won = String(won);
     };
     navScreen(book, () => {

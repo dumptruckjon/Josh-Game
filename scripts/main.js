@@ -319,6 +319,7 @@
     document.querySelectorAll("#screen-stickers .sticker-slot.is-won").forEach((s) => s.classList.remove("is-won"));
     if (typeof refreshStickers === "function") refreshStickers();
     window.JoshStickers.paintNew(); // nothing he has not won can be new
+    window.JoshStickers.clearCups();
     return n;
   }
 
@@ -900,6 +901,8 @@
     // The meter and the slots come from JoshStickers, the ONE owner of the
     // book's DOM — 华丽's book builds hers through the same two helpers.
     const meter = ST.meter();
+    const cups = ST.cupShelf(CATEGORIES.map((c) => ({ key: c.id, title: c.title, icon: c.icon, hash: "#cat-" + c.id,
+      pic: "home:" + HOME_PICS.indexOf('[data-cat="' + c.id + '"]') })));
 
     const sgrid = document.createElement("div");
     sgrid.className = "sticker-grid";
@@ -912,7 +915,7 @@
       }));
     });
 
-    screen.append(bar, meter.el, sgrid);
+    screen.append(bar, meter.el, cups.el, sgrid);
     screens.appendChild(screen);
 
     refreshStickers = function () {
@@ -925,6 +928,7 @@
         if (isWon) won += 1;
       });
       meter.set(won, total, "⭐");
+      cups.paint();
       screen.dataset.won = String(won);
     };
     refreshStickers();
@@ -1127,6 +1131,7 @@
     if (!id || id === "home") {
       if (home) home.hidden = false;
       if (home && window.JoshToys) window.JoshToys.place("garden", home.firstElementChild); // his home has a garden
+      if (home) { window.JoshStickers.paintCups(home, true); if (window.JoshToys) window.JoshToys.wear(home); }
       document.body.classList.remove("in-game");
       window.scrollTo(0, 0);
       return;

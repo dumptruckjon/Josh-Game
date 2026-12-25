@@ -1802,6 +1802,25 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
   background: #cf1f3a; color: #fff; border: 3px solid #fff; box-shadow: 0 3px 7px rgba(60, 10, 30, 0.35);
   font-size: 1.05rem; font-weight: 900; line-height: 26px; text-align: center;
 }
+/* THE GOLD CUP of a whole shelf (stickers.js): on its tile at home… */
+.tile__cup { /* (on a white medal: gold on an orange tile was there and could not be seen) */
+  position: absolute; top: 6px; right: 6px; width: 46px; height: 46px; padding: 5px 7px 4px; border-radius: 50%; pointer-events: none;
+  background: #fff; box-shadow: 0 0 0 3px #f0b429, 0 4px 9px rgba(60, 40, 0, 0.35); font-size: 1.6rem; line-height: 36px;
+}
+.tile__cup .cover { display: block; width: 32px; height: 35px; }
+.tile__cup.is-landing { animation: cupLands 0.7s cubic-bezier(0.3, 0.7, 0.4, 1.2) backwards; }
+@keyframes cupLands { 0% { transform: translateY(-46px) scale(2.1) rotate(-14deg); opacity: 0; } 60% { transform: scale(0.92); opacity: 1; } 100% { transform: none; } }
+/* …and in the book: a place for each shelf's cup, faint until it is won. */
+.cup-shelf { display: flex; flex-wrap: wrap; justify-content: center; margin: 0 -8px 12px; }
+.cup-spot {
+  position: relative; flex: none; width: max(76px, calc(25% - 16px)); min-height: 104px; margin: 8px; padding: 8px 4px 6px; border: 0; border-radius: 20px;
+  background: #fffdf6; color: #3a2a6a; font: inherit; box-shadow: 0 5px 0 #e3cf9f, 0 9px 16px rgba(60, 40, 20, 0.2); touch-action: manipulation;
+}
+.cup-spot__cup { display: block; width: 56px; height: 61px; margin: 0 auto; font-size: 2.6rem; line-height: 1.4; opacity: 0.26; }
+.cup-spot__of { position: absolute; right: 5px; top: 42px; width: 32px; height: 32px; font-size: 1.4rem; line-height: 32px; }
+.cup-spot__n { display: block; margin-top: 4px; font-size: 1rem; font-weight: 900; line-height: 1.2; }
+.cup-spot.is-won { background: linear-gradient(170deg, #fffbe6, #ffe28a); box-shadow: 0 5px 0 #d9a022, 0 9px 16px rgba(60, 40, 20, 0.2); }
+.cup-spot.is-won .cup-spot__cup { opacity: 1; }
 /* THE STICKER HE WON, at the party of a first win: a die-cut card that jumps in over
    the buddy's cheer, waits, and flies into 🏠. Never in the way of a tap. */
 .win-sticker {
@@ -1819,6 +1838,8 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
   background: #5a2fc2; color: #fff; border: 3px solid #fff; font-size: 1.2rem; font-weight: 900; line-height: 1.2;
 }
 .game--hl .win-sticker__name { background: #a11616; }
+/* a cup comes without a card: only itself, and bigger */
+.win-sticker--cup .win-sticker__card { padding: 0; border: 0; background: none; box-shadow: none; transform: none; height: clamp(188px, 57vw, 320px); margin: 0 -14%; width: 128%; }
 .win-sticker.is-here { visibility: visible; animation: stickerIn 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
 .win-sticker.is-off { transform: translate(var(--to-x), var(--to-y)) scale(0.16); opacity: 0.35; transition: transform 0.6s cubic-bezier(0.5, -0.15, 0.8, 0.6), opacity 0.6s ease-in; }
 @keyframes stickerIn { 0% { transform: translateY(40px) scale(0.2) rotate(-25deg); } 65% { transform: scale(1.12) rotate(4deg); } 100% { transform: none; } }
@@ -2038,7 +2059,7 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
   .villain:active { transform: none !important; }
   .sticker-slot:active { transform: none !important; }
   .sticker-slot.plop .sticker-slot__art { animation: none !important; }
-  .win-sticker.is-here, .game__home.is-given { animation: none !important; }
+  .win-sticker.is-here, .game__home.is-given, .tile__cup.is-landing { animation: none !important; }
   .win-sticker.is-off { transition: none !important; transform: none !important; opacity: 0; }
   .sticker-slot__art, .sticker-meter__fill { transition: none !important; }
   /* an earned sticker must still SHOW without motion (not stuck scaled-to-zero) */
