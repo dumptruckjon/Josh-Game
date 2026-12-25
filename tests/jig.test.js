@@ -308,6 +308,7 @@ test("EVERY puzzle can be built to its party, from its real picture, and the fin
       return worst;
     }, id);
     assert.ok(off <= 3, `${id}: no seam and no gap left in the finished picture (off by ${off})`);
+    assert.equal(await page.evaluate(() => { const c = document.querySelector(".jig-party .party-pal .cover"); return c && c.offsetWidth > 60 && c.dataset.cover; }), "1", id + ": his buddy is at the party, both arms up");
     assert.equal((await saved()).stars[id], 1);
   }
 });
