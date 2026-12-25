@@ -8,6 +8,30 @@
   const A = window.JoshAudio || { isMuted: () => true, toggle() {} };
   const F = window.JoshFramework;
 
+  // Safari does not put a <canvas> back on the screen when the page it is on is hidden and
+  // shown again: it keeps the drawing and paints nothing until something is drawn on it. So
+  // POOPA's door was an empty box once he had been anywhere, and his own title, his story and
+  // the words on SPIT and BRUSH were gone the second time he opened his game. Whatever is shown
+  // again has every canvas in it touched: drawn on with nothing, which changes no dot of it.
+  function repaint(at) {
+    for (const c of at.tagName === "CANVAS" ? [at] : at.querySelectorAll("canvas")) {
+      const x = c.getContext && c.getContext("2d");
+      if (!x) continue;
+      x.save();
+      x.setTransform(1, 0, 0, 1, 0, 0);
+      x.globalCompositeOperation = "source-over";
+      x.fillStyle = "rgba(0, 0, 0, 0)";
+      x.fillRect(0, 0, c.width, c.height);
+      x.restore();
+    }
+  }
+  try {
+    new MutationObserver((seen) => {
+      const back = [...new Set(seen.map((m) => m.target))].filter((el) => !el.hidden);
+      if (back.length) requestAnimationFrame(() => back.forEach(repaint));
+    }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hidden"] });
+  } catch (e) { /* an engine without it draws as it always did */ }
+
   // Top-level categories (the home menu). Icons carry the meaning for a non-reader.
   // The home grid's column count follows the screen (3 on a phone, 4 on an
   // iPad, 5 on a wide one), so a fixed count of tiles leaves one or two alone

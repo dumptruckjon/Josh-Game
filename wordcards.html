@@ -337,15 +337,18 @@
      different: hierarchy is size and weight. */
   .wpy{color:var(--ink);font-size:21px;font-weight:800;line-height:1.15;}
   .wmean{color:var(--ink);font-size:15px;font-weight:700;}
-  .wpadwrap{display:grid;place-items:center;min-height:0;}
+  .wpadwrap{display:grid;grid-template-columns:minmax(0,1fr);place-items:center;min-height:0;}
   /* aspect-ratio keeps it square where the browser has it; the min-height is
      the iOS 14.2 fallback (Safari 14 has no aspect-ratio at all), and because
      the pad is an SVG with a viewBox the glyph simply letterboxes there rather
      than collapsing. max-height is what keeps a short landscape phone from
      pushing the nav off the bottom. */
-  .wpad{width:100%;max-width:440px;aspect-ratio:1/1;min-height:200px;max-height:100%;
-        background:#fff;border-radius:34px;box-shadow:0 9px 0 var(--lip);
-        touch-action:none;}
+  .wpad,.wpadwrap::before{width:100%;max-width:440px;aspect-ratio:1/1;min-height:200px;
+        max-height:100%;grid-area:1/1;background:#fff;border-radius:34px;}
+  .wpad{touch-action:none;}
+  /* the pad's thick edge is a box of its own, just the pad's size behind it: Safari
+     paints a shadow on an <svg> only where something else happens to repaint */
+  .wpadwrap::before{content:"";box-shadow:0 9px 0 var(--lip);}
   .wpad:focus-visible{outline:4px solid #fff;outline-offset:6px;}
   .wguide{stroke:#EDE6F7;stroke-width:7;stroke-dasharray:26 22;}
   .wghost{fill:rgba(33,18,63,.13);}

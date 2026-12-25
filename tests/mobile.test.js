@@ -2593,8 +2593,15 @@ test("Word Cards' WRITING pad on the real engine: nothing crushed, nothing small
           // overlap law in "nothing paints over a control" below holds it.)
           navBottom: Math.round(document.querySelector("#write .nav").getBoundingClientRect().bottom),
           vh: window.innerHeight,
+          // The pad and the thick edge behind it are two boxes laid on each other; in Safari's
+          // engine the second one once pushed the pad 30px past the page's side.
+          pad: (() => {
+            const row = document.querySelector(".wpadwrap"), a = pad.getBoundingClientRect(), b = row.getBoundingClientRect(), e = getComputedStyle(row, "::before");
+            return { past: Math.round(Math.max(b.left - a.left, a.right - b.right)), off: Math.round(Math.max(Math.abs(parseFloat(e.width) - a.width), Math.abs(parseFloat(e.height) - a.height))) };
+          })(),
         };
       }, MIN_TAP);
+      assert.deepEqual({ past: Math.max(0, r.pad.past), off: r.pad.off }, { past: 0, off: 0 }, `${w}px: the pad is inside its row, and its edge is its own size`);
 
       // NON-VACUITY: a walk that opened nothing passes every clause below.
       assert.equal(r.seen, r.total, `${w}px: walked ${r.seen} of ${r.total} characters`);

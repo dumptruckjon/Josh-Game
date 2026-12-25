@@ -119,6 +119,37 @@ test("THE JUMP LAWS: boosters go up, a comet drops at most one row and never fro
 // with two rockets crossing — a board he cannot follow is a board he cannot
 // plan on, and the landing pad at each line's end means nothing if the lines
 // cross on the way.
+// The moon on Moon Race's last square was drawn OVER its number, and Sunday Drive's landmarks
+// clipped theirs: seen in photographs of all 44 boxes in Safari's own engine. He counts by them.
+test("no picture lies on a number: on every board he counts along, each number is drawn after any picture that reaches it", () => {
+  global.BoardData = DATA; global.BoardLogic = L;
+  delete require.cache[require.resolve("../scripts/board-render.js")];
+  require("../scripts/board-render.js");
+  const R = global.BoardRender;
+  let boards = 0, met = 0;
+  for (const board of DATA.BOARDS) {
+    if (!board.cols || !board.size) continue;
+    let svg; try { svg = R.boardSVG(board); } catch (e) { continue; } // (a board that is not a track)
+    const texts = [...svg.matchAll(/<text([^>]*)>([^<]*)<\/text>/g)].map((m, i) => {
+      const at = (k) => +(new RegExp(" " + k + '="([\\d.-]+)"').exec(m[1]) || [])[1];
+      const z = at("font-size"), x = at("x"), y = at("y"), num = /^\d+$/.test(m[2]);
+      // a number's room is its white disc's; an emoji is about 1.2 of its size wide, and hangs a little under its line
+      const half = num ? Math.max(17, z * 0.3 * m[2].length) : z * 0.6;
+      return { i, num, of: m[2], l: x - half, r: x + half, t: y - z * 0.9, b: y + (num ? 4 : z * 0.2) };
+    });
+    const nums = texts.filter((t) => t.num), pics = texts.filter((t) => !t.num);
+    if (!nums.length) continue;
+    boards++;
+    for (const n of nums) for (const p of pics) {
+      if (p.l >= n.r || p.r <= n.l || p.t >= n.b || p.b <= n.t) continue;
+      met++;
+      assert.ok(p.i < n.i, `${board.id}: ${p.of} is drawn on top of the ${n.of}`);
+    }
+  }
+  assert.ok(boards >= 9, `the boards with numbers were found (${boards})`);
+  assert.ok(met >= 9, `…and pictures that reach a number, or the rule guards nothing (${met})`);
+});
+
 test("NO TANGLE: on every dice board, no two jump lines CROSS (read off the drawn SVG), and each line ends on a landing pad", () => {
   global.BoardData = DATA; global.BoardLogic = L;
   delete require.cache[require.resolve("../scripts/board-render.js")];

@@ -1642,8 +1642,8 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
 /* ---------- Where Do They Live? (continents) ---------- */
 .geo__animal { text-align: center; font-size: clamp(3.2rem, 9vh, 5rem); line-height: 1; margin-bottom: 8px; } /* it is the question */
 .geo__animal--alone { font-size: clamp(3.6rem, 13vh, 7.4rem); margin-bottom: 14px; }
-.geo__map { width: 100%; max-width: 420px; margin: 0 auto 12px; }
-.geo__map svg { width: 100%; height: auto; display: block; border-radius: 18px; background: linear-gradient(180deg, #a9defb, #7cc6f2); box-shadow: var(--card-shadow); }
+.geo__map { width: 100%; max-width: 420px; margin: 0 auto 12px; border-radius: 18px; box-shadow: var(--card-shadow); }
+.geo__map svg { width: 100%; height: auto; display: block; border-radius: 18px; background: linear-gradient(180deg, #a9defb, #7cc6f2); }
 .game__stage .geo__chip { position: relative; padding: 4px; background: linear-gradient(180deg, #a9defb, #7cc6f2); }
 .geo__chip svg { width: 100%; max-width: 128px; height: auto; display: block; margin: 0 auto; }
 .geo__here { position: absolute; top: 50%; left: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; font-size: 38px; line-height: 46px; text-align: center; }
@@ -3945,10 +3945,13 @@ body.in-game .screen.bn-play { flex: 1 1 auto; display: flex; flex-direction: co
 .bn-field { position: relative; flex: 1 1 0; min-height: 0; }
 .bn-board { position: absolute; left: 0; top: 0; }
 .bn-svgwrap { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
-/* a board has a wooden edge and lies ON the table (a shadow's spread: no size) */
+/* a board has a wooden edge and lies ON the table (a shadow's spread: no size). On the BOX round
+   the drawing, never on the <svg>: Safari paints an svg's shadow only where something else is being
+   painted, so the edge came out cut off and an old one stayed on the table (a test holds it) */
 .bn-svgwrap > .cover { height: 100%; padding: 0; }
 .bn-svgwrap > svg { display: block; }
-.bn-svgwrap > svg, .bn-svgwrap > .cover > * { border-radius: 12px; box-shadow: 0 0 0 5px #b57d49, 0 0 0 7px #8d5b30, 0 9px 16px 3px rgba(60, 34, 8, 0.4); }
+.bn-svgwrap:not(:empty) { border-radius: 12px; box-shadow: 0 0 0 5px #b57d49, 0 0 0 7px #8d5b30, 0 9px 16px 3px rgba(60, 34, 8, 0.4); }
+.bn-svgwrap > svg, .bn-svgwrap > .cover > * { border-radius: 12px; }
 .bn-svg { display: block; width: 100%; height: 100%; }
 .bn-token {
   position: absolute;
@@ -3975,13 +3978,13 @@ body.in-game .screen.bn-play { flex: 1 1 auto; display: flex; flex-direction: co
    the token is a ring round the whole square, in the player's colour (the
    number shows inside it, top left), with the face in its bottom right
    quarter — inside its own square, so it covers no neighbour's number. Two
-   on one square: the second ring sits inside the first, its face at the
-   bottom left. */
-.bn-board--chart .bn-token { border-width: 4px; border-radius: 12px; background: transparent; overflow: visible; box-shadow: 0 0 0 2px #ffffff; }
+   on one square: their faces stand side by side along its bottom, and only
+   the one whose turn it is wears the ring (a ring in a ring hid the number). */
+.bn-board--chart .bn-token { border-width: 3px; border-radius: 12px; background: transparent; overflow: visible; box-shadow: 0 0 0 2px #ffffff; }
 .bn-board--chart .bn-token__face { position: absolute; right: 1px; bottom: 1px; width: 50%; height: 50%; border-radius: 50%; background: #ffffff; border: 2px solid #2b2b3a; overflow: hidden; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35); }
-.bn-board--chart .bn-token--on { box-shadow: 0 0 0 3px #2b2b3a, 0 0 0 6px #ffd24d; }
+.bn-board--chart .bn-token--on { box-shadow: 0 0 0 1.5px #2b2b3a, 0 0 0 3.5px #ffd24d; } /* (thin: it may reach no number, its own or the one below) */
 .bn-board--chart .bn-token--shared { transform: translate(-50%, -50%); }
-.bn-board--chart .bn-token--shared.bn-token--1 { transform: translate(-50%, -50%) scale(0.7); }
+.bn-board--chart .bn-token--shared:not(.bn-token--on) { border-color: transparent !important; box-shadow: none; }
 .bn-board--chart .bn-token--shared.bn-token--1 .bn-token__face { right: auto; left: 1px; }
 
 /* 🧠 Peek-a-Pair: nine cards, each a button (75px+, 16px apart, grid gap),
@@ -4214,7 +4217,7 @@ button.bn-col { cursor: pointer; }
 }
 /* §18 F: a shelf under each row of four cookies; a full row's shelf is solid,
    the row still filling a dashed one (a shape, not a hue alone) */
-.bn-jar__shelf { position: absolute; left: 3%; right: 3%; height: 0; border-top: 3px dashed #7fb3d5; pointer-events: none; }
+.bn-jar__shelf { position: absolute; left: 7%; right: 7%; height: 0; border-top: 3px dashed #7fb3d5; pointer-events: none; }
 .bn-jar__shelf--full { border-top: 4px solid #5b8fb3; }
 .bn-cookie--gold { border-radius: 50%; box-shadow: 0 0 0 3px #7a5200; }
 .bn-cookie--go { animation: bnCookieGo 0.5s ease-in forwards; }
@@ -4671,11 +4674,11 @@ button.bn-m3roll { cursor: pointer; }
   max-height: 100%; overflow: hidden;
 }
 .bn-dom__bit .bn-domsvg { width: var(--bitw, 36px); height: calc(var(--bitw, 36px) / 2); display: block; }
-.bn-dom__bit--new .bn-domsvg { box-shadow: 0 0 0 3px #ffd24d; border-radius: 4px; }
+.bn-dom__bit--new { box-shadow: 0 0 0 3px #ffd24d; border-radius: 4px; }
 .bn-dom__fish { grid-column: 1 / -1; justify-self: center; }
 .bn-dom__line--fish { grid-auto-rows: auto; }
 .bn-dom__fish .bn-domsvg { width: 96px; height: 48px; display: block; }
-.bn-dom__fish--ok .bn-domsvg { box-shadow: 0 0 0 4px #22c55e; border-radius: 10px; }
+.bn-dom__fish--ok { box-shadow: 0 0 0 4px #22c55e; border-radius: 10px; }
 .bn-dom__hand {
   display: grid;
   grid-template-columns: repeat(var(--tcols, 4), var(--tw, 80px));
@@ -5915,13 +5918,15 @@ body.in-game .screen.color-play { flex: 1 1 auto; display: flex; flex-direction:
   border-radius: 18px;
 }
 .color-holder--tall svg { margin: 0 auto; }
+/* (the page's shadow lies under it on a box of its own size: Safari loses a shadow an <svg> casts) */
+.color-holder:not(.color-holder--tall)::before { content: ""; grid-area: 1 / 1; width: var(--page, 0); height: var(--page, 0); border-radius: 18px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14); }
+.color-holder:not(.color-holder--tall) > svg { grid-area: 1 / 1; position: relative; }
 .color-holder svg {
   display: block;
   width: 100%;
   height: 100%;
   border-radius: 18px;
   background: #ffffff;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
   -webkit-user-select: none;
   user-select: none;
 }
@@ -6152,6 +6157,9 @@ body.town-mode { background: linear-gradient(165deg, #e8f6ff 0%, #fffaf0 55%, #f
 .town-mark--n1 .town-mark { grid-template-columns: minmax(0, 1fr); font-size: 1em; }
 .town-mark--n2 .town-mark { font-size: 0.55em; }
 .town-bar { margin-bottom: 16px; }
+/* A name lies on a soft white patch: behind it is a shelf of books, a string of flags, an awning */
+.town-bar .town-title { justify-self: center; border-radius: 0.5em; }
+@media (orientation: portrait) { .game--place .town-bar .town-title { background: rgba(255, 255, 255, 0.84); box-shadow: 0 0 0 0.35em rgba(255, 255, 255, 0.84); } }
 .town-doors, .town-levels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 /* an odd last door sits in the MIDDLE of its row, the size of the others (no ragged row) */
 .town-levels > :last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 8px); }
@@ -6194,7 +6202,7 @@ body.town-mode { background: linear-gradient(165deg, #e8f6ff 0%, #fffaf0 55%, #f
 /* A level: the bar, the prompt strip, the stage (the world draws here), the
    party row. The stage fills what is left and centres the play. */
 body.in-game .screen.town-play { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
-.town-prompt { min-height: 48px; margin: 0 0 12px; text-align: center; font-size: clamp(2rem, 9vw, 2.6rem); line-height: 1.3; }
+.town-prompt { font-weight: 800; min-height: 48px; margin: 0 0 12px; text-align: center; font-size: clamp(2rem, 9vw, 2.6rem); line-height: 1.3; }
 .town-stage { flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, 100%); align-content: safe center; }
 /* The level is finished: the stage's own big buttons (the yard's ▶, the band's ▶)
    answer nothing now, and beside the party's ▶ one looked like the other. */
@@ -6469,6 +6477,7 @@ body.in-game .screen.town-play { flex: 1 1 auto; display: flex; flex-direction: 
 .shp-tray { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .shp-piece { min-height: clamp(90px, 13vh, 130px); padding: 8px; border: none; border-radius: 20px; background: #fffdf6; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.14); }
 .shp-piece .pic, .shp-piece svg { display: block; width: 100%; max-width: 104px; height: auto; margin: 0 auto; }
+.shp-piece--pale { background: #b4c9ef; } /* a white wing on a white card is no shape at all */
 .shp-piece--away { visibility: hidden; }
 /* off the top and up again from below; off one side and in at the other */
 .shp-alive--launch .shp-page { animation: shpLaunch 2.2s ease-in-out; }

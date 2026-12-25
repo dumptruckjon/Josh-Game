@@ -47,7 +47,6 @@
   const BIT = { straw: "straw", banana: "banana", grape: "grape", egg: "yolk", milk: "splash", flour: "heap", mush: "shrooms", olive: "ring", scoop: "ball", choc: "choc", cherry: "cherry" };
   const VESSEL = { bowl: 0, batter: 1, pan: 2, dough: 3, sauce: 4, cheese: 5, baked: 6, board: 7, steam: 8, glass: 9 };
   const OLD_VESSEL = ["🥣", "🥣", "🍳", "🫓", "🍅", "🧀", "🍕", "🟫", "🍲", "🍨"];
-  const GRANDMA = 1; // her picture on the front door's sheet (tools/cover-art.py FRONT)
   const DISHES = ["", "salad", "pancakes", "pizza", "sundae", "dumplings"];
   // Where the k-th thing of n lies in a dish: [left %, top %, width %] of its middle.
   function spot(where, k, n) {
@@ -95,7 +94,7 @@
     const C = global.JoshContent, Art = global.JoshArt;
     const f = r.eaterPic ? null : C && C.FRIENDS && C.FRIENDS.find((x) => x.name === r.eater);
     if (f && Art && Art.friend) { try { return Art.friend(f.art); } catch (e) { /* fall back */ } }
-    if (r.eaterPic) return global.JoshToys ? global.JoshToys.cover("front", GRANDMA, r.eaterPic) : r.eaterPic;
+    if (r.eaterPic) return Art && Art.family ? Art.family(r.eater, r.eaterPic) : r.eaterPic; // (a portrait, as big in its card as the friends')
     return (f && f.emoji) || "🙂";
   }
 

@@ -92,6 +92,7 @@
     const placed = pic.parts.map(() => false);
     let k = 0, busy = false;
     const part = () => pic.parts[k];
+    const pale = (hex) => [1, 3, 5].every((i) => parseInt(hex.slice(i, i + 2), 16) > 215); // white on a white card
     function show() {
       draw(placed, k);
       const t = tray(part().k, api.rng);
@@ -99,6 +100,7 @@
         b.dataset.kind = t[i];
         // every piece wears the part's own colour: only the SHAPE tells them apart
         b.__pic.show(pieceFrame(t[i], part()));
+        b.classList.toggle("shp-piece--pale", pale(part().fill));
         b.setAttribute("aria-label", "A " + t[i]);
       });
       api.next(btns.find((b) => b.dataset.kind === part().k));

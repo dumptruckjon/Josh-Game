@@ -76,6 +76,13 @@ test("the front door's LAST door opens New Worlds: a door per world, each with i
     assert.ok(w.levels.length >= 3, w.id + ": a world starts with a few levels");
     await go("#town-" + w.id, "#screen-town-" + w.id);
     assert.equal(await page.locator("#screen-town-" + w.id + " .town-door--level").count(), w.levels.length, w.id + ": a door per level");
+    // its name lies on a white patch of its own: behind it is a shelf of books, a string of flags, an awning
+    const patch = await page.locator("#screen-town-" + w.id + " .town-title").evaluate((e) => {
+      const c = getComputedStyle(e), r = document.createRange(); r.selectNodeContents(e);
+      const t = r.getBoundingClientRect(), b = e.getBoundingClientRect();
+      return { bg: c.backgroundColor.match(/[\d.]+/g).map(Number), holds: t.left >= b.left - 1 && t.right <= b.right + 1 && t.top >= b.top - 4 && t.bottom <= b.bottom + 4 };
+    });
+    assert.ok(patch.bg.slice(0, 3).every((v) => v >= 240) && (patch.bg.length < 4 || patch.bg[3] >= 0.8) && patch.holds, w.id + ": the name is on its patch: " + JSON.stringify(patch));
   }
   await go("#town-home", "#screen-town-home");
   await page.locator("#screen-town-home .town-back").click();
@@ -352,6 +359,7 @@ test("🍳 Little Kitchen: every recipe is cooked exactly as its CARD says, serv
         plate: +document.querySelector("#screen-town-play .kit-eater__plate .pic").dataset.frame,
         inDish: [...document.querySelectorAll("#screen-town-play .kit-bit")].map((b) => b.dataset.food).reduce((o, f) => Object.assign(o, { [f]: (o[f] || 0) + 1 }), {}),
         face: !!document.querySelector("#screen-town-play .kit-eater__face svg"),
+        grandma: (document.querySelector("#screen-town-play .kit-eater__face .cover--family") || { dataset: {} }).dataset.cover,
         ticks: document.querySelectorAll("#screen-town-play .kit-step--done").length,
       }));
       assert.ok(r.happy && r.yum, `${id}: the friend is served and says yum`);
@@ -367,6 +375,7 @@ test("🍳 Little Kitchen: every recipe is cooked exactly as its CARD says, serv
       if (id === "dumplings") {
         const n = card[1].n;
         assert.deepEqual(zh.slice(0, n), ["一", "二", "三", "四", "五", "六"].slice(0, n), "the dumplings are counted in Chinese");
+        assert.equal(r.grandma, "2", "Grandma is her own portrait, as big in her card as the friends are (she was a small figure off the front door)");
         assert.ok(zh.includes("好吃！"), "Grandma says hao chi in a Chinese voice");
         assert.ok(said.some((x) => /Grandma says hao chi/.test(x)), "and what it means, in English");
       } else {
@@ -860,6 +869,9 @@ test("🧩 Shape Builder: every picture is built from its OWN parts in order, th
   }
   await spy();
   const TAG = { circle: "ellipse", triangle: "polygon", square: "rect", rectangle: "rect" };
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const lum = (c) => c.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
   for (const pic of SL.PICS) {
     await page.evaluate((id) => window.__TOWN.start("shapes", id, { seed: 4 }), pic.id);
     await page.waitForFunction((id) => { const s = window.__TOWN.state(); return s && s.level === id && !s.done; }, pic.id);
@@ -873,9 +885,12 @@ test("🧩 Shape Builder: every picture is built from its OWN parts in order, th
           frames: [...document.querySelectorAll("#screen-town-play .shp-piece .pic")].map((e) => +e.dataset.frame),
           hidden: now && [...document.querySelectorAll("#screen-town-play .shp-part--in")].some((e) => Number(getComputedStyle(e).zIndex) >= Number(getComputedStyle(now.closest(".shp-lines")).zIndex)),
           up: [...document.querySelectorAll("#screen-town-play .shp-part")].map((e) => getComputedStyle(e).visibility === "visible"),
+          card: getComputedStyle(document.querySelector("#screen-town-play .shp-piece")).backgroundColor,
           pieces: [...document.querySelectorAll("#screen-town-play .shp-piece")].map((b) => b.dataset.kind) };
       });
       const want = pic.parts[k];
+      const seen = contrast(rgb(want.fill), r.card.match(/[\d.]+/g).slice(0, 3).map(Number));
+      assert.ok(seen >= 1.4, `${pic.id} step ${k}: the piece can be seen on its card (${want.fill} on ${r.card}: ${seen.toFixed(2)}; the rocket's white wings were on white)`);
       assert.equal(r.rights, 1, `${pic.id} step ${k}: exactly one piece is right`);
       assert.equal(r.kind, want.k, `${pic.id} step ${k}: the right piece is the part that glows`);
       assert.equal(r.now, TAG[want.k], `${pic.id} step ${k}: the glowing slot is drawn as that shape`);

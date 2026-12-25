@@ -4589,6 +4589,28 @@ test("CI: installing browsers CANNOT hang — one owner, a timeout, and a retry"
     "the cache key must name the runner image, or browsers cached on one Ubuntu are restored onto another");
 });
 
+test("no shadow is cast by an <svg>: Safari paints it only where something else is being painted", () => {
+  // Seen in the real engine (2026-12): the wooden edge of Game Night's boards was cut off at
+  // the top and bottom of a tall board and at the sides of a wide one, and the edge of the last
+  // board stayed on the table. Chromium draws it well, so only the text can hold this. A shadow
+  // goes on the box round the drawing.
+  const js = SCRIPTS.concat("index.html", PAGES).map(read).join("\n");
+  const onSvg = new Set([...js.matchAll(/<svg[^>]*?class=\\?["']([^"'\\]+)/g)].flatMap((m) => m[1].split(/\s+/)).filter((c) => /^[a-z][\w-]+$/.test(c)));
+  assert.ok(onSvg.has("bn-svg") && onSvg.has("bn-domsvg"), "the classes our drawings wear were found: " + [...onSvg]);
+  let shadows = 0;
+  const bad = [];
+  for (const [, raw] of SHEETS) for (const m of raw.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (!/(^|[;\s])box-shadow\s*:\s*(?!none)/.test(m[2])) continue;
+    shadows++;
+    for (const sel of m[1].split(",")) {
+      const last = sel.trim().split(/[\s>+~]+/).pop().replace(/:{1,2}[\w-]+(\([^)]*\))?/g, "");
+      if (/^svg\b/.test(last) || (last.match(/\.[\w-]+/g) || []).some((c) => onSvg.has(c.slice(1)))) bad.push(sel.trim());
+    }
+  }
+  assert.ok(shadows > 100, "fixture: the shadows were read (" + shadows + ")");
+  assert.deepEqual(bad, [], "put the shadow on the box round the drawing");
+});
+
 test("CI: a change is REHEARSED on GitHub's machine: the pipeline's own steps, nothing published, nobody emailed", () => {
   // Twelve of eighteen pipelines were red in three days, each green on the machine it was
   // written on. The rehearsal is worth something only while it does what the pipeline does.

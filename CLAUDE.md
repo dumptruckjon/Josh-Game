@@ -17718,6 +17718,13 @@ helpers.js leaves out what was answered 304; a script answered 200 with nothing 
 shelf before its own change of screen had finished, and that change goes to the top. When every red says the same
 sentence, ask about the sentence first. To see what the live site does, imitate its SERVER here (an ETag and 304s), not only its files.
 
+**WHAT ONLY SAFARI'S ENGINE SHOWS (2026-12; PLAN_TOYS.md, part 46).** Photograph every world in real WebKit, not only his games. (1) **A
+`<canvas>` on a page that is hidden and shown again is BLANK there** until something draws on it: Josh's own door on the front page was an
+empty box, and every test read the canvas's dots, which were all still there. main.js touches every canvas of whatever is shown again. (2)
+**Never put a `box-shadow` on an `<svg>`**: Safari paints it only where something else repaints. Put it on the box round the drawing (a
+site test finds the others). (3) The fix for that pushed the writing pad past the page's side in Safari and nowhere else, so a change made
+FOR an engine has to be looked at IN it.
+
 **REHEARSE ON GITHUB'S MACHINE BEFORE PUSHING TO MAIN (owner, 2026-12: "I still get failed ci emails").** Twelve of eighteen
 pipelines were red in three days; every one had passed the whole suite here. So a finished commit goes to the `rehearse` branch
 first (`git push -f origin <sha>:refs/heads/rehearse`; rehearsal.yml), and to main only when both verdict lines say 0 red

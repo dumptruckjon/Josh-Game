@@ -772,6 +772,20 @@ Part 45, a picture where an emoji was only close (`dens` and `grow`, tools/toy-a
 - The animal he is asked about in the two "where does it live?" games is the question, and was 45px high. Fix the Pattern
   lies on ONE line however long it is: a pattern is read along.
 
+Part 46, every screen of his other worlds in Safari's own engine (44 boxes, 55 levels, 72 places, 18 pictures, Word Cards):
+
+- **POOPA's door was an EMPTY BOX once he had been anywhere**, and his own title, his story and the words on SPIT and BRUSH
+  were gone the second time he opened his game. Safari does not put a `<canvas>` back on the screen when the page it is on is
+  hidden and shown again; it paints nothing until something is drawn on it. main.js draws nothing on every canvas of whatever
+  is shown again, for every world.
+- **A shadow on an `<svg>` is cut off in Safari**: the boards' wooden edge came out in pieces, and an old one stayed on the
+  table. The shadow is on the box round the drawing now (boards, maps, dominoes, the Color Book's page, the writing pad), and a
+  test finds any drawing that casts one itself.
+- The moon hid the 36 he counts to: every number is drawn after the pictures. On Hundred Hop the ring round his square ran
+  through the numbers, and two-figure numbers lay on their square's edge.
+- Cookies hung out through the jar's glass (the test reads the glass off the picture); Grandma was a small figure in the kitchen;
+  white rocket wings lay on white cards; the names of New Worlds lay on the bookshelf.
+
 To add a game: write its line in `tools/tile-sheets.py`, put its id in the same place in
 `TILES` (toys.js), and run `python3 tools/tile-art.py bits --out /tmp/bits` (and
 `python3 tools/hole-art.py hbits --out /tmp/bits`), then

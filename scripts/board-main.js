@@ -2498,9 +2498,9 @@
     nimEl.style.setProperty("--jar-w", jarW + "px");
     nimEl.style.setProperty("--jar-h", jarH + "px");
     nimEl.style.setProperty("--take-h", row + "px");
-    // (a cookie is 1.25em and they stand 24% of the jar apart, so a cookie
-    // never pokes out of its place or the jar)
-    nimEl.style.fontSize = Math.round(Math.min(jarW, jarH) / 5.6) + "px";
+    // (a cookie is 1.25em and they stand 20% of the jar apart, so a cookie
+    // never pokes out of its place, or through the glass)
+    nimEl.style.fontSize = Math.round(Math.min(jarW, jarH) / 6.6) + "px";
     boardEl.style.width = w + "px";
     boardEl.style.height = h + "px";
     boardEl.style.left = "0px";
@@ -2511,7 +2511,7 @@
   function nimView() { const st = game.st; return { cookies: st.cookies, jar: st.jar, going: 0, gold: false }; }
   // where cookie k sits in the jar: four a row, filled from the bottom, the
   // golden one (k = 0) at the bottom, so it is the last one left
-  function cookieAt(k) { const row = Math.floor(k / 4), col = k % 4; return { x: 14 + col * 24, y: 86 - row * 24 }; }
+  function cookieAt(k) { const row = Math.floor(k / 4), col = k % 4; return { x: 19.4 + col * 20.4, y: 86 - row * 22 }; }
   function paintNim() {
     if (!game || game.board.game !== "nim" || !game.cv) return;
     const v = game.cv, st = game.st;

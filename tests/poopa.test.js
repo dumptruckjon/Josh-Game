@@ -5,7 +5,7 @@
 
 const { test, before, after } = require("node:test");
 const assert = require("node:assert");
-const { startServer, launchBrowser } = require("./helpers");
+const { startServer, launchBrowser, decodePng } = require("./helpers");
 
 let server, browser, context, page, cdp, baseURL;
 const pageErrors = [];
@@ -328,6 +328,43 @@ test("his drawings really move and really are drawn: the page changes from beat 
       const busy = await p.evaluate(() => { let n = 0; const g = window.__POOPA.stage(); g.turn(() => { n++; }); return { busy: g.busy(), n }; });
       assert.deepEqual(busy, calm ? { busy: false, n: 1 } : { busy: true, n: 0 });
       await p.close();
+    }
+  } finally { await ctx.close(); }
+});
+
+test("his drawings are there AGAIN when he comes back: the front door, his title page, the words on the pads", async () => {
+  // Safari keeps a canvas and paints nothing of it once its page was hidden and shown (seen in
+  // the real engine, 2026-12: the door was an empty box after any game). Chromium paints it
+  // either way, so two things are asked: the same dots as before, and (what makes Safari paint)
+  // that every drawing on the page was drawn on as the page came back.
+  const ctx = await browser.newContext({ viewport: { width: 402, height: 778 }, reducedMotion: "reduce" }), p = await ctx.newPage();
+  try {
+    await p.addInitScript(() => {
+      window.__touched = new Set();
+      const real = CanvasRenderingContext2D.prototype.fillRect;
+      CanvasRenderingContext2D.prototype.fillRect = function (...a) { window.__touched.add(this.canvas); return real.apply(this, a); };
+    });
+    await p.goto(baseURL);
+    await p.waitForFunction(() => document.querySelectorAll("#start-poopa canvas").length === 4);
+    const places = [["", "#screen-start", "#start-poopa", 4], ["#poopa-home", "#screen-poopa-home", ".poopa-title", 3], ["#poopa-play", "#screen-poopa-play", ".poopa-pads", 2]];
+    for (const [hash, screen, part, least] of places) {
+      const show = async () => { await p.evaluate((h) => { location.hash = h; }, hash); await p.locator(screen).waitFor({ state: "visible" }); };
+      await show();
+      await p.waitForFunction(([q, n]) => document.querySelectorAll(q + " canvas").length >= n, [screen, least]);
+      await p.waitForTimeout(400);
+      const box = p.locator(screen + " " + part).first(), was = decodePng(await box.screenshot());
+      await p.evaluate(() => { location.hash = "#cat-numbers"; });
+      await p.locator("#screen-cat-numbers").waitFor({ state: "visible" });
+      await p.evaluate(() => window.__touched.clear());
+      await show();
+      await p.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+      const missed = await p.evaluate((q) => [...document.querySelectorAll(q + " canvas")].filter((c) => !window.__touched.has(c)).map((c) => c.className || c.parentElement.className), screen);
+      assert.deepEqual(missed, [], `${screen}: a drawing nobody drew on again is one Safari leaves out`);
+      const now = decodePng(await box.screenshot());
+      let off = 0, ink = 0;
+      for (let y = 0; y < was.h; y++) for (let x = 0; x < was.w; x++) { const a = was.px(x, y), b = now.px(x, y); if (a.some((v, i) => Math.abs(v - b[i]) > 40)) off++; if (a[0] + a[1] + a[2] < 300) ink++; }
+      assert.ok(ink > 150, `fixture: ${screen} has his drawing on it (${ink} dark dots)`);
+      assert.ok(off < ink * 0.05, `${screen}: it looks as it did (${off} dots changed, ${ink} drawn)`);
     }
   } finally { await ctx.close(); }
 });

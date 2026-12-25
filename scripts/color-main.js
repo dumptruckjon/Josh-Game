@@ -477,6 +477,7 @@
       const side = Math.max(0, Math.floor(Math.min(fw, fh)));
       svg.style.width = side + "px";
       svg.style.height = side + "px";
+      holder.style.setProperty("--page", side + "px");
       return;
     }
     // as wide as the field, but on a short wide field (a phone on its side) no

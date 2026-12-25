@@ -133,8 +133,21 @@
         }
       }
     }
-    // 3. …and every number sits on TOP of them, on a white disc, so a line
-    // crossing a square never hides which square it is
+    // 3. the pictures: the start, the finish, each jump's foot, each landmark
+    const a = centre(board, 1), z = centre(board, board.size);
+    if (skip) {
+      s += emojiAt(skip.from, a.x + 16, a.y + 34, 40);
+      s += emojiAt(skip.to, z.x + 16, z.y + 34, 44);
+      // each star pad wears its ⭐ (a turn that ends there earns one)
+      for (let n = 2; n < board.size; n++) if ((board.starAt || []).indexOf(L.labelOf(board, n)) >= 0) { const q = centre(board, n); s += emojiAt("⭐", q.x + 18, q.y + 34, 34); }
+    } else {
+      s += emojiAt(moon ? "🌍" : "🏁", a.x + 10, a.y + 14, 46);
+      s += emojiAt(moon ? "🌙" : "🎂", z.x + 11, z.y + 21, 54);
+      if (moon) for (const j of board.jumps) { const p = centre(board, j.from); s += emojiAt(j.kind === "boost" ? "🚀" : "☄️", p.x + 6, p.y + 12, j.kind === "boost" ? 44 : 42); }
+      else for (const l of board.landmarks || []) { const p = centre(board, l.at); s += emojiAt(l.pic, p.x + 9, p.y + 19, 48); }
+    }
+    // 4. …and every number sits on TOP of it all, on a white disc, so neither a line
+    // crossing a square nor the moon in one hides which square it is
     for (let n = 1; n <= board.size; n++) {
       const c = L.cellOf(board, n), x = c.col * CELL, y = (board.rows - 1 - c.row) * CELL;
       if (skip) {
@@ -146,22 +159,6 @@
       }
       s += '<circle cx="' + (x + 24) + '" cy="' + (y + 24) + '" r="17" fill="#ffffff" stroke="rgba(0,0,0,0.25)" stroke-width="1.5"/>';
       s += '<text x="' + (x + 24) + '" y="' + (y + 32) + '" text-anchor="middle" font-size="' + (n > 99 ? 16 : 22) + '" font-weight="800" fill="#1d1d3b">' + n + "</text>";
-    }
-    // 4. the pictures: the start, the finish, each jump's foot, each landmark
-    const a = centre(board, 1), z = centre(board, board.size);
-    if (skip) {
-      s += emojiAt(skip.from, a.x + 16, a.y + 34, 40);
-      s += emojiAt(skip.to, z.x + 16, z.y + 34, 44);
-      // each star pad wears its ⭐ (a turn that ends there earns one)
-      for (let n = 2; n < board.size; n++) if ((board.starAt || []).indexOf(L.labelOf(board, n)) >= 0) { const q = centre(board, n); s += emojiAt("⭐", q.x + 18, q.y + 34, 34); }
-      return s + "</svg>";
-    }
-    s += emojiAt(moon ? "🌍" : "🏁", a.x + 10, a.y + 14, 46);
-    s += emojiAt(moon ? "🌙" : "🎂", z.x + 8, z.y + 14, 58);
-    if (moon) {
-      for (const j of board.jumps) { const p = centre(board, j.from); s += emojiAt(j.kind === "boost" ? "🚀" : "☄️", p.x + 6, p.y + 12, j.kind === "boost" ? 44 : 42); }
-    } else {
-      for (const l of board.landmarks || []) { const p = centre(board, l.at); s += emojiAt(l.pic, p.x + 6, p.y + 14, 50); }
     }
     return s + "</svg>";
   }
@@ -182,9 +179,10 @@
       // (the one three-digit number, 100, is set TIGHTER rather than smaller:
       // at 26 real WebKit drew it 9px tall on a 360x640 phone, under the
       // readable floor; at the others' 34 with -4 tracking it is their height
-      // and still fits its square)
+      // and still fits its square). Two figures start a little further in: at one
+      // figure's place they lay ON the square's edge, and under the ring round it.
       const big = n > 99;
-      s += '<text class="bn-num" data-n="' + n + '" x="' + (x + (big ? 34 : 27)) + '" y="' + (y + 37) + '" text-anchor="middle" font-size="34"' + (big ? ' letter-spacing="-4"' : "") + ' font-weight="900" fill="' + (tens ? "#6b4700" : "#1d1d3b") + '">' + n + "</text>";
+      s += '<text class="bn-num" data-n="' + n + '" x="' + (x + (big ? 40 : n > 9 ? 34 : 27)) + '" y="' + (y + 37) + '" text-anchor="middle" font-size="34"' + (big ? ' letter-spacing="-4"' : "") + ' font-weight="900" fill="' + (tens ? "#6b4700" : "#1d1d3b") + '">' + n + "</text>";
     }
     const z = centre(board, board.size);
     s += emojiAt("🎉", z.x + 16, z.y + 38, 40);

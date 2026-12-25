@@ -2244,8 +2244,23 @@ test("💯 on the hundred chart a token never covers its square's number, and a 
     const covered = [...document.querySelectorAll(".bn-num")].filter((m) => hit(m.getBoundingClientRect())).map((m) => m.dataset.n);
     const ringOnSquare = Math.abs((k.left + k.right) / 2 - (cell.left + cell.right) / 2) < 2 && Math.abs((k.top + k.bottom) / 2 - (cell.top + cell.bottom) / 2) < 2;
     const seeThrough = getComputedStyle(t).backgroundColor === "rgba(0, 0, 0, 0)";
-    return { n, ov: covered.length > 0 || !ringOnSquare || !seeThrough, covered, ringOnSquare, seeThrough, face: f.width };
+    // …and the ring itself (its border, and the glow round it) runs through no number either
+    const cs = getComputedStyle(t), ring = cs.borderTopColor !== "rgba(0, 0, 0, 0)" || cs.boxShadow !== "none";
+    const w = parseFloat(cs.borderTopWidth), out = Math.max(0, ...[...cs.boxShadow.matchAll(/0px 0px 0px ([\d.]+)px/g)].map((m) => +m[1]));
+    const cut = ring ? [...document.querySelectorAll(".bn-num")].filter((m) => { const a = m.getBoundingClientRect(); // the figures' own ink: a line's box is taller
+      const i = { left: a.left, right: a.right, top: a.top + a.height * 0.2, bottom: a.bottom - a.height * 0.2 };
+      const inside = i.left >= k.left + w && i.right <= k.right - w && i.top >= k.top + w && i.bottom <= k.bottom - w;
+      return !inside && i.left < k.right + out && i.right > k.left - out && i.top < k.bottom + out && i.bottom > k.top - out; }).map((m) => m.dataset.n) : [];
+    return { n, ov: covered.length > 0 || cut.length > 0 || !ringOnSquare || !seeThrough, covered, cut, ring, ringOnSquare, seeThrough, face: f.width };
   }));
+  // both on the start square, as every game begins: one ring (whose turn it is), two faces side by side
+  await startGame("hundred", "dad", false, 5, 0);
+  const both = await gap();
+  assert.deepEqual(both.map((x) => x.n), ["1", "1"], "fixture: both stand on 1");
+  assert.equal(both.filter((x) => x.ring).length, 1, "on one square only the one whose turn it is wears a ring");
+  for (const x of both) assert.ok(!x.ov, `both on 1: ${JSON.stringify(x)}`);
+  assert.ok(await page.evaluate((x) => window.__BOARD.load("hundred", x), s), "fixture: the game loads again");
+  await page.waitForTimeout(450);
   for (const x of await gap()) assert.ok(!x.ov, `the token on ${x.n}: ${JSON.stringify(x)}`);
   // 18 + 2 = 20: a tens square, and its star is popped and lands on his pad
   await page.locator(".bn-pad--0").click();
@@ -4337,6 +4352,26 @@ test("🍪 a whole Cookie Jar against the computer: three big takes (never more 
   assert.equal(d0.cookies, 7, "…and holds seven");
   assert.ok(d0.goldAtBottom, "the golden cookie is at the bottom: the last one left");
   assert.ok(d0.takes.every((t) => !t.hint), "nothing glows once he has been shown how");
+  // …and every cookie is IN the jar: there is glass behind both its sides (they hung out through the walls)
+  const glass = () => page.evaluate(async () => {
+    const T = window.JoshToys, im = new Image(); im.src = T.srcOf("gnjar"); await im.decode();
+    const c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
+    const x = c.getContext("2d"); x.drawImage(im, 0, 0);
+    const j = document.querySelector(".bn-jar").getBoundingClientRect();
+    const at = (px, py) => x.getImageData(Math.floor((px - j.left) / j.width * im.width), Math.floor((py - j.top) / j.height * im.height), 1, 1).data[3];
+    return { wall: at(j.left + 2, (j.top + j.bottom) / 2), cookies: [...document.querySelectorAll(".bn-jar .bn-cookie")].map((k) => { const r = k.getBoundingClientRect(), y = (r.top + r.bottom) / 2; return [at(r.left, y), at(r.right - 1, y), at((r.left + r.right) / 2, r.bottom - 1)]; }) };
+  });
+  const was = page.viewportSize();
+  try {
+    for (const [w, h] of [[402, 778], [320, 568], [844, 390]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForTimeout(200);
+      const g = await glass();
+      assert.ok(g.wall < 20, "fixture: beside the glass there is nothing in the picture");
+      assert.equal(g.cookies.length, 7);
+      for (const k of g.cookies) assert.ok(k.every((a) => a > 90), `${w}x${h}: a cookie is inside the glass (${k})`);
+    }
+  } finally { await page.setViewportSize(was); await page.waitForTimeout(200); }
   // a doubled tap is ONE take (the hammer's echo)
   await page.locator('.bn-take button.bn-takeb[data-n="1"]').dblclick();
   await page.waitForFunction(() => window.__BOARD.state().turn === 1 || window.__BOARD.state().cookies !== 7, null, { timeout: 5000 });
