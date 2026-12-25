@@ -4546,6 +4546,114 @@ test("🏆 a cup is KEPT: a new game on the shelf does not take it away, leaving
   }
 }));
 
+// His other worlds have sets of their own to finish. Each one here: what is written in its save
+// so that ONE is missing, how that last one is played, and where its cup then stands.
+const CUP_WORLDS = [
+  { key: "hole:town", home: "hole-home", stands: ".hole-land", label: /^Home Town, 12 of 12 places eaten, gold cup$/, play: async (p) => {
+    await go(p, "hole-play"); await p.evaluate(() => window.__HOLE.autoplay(60 * 200, { until: "win" }));
+  } },
+  { key: "jig:all", home: "jig-home", stands: ".cup-stand", label: /^All the puzzles, gold cup$/, play: async (p) => {
+    await go(p, "jig-play"); await p.waitForFunction(() => { const s = window.__JIG.state(); return s && s.ready; });
+    await p.waitForTimeout(450); // (the tap that opened it is over)
+    const at = await p.evaluate(() => { const i = window.__JIG.state().tray.find((v) => v != null); return [window.__JIG.slot(i), window.__JIG.spot(i)]; });
+    await p.touchscreen.tap(at[0].x, at[0].y); await p.waitForTimeout(450); await p.touchscreen.tap(at[1].x, at[1].y);
+  } },
+  { key: "seek:all", home: "seek-home", stands: ".cup-stand", label: /^Every place, gold cup$/, play: async (p) => {
+    await go(p, "seek-play"); await p.waitForFunction(() => window.__SEEK.run());
+    await p.evaluate(() => { const S = window.__SEEK; S.items().forEach((it, i) => { if (it.role === "find" || it.role === "buddy") S.markForTest(i); }); const h = S.items().findIndex((it) => it.holds); if (h >= 0) S.markForTest(h); });
+  } },
+  { key: "color:numbers", home: "color-home", stands: ".color-shelf", label: /^Color by number, gold cup$/, play: async (p) => {
+    await go(p, "color-play"); await p.waitForTimeout(450);
+    for (let i = 0; i < 60; i++) {
+      const at = await p.evaluate(() => { const C = window.__COLOR, s = C.state(); if (!s || s.free) return null; const t = C.todo().find((x) => x.n === s.sel); return t ? C.pointOf(t.i) : 0; });
+      if (at === null) return;
+      if (at) await p.touchscreen.tap(at.x, at.y);
+      await p.waitForTimeout(400);
+    }
+  } },
+  { key: "town:dig", home: "town-home", stands: ".town-door", label: /^Dig Site, 4 of 4 done, gold cup$/, play: async (p) => {
+    await p.evaluate(() => window.__TOWN.start("dig", "hole"));
+    await p.waitForFunction(() => { const s = document.querySelector("#screen-town-play"); if (s.dataset.done === "1") return true; const e = [...s.querySelectorAll("[data-correct]")].find((x) => x.getClientRects().length); if (e) e.click(); return false; }, null, { polling: 120, timeout: 30000 });
+  } },
+];
+const allButOne = (p) => p.evaluate(() => {
+  const but = (l, x) => Object.fromEntries(l.filter((k) => k !== x).map((k) => [k, 1])), put = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+  const land = window.HoleData.LANDS[0].places; put("josh-gobble-v1", { v: 1, done: Object.fromEntries(land.slice(1).map((k) => [k, true])), demo: true, last: land[0] });
+  const jig = window.JigData.PUZZLES, j = jig[0]; put("josh-jig-v1", { v: 1, stars: but(jig.map((x) => x.id), j.id), runs: { [j.id]: Array.from({ length: j.cols * j.rows - 1 }, (_, i) => i) }, demo: true, last: j.id });
+  const seek = window.SeekData.PLACES.map((x) => x.id); put("josh-seek-v1", { v: 1, stars: but(seek, seek[0]), last: seek[0] });
+  const on = window.ColorData.PAGES.filter((x) => x.shelf === "numbers").map((x) => x.id); put("josh-color-v1", { v: 1, stars: but(on, on[0]), demo: true, last: on[0] });
+  put("josh-town-v1", { v: 1, stars: but(window.__TOWN.worlds().find((w) => w.id === "dig").levels.map((l) => "dig/" + l), "dig/hole") });
+});
+const standing = (p) => p.evaluate(() => [...document.querySelectorAll(".screen:not([hidden]) .tile__cup")].map((b) => {
+  const host = b.parentNode, pic = b.querySelector(".cover__new"), r = b.getBoundingClientRect(), h = host.getBoundingClientRect();
+  return { key: host.dataset.cup, cls: "." + [...host.classList].join("."), label: host.getAttribute("aria-label"), landing: b.classList.contains("is-landing"), painted: !!pic && getComputedStyle(pic).backgroundImage.startsWith("url("), inside: r.width >= 40 && r.right <= h.right + 1 && r.left >= h.left - 1 && r.right <= innerWidth };
+}));
+
+test("🏆 his other worlds have gold cups too: the last place of a land, the last puzzle, the last picture, the last page of a shelf, the last level of a world — at its party, once, and then it stands where he can see it", onNewPhone(async (page) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await allButOne(page);
+  await page.reload({ waitUntil: "load" });
+  await page.evaluate(() => { localStorage.setItem("josh-muted", "0"); window.JoshAudio.isMuted = () => false; window.__said = []; window.JoshAudio.say = (t) => window.__said.push(t); });
+  for (const w of CUP_WORLDS) {
+    await go(page, w.home);
+    assert.deepEqual(await standing(page), [], w.key + ": one short, no cup yet");
+    await page.evaluate(() => { window.__said.length = 0; });
+    await w.play(page);
+    await page.waitForSelector(".screen:not([hidden]) > .win-sticker--cup.is-here", { timeout: 12000 });
+    await page.waitForTimeout(700);
+    const v = await page.evaluate(() => {
+      const el = document.querySelector(".win-sticker--cup"), a = el.getBoundingClientRect(), pic = el.querySelector(".cover__new"), q = pic.getBoundingClientRect();
+      return { fits: q.left >= 0 && q.right <= innerWidth && q.top >= 62 && a.bottom <= innerHeight - 34, w: q.width, tap: !document.elementFromPoint(a.left + a.width / 2, a.top + a.height / 2).closest(".win-sticker"), painted: getComputedStyle(pic).backgroundImage.startsWith("url("),
+        top: Number(getComputedStyle(el).zIndex), n: document.querySelectorAll(".win-sticker").length, name: el.querySelector(".win-sticker__name").textContent, said: window.__said.filter((t) => /gold cup/i.test(t)) };
+    });
+    assert.ok(v.fits && v.w > 180 && v.tap && v.painted, w.key + ": big, whole, and in nobody's way: " + JSON.stringify(v));
+    assert.deepEqual([v.n, v.name, v.said], [1, "Gold cup!", ["You finished every one! You get a gold cup!"]], w.key);
+    await page.waitForFunction(() => !document.querySelector(".win-sticker"), null, { timeout: 6000 });
+    await go(page, w.home);
+    await settles(async () => { const s = await standing(page); return s.length === 1 && s[0].painted; }, true, w.key + ": it stands there, painted");
+    const [c] = await standing(page);
+    assert.deepEqual([c.key, c.landing], [w.key, true], w.key + ": it lands on its own place: " + JSON.stringify(c));
+    assert.ok(c.cls.includes(w.stands) && w.label.test(c.label), w.key + ": and says so: " + JSON.stringify(c));
+    await page.evaluate(() => { location.hash = ""; }); await go(page, w.home);
+    const [d] = await standing(page);
+    assert.deepEqual([d.landing, d.inside, d.label], [false, true, c.label], w.key + ": the next time it simply stands, inside its place");
+  }
+  // a second time through the last puzzle brings no second cup
+  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("josh-jig-v1")), j = window.JigData.PUZZLES[0]; s.runs[j.id] = Array.from({ length: j.cols * j.rows - 1 }, (_, i) => i); s.last = j.id; localStorage.setItem("josh-jig-v1", JSON.stringify(s)); });
+  await page.reload({ waitUntil: "load" });
+  await CUP_WORLDS[1].play(page);
+  await page.waitForSelector(".jig-party:not([hidden])"); await page.waitForTimeout(4200);
+  assert.equal(await page.locator(".win-sticker").count(), 0, "one set, one cup");
+  // Each reset takes its own cups and no others: first his stars at home, then each world's
+  const kept = () => page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("josh-cups") || "{}")).sort().join(" "));
+  const all = CUP_WORLDS.map((w) => w.key).sort();
+  assert.equal(await kept(), all.join(" "));
+  await go(page, "home");
+  await page.locator("#reset-stars").tap(); await page.locator(".gate__input").fill("reset"); await page.locator(".gate__ok").tap();
+  await page.waitForTimeout(300);
+  assert.equal(await kept(), all.join(" "), "his stars are another world's business");
+  for (const [w, hook] of [["hole", "__HOLE"], ["jig", "__JIG"], ["seek", "__SEEK"], ["color", "__COLOR"], ["town", "__TOWN"]]) {
+    await page.evaluate((h) => window[h].reset(), hook);
+    all.splice(all.findIndex((k) => k.startsWith(w + ":")), 1);
+    assert.equal(await kept(), all.join(" "), w + ": its own cup, and only that one");
+    await go(page, w + "-home");
+    assert.deepEqual(await standing(page), [], w + ": gone from its page too");
+  }
+}));
+
+test("🏆 he walks off with the cup still in the air: nothing hangs over the screen he comes back to, and it stands in its place all the same", onNewPhone(async (page) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await allButOne(page);
+  await page.reload({ waitUntil: "load" });
+  for (const w of CUP_WORLDS) {
+    await w.play(page);
+    await page.waitForSelector(".screen:not([hidden]) > .win-sticker--cup.is-here", { timeout: 12000 });
+    await go(page, w.home);
+    assert.equal(await page.locator(".win-sticker").count(), 0, w.key + ": it left with the party");
+    assert.deepEqual((await standing(page)).map((x) => [x.key, x.landing]), [[w.key, true]], w.key);
+  }
+}));
+
 test("⭐ a grown-up's reset leaves no new stickers behind, and never touches Grandma's", onNewPhone(async (page) => {
   for (const id of ["odd-one-out", "hl-riddle"]) assert.ok(await winNow(page, id), id);
   await go(page, "home");

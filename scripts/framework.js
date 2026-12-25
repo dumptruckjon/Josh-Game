@@ -503,7 +503,7 @@
     // HIS FIRST WIN OF A GAME HAS A STICKER IN IT, and he sees it: it pops up over the
     // buddy's cheer, stays a moment, and flies into 🏠, where the book is. It takes
     // no tap and holds nothing up: Again works all the while, and takes it away.
-    function dropSticker() { screen.querySelectorAll(".win-sticker").forEach((n) => n.remove()); }
+    const dropSticker = () => { if (global.JoshStickers) global.JoshStickers.drop(screen); };
     // (And when that win was the last game on its shelf, the shelf's gold cup after it.)
     function showSticker() {
       const ST = global.JoshStickers;
@@ -514,29 +514,8 @@
         jumpIn(ST.cup(def, zh ? HL.GOLD_CUP : "Gold cup!"), zh ? HL.GOLD_CUP_SAY : "You won every game on this shelf! You get a gold cup!", [523.25, 659.25, 784, 1046.5], 300, 2600);
       });
     }
-    function jumpIn(s, say, tune, wait, stay, then) {
-      const ST = global.JoshStickers, done = () => { if (then && live()) then(); };
-      screen.appendChild(s);
-      if (global.JoshToys && global.JoshToys.wear) global.JoshToys.wear(s);
-      let waits = 10; // its picture is nearly always here; on a slow day it gets two more seconds, and then the book has it anyway
-      const up = () => {
-        if (!live()) { s.remove(); return; }
-        if (!ST.painted(s)) { if (waits--) api.later(up, 200); else { s.remove(); done(); } return; }
-        s.classList.add("is-here");
-        tune.forEach((f, k) => {
-          const play = () => cue(() => { A.tone(f, { duration: k === tune.length - 1 ? 0.4 : 0.18, gain: 0.18 }); });
-          if (k) api.later(play, k * 110); else play();
-        });
-        sayLive(say);
-        api.later(() => {
-          const a = s.getBoundingClientRect(), b = homeBtn.getBoundingClientRect();
-          s.style.setProperty("--to-x", Math.round(b.left + b.width / 2 - a.left - a.width / 2) + "px");
-          s.style.setProperty("--to-y", Math.round(b.top + b.height / 2 - a.top - a.height / 2) + "px");
-          s.classList.add("is-off");
-          api.later(() => { s.remove(); homeBtn.classList.remove("is-given"); void homeBtn.offsetWidth; homeBtn.classList.add("is-given"); done(); }, 620);
-        }, stay);
-      };
-      api.later(up, wait);
+    function jumpIn(s, words, tune, wait, stay, then) {
+      global.JoshStickers.jumpIn(s, { on: screen, to: homeBtn, words, tune, wait, stay, then, live, later: api.later, say: sayLive, tone: (f, o) => cue(() => { A.tone(f, o); }) });
     }
 
     // THE FRIEND WHO JUMPED IN STAYS where the board has left him room: a game that ends

@@ -365,8 +365,18 @@
     if (n) all[key] = Math.max(n, all[key] || 0); else delete all[key];
     try { if (Object.keys(all).length) localStorage.setItem(CUPS_KEY, JSON.stringify(all)); else localStorage.removeItem(CUPS_KEY); } catch (e) { /* ignore */ }
   }
+  // HIS OTHER WORLDS have sets of their own to finish: a land of Gobble Hole, one of the
+  // New Worlds, a shelf of the Color Book, all the puzzles, all of Seek & Find. Each world
+  // says how far along one of its sets is (`cupSets("hole", (id) => ({ won, all }))`), and
+  // its cup is kept under "hole:town". Everything else about a cup is the same.
+  const SETS = {};
+  function cupSets(world, count) { SETS[world] = count; }
+  const worldOf = (key) => (key.indexOf(":") > 0 ? key.slice(0, key.indexOf(":")) : "");
+
   // How far along a shelf is, asked of the games that are on it now.
   function shelf(key) {
+    const w = worldOf(key);
+    if (w) return SETS[w] ? SETS[w](key.slice(w.length + 1)) : { won: 0, all: 0 };
     const on = (global.JoshGames || []).filter((g) => shelfOf(g) === key);
     return { won: on.filter((g) => isWon(g.id)).length, all: on.length };
   }
@@ -378,27 +388,68 @@
     keepCup(key, 1);
     return true;
   }
-  // Asked once, at the party of the win that finished the shelf.
-  function cupNow(def) {
-    const key = shelfOf(def);
+  // Asked once, at the party of the win that finished the shelf (`it`: the game, or the
+  // key of a set in another world).
+  const keyOf = (it) => (typeof it === "string" ? it : shelfOf(it));
+  function cupNow(it) {
+    const key = keyOf(it);
     if (!hasCup(key) || cups()[key] !== 1) return false;
     keepCup(key, 2);
     return true;
   }
   const cupPic = (key) => "cup:" + (herShelf(key) ? 1 : 0);
   // The cup itself, big, the way a sticker is shown.
-  function cup(def, words) {
-    const el = prize(def, words);
+  function cup(it, words) {
+    const el = prize({ id: "" }, words);
     el.classList.add("win-sticker--cup");
-    el.querySelector(".win-sticker__pic").dataset.pic = cupPic(shelfOf(def));
+    el.querySelector(".win-sticker__pic").dataset.pic = cupPic(keyOf(it));
     return el;
   }
-  // On the tile of every shelf that has one. `arrive`: his home has just been opened, and
+  // (A screen that is left, or starts over, takes a prize that was still in the air with it.)
+  function drop(screen) { if (screen) screen.querySelectorAll(".win-sticker").forEach((n) => n.remove()); }
+  // A PRIZE JUMPS IN over the party, waits, and flies into the button that leads to where it
+  // is kept (`to`). It takes no tap and holds nothing up. The screen it is on hands in its
+  // own timers and voice (`live`, `later`, `say`, `tone`), so it ends with that screen.
+  function jumpIn(s, o) {
+    const done = () => { if (o.then && o.live()) o.then(); };
+    o.on.appendChild(s);
+    if (global.JoshToys && global.JoshToys.wear) global.JoshToys.wear(s);
+    let waits = 10; // its picture is nearly always here; on a slow day it gets two more seconds, and then the book has it anyway
+    const up = () => {
+      if (!o.live()) { s.remove(); return; }
+      if (!painted(s)) { if (waits--) o.later(up, 200); else { s.remove(); done(); } return; }
+      s.classList.add("is-here");
+      o.tune.forEach((f, k) => {
+        const play = () => o.tone(f, { duration: k === o.tune.length - 1 ? 0.4 : 0.18, gain: 0.18 });
+        if (k) o.later(play, k * 110); else play();
+      });
+      o.say(o.words);
+      o.later(() => {
+        const a = s.getBoundingClientRect(), b = o.to.getBoundingClientRect();
+        s.style.setProperty("--to-x", Math.round(b.left + b.width / 2 - a.left - a.width / 2) + "px");
+        s.style.setProperty("--to-y", Math.round(b.top + b.height / 2 - a.top - a.height / 2) + "px");
+        s.classList.add("is-off");
+        o.later(() => { s.remove(); o.to.classList.remove("is-given"); void o.to.offsetWidth; o.to.classList.add("is-given"); done(); }, 620);
+      }, o.stay);
+    };
+    o.later(up, o.wait);
+  }
+  // The cup of a set in one of his other worlds: at the party of the win that finished it.
+  // `o`: the screen (`on`), its way out (`to`), its timers and voice, and the words to say.
+  const CUP_TUNE = [523.25, 659.25, 784, 1046.5];
+  function giveCup(key, o) {
+    if (!o.live() || !cupNow(key)) return false;
+    o.later(() => { if (o.live() && !calm() && global.JoshEffects) try { global.JoshEffects.confetti({ count: 160 }); } catch (e) { /* no confetti */ } }, o.wait);
+    jumpIn(cup(key, "Gold cup!"), Object.assign({ words: "You finished every one! You get a gold cup!", tune: CUP_TUNE, stay: 2600 }, o));
+    return true;
+  }
+  // On the tile of every shelf that has one, and on whatever stands for a set in another
+  // world (`data-cup`: a door, a heading). `arrive`: that page has just been opened, and
   // a cup that was never seen there lands on its tile now.
   function paintCups(root, arrive) {
     let late = 0;
-    (root || document).querySelectorAll(".tile--cat[data-cat]").forEach((tile) => {
-      const key = tile.dataset.cat, has = hasCup(key);
+    (root || document).querySelectorAll(".tile--cat[data-cat], [data-cup]").forEach((tile) => {
+      const key = tile.dataset.cup || tile.dataset.cat, has = hasCup(key);
       let b = tile.querySelector(".tile__cup");
       if (!has) { if (b) b.remove(); }
       else if (!b) {
@@ -407,8 +458,8 @@
         b.dataset.pic = cupPic(key); b.textContent = "🏆";
         tile.appendChild(b);
       }
-      if (!tile.dataset.name) tile.dataset.name = tile.getAttribute("aria-label");
-      tile.setAttribute("aria-label", tile.dataset.name + (!has ? "" : herShelf(key) ? "，金奖杯" : ", gold cup"));
+      const name = (tile.getAttribute("aria-label") || "").replace(/，金奖杯$|, gold cup$/, ""); // (a door says how many are done, and that changes)
+      tile.setAttribute("aria-label", name + (!has ? "" : herShelf(key) ? "，金奖杯" : ", gold cup"));
       if (!b) return;
       b.classList.remove("is-landing");
       if (has && arrive && cups()[key] !== 3) {
@@ -443,8 +494,9 @@
       });
     } };
   }
-  // The grown-ups' reset of his stars takes his cups too, and leaves hers.
-  function clearCups() { Object.keys(cups()).forEach((k) => { if (!herShelf(k)) keepCup(k, 0); }); paintCups(); }
+  // A grown-ups' reset takes the cups of what it resets and no others: his stars, his own
+  // shelves (hers stay); one of his other worlds, that world's.
+  function clearCups(world) { Object.keys(cups()).forEach((k) => { if (world ? worldOf(k) === world : !worldOf(k) && !herShelf(k)) keepCup(k, 0); }); paintCups(); }
 
-  global.JoshStickers = { artFor, meter, slot, prize, painted, paintNew, open, cup, cupNow, hasCup, paintCups, cupShelf, clearCups };
+  global.JoshStickers = { artFor, meter, slot, prize, painted, paintNew, open, cup, cupNow, cupSets, giveCup, jumpIn, drop, hasCup, paintCups, cupShelf, clearCups };
 })(typeof window !== "undefined" ? window : globalThis);

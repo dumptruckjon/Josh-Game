@@ -227,7 +227,8 @@
     timers.add(id);
     return id;
   }
-  function clearLater() { for (const id of timers) global.clearTimeout(id); timers.clear(); }
+  // (and a gold cup still in the air goes with them)
+  function clearLater() { for (const id of timers) global.clearTimeout(id); timers.clear(); if (global.JoshStickers) global.JoshStickers.drop(play); }
 
   // ---- Screens --------------------------------------------------------------
   let home = null, land = null, play = null, field = null, canvas = null, render = null, hand = null;
@@ -290,6 +291,7 @@
       b.type = "button";
       b.className = "hole-land tap";
       b.dataset.land = ld.id;
+      b.dataset.cup = "hole:" + ld.id; // every place in it eaten: its gold cup
       b.setAttribute("role", "listitem");
       b.style.gridColumn = "span " + cols / (i < top ? top : bottom);
       b.style.background = "linear-gradient(160deg, " + ld.backdrop[0] + ", " + ld.backdrop[1] + ")";
@@ -306,6 +308,7 @@
       lands.appendChild(b);
     });
     guardEcho(home);
+    if (global.JoshStickers) global.JoshStickers.cupSets("hole", (id) => { const ld = LANDS.find((x) => x.id === id); return { won: ld ? ld.places.filter((p) => save.done[p]).length : 0, all: ld ? ld.places.length : 0 }; });
 
     // A LAND's page: its places, one door each (every door is built once,
     // here; a land shows its own and hides the rest)
@@ -521,6 +524,7 @@
     touched.clear();
     clearPend();
     persist({ force: true });
+    if (global.JoshStickers) global.JoshStickers.clearCups("hole");
     run = null; stopLoop(); endDemo(); paintDoors();
     return had;
   }
@@ -1191,6 +1195,8 @@
     next.setAttribute("aria-label", "Next place: " + nx.name);
     win.hidden = false;
     win.__shownAt = now();
+    const ld = DATA.landOf(run.def.id), mine = run;
+    if (ld && global.JoshStickers) global.JoshStickers.giveCup("hole:" + ld.id, { on: play, to: play.querySelector(".hole-back"), live: () => run === mine && playVisible(), later, say: sayPlay, tone, wait: 1300 });
   }
   function hideWin() { if (win) win.hidden = true; }
 
@@ -1238,6 +1244,7 @@
         doc.body.classList.add("hole-mode");
         doc.body.classList.remove("in-game");
         paintDoors();
+        if (global.JoshStickers) global.JoshStickers.paintCups(home, true);
         dress(home, "playroom");
         home.hidden = false;
         home.__shownAt = now();

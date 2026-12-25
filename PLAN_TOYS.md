@@ -744,6 +744,17 @@ Two things the online run found in part 41, fixed with part 43 (framework.js):
 - **Room is what can be SEEN.** `roomFor()` had counted the hidden part of a picture's sheet, and the air over his own head,
   so the treasure chest sent him away from an empty board in one game out of two.
 
+Part 44, the gold cup in his other worlds:
+
+- A land of Gobble Hole, one of the New Worlds, a shelf of the Color Book, all the puzzles, a picture in every place of Seek &
+  Find: finishing the last one brings the gold cup to that party ("You finished every one! You get a gold cup!"). It flies into
+  🏠 and stands where he will meet it: on the land's or the world's door, beside the shelf's name, and, for the two worlds that
+  are one page (Puzzles, Seek & Find), big at the top of the page.
+- **One owner** (stickers.js). A world says how far along one of its sets is (`cupSets("hole", (id) => ({ won, all }))`), marks
+  what stands for it (`data-cup="hole:town"`) and calls `giveCup` at its party. The jump itself (`jumpIn`) is the one the
+  stickers use. A grown-up's reset of a world takes that world's cups and no others.
+- The first try put it beside each page's title, in the bar: there is no room there, and it lay on the name and on the doors.
+
 To add a game: write its line in `tools/tile-sheets.py`, put its id in the same place in
 `TILES` (toys.js), and run `python3 tools/tile-art.py bits --out /tmp/bits` (and
 `python3 tools/hole-art.py hbits --out /tmp/bits`), then

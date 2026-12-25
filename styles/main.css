@@ -1808,6 +1808,13 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
   background: #fff; box-shadow: 0 0 0 3px #f0b429, 0 4px 9px rgba(60, 40, 0, 0.35); font-size: 1.6rem; line-height: 36px;
 }
 .tile__cup .cover { display: block; width: 32px; height: 35px; }
+/* by the name of a shelf in the Color Book it stands in the line, after it */
+.color-shelf .tile__cup { display: inline-block; position: relative; top: 0; right: 0; box-sizing: border-box; margin: -8px 0 -8px 8px; vertical-align: middle; text-align: left; }
+/* and for a whole world of one page (Puzzles, Seek & Find) it stands big at the top of it, once it is his */
+.cup-stand { height: 112px; margin: 0 0 14px; }
+.cup-stand:empty { display: none; }
+.cup-stand .tile__cup { display: block; position: static; box-sizing: border-box; width: 102px; height: 112px; margin: 0 auto; padding: 0; border-radius: 0; background: none; box-shadow: none; font-size: 5rem; line-height: 112px; text-align: center; }
+.cup-stand .tile__cup .cover { width: 102px; height: 112px; }
 .tile__cup.is-landing { animation: cupLands 0.7s cubic-bezier(0.3, 0.7, 0.4, 1.2) backwards; }
 @keyframes cupLands { 0% { transform: translateY(-46px) scale(2.1) rotate(-14deg); opacity: 0; } 60% { transform: scale(0.92); opacity: 1; } 100% { transform: none; } }
 /* …and in the book: a place for each shelf's cup, faint until it is won. */

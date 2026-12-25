@@ -141,6 +141,7 @@
     clearLater();
     try { global.localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* ignore */ }
     if (home) paintBook();
+    if (global.JoshStickers) global.JoshStickers.clearCups("color");
     return had;
   }
 
@@ -163,6 +164,7 @@
     // what a cancelled timer would have taken away goes with it: a finger, or
     // a sparkle burst left over the page he comes back to
     for (const f of doc.querySelectorAll(".cb-ghost, .cb-burst")) f.parentNode.removeChild(f);
+    if (global.JoshStickers) global.JoshStickers.drop(play); // and a gold cup still in the air
   }
 
   // ---- Geometry, once per page ---------------------------------------------------
@@ -226,10 +228,12 @@
     // The book's shelves (ColorData.SHELVES): a heading for the grown-up, then
     // its pages; the last shelf is his own drawing page.
     const book = home.querySelector(".color-book");
-    const shelf = (icon, title) => {
+    if (global.JoshStickers) global.JoshStickers.cupSets("color", (id) => { const on = PAGES.filter((p) => p.shelf === id); return { won: on.filter((p) => save.stars[p.id] > 0).length, all: on.length }; });
+    const shelf = (icon, title, id) => {
       const h = doc.createElement("h2");
       h.className = "color-shelf";
       h.innerHTML = '<span aria-hidden="true">' + icon + "</span> " + title;
+      if (id) { h.dataset.cup = "color:" + id; h.setAttribute("aria-label", title); } // every page on it colored: its gold cup
       const g = doc.createElement("div");
       g.className = "color-pages";
       g.setAttribute("role", "list");
@@ -239,7 +243,7 @@
       return g;
     };
     for (const sh of D.SHELVES) {
-      const grid = shelf(sh.icon, sh.title);
+      const grid = shelf(sh.icon, sh.title, sh.id);
       for (const p of PAGES.filter((x) => x.shelf === sh.id)) {
         const b = doc.createElement("button");
         b.type = "button";
@@ -731,6 +735,8 @@
     clearHint();
     hintTok++;
     later(() => { if (st && st.page === page) enterFree(false); }, reduce() ? 0 : 420);
+    const mine = st;
+    if (global.JoshStickers) global.JoshStickers.giveCup("color:" + page.shelf, { on: play, to: play.querySelector(".color-back"), live: () => st === mine && !play.hidden && !doc.hidden, later, say, tone, wait: 3200 });
   }
 
   function enterFree(restored) {
@@ -1031,7 +1037,8 @@
         doc.body.classList.remove("in-game");
         if (syncSave()) st = null; // another tab reset the book: nothing parked here survives it
         paintBook();
-        if (global.JoshToys) global.JoshToys.place("read", home); // the book is on the reading room's rug
+        if (global.JoshStickers) global.JoshStickers.paintCups(home, true);
+        if (global.JoshToys) { global.JoshToys.place("read", home); global.JoshToys.wear(home); } // the book is on the reading room's rug
         home.hidden = false;
         home.__shownAt = now();
         global.scrollTo(0, 0);
