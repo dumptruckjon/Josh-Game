@@ -4625,8 +4625,9 @@ test("🏆 his other worlds have gold cups too: the last place of a land, the la
   await page.waitForSelector(".jig-party:not([hidden])"); await page.waitForTimeout(4200);
   assert.equal(await page.locator(".win-sticker").count(), 0, "one set, one cup");
   // Each reset takes its own cups and no others: first his stars at home, then each world's
-  const kept = () => page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("josh-cups") || "{}")).sort().join(" "));
-  const all = CUP_WORLDS.map((w) => w.key).sort();
+  // (3: he has seen it standing there. A cup taken and won back at once would be a new one)
+  const kept = () => page.evaluate(() => Object.entries(JSON.parse(localStorage.getItem("josh-cups") || "{}")).map((x) => x.join("=")).sort().join(" "));
+  const all = CUP_WORLDS.map((w) => w.key + "=3").sort();
   assert.equal(await kept(), all.join(" "));
   await go(page, "home");
   await page.locator("#reset-stars").tap(); await page.locator(".gate__input").fill("reset"); await page.locator(".gate__ok").tap();
