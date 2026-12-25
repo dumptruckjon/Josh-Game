@@ -3252,9 +3252,9 @@ test("👵🏻 a picture for every word she is asked about: the right one on eve
 
   await go(page, "hl-memory"); await ready(page);
   const deck = await page.evaluate(() => [...document.querySelectorAll("#screen-hl-memory .hl-card")].map((b) => ({ tile: b.dataset.tile, face: window.HualiContent.ZODIAC[+b.querySelector(".hl-cardface").dataset.frame].name, shown: getComputedStyle(b.querySelector(".hl-cardface")).display !== "none" })));
-  assert.ok(deck.length === 10 && deck.every((c) => c.tile === c.face && !c.shown), "ten cards, each with its own animal, all face down: " + JSON.stringify(deck));
+  assert.ok(deck.length === 12 && deck.every((c) => c.tile === c.face && !c.shown), "twelve cards, each with its own animal, all face down: " + JSON.stringify(deck));
   await page.locator("#screen-hl-memory .hl-card").first().tap();
-  assert.equal(await page.evaluate(() => [...document.querySelectorAll("#screen-hl-memory .hl-card")].map((b) => +(getComputedStyle(b.querySelector(".hl-cardface")).display !== "none") + "" + +(getComputedStyle(b.querySelector(".hl-cardback")).display !== "none")).join()), "10" + ",01".repeat(9), "the one she turns shows its animal and not its back");
+  assert.equal(await page.evaluate(() => [...document.querySelectorAll("#screen-hl-memory .hl-card")].map((b) => +(getComputedStyle(b.querySelector(".hl-cardface")).display !== "none") + "" + +(getComputedStyle(b.querySelector(".hl-cardback")).display !== "none")).join()), "10" + ",01".repeat(deck.length - 1), "the one she turns shows its animal and not its back");
 
   // 先后顺序: a picture for every step, and each she has done says which one it was
   const jobs = new Set(), order = await page.evaluate(() => window.HualiContent.SEQUENCES.map((s) => s.steps));
