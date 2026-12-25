@@ -925,7 +925,7 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
 .shape--target svg { width: clamp(96px, 32vw, 150px); height: clamp(96px, 32vw, 150px); }
 .choice--shape svg { width: clamp(64px, 19vw, 84px); height: clamp(64px, 19vw, 84px); display: block; }
 .order__item { line-height: 1; }
-.order__item--done { box-shadow: inset 0 0 0 5px #2c7a3f, var(--card-shadow); opacity: 0.75; }
+.order__item--done { box-shadow: inset 0 0 0 5px #2c7a3f, var(--card-shadow); }
 .memory-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--pad); width: 100%; }
 .memory-card {
   min-height: 100px; border-radius: 18px;
@@ -951,8 +951,8 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
    they are one state. The ring is the channel that survives — and it is a
    `box-shadow`, not an `outline`, because a box-shadow follows `border-radius`
    on every engine we ship to. Two siblings already had this right and only
-   these five games did not: `.order__item--done` two rules up (outline +
-   opacity) and 华丽's `.hl-card--done` (fill + border-colour + opacity) are the
+   these five games did not: `.order__item--done` two rules up (its ring)
+   and 华丽's `.hl-card--done` (fill + border-colour + the picture turned up) are the
    same "this pair is found" idea. No opacity dim here on purpose — the found
    pairs are the reward you want to keep looking at, unlike a sequencing tray's
    spent items. */
@@ -1281,7 +1281,10 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
   .find__cell:first-child:nth-last-child(-n + 9), .find__cell:first-child:nth-last-child(-n + 9) ~ .find__cell { font-size: 5rem; }
   .find__cell:first-child:nth-last-child(-n + 6), .find__cell:first-child:nth-last-child(-n + 6) ~ .find__cell { font-size: 5.8rem; }
 }
-.find__cell--found { background: #d7f8de; opacity: 0.75; }
+/* A card that is done is never see-through: there is a room behind it. The card says so
+   (its ring, its color) and what is ON it steps back. */
+.find__cell--found { background: #d7f8de; box-shadow: inset 0 0 0 5px #2c7a3f; }
+.find__cell--found > *, .sandwich__cell--got > * { opacity: 0.6; }
 /* Dense static scene (count-the-scene) — spans, not tap targets, so they can be small. */
 /* Child MARGINS, not flex `gap`: Safari 14.0 (Josh's iPad floor) DROPS gap in a
    flex container, so on the real device 12-22 rescue pups sat flush against each
@@ -1466,8 +1469,8 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
 .wi__card--dim, .clue__pick--dim { background: #e6eaf0; box-shadow: none; }
 .wi__card--dim > *, .clue__pick--dim > * { opacity: 0.34; }
 /* …and so does a card he has used up, and a pile or a coin that would be too much. */
-.choice.choice--used, .coin.coin--off, .pv__pile.pv__pile--off { background: #e6eaf0; border-color: #d5dbe5; box-shadow: none; color: #a4adbd; }
-.choice--used > *, .coin--off > *, .pv__pile--off > * { opacity: 0.34; }
+.choice.choice--used, .choice.fit__toy--in, .coin.coin--off, .pv__pile.pv__pile--off { background: #e6eaf0; border-color: #d5dbe5; box-shadow: none; color: #a4adbd; }
+.choice--used > *, .fit__toy--in > *, .coin--off > *, .pv__pile--off > * { opacity: 0.34; }
 
 /* ---------- Shape's Real Twin (3D solids) ---------- */
 .solid__shape { width: min(190px, 48vw); margin: 0 auto -6px; }
@@ -2212,7 +2215,6 @@ body.hl-mode .brand { color: #ffe9b0; }
   color: #b71c1c; text-align: center;
 }
 .game--hl .hl-tilebtn--hit, .game--hl .hl-tilebtn.hl-card--done { background: rgba(255, 226, 122, 0.55); box-shadow: 0 0 0 4px #ffd24d; }
-.game--hl .hl-tilebtn.hl-card--done { opacity: 1; }
 
 /* Concentration cards: face hidden until .hl-card--open/--done. */
 .hl-card { position: relative; min-height: 96px; }
@@ -2221,7 +2223,7 @@ body.hl-mode .brand { color: #ffe9b0; }
 .hl-card.hl-card--open .hl-cardface, .hl-card.hl-card--done .hl-cardface { display: block; }
 .hl-card.hl-card--open .hl-cardback, .hl-card.hl-card--done .hl-cardback { display: none; }
 .hl-card .hl-cardface, .hl-card .hl-cardback { width: 86%; max-width: 124px; margin: 0 auto; } /* the card doubles on her iPad (109 -> 229px); the face must grow with it */
-.hl-card--done { background: linear-gradient(180deg, #e8f8e0, #d7f8de); border-color: #7be08a; opacity: 0.9; }
+.hl-card--done { background: linear-gradient(180deg, #e8f8e0, #d7f8de); border-color: #7be08a; }
 
 /* ---- Runs (缺哪张牌 / 生肖排队 / 月亮圆缺): display-only spans + choice chips ---- */
 .hl-run { display: flex; justify-content: center; gap: 10px; width: 100%; flex-wrap: wrap; }
@@ -2342,6 +2344,7 @@ body.hl-mode .brand { color: #ffe9b0; }
 /* Echo pads show the instrument's Chinese name (鼓/锣/木鱼), not an emoji. */
 .hl-echodrum { width: min(29vw, 180px); font-size: 1.4rem; font-weight: 800; background: radial-gradient(closest-side at 50% 44%, rgba(255, 233, 176, 0.7), rgba(255, 233, 176, 0)); }
 .hl-echoname { display: block; width: fit-content; margin: 2px auto 0; padding: 2px 14px; border-radius: 999px; background: #fff8ec; color: #7c1f1f; line-height: 1.3; }
+.hl-mwpic { font-size: clamp(3rem, min(24vw, 12vh), 7rem); line-height: 1.24; text-align: center; min-height: 1.24em; }
 .hl-numbig { font-size: clamp(2.6rem, 13vw, 3.6rem); min-height: 110px; }
 .hl-compare { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
@@ -2941,7 +2944,7 @@ body.hl-mode .brand { color: #ffe9b0; }
 /* Sandwich Shop — the growing stack + the pantry grid. */
 .sandwich__tray { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; min-height: 2.6rem; font-size: 2rem; margin-bottom: 8px; }
 .sandwich__cell { font-size: clamp(2rem, 11vw, 3.6rem); }
-.sandwich__cell--got { background: #eafbe8; border-color: #7be08a; opacity: 0.7; }
+.sandwich__cell--got { background: #eafbe8; border-color: #7be08a; box-shadow: inset 0 0 0 5px #2c7a3f; }
 
 /* Splat Studio — a canvas that fills with color blobs + a wipe sponge. */
 /* Splat Studio: a canvas on a wooden frame, the paint tins under it (4 across), and splats where he taps. */
@@ -3001,7 +3004,6 @@ body.hl-mode .brand { color: #ffe9b0; }
 /* Equal columns regardless of glyph size — a small toy's button stays >=75px. */
 .fit__row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .fit__toy { display: flex; align-items: center; justify-content: center; min-height: 96px; overflow: hidden; }
-.fit__toy--in { opacity: 0.4; }
 .fit__glyph { line-height: 1; }
 
 /* Which Path Leads Home? — three little maps: grass, a road, and a river across the wrong ones. */
@@ -4044,7 +4046,6 @@ body.in-game .screen.bn-play { flex: 1 1 auto; display: flex; flex-direction: co
   min-height: 40px;
 }
 button.bn-pot { min-height: 75px; cursor: pointer; }
-.bn-pot--still { opacity: 0.92; }
 .bn-pot--1 { background-position: 100% 0, 0 0; }
 .bn-nest { border-radius: 24px; background: linear-gradient(#a16207, #7c4a03); box-shadow: var(--card-shadow); color: #fff7e6; grid-template-columns: auto auto; column-gap: 12px; }
 .bn-acorns[data-shape="tall"] .bn-nest { background: url("../assets/toys/gnlog.webp?v=__BUILD__") 0 0 / 100% 100% no-repeat border-box, #7a4a26 content-box; box-shadow: none; }
@@ -4085,7 +4086,6 @@ button.bn-pot { min-height: 75px; cursor: pointer; }
   padding: 0; font: inherit; line-height: 1;
 }
 button.bn-sand { cursor: pointer; min-height: 75px; }
-.bn-sand--still { opacity: 0.92; }
 .bn-sand--dug { background: url("../assets/toys/gntiles.webp?v=__BUILD__") 20% 0 / 600% 100% no-repeat border-box, #a77b3a border-box; }
 .bn-sand--fresh { box-shadow: 0 0 0 5px #ffffff, var(--card-shadow); }
 .bn-sand--gem { background: #fff7d6; box-shadow: 0 0 0 5px #ffd24d, 0 0 0 9px #7a5200, var(--card-shadow); }
@@ -4111,13 +4111,17 @@ button.bn-sand { cursor: pointer; min-height: 75px; }
 .bn-grab__who--0 { left: -14px; bottom: -14px; }
 .bn-grab__who--1 { right: -14px; top: -14px; }
 .bn-grab__pick { width: 100%; height: var(--pick-h, 90px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 16px; }
+/* What is not his to tap just now (his friend is thinking, or it is his friend's hand) is
+   asleep: duller, never see-through, or the wood of the table shows through the cards. */
+.bn-swatch--still, .bn-takeb--still, .bn-arrow--still, .bn-carb--still, .bn-hlg--still, .bn-ask--still, .bn-fishgo--still { filter: saturate(0.5) brightness(0.9); }
+.bn-m3roll--still, .bn-cmdeck--still { filter: saturate(0.6) brightness(1.4); } /* (dark ones: lighter, or they are the heaviest thing on the table) */
+.bn-flower--still, .bn-fishc--still, .bn-bsq--still, .bn-cmc--still, .bn-pickd--still { filter: saturate(0.75) brightness(0.95); }
 .bn-swatch {
   min-height: 75px; height: 100%; display: grid; place-items: center; padding: 6px;
   border: 4px solid #2b2b3a; border-radius: 18px; background: #ffffff; box-shadow: var(--card-shadow); font: inherit;
 }
 .bn-swatch > svg { width: 100%; height: 100%; max-height: 72px; }
 button.bn-swatch { cursor: pointer; }
-.bn-swatch--still { opacity: 0.6; }
 .bn-swatch--hint { box-shadow: 0 0 0 5px #16a34a, 0 0 0 9px #0b4f24, var(--card-shadow); }
 .bn-swatch--pad > svg { width: 80%; height: 80%; }
 /* 🃏 Top Card: the table (each player's card, under their face) over the
@@ -4148,7 +4152,6 @@ button.bn-swatch { cursor: pointer; }
 .bn-tc--table { padding: 3px; width: var(--tt-w, 110px); height: calc(var(--tt-w, 110px) * 1.2); min-height: 0; }
 .bn-tc--empty { width: var(--tt-w, 110px); height: calc(var(--tt-w, 110px) * 1.2); min-height: 0; border-style: dashed; border-color: #9aa3c7; background: transparent; box-shadow: none; }
 button.bn-tc { cursor: pointer; }
-.bn-tc--still { opacity: 0.92; }
 .bn-tc--hint { box-shadow: 0 0 0 5px #16a34a, 0 0 0 9px #0b4f24, var(--card-shadow); }
 .bn-tc--fresh { animation: bnCardIn 0.3s ease-out; }
 @keyframes bnCardIn { from { transform: translateY(40%) scale(0.8); opacity: 0.4; } to { transform: none; opacity: 1; } }
@@ -4177,7 +4180,6 @@ button.bn-tc { cursor: pointer; }
   box-shadow: var(--card-shadow), inset 0 3px 3px rgba(255, 255, 255, 0.5), inset 0 -6px 8px rgba(8, 20, 80, 0.45); font: inherit; line-height: 1;
 }
 button.bn-col { cursor: pointer; }
-.bn-col--still { opacity: 0.92; }
 .bn-col--hint { box-shadow: 0 0 0 5px #ffffff, 0 0 0 9px #16a34a, var(--card-shadow); }
 .bn-slot {
   display: block; width: var(--slot, 48px); height: var(--slot, 48px);
@@ -4238,7 +4240,6 @@ button.bn-col { cursor: pointer; }
 button.bn-takeb { cursor: pointer; }
 .bn-takeb__pics { font-size: clamp(1rem, 5.2vw, 1.5rem); letter-spacing: -0.15em; white-space: nowrap; }
 .bn-takeb__n { font-size: 1.9rem; font-weight: 900; margin-top: 4px; }
-.bn-takeb--still { opacity: 0.6; }
 .bn-takeb--none { visibility: hidden; }
 .bn-takeb--hint { box-shadow: 0 0 0 5px #16a34a, 0 0 0 9px #0b4f24, var(--card-shadow); }
 /* 🐭 Mouse Maze: the garden (a grid of squares, plant pots, the cheese and a
@@ -4278,7 +4279,6 @@ button.bn-takeb { cursor: pointer; }
 }
 button.bn-arrow { cursor: pointer; }
 .bn-arrow__pic { font-size: clamp(1.3rem, 7vw, 2.2rem); white-space: nowrap; letter-spacing: -0.1em; }
-.bn-arrow--still { opacity: 0.6; }
 .bn-arrow--used { opacity: 0.25; }
 .bn-arrow--hint { box-shadow: 0 0 0 5px #16a34a, 0 0 0 9px #0b4f24, var(--card-shadow); }
 /* 🚂 Pattern Train: the engine and its cars on a real track (each car a wagon in
@@ -4314,7 +4314,6 @@ button.bn-arrow { cursor: pointer; }
 }
 button.bn-carb { cursor: pointer; }
 .bn-carb > .bn-wagon { width: 80%; }
-.bn-carb--still { opacity: 0.6; }
 .bn-carb--hint { box-shadow: 0 0 0 5px #16a34a, 0 0 0 9px #0b4f24, var(--card-shadow); }
 /* 🔼 Higher or Lower: the card to beat (its number and a ten-frame) beside
    the deck, over two big guesses (⬆️ bigger, ⬇️ smaller) */
@@ -4358,8 +4357,7 @@ button.bn-carb { cursor: pointer; }
 button.bn-hlg { cursor: pointer; }
 .bn-hlg__pic { font-size: clamp(1.8rem, 9vw, 2.8rem); }
 .bn-hlg__w { font-size: clamp(1rem, 4.6vw, 1.4rem); font-weight: 900; }
-.bn-hlg--still { opacity: 0.6; }
-.bn-hlg--said { opacity: 1; box-shadow: 0 0 0 5px #ffd24d, 0 0 0 9px #7a5200, var(--card-shadow); }
+.bn-hlg--said { filter: none; box-shadow: 0 0 0 5px #ffd24d, 0 0 0 9px #7a5200, var(--card-shadow); }
 .bn-hlg--hint { box-shadow: 0 0 0 5px #16a34a, 0 0 0 9px #0b4f24, var(--card-shadow); }
 /* 🍯 Honey Ten: the goal over the meadow of nine flowers, each a ten-frame
    with its number. A held flower wears a gold ring (its empty places lit);
@@ -4386,7 +4384,6 @@ button.bn-hlg { cursor: pointer; }
 button.bn-flower { cursor: pointer; }
 .bn-flower__n { font-size: calc(var(--ten, 90px) * 0.34); font-weight: 900; line-height: 1; align-self: end; }
 .bn-flower > svg { width: 100%; height: 100%; }
-.bn-flower--still { opacity: 0.8; }
 .bn-flower--gone { border: 4px dashed #86c56a; background: transparent; box-shadow: none; }
 .bn-flower--held { box-shadow: 0 0 0 6px #ffd24d, 0 0 0 10px #7a5200, var(--card-shadow); }   /* a ring, never a lift: a lifted flower crowded the bar (12px on a 320x568) */
 .bn-flower--ten { background: #dcfce7; box-shadow: 0 0 0 6px #16a34a, 0 0 0 10px #0b4f24, var(--card-shadow); }
@@ -4424,7 +4421,7 @@ button.bn-flower { cursor: pointer; }
 button.bn-fishgo { cursor: pointer; }
 /* the pond in the corner only SHOWS how many fish are left; while he answers,
    "Go fish!" is the last cell of his hand, a card-sized button like the rest */
-.bn-fishgo--still { width: 64px; height: 64px; min-height: 0; font-size: 2rem; opacity: 0.55; }
+.bn-fishgo--still { width: 64px; height: 64px; min-height: 0; font-size: 2rem; }
 .bn-fish__hand .bn-fishgo { width: auto; height: auto; font-size: 2.6rem; }
 .bn-fish__hand > * { grid-column-end: span 2; }
 .bn-fishgo--hint { box-shadow: 0 0 0 5px #16a34a, 0 0 0 9px #0b4f24, var(--card-shadow); }
@@ -4454,7 +4451,6 @@ button.bn-fishc { cursor: pointer; }
 /* the other hand's cards are small pictures in the strip, never card-sized
    (a card's 75px floor wrapped a five-card hand into a 172px strip) */
 .bn-fishc.bn-fishc--small { min-height: 0; border-width: 2px; border-radius: 10px; padding: 1px 2px; box-shadow: none; font-size: 1.4rem; }
-.bn-fishc--still { opacity: 0.75; }
 .bn-fishc--hint { box-shadow: 0 0 0 5px #16a34a, 0 0 0 9px #0b4f24, var(--card-shadow); }
 /* ⛄ Snowman Build: two snowmen side by side, each under its builder's
    face; the mover's wears a gold ring, and is the button while a part waits */
@@ -4505,7 +4501,6 @@ button.bn-snowman { cursor: pointer; }
 button.bn-bsq { cursor: pointer; }
 .bn-bsq .bn-pips { width: 34%; height: 100%; }
 .bn-bsq__n { font-size: 1em; font-weight: 900; line-height: 1; align-self: end; }
-.bn-bsq--still { opacity: 0.75; }
 /* 🔺 Shape Bingo: the shape fills the square (no number, no dots) */
 .bn-bsq__shape { grid-row: 1 / -1; align-self: center; width: 78%; height: 78%; display: block; }
 .bn-bsq__shape svg { width: 100%; height: 100%; display: block; }
@@ -4549,7 +4544,6 @@ button.bn-cmc { cursor: pointer; }
 .bn-cmc > svg { width: 100%; height: 100%; }
 .bn-cmc--top { width: calc(var(--cm-card, 90px) * 1.15); height: calc(var(--cm-card, 90px) * 1.61); animation: bnCmLand 0.35s ease-out; }
 @keyframes bnCmLand { from { transform: translateY(-14px) scale(0.92); } }
-.bn-cmc--still { opacity: 0.7; }
 .bn-cmc--hint { box-shadow: 0 0 0 5px #16a34a, 0 0 0 9px #0b4f24, var(--card-shadow); }
 .bn-cmdeck {
   width: calc(var(--cm-card, 90px) * 1.15); height: calc(var(--cm-card, 90px) * 1.61); min-height: 75px;
@@ -4559,7 +4553,6 @@ button.bn-cmc { cursor: pointer; }
 button.bn-cmdeck { cursor: pointer; }
 .bn-cmdeck__back { font-size: calc(var(--cm-card, 90px) * 0.5); line-height: 1; }
 .bn-cmdeck--go { box-shadow: 0 0 0 5px #16a34a, 0 0 0 9px #0b4f24, var(--card-shadow); }
-.bn-cmdeck--still { opacity: 0.55; }
 /* the cards left: a corner badge on the 🃏, as Dot Dominoes counts its tiles —
    side by side, "🃏 3" ran 12px out of a short phone's 44px pad card */
 .bn-cmcount { position: relative; }
@@ -4600,7 +4593,6 @@ button.bn-ask { cursor: pointer; }
 .bn-ask__sw { display: grid; width: clamp(34px, 11vw, 56px); height: clamp(34px, 11vw, 56px); }
 .bn-ask__sw > svg { width: 100%; height: 100%; }
 .bn-ask__q { font-size: clamp(1.4rem, 7vw, 2.2rem); font-weight: 900; margin-left: 2px; }
-.bn-ask--still { opacity: 0.6; }
 .bn-ask--said { grid-column: 1 / span 3; justify-self: center; width: min(100%, 220px); }
 .bn-ask__ans { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: clamp(1.4rem, 7vw, 2.2rem); }
 .bn-ask--hint { box-shadow: 0 0 0 5px #16a34a, 0 0 0 9px #0b4f24, var(--card-shadow); }
@@ -4641,7 +4633,6 @@ button.bn-m3d { cursor: pointer; }
 button.bn-m3roll { cursor: pointer; }
 .bn-m3roll__pic { font-size: 2.6rem; }
 .bn-m3roll__left { font-size: 1.6rem; letter-spacing: 0.15em; color: #ffd24d; }
-.bn-m3roll--still { opacity: 0.6; }
 /* 🁢 Dot Dominoes: the ends row (two big ends, the line between them) over
    the mover's hand of upright tiles */
 .bn-dom {
@@ -4800,7 +4791,6 @@ button.bn-domt { cursor: pointer; }
   box-shadow: var(--card-shadow); font: inherit; font-weight: 900; font-size: 1.6rem; line-height: 1;
 }
 button.bn-pickd { cursor: pointer; }
-.bn-pickd--still { opacity: 0.7; }
 .bn-pickd--hint { box-shadow: 0 0 0 5px #16a34a, 0 0 0 9px #0b4f24, var(--card-shadow); }
 .bn-pickd__to { white-space: nowrap; }
 .bn-dice2 { display: grid; grid-auto-flow: column; column-gap: 6px; }
@@ -5287,7 +5277,7 @@ button.bn-pickd { cursor: pointer; }
 .sdice__btns .btn-big { min-width: 0; width: 100%; padding: 0 8px; white-space: nowrap; font-size: clamp(1.15rem, 5.4vw, 1.5rem); }
 .sdice__roll { order: 1; }
 .sdice__end { order: 2; } /* first in the DOM for the harness, right on the screen */
-.sdice__end--off { opacity: 0.5; box-shadow: none; } /* asleep until there is a story to end */
+.sdice__end--off { filter: grayscale(0.7) brightness(1.12); box-shadow: none; } /* asleep until there is a story to end */
 @media (prefers-reduced-motion: reduce) {
   .sdice__die--roll { animation: none !important; }
 }
@@ -5977,7 +5967,7 @@ body.in-game .screen.color-play { flex: 1 1 auto; display: flex; flex-direction:
   text-align: center;
 }
 .color-pot--done .color-pot__done { display: block; }
-.color-pot--done { opacity: 0.55; }
+.color-pot--done { filter: saturate(0.5) brightness(0.92); }
 /* the chosen pot: a two-tone ring (dark beside light) that reads on any page */
 .color-pot--sel, .color-crayon--sel { box-shadow: 0 0 0 4px #ffffff, 0 0 0 9px #232634, 0 4px 10px rgba(0, 0, 0, 0.18); }
 .color-pot--pop { animation: cbPop 0.45s ease; }

@@ -17733,6 +17733,11 @@ stands on a picture**: what is behind it shows through. Darken it. (4) Measure t
 over all 260 games ("smallest picture, and how much of the phone is free") found six counting games in twenty seconds. (5) A
 `gap` a class inherits from its own base rule is there on a new phone and gone on an old one; four to a row here, five there.
 
+**A CARD IS SOLID (2026-12; PLAN_TOYS.md, part 48).** Lesson (3) above, asked of every game: nine games and thirteen boards had
+see-through cards. When one thing turns out wrong because the background changed, look for its brothers with a script the same
+hour. And a deliberate break that PASSES is worth the most: the test of "what his friend picked is bright" had stopped looking
+before the friend had picked.
+
 **REHEARSE ON GITHUB'S MACHINE BEFORE PUSHING TO MAIN (owner, 2026-12: "I still get failed ci emails").** Twelve of eighteen
 pipelines were red in three days; every one had passed the whole suite here. So a finished commit goes to the `rehearse` branch
 first (`git push -f origin <sha>:refs/heads/rehearse`; rehearsal.yml), and to main only when both verdict lines say 0 red

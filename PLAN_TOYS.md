@@ -805,6 +805,16 @@ Part 47, stories told by a picture (`stories`, tools/story-art.py), after photog
 - In Fair Shares the plates grew and moved under his finger as they filled. They stand still.
 - Story Dice has a merry-go-round, a BOOM, a present and a bump (pictures the old two-emoji stories had left without a game).
 
+Part 48, a card is solid:
+
+- Cards that were done, and cards that had to wait for a friend's turn, were dimmed by making them see-through. That was fine
+  over a plain sky. Over a room the bookcase came through them, and on Game Night's table the wood ran through the cookies, the
+  arrows, the colors and the Bigger button. In nine of his games what is ON a card that is done steps back now, and the card
+  keeps its ring; on the table a card that waits is duller (`filter`), in one rule. What is GONE (a snack he fed, a penny he
+  spent) may still be a ghost of itself. A test opens and plays all 260 games and every board to look for a thin card.
+- Small to Big: the biggest fills its card (it was three quarters of it) and every step is at least 11px.
+- Grandma's 量词搭配 shows what is being counted at 120px, over the words. It was 35px, behind them.
+
 To add a game: write its line in `tools/tile-sheets.py`, put its id in the same place in
 `TILES` (toys.js), and run `python3 tools/tile-art.py bits --out /tmp/bits` (and
 `python3 tools/hole-art.py hbits --out /tmp/bits`), then

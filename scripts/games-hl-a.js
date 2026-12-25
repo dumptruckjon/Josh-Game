@@ -445,16 +445,18 @@
     start(api) {
       const ROUNDS = 4;
       let round = 0, asked = [], r = null;
+      const pic = api.el("div", { class: "hl-mwpic", aria: { hidden: "true" } }); // what is being counted, big
       const promptEl = api.el("div", { class: "hl-bigline" });
       const chips = api.el("div", { class: "choices choices--3 hl-choices" });
-      api.stage.append(promptEl, chips);
+      api.stage.append(pic, promptEl, chips);
       api.mascot();
       function newRound() {
         r = L.makeMeasureWord(HL.MEASURE_WORDS, undefined, asked);
         asked.push(r.idx);
         api.setPrompt("一▢" + r.pair.noun + " — 填哪个量词？", ["🔡", "🤔", "👉"], "一什么" + r.pair.noun + "？");
         api.speak();
-        promptEl.textContent = "一▢" + r.pair.noun + " " + r.pair.emoji;
+        pic.textContent = r.pair.emoji;
+        promptEl.textContent = "一▢" + r.pair.noun;
         chips.innerHTML = "";
         r.choices.forEach((ch) => {
           const b = api.el("button", {
@@ -463,7 +465,7 @@
           }, [ch.mw]);
           b.addEventListener("click", () => {
             if (!ch.correct) { api.tryAgain(b); return; }
-            promptEl.textContent = "一" + r.pair.mw + r.pair.noun + " " + r.pair.emoji;
+            promptEl.textContent = "一" + r.pair.mw + r.pair.noun;
             promptEl.classList.remove("pop"); void promptEl.offsetWidth; promptEl.classList.add("pop");
             api.say("一" + r.pair.mw + r.pair.noun + "，对啦！");
             round += 1;

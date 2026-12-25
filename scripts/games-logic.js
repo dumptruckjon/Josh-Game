@@ -176,8 +176,10 @@
             dataset: it.rank === 1 ? { rank: String(it.rank), correct: "1" } : { rank: String(it.rank) },
             aria: { label: "size " + it.rank },
           });
-          // Gentle size gradient that stays inside the button at any count.
-          b.style.fontSize = (1.1 + it.rank * (2.6 / count)) + "rem";
+          // As big as a card can hold and never bigger (4.9rem is 19.6% of his phone's width):
+          // the smallest is still easy to see, and every step is one he can see, too.
+          const size = 1.7 + it.rank * (3.2 / count);
+          b.style.fontSize = "min(" + size.toFixed(2) + "rem, " + (size * 4).toFixed(2) + "vw)";
           b.addEventListener("click", () => {
             if (b.dataset.done) return;
             if (Number(b.dataset.rank) === need) {

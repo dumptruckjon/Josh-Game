@@ -4880,6 +4880,89 @@ test("🍪 Fair Shares: the most there is to share fits, big, and the plates sta
   }
 }));
 
+// ---- PLAN_TOYS part 48: a card is solid ----
+// There is a room behind every game and a table under every board, so a card dimmed by making it
+// see-through shows the bookcase, or the wood, through it. What is ON a card may step back; the card may not.
+const THIN = `(root, ghosts) => { const out = []; for (const e of root.querySelectorAll("*")) {
+  if (!e.getClientRects().length || e.closest(ghosts)) continue;
+  const cs = getComputedStyle(e), o = +cs.opacity; if (o > 0.96 || o < 0.05) continue;
+  const bg = /rgba?\\(([^)]+)\\)/.exec(cs.backgroundColor), a = bg ? (bg[1].split(",").length > 3 ? +bg[1].split(",")[3] : 1) : 0, b = e.getBoundingClientRect();
+  if ((a > 0.5 || cs.backgroundImage.includes("gradient")) && b.width > 30 && b.height > 30) out.push((e.className.baseVal || e.className) + " (" + o + ")");
+} return [...new Set(out)]; }`;
+test("🃏 no card in any game is see-through, not when it is done and not when it has to wait (there is a room behind it)", async () => {
+  // what IS gone, or given away, is a ghost of itself: a snack he fed, a penny he spent, a pot he poured, the menu she has to remember
+  const GHOSTS = ".feed__snack.eaten, .coin__penny--used, .cent--nickel, .mix__pot--poured, .hl-menu--dim, .breathe__star";
+  const bad = {}; let games = 0;
+  await Promise.all([0, 1].map((k) => onNewPhone(async (page) => {
+    const ids = (await page.evaluate(() => window.JoshGames.map((g) => g.id))).filter((_, i) => i % 2 === k);
+    for (const id of ids) {
+      const seen = await page.evaluate(async ([id, THIN, GHOSTS]) => {
+        const nap = () => new Promise((r) => setTimeout(r, 24)), thin = eval(THIN), all = new Set();
+        location.hash = "#" + id; await nap(); await nap();
+        const s = document.getElementById("screen-" + id); if (!s || s.hidden) return null;
+        for (let t = 0; t < 4; t++) {
+          thin(s.querySelector(".game__stage"), GHOSTS).forEach((x) => all.add(x));
+          const e = s.querySelector('.game__stage [data-correct="1"], .game__stage [data-toy]'); if (!e) break;
+          e.click(); await nap();
+        }
+        return [...all];
+      }, [id, THIN, GHOSTS]);
+      assert.ok(seen, id + " opened"); games += 1;
+      if (seen.length) bad[id] = seen;
+    }
+  })()));
+  assert.ok(games >= 260, "fixture: every game was opened (" + games + ")");
+  assert.deepEqual(bad, {}, "the room shows through these");
+});
+
+test("🎲 Game Night: what is not his to tap just now is duller, never see-through, and what his friend picked is bright", onNewPhone(async (page) => {
+  await page.evaluate(() => { location.hash = "#board-home"; });
+  const boxes = await page.evaluate(() => window.BoardData.BOXES.map((b) => b.id)), kinds = new Set(); let with_ = 0;
+  for (const id of boxes) {
+    await page.evaluate((id) => { location.hash = "#home"; window.__BOARD.start(id, "river", true, 7, 1); }, id);
+    // (his friend's turn: the whole of it is looked at, a frame at a time)
+    // (in Higher or Lower until he has said which: that one lights up)
+    const r = await page.evaluate(async (long) => {
+      const out = {}, t0 = performance.now(); let said = !long;
+      while (performance.now() < t0 + 500 || (!said && performance.now() < t0 + 6000)) {
+        for (const e of document.querySelectorAll('#screen-board-play [class*="--still"]')) {
+          if (!e.getClientRects().length) continue;
+          let o = 1; for (let q = e; q && !q.classList.contains("screen"); q = q.parentElement) o *= +getComputedStyle(q).opacity;
+          const n = /(bn-[a-z0-9]+)--still/.exec(e.className)[1], f = getComputedStyle(e).filter;
+          out[n] = out[n] || { thin: 1, dull: false }; out[n].thin = Math.min(out[n].thin, o); out[n].dull = out[n].dull || f !== "none";
+          if (/--said/.test(e.className)) { said = true; if (f !== "none") out[n].thin = 0; }
+        }
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+      return said ? out : { "his guess": { thin: "never seen" } };
+    }, id === "hilo");
+    if (Object.keys(r).length) with_ += 1;
+    for (const n in r) { kinds.add(n); assert.equal(r[n].thin, 1, id + ": the table shows through " + n); if (/takeb|swatch|arrow|m3roll|hlg|bsq|flower|cmc|cmdeck/.test(n)) assert.ok(r[n].dull, id + ": " + n + " looks as if he could tap it"); }
+  }
+  assert.ok(with_ >= 14 && kinds.size >= 10, "fixture: the boards that wait were seen (" + with_ + ": " + [...kinds] + ")");
+}));
+
+test("📏 Small to Big: the biggest fills its card, the smallest is easy to see, and every step between is one he can see; 🔡 and what Grandma counts is big", onNewPhone(async (page) => {
+  await go(page, "order-size");
+  for (const n of [3, 4, 5]) {
+    await page.evaluate((n) => { const L = window.JoshLogic, was = L.makeOrder; L.makeOrder = (pool) => was(pool, n); try { document.getElementById("screen-order-size").__start(); } finally { L.makeOrder = was; } }, n);
+    const see = () => page.evaluate(() => [...document.querySelectorAll("#screen-order-size .order__item")].map((b) => { const c = b.getBoundingClientRect(), q = b.querySelector(".thing__new"), p = q ? q.getBoundingClientRect() : { width: 0 }; return { rank: +b.dataset.rank, w: p.width, in: p.left >= c.left - 0.5 && p.right <= c.right + 0.5 && p.top >= c.top - 0.5 && p.bottom <= c.bottom + 0.5 }; }).sort((a, b) => a.rank - b.rank));
+    await settles(async () => { const v = await see(); return v.length === n && v.every((x) => x.w > 0); }, true, n + " of them, painted");
+    const v = await see();
+    assert.ok(v.every((x) => x.in), n + ": each inside its card: " + JSON.stringify(v));
+    assert.ok(v[0].w >= 44 && v[n - 1].w >= 92, n + ": easy to see, and as big as its card: " + v.map((x) => Math.round(x.w)));
+    for (let k = 1; k < n; k++) assert.ok(v[k].w - v[k - 1].w >= 11, n + ": step " + k + " is " + (v[k].w - v[k - 1].w).toFixed(1) + "px");
+  }
+  await go(page, "hl-mw");
+  const M = "#screen-hl-mw ", mw = () => page.evaluate((M) => { const p = document.querySelector(M + ".hl-mwpic .thing__new"), t = document.querySelector(M + ".hl-bigline"); return { w: p ? p.getBoundingClientRect().width : 0, pic: document.querySelector(M + ".hl-mwpic").textContent, words: t.textContent, above: !!p && p.getBoundingClientRect().bottom <= t.getBoundingClientRect().top + 6, over: document.documentElement.scrollHeight - innerHeight }; }, M);
+  await settles(async () => (await mw()).w > 0, true, "it is painted");
+  const v = await mw(), pair = await page.evaluate((e) => window.HualiContent.MEASURE_WORDS.find((m) => m.emoji === e), v.pic);
+  assert.ok(v.w >= 100 && v.above && v.over <= 0 && v.words === "一▢" + pair.noun, "big, over its own words: " + JSON.stringify(v));
+  await pause(page);
+  await page.locator(M + '.choice[data-correct="1"]').tap();
+  await settles(async () => (await mw()).words, "一" + pair.mw + pair.noun, "the words are finished, the picture stays");
+}));
+
 test("🥁 while the drums play for him they are darker, never see-through (there is a room behind them), and full bright when it is his turn", onNewPhone(async (page) => {
   for (const id of ["copy-beat", "hl-echo"]) {
     const Q = "#screen-" + id + " .cb__drum", look = () => page.evaluate((q) => [...document.querySelectorAll(q)].map((b) => { let o = 1; for (let e = b; e && e.classList && !e.classList.contains("screen"); e = e.parentElement) o *= +getComputedStyle(e).opacity; return [o, getComputedStyle(b).filter, b.classList.contains("cb__drum--wait")]; }), Q);
