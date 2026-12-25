@@ -4425,13 +4425,20 @@ test("⭐ the Sticker Book's tile counts the new ones, the book sticks them in b
   assert.equal(await page.evaluate(() => window.__stuck.length), 3, "the second time there is nothing new");
 
   // a finger on the page ends the show: they are all simply there
-  for (const id of ["rhyme-train", "take-away"]) assert.ok(await winNow(page, id), id);
+  // (six of them, a second each: with two, a busy machine's finger came when the show was already over.
+  // What the book looked like when the finger came down is read in that same moment)
+  for (const id of ["rhyme-train", "take-away", "digraph", "ten-frame", "order-size", "add-up"]) assert.ok(await winNow(page, id), id);
+  await page.evaluate(() => {
+    const n = (c) => document.querySelectorAll("#screen-stickers ." + c).length;
+    window.addEventListener("pointerdown", () => { window.__down = window.__down || [n("is-waiting"), n("plop")]; }, true);
+  });
   await go(page, "stickers");
-  assert.equal(await page.locator("#screen-stickers .sticker-slot.is-waiting").count(), 2);
   await page.touchscreen.tap(201, 8);
   await settles(() => page.locator("#screen-stickers .sticker-slot.is-waiting").count(), 0, "a finger, and they are in");
-  await page.waitForTimeout(900);
-  assert.equal(await page.evaluate(() => document.querySelectorAll("#screen-stickers .plop").length), 0, "and nothing jumps about under it");
+  const [waiting, jumped] = await page.evaluate(() => window.__down);
+  assert.ok(waiting >= 1 && waiting + jumped === 6, `fixture: the finger came while the show was on (${waiting} waiting, ${jumped} in)`);
+  await page.waitForTimeout(1500);
+  assert.equal(await page.evaluate(() => document.querySelectorAll("#screen-stickers .plop").length), jumped, "and nothing more jumps about under it");
 
   // hers
   await page.evaluate(() => { window.__said = []; window.JoshAudio.say = (t) => window.__said.push(t); });
