@@ -11277,6 +11277,8 @@ tooling.
 │   │                           #   with a real-log fixture each (`node tools/ci-triage.js` self-checks).
 │   │                           #   Never fails the build itself. Add a signature when a new failure kind
 │   │                           #   is diagnosed by hand
+│   ├── like-live.js            # 🌐 the site served the way GitHub serves it (a folder, the build's name in the addresses,
+│   │                           #   ten minutes and then "not changed", a moment's wait): the live check, before anything is live
 │   └── hole-fuzz.js            # 🕳️ Gobble Hole's STUCK-SPOT fuzzer (PLAN_GOBBLE_LANTERN.md §7): `node tools/hole-fuzz.js [ids,…]` plays each place the way a child steers (a finger held anywhere, on the water, against a wall, yanked about, let go) and every few seconds asks the bot to get going FROM THERE; a spot where it stands still 5s is printed with its saved run, in the shape the "NEVER STUCK" regression test restores. Calibrated: the pre-§20 engine gives 2 stuck, the shipped one 0. The greedy bot alone only visits the states a perfect player reaches, which is how §20's traps hid. `SEEDS`, `SECS`, `EVERY` widen it.
 ├── package.json                # `npm test` → `node --test` (runs unit + e2e + mobile + offline)
 ├── package-lock.json           # committed for reproducible `npm ci` in CI
@@ -11298,6 +11300,10 @@ tooling.
 │   │   │                       #   tools/ci-triage.js; verdict, failing tests, slow steps in the run
 │   │   │                       #   summary and as annotations). Every job has a timeout; test logs kept
 │   │   │                       #   as artifacts (tee + pipefail)
+│   │   ├── rehearsal.yml       # a change is tried on GitHub's own machine BEFORE main (push it to the
+│   │   │                       #   `rehearse` branch): the pipeline's test job, and its live check against
+│   │   │                       #   tools/like-live.js. Cannot publish, never goes red (no emails): the
+│   │   │                       #   verdict is each job's last line, "REHEARSAL as built: N tests, 0 red"
 │   │   ├── deploy-watchdog.yml # every 30 min: does the LIVE SITE serve main's head? Covers both
 │   │   │                       #   silences — a push that fires no run, and a run that exists and
 │   │   │                       #   never publishes. Four brakes stop it looping (active run / any
@@ -17711,3 +17717,11 @@ copy, and Resource Timing says that copy has 0 bytes. It showed the first time t
 helpers.js leaves out what was answered 304; a script answered 200 with nothing in it is still named. (2) The 47th scrolled a
 shelf before its own change of screen had finished, and that change goes to the top. When every red says the same
 sentence, ask about the sentence first. To see what the live site does, imitate its SERVER here (an ETag and 304s), not only its files.
+
+**REHEARSE ON GITHUB'S MACHINE BEFORE PUSHING TO MAIN (owner, 2026-12: "I still get failed ci emails").** Twelve of eighteen
+pipelines were red in three days; every one had passed the whole suite here. So a finished commit goes to the `rehearse` branch
+first (`git push -f origin <sha>:refs/heads/rehearse`; rehearsal.yml), and to main only when both verdict lines say 0 red
+(`gh api …/actions/runs/<id>/jobs`, then each job's log, `REHEARSAL as built: … 0 red`). It cannot publish and sends no emails.
+"as live" goes through tools/like-live.js, a server with the live one's manners. (2) A test that changes what the server says
+half way through the browser's own look for a new build got a worker with one build's name and the next one's pictures:
+change only the addresses the new build asks for.

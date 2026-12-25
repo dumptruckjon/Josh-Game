@@ -261,7 +261,9 @@ test("an update of the app fetches only the pictures that changed: the rest stay
       const u = req.url.split("?")[0].slice(1);
       if (/^assets\/(toys|puzzles|poopa)\/|launch/.test(u)) asked.push(u);
       if (u === "sw.js") return { status: 200, type: "text/javascript", body: asset("sw.js").toString().replaceAll("__BUILD__", "next") };
-      if (u === "scripts/pics.js") return { status: 200, type: "text/javascript", body: "self.JoshPics = " + JSON.stringify(next) + ";" };
+      // (only the next build's worker asks for the next build's list: the browser may be half way through a look of its own at this
+      // build, and a server that changes under it makes a worker with this build's name and the next one's pictures)
+      if (u === "scripts/pics.js" && /v=next/.test(req.url)) return { status: 200, type: "text/javascript", body: "self.JoshPics = " + JSON.stringify(next) + ";" };
       if (u === drum || u === fresh) return { status: 200, type: "image/webp", body };
       return null;
     });

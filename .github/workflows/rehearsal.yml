@@ -1,0 +1,83 @@
+name: Rehearsal
+
+# A change is tried HERE, on GitHub's own machine, before it is pushed to main.
+#
+# Why: from 2026-12-23 to 12-25 twelve of the eighteen pipelines that finished were red, and
+# every one had passed the whole suite on the machine it was written on. What differs is the
+# place: the fonts, the real Safari engine, four busy cores, and the live server's own manners.
+# Each was found by pushing, so each held the site back and sent the owner a "run failed" email.
+#
+#   git push -f origin <commit>:refs/heads/rehearse      (nothing else ever lives on that branch)
+#
+# "as built" is the pipeline's test job; "as live" is its live check, against tools/like-live.js,
+# which answers the way the real server does. This CANNOT publish: it may only read, and it
+# never runs on main. It does not go red (nobody is meant to be emailed about a rehearsal):
+# the verdict is each job's last line, "REHEARSAL as built: 1770 tests, 0 red", and its log.
+on:
+  push:
+    branches: [rehearse]
+
+permissions:
+  contents: read
+
+jobs:
+  rehearse:
+    name: ${{ matrix.where }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        where: ["as built", "as live"]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install browsers (Chromium + WebKit/Safari engine)
+        timeout-minutes: 85
+        uses: ./.github/actions/install-browsers
+
+      - name: Serve it like the live site
+        if: matrix.where == 'as live'
+        run: |
+          node tools/like-live.js --port 8099 > like-live.log 2>&1 &
+          for i in $(seq 1 20); do curl -fsS -o /dev/null http://localhost:8099/Josh-Game/ && break; sleep 1; done
+          echo "JOSH_BASE_URL=http://localhost:8099/Josh-Game/" >> "$GITHUB_ENV"
+
+      - name: Run tests (unit + browser e2e + mobile WebKit)
+        id: tests
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee test-output.log
+
+      - name: Name every failure, and the slowest tests
+        if: always()
+        run: node tools/ci-triage.js test-output.log
+
+      - name: Keep the test log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rehearsal ${{ matrix.where }}
+          path: test-output.log
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Verdict
+        if: always()
+        # (the exit code too: a test file that dies leaves no "not ok" line of its own)
+        run: |
+          n=$(awk '/^# tests /{s+=$3} END{print s}' test-output.log); bad=$(awk '/^# (fail|cancelled) /{s+=$3; k=1} END{if(k)print s}' test-output.log)
+          grep -E '^ *not ok ' test-output.log || true
+          line="REHEARSAL ${{ matrix.where }}: ${n:-no} tests, ${bad:-?} red, npm test ended in ${{ steps.tests.outcome }}"
+          echo "$line"; echo "### $line" >> "$GITHUB_STEP_SUMMARY"

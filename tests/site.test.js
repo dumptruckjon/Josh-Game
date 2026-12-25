@@ -4589,6 +4589,39 @@ test("CI: installing browsers CANNOT hang — one owner, a timeout, and a retry"
     "the cache key must name the runner image, or browsers cached on one Ubuntu are restored onto another");
 });
 
+test("CI: a change is REHEARSED on GitHub's machine: the pipeline's own steps, nothing published, nobody emailed", () => {
+  // Twelve of eighteen pipelines were red in three days, each green on the machine it was
+  // written on. The rehearsal is worth something only while it does what the pipeline does.
+  const y = read(".github/workflows/rehearsal.yml"), dep = read(".github/workflows/deploy.yml");
+  assert.match(y, /^on:\n {2}push:\n {4}branches: \[rehearse\]\n\npermissions:\n {2}contents: read\n\njobs:/m, "only its own branch starts it, and it may only read");
+  assert.doesNotMatch(y, /: write|deploy-pages|upload-pages/, "a rehearsal can never publish");
+  const step = (src, name) => (src.match(new RegExp("- name: " + name.replace(/[()+/]/g, "\\$&") + "\\n([\\s\\S]*?)(?=\\n\\n {6}- name|\\n\\n {2}\\w|$)")) || ["", ""])[1].replace(/^\s*#.*\n/gm, "");
+  const TESTS = "Run tests (unit + browser e2e + mobile WebKit)", GET = "Install browsers (Chromium + WebKit/Safari engine)";
+  const mine = step(y, TESTS);
+  assert.ok(step(dep, TESTS).includes("npm test"), "fixture: the pipeline's test step was found");
+  assert.equal(mine.replace(/^ *(id|continue-on-error): .*\n/gm, ""), step(dep, TESTS), "it runs the tests exactly as the pipeline does");
+  assert.equal(step(y, GET).trim(), step(dep, GET).trim(), "…in the same browsers");
+  assert.deepEqual([...new Set((y + dep).match(/node-version: "\d+"/g))].length, 1, "…on the same Node");
+  assert.match(mine, /continue-on-error: true/, "a red test does not fail the run (the verdict line says it)");
+  assert.match(y, /where: \["as built", "as live"\]/);
+  assert.match(step(y, "Serve it like the live site"), /if: matrix\.where == 'as live'[\s\S]*tools\/like-live\.js[\s\S]*JOSH_BASE_URL=/, "the live half goes through the stand-in for the live server");
+  // …and that stand-in writes the build's name into the files the deploy does
+  const { STAMPED } = require("../tools/like-live.js");
+  assert.ok(STAMPED.includes("index.html") && STAMPED.includes("sw.js") && STAMPED.length >= 4, `the stamped files come from the deploy (${STAMPED})`);
+  // the verdict line, driven on a log: a file that died counts as red
+  const line = step(y, "Verdict"), { execFileSync } = require("node:child_process"), dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "verdict-"));
+  const say = (log) => {
+    fs.writeFileSync(path.join(dir, "test-output.log"), log);
+    const sh = line.slice(line.indexOf("run: |") + 6).replace("${{ matrix.where }}", "as built").replace("${{ steps.tests.outcome }}", "OUT");
+    return execFileSync("bash", ["-c", sh], { cwd: dir, env: { ...process.env, GITHUB_STEP_SUMMARY: path.join(dir, "sum") }, encoding: "utf8" });
+  };
+  try {
+    assert.match(say("ok 1 - a\n# tests 1770\n# pass 1768\n# fail 1\n# cancelled 1\nnot ok 7 - the drum\n"), /not ok 7 - the drum[\s\S]*REHEARSAL as built: 1770 tests, 2 red, npm test ended in OUT/);
+    assert.match(say("# tests 5\n# fail 0\n# cancelled 0\n"), /5 tests, 0 red/);
+    assert.match(say("Killed\n"), /no tests, \? red/, "a run that never got to its end is not a clean one");
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
 test("CI: every job runs on a PINNED Ubuntu, never -latest", () => {
   // Run #527 (2026-11): ubuntu-latest moved to a newer Ubuntu, and every WebKit
   // test failed to launch ("missing libicu*.so.74, libxml2.so.2") — the
