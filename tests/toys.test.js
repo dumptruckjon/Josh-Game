@@ -4422,6 +4422,102 @@ test("⭐ the Sticker Book's tile counts the new ones, the book sticks them in b
   assert.deepEqual((await fresh(page)).map((x) => x[0]), ["", ""]);
 }));
 
+// every game on this one's shelf is won but this one
+const allBut = (p, id) => p.evaluate((id) => {
+  const on = (g) => (g.hl ? g.hlCat : g.cat), d = window.JoshGames.find((g) => g.id === id), all = window.JoshGames.filter((g) => on(g) === on(d));
+  all.forEach((g) => { if (g.id !== id) localStorage.setItem("josh-won-" + g.id, "1"); });
+  return all.length;
+}, id);
+const cupOn = async (p, home) => { await p.waitForFunction((h) => document.getElementById("screen-" + h).getAnimations({ subtree: true }).every((a) => !/cupLands/.test(a.animationName) || a.playState === "finished"), home); return p.evaluate((home) => [...document.querySelectorAll("#screen-" + home + " .tile--cat")].filter((t) => t.querySelector(".tile__cup")).map((t) => {
+  const c = t.querySelector(".tile__cup"), r = c.getBoundingClientRect(), q = t.getBoundingClientRect(), n = c.querySelector(".cover__new");
+  return [t.dataset.cat, c.classList.contains("is-landing"), t.getAttribute("aria-label"), c.querySelector(".cover") && c.querySelector(".cover").dataset.cover, r.left >= q.left && r.right <= q.right && r.width >= 40 && getComputedStyle(c).backgroundColor === "rgb(255, 255, 255)" && !!n];
+}), home); };
+
+test("🏆 the last game on a shelf wins its GOLD CUP: after the sticker, big, in nobody's way; then it lands on the shelf's own tile, once, and stands in the book", onNewPhone(async (page) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.evaluate(() => { localStorage.setItem("josh-muted", "0"); window.__said = []; window.JoshAudio.say = (t) => window.__said.push(t); });
+  const all = await allBut(page, "bubbles");
+  assert.ok(all >= 15, "fixture: " + all + " games on that shelf");
+  await go(page, "home");
+  assert.deepEqual(await cupOn(page, "home"), [], "one game short: no cup yet");
+  // a win on ANOTHER shelf brings a sticker and nothing after it
+  assert.ok(await winNow(page, "odd-one-out"));
+  await page.waitForSelector("#screen-odd-one-out .win-sticker.is-off", { timeout: 9000 });
+  await page.waitForTimeout(1500);
+  assert.equal(await page.locator(".win-sticker").count(), 0);
+  assert.ok(await winNow(page, "bubbles"));
+  const S = "#screen-bubbles ";
+  await page.waitForSelector(S + ".win-sticker.is-here", { timeout: 6000 });
+  assert.equal(await page.locator(S + ".win-sticker--cup").count(), 0, "the sticker first");
+  await page.waitForSelector(S + ".win-sticker--cup.is-here", { timeout: 9000 });
+  await page.waitForTimeout(700);
+  const v = await page.evaluate((S) => {
+    const r = (q) => document.querySelector(S + q).getBoundingClientRect(), a = r(".win-sticker--cup"), b = r(".game__again"), pic = document.querySelector(S + ".win-sticker--cup .cover__new"), q = pic.getBoundingClientRect();
+    return { fits: q.left >= 0 && q.right <= innerWidth && q.top >= 62, w: q.width, clear: a.bottom <= b.top + 1, tap: !document.elementFromPoint(a.left + a.width / 2, a.top + a.height / 2).closest(".win-sticker"), painted: getComputedStyle(pic).backgroundImage.startsWith("url("),
+      which: pic.parentNode.className + pic.parentNode.dataset.cover, says: document.querySelector(S + ".win-sticker__name").textContent, n: document.querySelectorAll(".win-sticker").length };
+  }, S);
+  assert.ok(v.fits && v.w > 180 && v.clear && v.tap && v.painted && /cover--cup/.test(v.which) && v.which.endsWith("0"), "the cup: " + JSON.stringify(v));
+  assert.deepEqual([v.says, v.n], ["Gold cup!", 1]);
+  assert.deepEqual((await page.evaluate(() => window.__said)).filter((t) => /gold cup/i.test(t)), ["You won every game on this shelf! You get a gold cup!"]);
+  await page.waitForFunction(() => !document.querySelector(".win-sticker"), null, { timeout: 6000 });
+  await go(page, "home");
+  assert.deepEqual(await cupOn(page, "home"), [["play", true, "Fun & Play, gold cup", "0", true]], "it lands on its own shelf's tile, and no other wears one");
+  await go(page, "cat-play"); await go(page, "home");
+  assert.deepEqual((await cupOn(page, "home")).map((x) => x.slice(0, 2)), [["play", false]], "the next time it simply stands there");
+  // winning one of its games again brings no second cup
+  assert.ok(await winNow(page, "bubbles"));
+  await page.waitForTimeout(4500);
+  assert.equal(await page.locator(".win-sticker").count(), 0);
+  // the book: a place for every shelf, telling the truth, and a way to each
+  await go(page, "stickers");
+  const spots = await page.evaluate(() => [...document.querySelectorAll("#screen-stickers .cup-spot")].map((b) => {
+    const k = b.dataset.shelf, on = window.JoshGames.filter((g) => !g.hl && g.cat === k), r = b.getBoundingClientRect();
+    return { k, says: b.lastChild.textContent, true: on.filter((g) => localStorage.getItem("josh-won-" + g.id) === "1").length + "/" + on.length, won: b.classList.contains("is-won"), dim: +getComputedStyle(b.firstChild).opacity, big: r.width >= 75 && r.height >= 75, label: b.getAttribute("aria-label") };
+  }));
+  assert.equal(spots.length, 8);
+  spots.forEach((x) => { assert.equal(x.says, x.true, x.k); assert.ok(x.big, x.k + " is big enough to tap"); assert.equal(x.won, x.k === "play"); assert.ok(x.won ? x.dim === 1 : x.dim < 0.5, x.k + ": faint until it is his"); });
+  assert.equal(spots.reduce((n, x) => n + Number(x.says.split("/")[1]), 0), await page.evaluate(() => window.JoshGames.filter((g) => !g.hl).length), "every game of his counts toward a cup");
+  assert.equal(spots.find((x) => x.k === "play").label, "Fun & Play, " + all + " of " + all + ", gold cup");
+  await page.locator('#screen-stickers .cup-spot[data-shelf="world"]').tap();
+  await page.waitForSelector("#screen-cat-world:not([hidden])");
+}));
+
+test("🏆 a cup is KEPT: a new game on the shelf does not take it away, leaving in the middle of the party does not lose it, junk in the store gives none, and a reset of his leaves Grandma's", onNewPhone(async (page) => {
+  await allBut(page, "bubbles");
+  assert.ok(await winNow(page, "bubbles"));
+  await page.waitForSelector("#screen-bubbles .win-sticker.is-here", { timeout: 6000 });
+  await go(page, "home"); // he does not wait for it
+  assert.deepEqual((await cupOn(page, "home")).map((x) => x.slice(0, 2)), [["play", true]], "it lands at home all the same");
+  await page.evaluate(() => { const g = window.JoshGames.find((x) => x.id === "fireworks"); localStorage.removeItem("josh-won-" + g.id); }); // as if it were new
+  await page.reload();
+  await go(page, "home");
+  assert.deepEqual((await cupOn(page, "home")).map((x) => x.slice(0, 2)), [["play", false]], "won is won");
+  await go(page, "stickers");
+  assert.deepEqual(await page.evaluate(() => { const b = document.querySelector('.cup-spot[data-shelf="play"]'), n = b.lastChild.textContent.split("/").map(Number); return [b.classList.contains("is-won"), n[1] - n[0]]; }), [true, 1], "and the count says there is one to play");
+  // Grandma's: her own cup, in Chinese, on her own shelf
+  await allBut(page, "hl-tea");
+  await page.evaluate(() => { localStorage.setItem("josh-muted", "0"); window.__said = []; window.JoshAudio.say = (t) => window.__said.push(t); });
+  assert.ok(await winNow(page, "hl-tea"));
+  await page.waitForSelector("#screen-hl-tea .win-sticker--cup.is-here", { timeout: 12000 });
+  assert.deepEqual(await page.evaluate(() => [document.querySelector(".win-sticker--cup .win-sticker__name").textContent, document.querySelector(".win-sticker--cup .cover").dataset.cover, window.__said.filter((t) => /金奖杯/.test(t)).length]), ["金奖杯！", "1", 1]);
+  await go(page, "hl-home");
+  assert.deepEqual((await cupOn(page, "hl-home")).map((x) => [x[0], x[1], x[2], x[3]]), [["hlc-calm", true, "静心时光，金奖杯", "1"]]);
+  await go(page, "hl-stickers");
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#screen-hl-stickers .cup-spot")].map((b) => b.classList.contains("is-won") ? b.dataset.shelf : "").join("")), "hlc-calm");
+  // the grown-ups' reset takes his, and only his
+  await go(page, "home");
+  await page.locator("#reset-stars").tap(); await page.locator(".gate__input").fill("reset"); await page.locator(".gate__ok").tap();
+  await settles(async () => (await cupOn(page, "home")).length, 0, "his stars are gone, and his cup with them");
+  await go(page, "hl-home");
+  assert.equal((await cupOn(page, "hl-home")).length, 1, "hers stands");
+  // junk
+  for (const junk of ['"cup"', "[1,2]", '{"play":"yes","numbers":9,"letters":null}', "{", "null"]) {
+    await page.evaluate((j) => localStorage.setItem("josh-cups", j), junk);
+    await go(page, "home");
+    assert.deepEqual(await cupOn(page, "home"), [], "no cup from " + junk);
+  }
+}));
+
 test("⭐ a grown-up's reset leaves no new stickers behind, and never touches Grandma's", onNewPhone(async (page) => {
   for (const id of ["odd-one-out", "hl-riddle"]) assert.ok(await winNow(page, id), id);
   await go(page, "home");

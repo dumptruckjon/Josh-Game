@@ -124,6 +124,7 @@
     liftoff: { w: 360, h: 520, n: 3, cols: 3 },
     fixit: { w: 480, h: 480, n: 16, cols: 4 },
     simon: { w: 480, h: 800, n: 6, cols: 3 },
+    cup: { w: 420, h: 460, n: 2, cols: 2 }, // Josh's (a star) and his grandma's (a flower): stickers.js
     cardback: { w: 420, h: 340, n: 3, cols: 3 }, // worn by CSS (.memory-card), so a card never waits for it
     door: { w: 320, h: 320, n: 12, cols: 4 },
     bubble: { w: 260, h: 260, n: 2, cols: 2 },

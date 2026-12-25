@@ -78,6 +78,7 @@
     "assets/toys/crayon.webp": "01ef4a419bd4",
     "assets/toys/croc.webp": "ec48ebfccaa0",
     "assets/toys/cube.webp": "77258c4faadf",
+    "assets/toys/cup.webp": "3ecfb45e234f",
     "assets/toys/curtain.webp": "2fc7e25c0b78",
     "assets/toys/die.webp": "bd5f915273c4",
     "assets/toys/digger.webp": "e21082054ac3",

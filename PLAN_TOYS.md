@@ -45,6 +45,7 @@ and then keep going." Each part shipped on its own.
 | 40 | his buddy thinks with him when a tap was not the one; Grandma's panda stands on the rug in 27 of her games | built |
 | 41 | endings: a friend stays at the party, his buddy joins 28 more games, no lonely last card, rockets that really leave | built |
 | 42 | his buddy comes to every party (New Worlds, Puzzles, Seek & Find), and a finished New Worlds level fits his phone | built |
+| 43 | a gold cup for winning every game on a shelf, on its tile at home and in the Sticker Book (his and Grandma's) | built |
 
 **Left alone on purpose:** flags (a flag is a flag), the Color Book's
 pages (line drawings, to be colored), the fort, and POOPA (Josh's own art).
@@ -724,6 +725,17 @@ Part 42, his buddy comes to every party:
   its work (the signs, the level's own ▶) and, if that is not enough, shows the board he finished a little smaller (92% at
   the most). It is `inert` by then: a picture of what he did, not a board.
 - The cows a train brought home stand on its roof at the end, not between it and the buttons.
+
+Part 43, a gold cup for a whole shelf:
+
+- **Winning the last game on a shelf looked like winning any other.** Now, after its sticker has flown home, the shelf's
+  gold cup jumps in ("You won every game on this shelf! You get a gold cup!"), and the next time he is home it lands on
+  that shelf's own tile. Grandma's has a flower on it and speaks Chinese.
+- **The Sticker Book opens on the cups**: one for each shelf, faint until it is won, with how many of its games are won
+  (12/34). A tap on one goes to that shelf.
+- **Won is kept** (`josh-cups`, stickers.js): a new game on the shelf later does not take the cup away. Everything else about
+  it is worked out from the games themselves. The grown-ups' reset of his stars takes his cups and leaves hers.
+- On its tile it stands on a white medal: gold on the orange tile was there and nobody could see it.
 
 To add a game: write its line in `tools/tile-sheets.py`, put its id in the same place in
 `TILES` (toys.js), and run `python3 tools/tile-art.py bits --out /tmp/bits` (and

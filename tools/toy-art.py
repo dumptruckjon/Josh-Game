@@ -2274,6 +2274,30 @@ def _gem(m):
     lathe([(0, -.34), (.34, .02), (.3, .16), (.18, .22), (0, .22)], lambda z: m, n=8, fine=1)
 
 
+# ---- The gold cup for a whole shelf of games: Josh's has a star, his grandma's a plum flower.
+@toy(420, 460, 2, 2)
+def t_cup(i):
+    stage((0, -14, 3.6), (0, 0, 1.72), 120)
+    g, lit = mat("#ffc122", .18, .9, .06), mat("#ffdc6b", .2, .8, .06)
+    base, trim = ("#3f63d8", "#86a7ff") if i == 0 else ("#c62f2c", "#ff8f7a")
+    cyl((0, 0, .2), 1.02, .4, base, b=.09)
+    cyl((0, 0, .46), .84, .16, trim, b=.05)
+    lathe([(0, .5), (.62, .5), (.6, .62), (.26, .8), (.17, 1.0), (.26, 1.16), (.17, 1.3), (.3, 1.44), (.78, 1.62), (1.08, 1.98), (1.2, 2.44), (1.24, 2.9), (1.32, 2.98), (1.3, 3.08), (1.16, 3.06), (1.1, 2.9), (1.02, 2.3), (.7, 1.9), (0, 1.8)], lambda z: g)
+    tor((0, 0, 3.03), 1.22, .085, lit)
+    sph((0, 0, 1.17), (.29, .29, .13), lit)
+    for t in (-1, 1):                              # two round ears to lift it by
+        q = [(t * (1.12 + .74 * math.sin(math.radians(a))), 0, 2.36 + .5 * math.cos(math.radians(a))) for a in range(6, 171, 11)]
+        tube(q + [(t * .92, 0, 1.78)], .12, g)
+    if i == 0:
+        star((0, -1.17, 2.36), .56, mat("#ffffff", .3, .6), .2, (84, 0, 0), k=.5)
+    else:
+        with at(0, -1.16, 2.36, rx=-6):
+            for k in range(5):
+                n = math.radians(90 + k * 72)
+                sph((.27 * math.cos(n), 0, .27 * math.sin(n)), (.23, .09, .23), "#ff5a5f")
+            sph((0, -.08, 0), (.14, .07, .14), "#ffe08a")
+
+
 # ---- Quiet Garden: a bud in its pot, and the five flowers it can be.
 @toy(240, 290, 6, 6)
 def t_blooms(i):

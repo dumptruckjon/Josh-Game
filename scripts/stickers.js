@@ -342,5 +342,109 @@
     return slots.length;
   }
 
-  global.JoshStickers = { artFor, meter, slot, prize, painted, paintNew, open };
+  // ---------------------------------------------------------------------
+  // A GOLD CUP FOR A WHOLE SHELF. When the last game on a shelf had been won, nothing
+  // happened: its sticker went into the book like any other. Now the shelf's cup jumps
+  // in after that sticker, stands on the shelf's own tile at home, and has a place in
+  // the book, faint until it is his, with how many games are won so far.
+  // A cup he has won he KEEPS (`josh-cups`: 1 won, 2 seen jumping in, 3 seen on its tile):
+  // a new game on the shelf next month must not take it off him.
+  // ---------------------------------------------------------------------
+  const CUPS_KEY = "josh-cups";
+  const herShelf = (key) => key.indexOf("hlc-") === 0;
+  const shelfOf = (def) => (def && (def.hl ? def.hlCat : def.cat)) || "";
+  function cups() {
+    let all = null;
+    try { all = JSON.parse(localStorage.getItem(CUPS_KEY)); } catch (e) { /* none, or junk */ }
+    const out = {};
+    if (all && typeof all === "object") for (const k in all) if (all[k] === 1 || all[k] === 2 || all[k] === 3) out[k] = all[k];
+    return out;
+  }
+  function keepCup(key, n) {
+    const all = cups();
+    if (n) all[key] = Math.max(n, all[key] || 0); else delete all[key];
+    try { if (Object.keys(all).length) localStorage.setItem(CUPS_KEY, JSON.stringify(all)); else localStorage.removeItem(CUPS_KEY); } catch (e) { /* ignore */ }
+  }
+  // How far along a shelf is, asked of the games that are on it now.
+  function shelf(key) {
+    const on = (global.JoshGames || []).filter((g) => shelfOf(g) === key);
+    return { won: on.filter((g) => isWon(g.id)).length, all: on.length };
+  }
+  function hasCup(key) {
+    if (!key) return false;
+    if (cups()[key]) return true;
+    const n = shelf(key);
+    if (!n.all || n.won < n.all) return false;
+    keepCup(key, 1);
+    return true;
+  }
+  // Asked once, at the party of the win that finished the shelf.
+  function cupNow(def) {
+    const key = shelfOf(def);
+    if (!hasCup(key) || cups()[key] !== 1) return false;
+    keepCup(key, 2);
+    return true;
+  }
+  const cupPic = (key) => "cup:" + (herShelf(key) ? 1 : 0);
+  // The cup itself, big, the way a sticker is shown.
+  function cup(def, words) {
+    const el = prize(def, words);
+    el.classList.add("win-sticker--cup");
+    el.querySelector(".win-sticker__pic").dataset.pic = cupPic(shelfOf(def));
+    return el;
+  }
+  // On the tile of every shelf that has one. `arrive`: his home has just been opened, and
+  // a cup that was never seen there lands on its tile now.
+  function paintCups(root, arrive) {
+    let late = 0;
+    (root || document).querySelectorAll(".tile--cat[data-cat]").forEach((tile) => {
+      const key = tile.dataset.cat, has = hasCup(key);
+      let b = tile.querySelector(".tile__cup");
+      if (!has) { if (b) b.remove(); }
+      else if (!b) {
+        b = document.createElement("span");
+        b.className = "tile__cup"; b.setAttribute("aria-hidden", "true");
+        b.dataset.pic = cupPic(key); b.textContent = "🏆";
+        tile.appendChild(b);
+      }
+      if (!tile.dataset.name) tile.dataset.name = tile.getAttribute("aria-label");
+      tile.setAttribute("aria-label", tile.dataset.name + (!has ? "" : herShelf(key) ? "，金奖杯" : ", gold cup"));
+      if (!b) return;
+      b.classList.remove("is-landing");
+      if (has && arrive && cups()[key] !== 3) {
+        keepCup(key, 3);
+        b.style.animationDelay = 500 + late * 450 + "ms";
+        b.classList.add("is-landing");
+        const n = late++;
+        setTimeout(() => { if (b.isConnected && !tile.closest(".screen[hidden]")) try { global.JoshAudio.tone(784 * Math.pow(2, n / 6), { duration: 0.5, gain: 0.2 }); } catch (e) { /* no sound */ } }, 700 + n * 450);
+      }
+    });
+  }
+  // The cups in the book: a place for each shelf, which opens that shelf.
+  function cupShelf(shelves) {
+    const el = document.createElement("div");
+    el.className = "cup-shelf"; el.setAttribute("role", "list");
+    shelves.forEach((s) => {
+      const b = document.createElement("button");
+      b.className = "cup-spot tap"; b.type = "button"; b.dataset.shelf = s.key;
+      b.setAttribute("role", "listitem");
+      b.innerHTML = '<span class="cup-spot__cup" aria-hidden="true">🏆</span><span class="cup-spot__of" aria-hidden="true"></span><span class="cup-spot__n" aria-hidden="true"></span>';
+      b.firstChild.dataset.pic = cupPic(s.key);
+      b.children[1].textContent = s.icon; b.children[1].dataset.pic = s.pic;
+      b.addEventListener("click", () => { location.hash = s.hash; });
+      el.appendChild(b);
+    });
+    return { el, paint() {
+      shelves.forEach((s, i) => {
+        const b = el.children[i], n = shelf(s.key), has = hasCup(s.key);
+        b.classList.toggle("is-won", has);
+        b.lastChild.textContent = n.won + "/" + n.all;
+        b.setAttribute("aria-label", s.title + (herShelf(s.key) ? "，" + n.won + " / " + n.all + (has ? "，金奖杯" : "") : ", " + n.won + " of " + n.all + (has ? ", gold cup" : "")));
+      });
+    } };
+  }
+  // The grown-ups' reset of his stars takes his cups too, and leaves hers.
+  function clearCups() { Object.keys(cups()).forEach((k) => { if (!herShelf(k)) keepCup(k, 0); }); paintCups(); }
+
+  global.JoshStickers = { artFor, meter, slot, prize, painted, paintNew, open, cup, cupNow, hasCup, paintCups, cupShelf, clearCups };
 })(typeof window !== "undefined" ? window : globalThis);

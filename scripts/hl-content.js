@@ -30,6 +30,8 @@
     STICKERS_TILE: "贴纸",
     NEW_STICKER: "新贴纸！",
     NEW_STICKER_SAY: "您得到一张新贴纸！",
+    GOLD_CUP: "金奖杯！",
+    GOLD_CUP_SAY: "这一类游戏全部完成！送您一座金奖杯！",
     newStickers(n) { return "看，" + (n === 2 ? "两" : CONTENT.cnNum(n)) + "张新贴纸！"; },
     SURPRISE_TILE: "随便玩",
     BRAND: "华丽的游戏",      // the top bar's name while inside her world
