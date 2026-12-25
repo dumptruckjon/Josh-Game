@@ -754,6 +754,23 @@ Part 44, the gold cup in his other worlds:
   what stands for it (`data-cup="hole:town"`) and calls `giveCup` at its party. The jump itself (`jumpIn`) is the one the
   stickers use. A grown-up's reset of a world takes that world's cups and no others.
 - The first try put it beside each page's title, in the bar: there is no room there, and it lay on the name and on the doors.
+- **It lands to the end.** The page is sometimes painted twice in a row (two addresses in one moment, another tab), and the
+  second time stopped the landing. When a cup lands is remembered by the clock now, not by the paint.
+
+Part 45, a picture where an emoji was only close (`dens` and `grow`, tools/toy-art.py):
+
+- "Who lives in the hive?" stood beside a **honey pot**, the snail's shell was a scallop, and a butterfly hatched from a
+  **hen's egg**. No emoji is right, so these are models of their own: eight homes with nobody in (a web, a hive, a shell, a
+  burrow, the sea floor, a nest, a dog's house with his bowl, a beaver's lodge) and seven stages (eggs on a leaf, a
+  chrysalis, frogspawn, a tadpole, a young tree; a zoo's gate for ZOO, a big 3 for THREE).
+- **A game names one outright**: `"dens:1|🍯"` is the sheet, the place on it, and the emoji that stands in if it never comes.
+  `JoshToys.show(node, what)` puts either on the page. A test holds every such name to a real picture, and every picture
+  of these sheets to a name.
+- Whose Home Is This? has eight homes (it had five), and no answer that is also true is offered as wrong (some beavers dig a
+  burrow; there are sea snails). Baby to Big! has the frog, and the butterfly and the tree have all FOUR of their stages.
+- **Thumbs-up is gone from sh, ch, or th?** (JOSH_PROFILE: he says "yes" for it, not "thumb"); a spool of thread is there.
+- The animal he is asked about in the two "where does it live?" games is the question, and was 45px high. Fix the Pattern
+  lies on ONE line however long it is: a pattern is read along.
 
 To add a game: write its line in `tools/tile-sheets.py`, put its id in the same place in
 `TILES` (toys.js), and run `python3 tools/tile-art.py bits --out /tmp/bits` (and

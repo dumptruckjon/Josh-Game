@@ -806,6 +806,7 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
 /* ---------- Patterns (What Comes Next) ---------- */
 /* one row, or two of the same length (--n, set by the game): never five and one */
 .pattern__seq, .pattern__row, .hop__path { display: grid; grid-template-columns: repeat(var(--n, 6), minmax(0, clamp(43px, 13.5vw, 62px))); justify-content: center; gap: 8px; width: 100%; padding: 12px 10px 17px; border-radius: 24px; }
+.pattern__row { display: grid; gap: 6px; } /* up to eight, on one line */
 /* The cell is `.pattern__cell`, which BOTH pattern games share and which has
    ONE owner — under "Fix the Pattern" below. A second copy used to sit here and
    was dead for its whole life: Fix the Pattern re-declared every property it
@@ -1557,7 +1558,7 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
 .digf__rest { color: #2b3a55; }
 
 /* ---------- Put the Story in Order ---------- */
-.story__track { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: 100%; margin: 4px 0 12px; padding: 11px 11px 17px; border-radius: 24px; } /* minmax(0,1fr): the aspect-ratio slot's auto-min must never inflate the tracks (Will-It-Fit lesson) */
+.story__track { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 10px; width: 100%; margin: 4px 0 12px; padding: 11px 11px 17px; border-radius: 24px; } /* minmax(0,1fr): the aspect-ratio slot's auto-min must never inflate the tracks (Will-It-Fit lesson) */
 .story__slot {
   /* min-height = iOS-14.2 fallback (no aspect-ratio); < the ~90px slot width. */
   aspect-ratio: 1 / 1; min-height: var(--tap); border-radius: 16px;
@@ -1639,7 +1640,8 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
 .be__cell--s { top: 38px; left: 19px; }
 
 /* ---------- Where Do They Live? (continents) ---------- */
-.geo__animal { text-align: center; font-size: 3.2rem; line-height: 1; margin-bottom: 4px; }
+.geo__animal { text-align: center; font-size: clamp(3.2rem, 9vh, 5rem); line-height: 1; margin-bottom: 8px; } /* it is the question */
+.geo__animal--alone { font-size: clamp(3.6rem, 13vh, 7.4rem); margin-bottom: 14px; }
 .geo__map { width: 100%; max-width: 420px; margin: 0 auto 12px; }
 .geo__map svg { width: 100%; height: auto; display: block; border-radius: 18px; background: linear-gradient(180deg, #a9defb, #7cc6f2); box-shadow: var(--card-shadow); }
 .game__stage .geo__chip { position: relative; padding: 4px; background: linear-gradient(180deg, #a9defb, #7cc6f2); }
@@ -2639,6 +2641,7 @@ body.hl-mode .brand { color: #ffe9b0; }
 
 /* Fix the Pattern — a running strip with one interior blank. */
 .pattern__row { margin: 10px 0 14px; }
+.pattern__row > .pattern__cell { font-size: clamp(1.2rem, calc(58vw / var(--n, 6)), 2.6rem); }
 .pattern__cell {
   font-size: clamp(1.8rem, 9vw, 2.6rem); line-height: 1; height: 1.5em;
   display: flex; align-items: center; justify-content: center;
@@ -2819,6 +2822,7 @@ body.hl-mode .brand { color: #ffe9b0; }
 /* ================= Road to 180 — Set 2, Wave 5 ================= */
 /* Shared "big picture up top, chips below" pick games. */
 .pick__big { text-align: center; font-size: clamp(3rem, 18vw, 4.6rem); margin: 10px 0 16px; line-height: 1; }
+.pick__big--pic { width: 62vw; max-width: 33vh; margin: 0 auto 14px; font-size: clamp(3rem, 30vw, 8rem); } /* a picture of its own, not an emoji: a home with its door */
 .bw4__pic { text-align: center; font-size: clamp(3rem, 18vw, 4.4rem); margin: 6px 0 10px; }
 
 /* Month Train — taller cars carrying a season icon + abbreviation. */

@@ -198,6 +198,8 @@
     dotpics: { w: 444, h: 624, n: 11, cols: 4 },
     crates: { w: 340, h: 300, n: 12, cols: 6 },
     hunt: { w: 240, h: 300, n: 8, cols: 4 },
+    dens: { w: 440, h: 400, n: 8, cols: 4 },
+    grow: { w: 300, h: 300, n: 7, cols: 4 },
     lamp: { w: 200, h: 200, n: 8, cols: 8 },
     units: { w: 72, h: 440, n: 11, cols: 11 },
     chips: { w: 150, h: 150, n: 3, cols: 3 },
@@ -615,6 +617,14 @@
       '<span class="cover__new' + (fill ? " cover__new--b" : "") + '" style="' + up + "background-size:" + s.cols * 100 + "% " + rows * 100 +
       "%;background-position:" + part(k % s.cols, s.cols) + " " + part(Math.floor(k / s.cols), rows) + '"></span></span>';
   }
+  // A game's word for a picture: an emoji, or a picture no emoji has, named outright
+  // with the emoji that stands in if it never comes ("grow:3|🐸": the tadpole).
+  const NAMED = /^(\w+):(\d+)\|(.+)$/;
+  function show(node, what, fill) {
+    const m = NAMED.exec(what);
+    if (m) node.innerHTML = cover(m[1], +m[2], m[3], fill); else node.textContent = what;
+    return node;
+  }
   // The same for a sheet whose pictures are not all one size: the piece w by h at x, y of
   // a sheet W by H, all in one measure (Seek & Find: scripts/seek-pics.js says where).
   function cutout(id, [x, y, w, h], [W, H], old) {
@@ -777,5 +787,5 @@
   // which sheet an address on the page is ("url(blob:…)" -> "th-animals")
   const sheetOf = (url) => Object.keys(LOADED).find((id) => LOADED[id].url && String(url).indexOf(LOADED[id].url) >= 0) || "";
 
-  global.JoshToys = Object.assign(api, { toy, crate, wagon, letterBalloon, units, numBlock, numTower, isoStack, place, load, cover, cutout, dress, wear, marks, things, thingOf, sheetOf, cut, frame, doors });
+  global.JoshToys = Object.assign(api, { toy, crate, wagon, letterBalloon, units, numBlock, numTower, isoStack, place, load, cover, show, cutout, dress, wear, marks, things, thingOf, sheetOf, cut, frame, doors });
 })(typeof window !== "undefined" ? window : globalThis);

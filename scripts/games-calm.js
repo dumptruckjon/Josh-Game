@@ -876,13 +876,14 @@
         choices.innerHTML = "";
         r.tiles.forEach((tile, idx) => {
           const b = api.el("button", {
-            class: "choice tap", type: "button", text: tile.emoji,
+            class: "choice tap", type: "button",
             dataset: tile.rank === 0 ? { correct: "1" } : {}, aria: { label: "picture" },
           });
+          window.JoshToys.show(b, tile.emoji);
           b.addEventListener("click", () => {
             if (tile.rank !== step) { api.tryAgain(b); return; }
             b.disabled = true; b.classList.add("choice--used"); delete b.dataset.correct;
-            track.children[step].textContent = tile.emoji;
+            window.JoshToys.show(track.children[step], tile.emoji);
             step += 1;
             turn = turn === 0 ? 1 : 0;
             if (step >= r.tiles.length) {

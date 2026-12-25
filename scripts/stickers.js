@@ -446,8 +446,11 @@
   // On the tile of every shelf that has one, and on whatever stands for a set in another
   // world (`data-cup`: a door, a heading). `arrive`: that page has just been opened, and
   // a cup that was never seen there lands on its tile now.
+  // (its landing takes a moment: a page painted again meanwhile lets it finish)
+  const LANDS = {}; // key -> [from, till]
   function paintCups(root, arrive) {
     let late = 0;
+    const now = Date.now();
     (root || document).querySelectorAll(".tile--cat[data-cat], [data-cup]").forEach((tile) => {
       const key = tile.dataset.cup || tile.dataset.cat, has = hasCup(key);
       let b = tile.querySelector(".tile__cup");
@@ -461,14 +464,15 @@
       const name = (tile.getAttribute("aria-label") || "").replace(/，金奖杯$|, gold cup$/, ""); // (a door says how many are done, and that changes)
       tile.setAttribute("aria-label", name + (!has ? "" : herShelf(key) ? "，金奖杯" : ", gold cup"));
       if (!b) return;
-      b.classList.remove("is-landing");
       if (has && arrive && cups()[key] !== 3) {
         keepCup(key, 3);
-        b.style.animationDelay = 500 + late * 450 + "ms";
-        b.classList.add("is-landing");
         const n = late++;
+        LANDS[key] = [now + 500 + n * 450, now + 1300 + n * 450];
         setTimeout(() => { if (b.isConnected && !tile.closest(".screen[hidden]")) try { global.JoshAudio.tone(784 * Math.pow(2, n / 6), { duration: 0.5, gain: 0.2 }); } catch (e) { /* no sound */ } }, 700 + n * 450);
       }
+      const at = LANDS[key], lands = !!at && now < at[1];
+      if (lands && !b.classList.contains("is-landing")) b.style.animationDelay = at[0] - now + "ms";
+      b.classList.toggle("is-landing", lands);
     });
   }
   // The cups in the book: a place for each shelf, which opens that shelf.

@@ -321,7 +321,7 @@
         const r = api.fresh(() => L.makeDigraphFinish(C.DIGRAPH_FINISH), (x) => x.word);
         api.setPrompt("Which sound starts the word?", ["👂", "🔡", "❓"], "Which sound starts the word?" + " " + (r.word));
         api.speak();
-        pic.textContent = r.emoji;
+        window.JoshToys.show(pic, r.emoji);
         wordEl.innerHTML = "";
         wordEl.append(
           api.el("span", { class: "digf__blank" }, ["_ _"]),
@@ -363,7 +363,8 @@
         const letters = w.word.split("").map((ch) => (cfg.small ? ch : ch.toUpperCase()));
         let i = 0;
         const friend = w.art && (C.FRIENDS || []).find((f) => f.name === w.art);
-        const pic = api.el("span", { class: "tr-word__pic", aria: { hidden: "true" }, html: friend ? window.JoshArt.friend(friend.art) : w.emoji });
+        const pic = api.el("span", { class: "tr-word__pic", aria: { hidden: "true" }, html: friend ? window.JoshArt.friend(friend.art) : "" });
+        if (!friend) window.JoshToys.show(pic, w.emoji);
         const slots = letters.map((ch) => api.el("span", { class: "tr-word__slot" }));
         letters.forEach((ch, k) => slots[k].appendChild(TR.mini(C.STROKES[ch])));
         const word = api.el("div", { class: "tr-word", aria: { label: w.word } }, [pic, ...slots]);

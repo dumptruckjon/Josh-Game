@@ -4099,12 +4099,15 @@ test("🧺 every board of squares lies in ONE wooden tray, whole and inside his 
   }
 }));
 
-test("🧺 a pattern lies in one row or two of the same length: never five and one alone", onNewPhone(async (page) => {
+test("🧺 a pattern lies in one row or two of the same length: never five and one alone; one with a hole in its middle is read along ONE line", onNewPhone(async (page) => {
   for (const [id, sel] of [["what-next", ".pattern__seq"], ["pattern-fix", ".pattern__row"], ["skip-hop", ".hop__path"]]) {
     for (let k = 0; k < 7; k++) {
       await go(page, id);
       const rows = await page.evaluate((q) => { const by = {}; for (const c of document.querySelector(q).children) { const y = Math.round(c.getBoundingClientRect().top); by[y] = (by[y] || 0) + 1; } return Object.values(by); }, "#screen-" + id + " " + sel);
-      assert.ok(rows.length === 1 ? rows[0] <= 6 : rows.length === 2 && rows[0] - rows[1] <= 1 && rows[0] >= rows[1], `${id}: its rows are ${rows.join(" + ")}`);
+      assert.ok(id === "pattern-fix" ? rows.length === 1 : rows.length === 1 ? rows[0] <= 6 : rows.length === 2 && rows[0] - rows[1] <= 1 && rows[0] >= rows[1], `${id}: its rows are ${rows.join(" + ")}`);
+      // …and each picture stays inside its own square
+      const out = await page.evaluate((q) => [...document.querySelector(q).children].filter((c) => { const t = c.querySelector(".thing__new"), a = c.getBoundingClientRect(); return t && t.offsetWidth > a.width + 1; }).length, "#screen-" + id + " " + sel);
+      assert.equal(out, 0, `${id}: a picture is wider than its square`);
       await page.evaluate((id) => { const e = document.querySelector("#screen-" + id + " [data-correct]"); if (e) e.click(); }, id);
       await page.waitForTimeout(700);
     }
@@ -4614,10 +4617,27 @@ test("🏆 his other worlds have gold cups too: the last place of a land, the la
     const [c] = await standing(page);
     assert.deepEqual([c.key, c.landing], [w.key, true], w.key + ": it lands on its own place: " + JSON.stringify(c));
     assert.ok(c.cls.includes(w.stands) && w.label.test(c.label), w.key + ": and says so: " + JSON.stringify(c));
-    await page.evaluate(() => { location.hash = ""; }); await go(page, w.home);
-    const [d] = await standing(page);
-    assert.deepEqual([d.landing, d.inside, d.label], [false, true, c.label], w.key + ": the next time it simply stands, inside its place");
+    w.said = c.label;
   }
+  await page.waitForTimeout(1400);
+  for (const w of CUP_WORLDS) {
+    await go(page, w.home);
+    const [d] = await standing(page);
+    assert.deepEqual([d.landing, d.inside, d.label], [false, true, w.said], w.key + ": the next time it simply stands, inside its place");
+  }
+  // a page painted again while it lands (another tab, two taps) lets it finish, on a new door too
+  assert.deepEqual(await page.evaluate(() => {
+    const S = window.JoshStickers, box = document.createElement("div"), door = () => { box.innerHTML = '<div data-cup="jig:all" aria-label="x"></div>'; };
+    const now = Date.now, is = () => box.querySelector(".tile__cup").classList.contains("is-landing"), out = []; let t = now() + 60000;
+    const was = localStorage.getItem("josh-cups"); localStorage.setItem("josh-cups", '{"jig:all":2}'); Date.now = () => t;
+    try {
+      door(); S.paintCups(box, true); out.push(is());
+      t += 600; S.paintCups(box, true); out.push(is());
+      door(); S.paintCups(box); out.push(is());
+      t += 900; S.paintCups(box, true); out.push(is());
+    } finally { Date.now = now; localStorage.setItem("josh-cups", was); }
+    return out;
+  }), [true, true, true, false], "it lands to the end, once");
   // a second time through the last puzzle brings no second cup
   await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("josh-jig-v1")), j = window.JigData.PUZZLES[0]; s.runs[j.id] = Array.from({ length: j.cols * j.rows - 1 }, (_, i) => i); s.last = j.id; localStorage.setItem("josh-jig-v1", JSON.stringify(s)); });
   await page.reload({ waitUntil: "load" });
@@ -4653,6 +4673,103 @@ test("🏆 he walks off with the cup still in the air: nothing hangs over the sc
     assert.equal(await page.locator(".win-sticker").count(), 0, w.key + ": it left with the party");
     assert.deepEqual((await standing(page)).map((x) => [x.key, x.landing]), [[w.key, true]], w.key);
   }
+}));
+
+// ---- PLAN_TOYS part 45: a picture where an emoji was only close ----
+// "Who lives in the hive?" stood beside a pot of honey, and a butterfly hatched from a hen's
+// egg. Each of these is a picture of its own, named outright in content.js ("dens:1|🍯").
+const worn = (p, q) => p.evaluate((q) => {
+  const el = document.querySelector(q), c = el && el.querySelector(".cover"), n = c && c.querySelector(".cover__new");
+  if (!c) return null;
+  const cs = getComputedStyle(n), b = c.getBoundingClientRect();
+  return { k: +c.dataset.cover, sheet: c.className.replace(/.*cover--(?!fill)(\w+).*/, "$1"), painted: cs.display !== "none" && cs.backgroundImage.startsWith('url("blob:'), w: b.width, h: b.height, left: b.left, right: b.right };
+}, q);
+
+test("🏠 whose home is this?: every home is its own picture, big, with its door and nobody in it; the right one's name is never in the question", onNewPhone(async (page) => {
+  const S = "#screen-who-lives-here ", seen = {};
+  await page.evaluate(() => { localStorage.setItem("josh-muted", "0"); window.JoshAudio.isMuted = () => false; window.__said = []; window.JoshAudio.say = (t) => window.__said.push(t); });
+  const homes = await page.evaluate(() => window.JoshContent.ANIMAL_HOMES2);
+  for (let game = 0; game < 2; game++) {
+    // eight homes, four a game: the second game is given the four the first did not ask
+    const left = homes.map((h, i) => i).filter((i) => !seen[i]);
+    await page.evaluate((left) => {
+      const L = window.JoshLogic, was = window.__pick || (window.__pick = L.makePairPick); let k = 0;
+      L.makePairPick = (items) => { const next = left[k++ % left.length]; return was(items, undefined, items.map((x, i) => i).filter((i) => i !== next)); }; // (all but one "asked already")
+    }, left);
+    await go(page, "who-lives-here");
+    if (game) await page.evaluate(() => document.getElementById("screen-who-lives-here").__start());
+    for (let round = 0; round < 4; round++) {
+      await settles(async () => ((await worn(page, S + ".pick__big")) || {}).painted, true, "a home is painted");
+      const v = await worn(page, S + ".pick__big"), h = homes[v.k];
+      assert.equal(v.sheet, "dens");
+      assert.ok(v.w >= 200 && v.left >= 0 && v.right <= 402 && Math.abs(v.w / v.h - 1.1) < 0.02, "big and whole: " + JSON.stringify(v));
+      const asked = await page.evaluate(() => document.querySelector("#screen-who-lives-here .game__promptText").textContent);
+      assert.equal(asked, "Who lives in " + h.name + "?");
+      seen[v.k] = 1;
+      const wrong = await page.evaluate((S) => [...document.querySelectorAll(S + ".choice:not([data-correct])")].map((b) => b.textContent), S);
+      assert.ok(!wrong.some((w) => (h.avoid || []).includes(w)), h.name + ": " + wrong);
+      assert.equal(await page.evaluate((S) => document.querySelector(S + ".choice[data-correct]").textContent, S), h.a);
+      await pause(page);
+      await page.locator(S + '.choice[data-correct="1"]').tap();
+      await settles(() => page.evaluate((t) => window.__said.includes(t), (/^[aeiou]/.test(h.who) ? "an " : "a ") + h.who + " lives in " + h.name + "!"), true, "it says who lives there");
+      if (round < 3) await page.waitForFunction(([S, k]) => { const c = document.querySelector(S + ".pick__big .cover"); return c && +c.dataset.cover !== k; }, [S, v.k], { timeout: 6000 });
+    }
+  }
+  assert.deepEqual(Object.keys(seen).length, 8, "all eight were asked");
+}));
+
+test("🐛 baby to big and put in order: a stage no emoji has is a picture of its own, on its card and in its place, and four stages stand two and two", onNewPhone(async (page) => {
+  const cycles = await page.evaluate(() => ({ "life-cycle": window.JoshContent.LIFE_CYCLES, "story-order": window.JoshContent.STORY_SEQUENCES, "team-story": window.JoshContent.STORY_SEQUENCES }));
+  for (const id of Object.keys(cycles)) for (const [i, cyc] of cycles[id].entries()) {
+    if (!cyc.steps.some((s) => s.includes("|"))) continue;
+    const S = "#screen-" + id + " ";
+    await page.evaluate(([id, i]) => { const L = window.JoshLogic, was = window.__order || (window.__order = L.makeStoryOrder); L.makeStoryOrder = (list) => Object.assign(was([list[i]]), { idx: i }); location.hash = "#home"; }, [id, i]);
+    await go(page, id);
+    await page.evaluate((id) => document.getElementById("screen-" + id).__start(), id);
+    const want = cyc.steps.map((s) => (/^(\w+):(\d+)\|/.exec(s) || [s, "", s]).slice(1));
+    const cols = await page.evaluate((S) => new Set([...document.querySelectorAll(S + ".choice")].map((b) => Math.round(b.getBoundingClientRect().left))).size, S);
+    assert.equal(cols, want.length === 4 ? 2 : 3, id + "/" + cyc.name + ": " + cols + " in a row");
+    for (const [n, [sheet, k]] of want.entries()) {
+      const q = S + '.choice[data-correct="1"]';
+      if (sheet) {
+        await settles(async () => ((await worn(page, q)) || {}).painted, true, id + "/" + cyc.name + ": step " + n + " is painted");
+        const v = await worn(page, q);
+        assert.deepEqual([v.sheet, v.k], [sheet, +k], id + "/" + cyc.name + ", step " + n);
+        assert.ok(v.w >= 50, "as big as its neighbours: " + v.w);
+      } else assert.equal(await page.evaluate((q) => document.querySelector(q).textContent, q), k);
+      if (n === want.length - 1) break;
+      await pause(page);
+      await page.locator(q).tap();
+      const slot = S + ".story__slot:nth-child(" + (n + 1) + ")";
+      if (sheet) assert.deepEqual(await worn(page, slot).then((v) => v && [v.sheet, v.k]), [sheet, +k], "…and it goes into its place");
+      else assert.equal(await page.evaluate((q) => document.querySelector(q).textContent, slot), k);
+    }
+    const fits = await page.evaluate((S) => { const t = document.querySelector(S + ".story__track").getBoundingClientRect(), d = document.documentElement; return [t.left >= 0 && t.right <= d.clientWidth, d.scrollHeight <= innerHeight, new Set([...document.querySelectorAll(S + ".story__slot")].map((e) => Math.round(e.getBoundingClientRect().top))).size]; }, S);
+    assert.deepEqual(fits, [true, true, 1], id + "/" + cyc.name + " fits his phone, its places in one row");
+  }
+}));
+
+test("🦒 a zoo for ZOO and a big 3 for THREE; the animal he is asked about is big; and if a picture never comes its emoji stands in", onNewPhone(async (page) => {
+  await page.evaluate(() => { const C = window.JoshContent, L = window.JoshLogic; C.WRITE_WORDS = C.WRITE_WORDS.filter((w) => w.word === "zoo"); const was = L.makeDigraphFinish; L.makeDigraphFinish = (l) => { let r; do r = was(l); while (r.word !== "three"); return r; }; });
+  await go(page, "letter-maker");
+  await settles(async () => { const v = await worn(page, "#screen-letter-maker .tr-word__pic"); return v && v.painted && v.sheet + v.k; }, "grow5", "the zoo's gate");
+  const z = await page.evaluate(() => { const a = document.querySelector("#screen-letter-maker .tr-word__pic").getBoundingClientRect(), c = document.querySelector("#screen-letter-maker .tr-word__pic .cover").getBoundingClientRect(), s = document.querySelector("#screen-letter-maker .tr-word__slot").getBoundingClientRect(); return [c.width >= 48, c.right <= s.left + 1, Math.abs(c.left + c.width / 2 - a.left - a.width / 2) < 3]; });
+  assert.deepEqual(z, [true, true, true], "in its place beside the word, clear of the first letter");
+  await go(page, "digraph-finish");
+  await settles(async () => { const v = await worn(page, "#screen-digraph-finish .big-pic"); return v && v.painted && v.sheet + v.k; }, "grow6", "a big 3");
+  for (const [id, least] of [["continent-home", 110], ["continent-match", 80]]) {
+    await go(page, id);
+    const h = await page.evaluate((id) => document.querySelector("#screen-" + id + " .geo__animal .thing__new").getBoundingClientRect().height || parseFloat(getComputedStyle(document.querySelector("#screen-" + id + " .geo__animal")).fontSize) * 1.26, id);
+    assert.ok(h >= least, id + ": the question is " + Math.round(h) + "px high");
+  }
+  // the sheet is lost: the stand-in is there, and the game is played on it
+  await page.route(/toys\/(dens|grow)\.webp/, (r) => r.abort());
+  await page.addInitScript(() => { Object.defineProperty(window, "JoshToys", { configurable: true, set(v) { v.PATIENCE_MS = 50; Object.defineProperty(window, "JoshToys", { value: v, writable: true }); } }); });
+  await page.reload({ waitUntil: "load" });
+  await go(page, "who-lives-here");
+  await page.waitForFunction(() => { const o = document.querySelector("#screen-who-lives-here .pick__big .cover__old"); return o && getComputedStyle(o).visibility !== "hidden" && +getComputedStyle(o).opacity > 0.9; }, null, { timeout: 9000 });
+  const old = await page.evaluate(() => { const c = document.querySelector("#screen-who-lives-here .pick__big .cover"); return [window.JoshContent.ANIMAL_HOMES2[+c.dataset.cover].q.split("|")[1], c.querySelector(".cover__old").textContent]; });
+  assert.equal(old[1], old[0], "the home's own emoji");
 }));
 
 test("⭐ a grown-up's reset leaves no new stickers behind, and never touches Grandma's", onNewPhone(async (page) => {

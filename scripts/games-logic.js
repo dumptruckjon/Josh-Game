@@ -500,13 +500,14 @@
         choices.innerHTML = "";
         r.tiles.forEach((tile) => {
           const b = api.el("button", {
-            class: "choice tap", type: "button", text: tile.emoji,
+            class: "choice tap", type: "button",
             dataset: tile.rank === 0 ? { correct: "1" } : {}, aria: { label: "picture" },
           });
+          window.JoshToys.show(b, tile.emoji);
           b.addEventListener("click", () => {
             if (tile.rank === step) {
               b.disabled = true; b.classList.add("choice--used"); delete b.dataset.correct;
-              track.children[step].textContent = tile.emoji;
+              window.JoshToys.show(track.children[step], tile.emoji);
               step += 1;
               if (step >= r.tiles.length) {
                 round += 1;
@@ -845,7 +846,7 @@
         const r = api.fresh(() => L.makePatternFix(api.randItem(C.PATTERN_SETS), allTokens), (x) => x.cells.join() + x.blankIdx);
         api.setPrompt("What is missing in the middle?", ["🔁", "❓", "🧩"]);
         api.speak();
-        row.innerHTML = ""; row.style.setProperty("--n", L.perRow(r.cells.length));
+        row.innerHTML = ""; row.style.setProperty("--n", r.cells.length); // one row: a pattern is read along
         r.cells.forEach((tok, i) => {
           if (i === r.blankIdx) row.appendChild(api.el("span", { class: "pattern__cell pattern__cell--blank", aria: { hidden: "true" } }, ["❓"]));
           else row.appendChild(api.el("span", { class: "pattern__cell", aria: { hidden: "true" } }, [tok]));

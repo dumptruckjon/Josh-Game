@@ -490,16 +490,16 @@
       { emoji: "🧀", word: "cheese", digraph: "ch" },
       { emoji: "🍒", word: "cherry", digraph: "ch" },
       { emoji: "🐤", word: "chick", digraph: "ch" },
-      { emoji: "👍", word: "thumb", digraph: "th" },
-      { emoji: "3️⃣", word: "three", digraph: "th" },
+      { emoji: "🧵", word: "thread", digraph: "th" },
+      { emoji: "grow:6|3️⃣", word: "three", digraph: "th" },
       { emoji: "🌡️", word: "thermometer", digraph: "th" },
     ],
 
     // ---- Put the Story in Order — steps are in TRUE first→last order ----
     STORY_SEQUENCES: [
       { name: "Chicken", steps: ["🥚", "🐣", "🐔"] },   // egg → chick → hen
-      { name: "Butterfly", steps: ["🥚", "🐛", "🦋"] }, // egg → caterpillar → butterfly
-      { name: "Tree", steps: ["🌱", "🌿", "🌳"] },       // sprout → plant → tree
+      { name: "Butterfly", steps: ["grow:0|🥚", "🐛", "🦋"] }, // eggs on a leaf → caterpillar → butterfly
+      { name: "Tree", steps: ["🌱", "grow:4|🌿", "🌳"] },       // sprout → young tree → tree
       { name: "Grow up", steps: ["👶", "🧒", "🧓"] },     // baby → child → grown
       { name: "Apple", steps: ["🌱", "🌸", "🍎"] },       // sprout → blossom → fruit
     ],
@@ -580,7 +580,7 @@
       { word: "Josh", art: "Josh" }, { word: "River", art: "River" }, { word: "Viraj", art: "Viraj" }, { word: "Asher", art: "Asher" },
       { word: "mom", emoji: "👩" }, { word: "dad", emoji: "👨" }, { word: "cat", emoji: "🐱" }, { word: "dog", emoji: "🐶" },
       { word: "fox", emoji: "🦊" }, { word: "bus", emoji: "🚌" }, { word: "van", emoji: "🚐" }, { word: "bug", emoji: "🐞" },
-      { word: "zoo", emoji: "🦁" }, { word: "frog", emoji: "🐸" }, { word: "duck", emoji: "🦆" }, { word: "fish", emoji: "🐟" },
+      { word: "zoo", emoji: "grow:5|🦁" }, { word: "frog", emoji: "🐸" }, { word: "duck", emoji: "🦆" }, { word: "fish", emoji: "🐟" },
       { word: "milk", emoji: "🥛" }, { word: "swim", emoji: "🏊" }, { word: "yes", emoji: "👍" }, { word: "jet", emoji: "✈️" },
       { word: "pizza", emoji: "🍕" }, { word: "queen", emoji: "👸" }, { word: "truck", emoji: "🚚" }, { word: "web", emoji: "🕸️" },
     ],
@@ -985,11 +985,15 @@
     // Whose Home Is This? — structure → dweller. Homes unique, animals unique,
     // and every animal lives in exactly ONE of these homes (no overlap).
     ANIMAL_HOMES2: [
-      { q: "🕸️", name: "the web", a: "🕷️", who: "spider" },
-      { q: "🍯", name: "the hive", a: "🐝", who: "bee" },
-      { q: "🐚", name: "the shell", a: "🐌", who: "snail" },
-      { q: "🕳️", name: "the burrow", a: "🐰", who: "rabbit" },
-      { q: "🌊", name: "the sea", a: "🐠", who: "fish" },
+      // (the pictures are tools/toy-art.py's "dens", in its order; `avoid`: also right, so never offered as wrong)
+      { q: "dens:0|🕸️", name: "the web", a: "🕷️", who: "spider" },
+      { q: "dens:1|🍯", name: "the hive", a: "🐝", who: "bee" },
+      { q: "dens:2|🐚", name: "the shell", a: "🐌", who: "snail" },
+      { q: "dens:3|🕳️", name: "the burrow", a: "🐰", who: "rabbit", avoid: ["🦫"] }, // some beavers dig one
+      { q: "dens:4|🌊", name: "the sea", a: "🐠", who: "fish", avoid: ["🐌"] },       // there are sea snails
+      { q: "dens:5|🥚", name: "the nest", a: "🐦", who: "bird" },
+      { q: "dens:6|🏠", name: "this little house", a: "🐶", who: "dog" },              // his bowl and a bone tell
+      { q: "dens:7|🌿", name: "the lodge", a: "🦫", who: "beaver" },
     ],
     // Who Uses This? — community helpers. `users` lists EVERY plausible user of a
     // tool (mutually-exclusive iconic tools here), so distractors are never right.
@@ -1181,9 +1185,11 @@
     // Baby to Big! — life cycles ordered egg/seed → middle → grown. Reuses the
     // story-order machinery; a truth test restates every canonical order.
     LIFE_CYCLES: [
-      { name: "butterfly", steps: ["🥚", "🐛", "🦋"] },
+      // (a picture no emoji has is named outright: the sheet and the place, then the stand-in)
+      { name: "butterfly", steps: ["grow:0|🥚", "🐛", "grow:1|🌿", "🦋"] }, // eggs on a leaf → caterpillar → chrysalis → butterfly
       { name: "chicken", steps: ["🥚", "🐣", "🐔"] },
-      { name: "tree", steps: ["🌰", "🌱", "🌳"] },
+      { name: "frog", steps: ["grow:2|💧", "grow:3|🐟", "🐸"] },            // frogspawn → tadpole → frog
+      { name: "tree", steps: ["🌰", "🌱", "grow:4|🌿", "🌳"] },
     ],
     // Fur, Feathers, Scales — a 3-bin covering sort (mutually exclusive; frogs
     // are EXCLUDED — a frog's skin is smooth, neither fur/feathers/scales).

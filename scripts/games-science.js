@@ -299,7 +299,7 @@
       const CONTS = C.CONTINENTS || [];
       const ROUNDS = 6;
       let round = 0;
-      const animalEl = api.el("div", { class: "geo__animal", aria: { hidden: "true" } });
+      const animalEl = api.el("div", { class: "geo__animal geo__animal--alone", aria: { hidden: "true" } });
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(animalEl, chips);
 
@@ -691,13 +691,13 @@
       start(api) {
         const ROUNDS = 4;
         let round = 0, asked = [], r = null;
-        const big = api.el("div", { class: "pick__big", aria: { hidden: "true" } });
+        const big = api.el("div", { class: "pick__big" + (cfg.wide ? " pick__big--pic" : ""), aria: { hidden: "true" } });
         const chips = api.el("div", { class: "choices choices--3" });
         api.stage.append(big, chips);
         api.mascot();
         function newRound() {
           r = L.makePairPick(cfg.items, undefined, asked); asked.push(r.idx);
-          big.textContent = cfg.big(r.item);
+          window.JoshToys.show(big, cfg.big(r.item), cfg.wide);
           api.setPrompt(cfg.prompt(r.item), cfg.icons(r.item));
           api.speak();
           chips.innerHTML = "";
@@ -749,9 +749,9 @@
   pickGame({
     id: "who-lives-here", icon: "🏠", title: "Whose Home Is This?", skill: "animal homes [M]",
     items: (C.ANIMAL_HOMES2 || []),
-    big: (item) => item.q,
+    big: (item) => item.q, wide: true,
     prompt: (item) => "Who lives in " + item.name + "?",
-    icons: (item) => [item.q, "🏠", "🐾"],
+    icons: () => ["🏠", "❓", "🐾"],
     win: (item) => L.article(item.who) + " " + item.who + " lives in " + item.name + "!",
     done: "You found everyone's home!",
   });
@@ -861,18 +861,20 @@
         step = 0;
         api.setPrompt("Put it in order — baby to big!", ["🥚", "➡️", "🦋"], "Put the " + r.name + " in order, from baby to big!");
         api.speak();
-        track.innerHTML = "";
+        track.innerHTML = ""; track.style.setProperty("--n", r.order.length);
+        choices.className = "choices choices--" + (r.order.length === 4 ? 2 : 3); // four stages: two and two
         for (let i = 0; i < r.order.length; i++) track.appendChild(api.el("span", { class: "story__slot", aria: { hidden: "true" } }, [String(i + 1)]));
         choices.innerHTML = "";
         r.tiles.forEach((tile) => {
           const b = api.el("button", {
-            class: "choice tap", type: "button", text: tile.emoji,
+            class: "choice tap", type: "button",
             dataset: tile.rank === 0 ? { correct: "1" } : {}, aria: { label: "stage" },
           });
+          window.JoshToys.show(b, tile.emoji);
           b.addEventListener("click", () => {
             if (tile.rank === step) {
               b.disabled = true; b.classList.add("choice--used"); delete b.dataset.correct;
-              track.children[step].textContent = tile.emoji; step += 1;
+              window.JoshToys.show(track.children[step], tile.emoji); step += 1;
               if (step >= r.tiles.length) {
                 round += 1;
                 if (round >= ROUNDS) api.win({ say: "You know how things grow!" }); else { api.roundWin(); api.nextRound(newRound); }

@@ -127,7 +127,17 @@ test("🧸 every toy and place is used by a game, every one a game asks for exis
   // …named by a file that really asks for pictures (Gobble Hole has a "cottage" of its own)
   const wear = fs.readdirSync(path.join(ROOT, "scripts")).filter((f) => f.endsWith(".js") && f !== "toys.js").map((f) => strip(read("scripts/" + f))).filter((t) => /JoshToys|api\.pic|\bcover\(|\bpic: "bud-/.test(t)).join("\n") +
     [...strip(read("scripts/toys.js")).matchAll(/\btoy\("([\w-]+)"/g)].map((m) => m[0].slice(4)).join("\n"); // …or built there, for several games (a crate, a balloon with a letter)
-  for (const id of Object.keys(T.SHEETS).filter((s) => !/^(tl|sk)-/.test(s) && !T.THINGS[s] && s !== "th-small")) assert.ok(new RegExp('"' + id + '"').test(wear) || css.includes("url(\"../" + T.srcOf(id) + "?v=__BUILD__\")"), "no game uses the toy " + id);
+  // …or named outright in what a game deals ("grow:3|🐟"): a real place on a real sheet, an
+  // emoji we have a picture of behind it, and no picture drawn that nobody names
+  const named = [...strip(read("scripts/content.js")).matchAll(/"([\w-]+):(\d+)\|([^"]+)"/g)].map((m) => [m[1], +m[2], m[3]]), places_ = {};
+  for (const [id, k, e] of named) {
+    assert.ok(T.SHEETS[id] && k < T.SHEETS[id].n, `${id}:${k} is not on any sheet`);
+    assert.ok(/^\p{Extended_Pictographic}|^3/u.test(e), `${id}:${k} has an emoji to stand in (${e})`);
+    (places_[id] = places_[id] || new Set()).add(k);
+  }
+  assert.deepEqual(Object.keys(places_).sort(), ["dens", "grow"], "fixture: the pictures named outright were found");
+  for (const id in places_) assert.equal(places_[id].size, T.SHEETS[id].n, "every picture of " + id + " is shown by a game");
+  for (const id of Object.keys(T.SHEETS).filter((s) => !/^(tl|sk)-/.test(s) && !T.THINGS[s] && s !== "th-small" && !places_[s])) assert.ok(new RegExp('"' + id + '"').test(wear) || css.includes("url(\"../" + T.srcOf(id) + "?v=__BUILD__\")"), "no game uses the toy " + id);
   for (const id of T.PLACES) assert.ok(places.includes(id), "no game stands in the place " + id);
   const list = Object.keys(require("../scripts/pics.js")).filter((u) => /\/toys\//.test(u));
   assert.deepEqual(list.sort(), Object.keys(T.SHEETS).concat(T.PLACES).map((id) => T.srcOf(id)).sort(), "the phone stores every one");
@@ -249,7 +259,7 @@ test("🍎 the things he taps on: every emoji a game deals has its picture, ever
   const own = /^\.B\.(?:BOXES\.pic|PEOPLE\.emoji)$|^\.C\.(?:FRIENDS|PUPS|CREW|VILLAINS|THANKYOU_EXTRA)\.emoji$|^\.C\.LISTEN_STORIES\.pairs\.c$|^\.C\.COUNTRIES\.flag$/;
   const missing = Object.entries(dealt).filter(([e, at]) => !set.has(e) && ![...at].every((a) => own.test(a))).map(([e, at]) => e + " " + [...at]);
   assert.deepEqual(missing, [], "a row would show a picture beside a plain emoji");
-  const src = fs.readdirSync(path.join(ROOT, "scripts")).filter((f) => /^(?:games-|board-).*\.js$/.test(f)).map((f) => strip(read("scripts/" + f))).join("\n");
+  const src = fs.readdirSync(path.join(ROOT, "scripts")).filter((f) => /^(?:games-|board-|town-).*\.js$/.test(f)).map((f) => strip(read("scripts/" + f))).join("\n");
   // (a game writes a few of the number blocks; the word cards count to nine with them)
   assert.deepEqual(ten.filter((e) => !dealt[e] && !/^[0-9]/.test(e) && !src.replace(/\uFE0F/g, "").includes(e)), [], "a picture no game can show");
   // …and Game Night writes some of its own (an arrow in the sand, a fishing rod): all of them pictures,

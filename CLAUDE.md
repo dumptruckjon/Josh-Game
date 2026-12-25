@@ -17697,3 +17697,10 @@ read why before fixing anything. (5) **Run #651 was red twice more, and "it only
 page put right at the next frame is wrong until then (put it right in the same moment), and a check of "is anything in his way?" asked
 about the hidden part of a picture. Win one game twelve times before calling it a flake. (6) Part 44: when one world gets something good, give it to the others through
 ONE owner, and photograph where it lands: beside a page's title there was no room for it.
+
+**A PICTURE THAT IS ONLY CLOSE (2026-12; PLAN_TOYS.md, part 45).** (1) **Read the question beside its picture, one
+round at a time**: "Who lives in the hive?" stood by a honey pot and a butterfly came out of a hen's egg, and every
+test passed, because the answer was right. When no emoji is right, name a picture outright (`"dens:1|🍯"`,
+`JoshToys.show`). (2) **A new model's name may be taken** (`homes` was Tidy Up's boxes): the tool drew the other one
+without a word, and only looking at the draft showed it. (3) A test that reads a class a repaint takes off is a race on
+a busy machine, and so was the page: keep what is happening by the clock, not by the last paint.

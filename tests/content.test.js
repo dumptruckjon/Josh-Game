@@ -280,6 +280,9 @@ test("digraph-finish words really start with their sh/ch/th", () => {
     digs.add(w.digraph);
   }
   assert.equal(digs.size, 3, "need all three of sh, ch, th present for distractors");
+  // a picture's own name is the word: thumbs-up says "yes" to him, never "thumb" (JOSH_PROFILE)
+  assert.ok(!content.DIGRAPH_FINISH.some((w) => /👍/.test(w.emoji) || w.word === "thumb"));
+  assert.equal(new Set(content.DIGRAPH_FINISH.map((w) => w.emoji)).size, content.DIGRAPH_FINISH.length, "one picture, one word");
 });
 
 // ---------- Story sequences are clean 3-picture, distinct-emoji sequences ----------
@@ -288,6 +291,7 @@ test("story sequences are 3 distinct pictures each", () => {
   for (const s of content.STORY_SEQUENCES) {
     assert.ok(s.steps.length >= 3, `${s.name} needs >= 3 steps`);
     assert.equal(new Set(s.steps).size, s.steps.length, `${s.name} steps must be distinct`);
+    if (s.name === "Butterfly") assert.equal(s.steps[0], "grow:0|🥚", "a butterfly does not come out of a hen's egg");
   }
 });
 
@@ -962,6 +966,15 @@ test("W5 animal homes: homes unique, dwellers unique (each animal has one home)"
   const H = content.ANIMAL_HOMES2;
   assert.equal(new Set(H.map((h) => h.q)).size, H.length, "homes unique");
   assert.equal(new Set(H.map((h) => h.a)).size, H.length, "dwellers unique");
+  // restated, in the order the pictures were drawn in (tools/toy-art.py t_dens)
+  assert.deepEqual(H.map((h, i) => [h.q.split("|")[0] === "dens:" + i, h.name, h.a, h.who]), [
+    [true, "the web", "🕷️", "spider"], [true, "the hive", "🐝", "bee"], [true, "the shell", "🐌", "snail"], [true, "the burrow", "🐰", "rabbit"],
+    [true, "the sea", "🐠", "fish"], [true, "the nest", "🐦", "bird"], [true, "this little house", "🐶", "dog"], [true, "the lodge", "🦫", "beaver"],
+  ]);
+  // nobody's name is in his home's, or the question answers itself; and what is also true is never offered as wrong
+  for (const h of H) assert.ok(!h.name.includes(h.who), h.name);
+  const by = Object.fromEntries(H.map((h) => [h.who, h]));
+  assert.deepEqual([by.rabbit.avoid, by.fish.avoid], [["🦫"], ["🐌"]], "beavers dig burrows too, and there are sea snails");
 });
 test("W5 helper tools: helper is in its users; tools & helpers unique; no cross-use", () => {
   const T = content.HELPER_TOOLS;
@@ -1122,9 +1135,10 @@ test("W9 analogies: a/b/c/d + >=2 relation-neutral distractors, D not among them
 });
 test("W9 life cycles: canonical baby→big orders restated", () => {
   const TRUTH = {
-    butterfly: ["🥚", "🐛", "🦋"],
+    butterfly: ["grow:0|🥚", "🐛", "grow:1|🌿", "🦋"], // eggs on a leaf, caterpillar, chrysalis, butterfly
     chicken: ["🥚", "🐣", "🐔"],
-    tree: ["🌰", "🌱", "🌳"],
+    frog: ["grow:2|💧", "grow:3|🐟", "🐸"],            // spawn, tadpole, frog
+    tree: ["🌰", "🌱", "grow:4|🌿", "🌳"],             // acorn, sprout, young tree, tree
   };
   for (const cyc of content.LIFE_CYCLES) {
     assert.deepEqual(cyc.steps, TRUTH[cyc.name], cyc.name + " must go baby→big in canonical order");
