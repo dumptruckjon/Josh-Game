@@ -77,6 +77,8 @@ test("the front door's LAST door opens New Worlds: a door per world, each with i
     await go("#town-" + w.id, "#screen-town-" + w.id);
     assert.equal(await page.locator("#screen-town-" + w.id + " .town-door--level").count(), w.levels.length, w.id + ": a door per level");
     // its name lies on a white patch of its own: behind it is a shelf of books, a string of flags, an awning
+    // (the patch comes with the picture of the place: before that there is nothing behind the name)
+    await page.locator("#screen-town-" + w.id + ".game--place").waitFor({ state: "attached", timeout: 15000 });
     const patch = await page.locator("#screen-town-" + w.id + " .town-title").evaluate((e) => {
       const c = getComputedStyle(e), r = document.createRange(); r.selectNodeContents(e);
       const t = r.getBoundingClientRect(), b = e.getBoundingClientRect();

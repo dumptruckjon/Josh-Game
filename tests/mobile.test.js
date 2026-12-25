@@ -7,7 +7,7 @@
 
 const { test, before, after } = require("node:test");
 const assert = require("node:assert");
-const { startServer, launchMobileBrowser, BOARD_MIDTURN, fastRounds } = require("./helpers");
+const { startServer, launchMobileBrowser, BOARD_MIDTURN, fastRounds, rewriteServed } = require("./helpers");
 const fs = require("node:fs");
 const path = require("node:path");
 const BOARD_DATA = require("../scripts/board-data.js");
@@ -3045,12 +3045,8 @@ test("Word Cards: nothing on any screen paints over a control, at the short size
 const IP17 = { w: 402, h: 874, top: 62, bottom: 34 };
 async function ip17Page() {
   const ctx = await browser.newContext({ viewport: { width: IP17.w, height: IP17.h }, isMobile: true, hasTouch: true });
-  await ctx.route(/\.(css|html)(\?.*)?$|\/$/, async (route) => {
-    const res = await route.fetch();
-    const body = (await res.text()).replace(/env\(\s*safe-area-inset-(top|right|bottom|left)\s*(,[^()]*(\([^()]*\))?[^()]*)?\)/g,
-      (m, side) => (side === "top" ? IP17.top : side === "bottom" ? IP17.bottom : 0) + "px");
-    await route.fulfill({ response: res, body });
-  });
+  await rewriteServed(ctx, /\.(css|html)(\?.*)?$|\/$/, (body) => body.replace(/env\(\s*safe-area-inset-(top|right|bottom|left)\s*(,[^()]*(\([^()]*\))?[^()]*)?\)/g,
+    (m, side) => (side === "top" ? IP17.top : side === "bottom" ? IP17.bottom : 0) + "px"));
   return { ctx, p: await ctx.newPage() };
 }
 

@@ -4589,6 +4589,27 @@ test("CI: installing browsers CANNOT hang — one owner, a timeout, and a retry"
     "the cache key must name the runner image, or browsers cached on one Ubuntu are restored onto another");
 });
 
+// Every test in a file passed and the file still went red: "asynchronous activity after the test
+// ended … Response has been disposed". A page had been closed while a file for it was being
+// rewritten. toys.test.js already knew that; mobile.test.js had its own copy that did not.
+test("a file rewritten for a page that has gone is nobody's failure, and there is ONE way to rewrite one", async () => {
+  const H = require("./helpers.js");
+  const play = async (steps) => {
+    let run; const out = [];
+    await H.rewriteServed({ route: async (which, fn) => { run = fn; } }, /x/, (body, url) => body + "@" + url);
+    await run({ request: () => ({ url: () => "u" }), fetch: async () => { if (steps.fetch) throw new Error(steps.fetch); return { text: async () => { if (steps.text) throw new Error(steps.text); return "css"; } }; },
+      fulfill: async (o) => { if (steps.fulfill) throw new Error(steps.fulfill); out.push(o.body); } });
+    return out;
+  };
+  assert.deepEqual(await play({}), ["css@u"], "the changed file reaches the page");
+  assert.deepEqual(await play({ text: "apiResponse.text: Response has been disposed" }), [], "a page that went away while it was read");
+  assert.deepEqual(await play({ fulfill: "route.fulfill: Target page, context or browser has been closed" }), [], "…or while it was being handed over");
+  await assert.rejects(play({ fetch: "connect ECONNREFUSED" }), /ECONNREFUSED/, "a file that could not be fetched is still told");
+  const own = fs.readdirSync(path.join(root, "tests")).filter((f) => /\.test\.js$/.test(f))
+    .filter((f) => /\b(route|r)\.fetch\(/.test(read("tests/" + f).split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n")));
+  assert.deepEqual(own, [], "these fetch a routed file by themselves; use rewriteServed (helpers.js)");
+});
+
 test("no shadow is cast by an <svg>: Safari paints it only where something else is being painted", () => {
   // Seen in the real engine (2026-12): the wooden edge of Game Night's boards was cut off at
   // the top and bottom of a tall board and at the sides of a wide one, and the edge of the last

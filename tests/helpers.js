@@ -193,6 +193,20 @@ async function refusedFiles(page) {
   return asks.filter((u) => page.__lost.has(u)).map((u) => `${new URL(u).pathname} (${page.__lost.get(u)})`);
 }
 
+// Files changed on their way to the page (his phone's safe area written into the CSS, another
+// build's stamp). A page may be closed while one is still on its way: then there is nobody left to
+// give it to, and Playwright says "Response has been disposed". One suite knew that and its sibling
+// did not, so every test passed and the file went red (2026-12). The ONE way to do it; site.test.js
+// lets no test fetch a routed file by itself.
+function rewriteServed(ctx, which, change) {
+  return ctx.route(which, async (route) => {
+    try {
+      const res = await route.fetch();
+      await route.fulfill({ response: res, body: change(await res.text(), route.request().url()) });
+    } catch (e) { if (!/disposed|closed/i.test(String(e))) throw e; }
+  });
+}
+
 // A wait that runs out says what it was waiting FOR. What decides the next hour is what
 // the page was SHOWING instead, so every wait that times out adds it.
 async function whatItShows(page) {
@@ -429,6 +443,6 @@ module.exports = {
   findChromium, webkitAvailable, startServer, launchBrowser, launchMobileBrowser, ROOT,
   missingScripts, refusedFiles,
   withNavRetries, NAV_ATTEMPTS, TRANSIENT, busy, crash,
-  decodePng,
+  decodePng, rewriteServed,
   BOARD_MIDTURN,
 };

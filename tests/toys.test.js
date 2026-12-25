@@ -6,7 +6,7 @@
 
 const { test, before, after } = require("node:test");
 const assert = require("node:assert");
-const { startServer, launchBrowser, decodePng, BOARD_MIDTURN } = require("./helpers");
+const { startServer, launchBrowser, decodePng, BOARD_MIDTURN, rewriteServed } = require("./helpers");
 
 let server, browser, context, page, baseURL;
 const pageErrors = [];
@@ -15,13 +15,7 @@ const INSET = { top: 62, bottom: 34 };
 
 // His phone's Dynamic Island and home bar, through the page's own CSS.
 async function insets(ctx) {
-  await ctx.route((u) => /\.(css|html)$|\/$/.test(u.pathname), async (r) => {
-    try {
-      const f = await r.fetch();
-      const t = (await f.text()).replace(/env\(safe-area-inset-top(, *0px)?\)/g, INSET.top + "px").replace(/env\(safe-area-inset-bottom(, *0px)?\)/g, INSET.bottom + "px");
-      await r.fulfill({ response: f, body: t });
-    } catch (e) { if (!/disposed|closed/i.test(String(e))) throw e; } // the page went away first
-  });
+  await rewriteServed(ctx, (u) => /\.(css|html)$|\/$/.test(u.pathname), (t) => t.replace(/env\(safe-area-inset-top(, *0px)?\)/g, INSET.top + "px").replace(/env\(safe-area-inset-bottom(, *0px)?\)/g, INSET.bottom + "px"));
 }
 async function open(opts) {
   const c = await browser.newContext(Object.assign({ viewport: PHONE, hasTouch: true, isMobile: true }, opts || {}));

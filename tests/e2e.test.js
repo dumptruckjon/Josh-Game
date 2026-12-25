@@ -8,7 +8,7 @@
 
 const { test, before, after } = require("node:test");
 const assert = require("node:assert");
-const { startServer, launchBrowser, BOARD_MIDTURN, fastRounds } = require("./helpers");
+const { startServer, launchBrowser, BOARD_MIDTURN, fastRounds, rewriteServed } = require("./helpers");
 
 let server, browser, context, page, baseURL;
 const pageErrors = [];
@@ -8915,14 +8915,11 @@ test("an app left open picks up a new version when it comes back — on a menu s
   const ctx = await browser.newContext({ viewport: { width: 402, height: 874 }, serviceWorkers: "block" });
   const STAMP = /(\?v=)(__BUILD__|[0-9a-f]{7,40})(?=["&])/g;
   let served = "aaa", checks = 0;
-  await ctx.route(/index\.html|\/(\?.*)?(#.*)?$/, async (route) => {
-    const url = route.request().url();
-    const res = await route.fetch();
-    let body = await res.text();
+  await rewriteServed(ctx, /index\.html|\/(\?.*)?(#.*)?$/, (body, url) => {
     if (/check=/.test(url)) { checks++; body = body.replace(STAMP, "$1" + served); }
     else body = body.replace(STAMP, "$1aaa");
     assert.ok(/main\.js\?v=(aaa|bbb)"/.test(body), "fixture: the served page carries the swapped build stamp");
-    await route.fulfill({ response: res, body });
+    return body;
   });
   const pg = await ctx.newPage();
   const away = () => pg.evaluate(() => {
