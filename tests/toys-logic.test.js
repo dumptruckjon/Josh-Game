@@ -431,7 +431,11 @@ test("🧸 the covers: every door and every box wears ITS OWN picture, because t
   assert.deepEqual(order("HOME").map((n) => TILE[n] || n), home);
   assert.equal(T.SHEETS.home.n, home.length);
   assert.deepEqual(home.slice(3).sort(), [...main.slice(main.indexOf("const CATEGORIES"), main.indexOf("const HOME_PICS")).matchAll(/\{ id: "(\w+)"/g)].map((m) => m[1]).sort(), "every category has its picture");
-  assert.equal(order("FRONT")[+/const GRANDMA = (\d+);/.exec(read("scripts/town-kitchen.js"))[1]], "hl", "the grandma waiting for her dumplings is the grandma on her own door");
+  // the grandma waiting for her dumplings is one of the family's portraits, the one with the gray bun
+  const eater = /eater: "(\w+)", eaterPic:/.exec(read("scripts/town-kitchen.js"))[1], kin = JSON.parse(/const FAMILY = (\[[^\]]*\]);/.exec(read("scripts/art.js"))[1]);
+  const drawn = [.../^FAMILY = \[(.*)\]$/m.exec(read("tools/buddy-art.py"))[1].matchAll(/\([^)]*\)/g)].map((m) => m[0]);
+  assert.equal(T.SHEETS.family.n, kin.length); assert.equal(drawn.length, kin.length);
+  assert.match(drawn[kin.indexOf(eater)] || "", /"#d5d6de", "bun"/, eater + " is drawn as a grandma");
   // a level's door in New Worlds shows a picture that exists, and no two in a world show the same one
   for (const w of ["dig", "garden", "kitchen", "band", "marble"]) {
     const src = read("scripts/town-" + w + ".js"), pics = [...src.matchAll(/doorPic: \["(\w+)", (\d+)\]/g)].map((m) => [m[1], +m[2]]);
