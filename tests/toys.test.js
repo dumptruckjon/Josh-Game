@@ -4738,7 +4738,7 @@ test("🐛 baby to big and put in order: a stage no emoji has is a picture of it
         await settles(async () => ((await worn(page, q)) || {}).painted, true, id + "/" + cyc.name + ": step " + n + " is painted");
         const v = await worn(page, q);
         assert.deepEqual([v.sheet, v.k], [sheet, +k], id + "/" + cyc.name + ", step " + n);
-        assert.ok(v.w >= 50, "as big as its neighbours: " + v.w);
+        assert.ok(v.w >= (want.length === 4 ? 80 : 50), "as big as its card can hold: " + v.w);
       } else assert.equal(await page.evaluate((q) => document.querySelector(q).textContent, q), k);
       if (n === want.length - 1) break;
       await pause(page);

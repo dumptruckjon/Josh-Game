@@ -2638,6 +2638,7 @@ body.hl-mode .brand { color: #ffe9b0; }
 /* ================= Road to 140 — Wave 3 ================= */
 /* Two-up choice grid (used by More in the Pond). */
 .choices--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.choices--stages > .choice { min-height: max(96px, 1.45em); font-size: clamp(3rem, 16vw, 6.5rem); } /* Baby to Big!: a wider card, a bigger picture */
 
 /* Fix the Pattern — a running strip with one interior blank. */
 .pattern__row { margin: 10px 0 14px; }

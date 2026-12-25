@@ -862,7 +862,7 @@
         api.setPrompt("Put it in order — baby to big!", ["👶", "➡️", "👨"], "Put the " + r.name + " in order, from baby to big!");
         api.speak();
         track.innerHTML = ""; track.style.setProperty("--n", r.order.length);
-        choices.className = "choices choices--" + (r.order.length === 4 ? 2 : 3); // four stages: two and two
+        choices.className = "choices choices--" + (r.order.length === 4 ? "2 choices--stages" : 3); // four stages: two and two
         for (let i = 0; i < r.order.length; i++) track.appendChild(api.el("span", { class: "story__slot", aria: { hidden: "true" } }, [String(i + 1)]));
         choices.innerHTML = "";
         r.tiles.forEach((tile) => {
