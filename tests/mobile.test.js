@@ -3615,7 +3615,7 @@ test("Word Cards: 句子 fits every sentence, Chinese AND English — the card h
   // wider face CI's WebKit draws them in (the "Chocolate" lesson).
   const SIZES = [[402, 874], [390, 844], [320, 568], [320, 480], [834, 1112], [844, 390], [568, 320]];
   const LANGS = [[false, false], [true, false], [true, true]];
-  const bad = []; let walked = 0, walkedEn = 0;
+  const bad = []; let walked = 0, walkedEn = 0, odds = 0;
   for (const [en, dejavu] of LANGS) for (const [w, h] of SIZES) {
     const c2 = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
     const q = await c2.newPage();
@@ -3629,6 +3629,7 @@ test("Word Cards: 句子 fits every sentence, Chinese AND English — the card h
         jPool = en ? sentPool(STORIES, true) : sentPool(HZ_STORIES);
         const out = [], ink = (el) => { const rg = document.createRange(); rg.selectNodeContents(el); return rg.getBoundingClientRect(); };
         const portrait = innerHeight > innerWidth;
+        let odd = 0;
         for (ji = 0; ji < jPool.length; ji++) {
           jRender();
           const st = jCur(), stage = document.getElementById("jstage").getBoundingClientRect();
@@ -3643,6 +3644,9 @@ test("Word Cards: 句子 fits every sentence, Chinese AND English — the card h
               if (gap < 16) out.push(st.text + ": two tiles are " + Math.round(gap) + "px apart");
             }
           });
+          // one left over in the last row stands in the middle of it, not alone at the left
+          const T = document.getElementById("jtiles").getBoundingClientRect(), z = rs[rs.length - 1];
+          if (rs.filter((t) => Math.abs(t.top - z.top) < 2).length === 1 && rs.length > 1) { odd += 1; if (Math.abs((z.left + z.right) / 2 - (T.left + T.right) / 2) > 2 || Math.abs(z.width - rs[0].width) > 1) out.push(st.text + ": the last tile stands alone at one side"); }
           // built to the end, the longest the line gets
           document.querySelectorAll("#jline .jslot").forEach((x, k, all) => { x.classList.add("in"); if (k === all.length - 1) x.textContent += st.end; });
           for (const [what, el] of [["picture", document.getElementById("jpic")], ["sentence", document.getElementById("jline")]]) {
@@ -3653,15 +3657,16 @@ test("Word Cards: 句子 fits every sentence, Chinese AND English — the card h
           if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 1) out.push(st.text + ": scrolls sideways");
           if (portrait && document.documentElement.scrollHeight > innerHeight + 1) out.push(st.text + ": the page scrolls");
         }
-        return { out, n: jPool.length };
+        return { out, n: jPool.length, odd };
       }, [en, dejavu]);
-      walked += r.n; if (en) walkedEn += r.n;
+      walked += r.n; odds += r.odd; if (en) walkedEn += r.n;
       for (const o of r.out.slice(0, 6)) bad.push((en ? (dejavu ? "EN/DejaVu " : "EN ") : "") + w + "x" + h + " " + o);
       if (errs.length) bad.push(w + "x" + h + " page errors: " + errs.join("; "));
     } finally { await c2.close(); }
   }
   assert.ok(walked >= 55 * SIZES.length, `fixture: only ${walked} sentence screens measured`);
   assert.ok(walkedEn >= 2 * 90 * SIZES.length, `fixture: only ${walkedEn} English sentence screens measured`);
+  assert.ok(odds >= 200, `fixture: only ${odds} boards with one tile left over`);
   assert.deepEqual(bad, [], "句子 on a phone or a tablet:\n" + bad.join("\n"));
 });
 

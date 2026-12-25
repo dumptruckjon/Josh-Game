@@ -327,6 +327,12 @@
   }
 
   // --- Find games (visual search) -----------------------------------------
+  // HOW MANY CARDS a hunt lays out, harder each round. Always whole rows: three across
+  // up to twelve, four across after that (main.css .find__field). 9, 11, 13, 15, 17 left
+  // one lonely card at the bottom two rounds in five.
+  const HUNT_SIZES = [9, 12, 16, 16, 20];
+  function huntSize(round) { return HUNT_SIZES[Math.max(0, Math.min(HUNT_SIZES.length - 1, round | 0))]; }
+
   // A field with K copies of a target hidden among distractors.
   function makeFindHero(pool, size, targets, rng = Math.random) {
     if (!Array.isArray(pool) || pool.length < 3) throw new Error("makeFindHero needs >= 3");
@@ -1545,7 +1551,7 @@
   }
   // Size discrimination — 7 distinct glyph sizes; ask biggest/tiniest (alternates).
   function makeSizePick(rng, last) {
-    const sizes = shuffle([20, 26, 32, 38, 44, 50, 56], rng);
+    const sizes = shuffle([20, 26, 33, 43, 50, 56], rng); // two full rows of three
     const ask = last === "biggest" ? "tiniest" : "biggest";
     const target = ask === "biggest" ? Math.max(...sizes) : Math.min(...sizes);
     return { sizes, ask, answerIdx: sizes.indexOf(target) };
@@ -1907,7 +1913,7 @@
     makeShadowMatch, makeOrder, makeSort,
     makeAddition, makeNumberMatch, makeClock, tensOnes,
     makeLetterMatch, makeMissingLetter, makeSpotDifference,
-    makeFindHero, makeCrowd, makeFindCount, tttWinner, tttLine, TTT_LINES, makeTeen,
+    huntSize, makeFindHero, makeCrowd, makeFindCount, tttWinner, tttLine, TTT_LINES, makeTeen,
     makeMakeTen, makeBigAdd, makeWordPicture, makeDeduce, makeTwins, makeCategoryHunt, makeSolidMatch,
     makePiggyBank, makeNumberCompare, makeLatinSquare, makeRhymeHunt, makeNumberSequence,
     makeDigraphFinish, makeStoryOrder, makeConjunctionHunt,

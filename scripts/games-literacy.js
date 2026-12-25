@@ -228,6 +228,7 @@
       const target = api.el("div", { class: "letter__big", aria: { hidden: "true" } });
       const choices = api.el("div", { class: "choices choices--3" });
       api.stage.append(target, choices);
+      api.mascot();
 
       function newRound() {
         const r = api.fresh(() => L.makeLetterMatch(), (x) => x.upper);
@@ -265,6 +266,7 @@
       const wordEl = api.el("div", { class: "ml__word" });
       const choices = api.el("div", { class: "choices choices--3" });
       api.stage.append(pic, wordEl, choices);
+      api.mascot();
 
       function newRound() {
         const r = api.fresh(() => L.makeMissingLetter(C.CVC_WORDS), (x) => x.word);
@@ -313,6 +315,7 @@
       const wordEl = api.el("div", { class: "digf__word", aria: { hidden: "true" } });
       const choices = api.el("div", { class: "choices choices--3" });
       api.stage.append(pic, wordEl, choices);
+      api.mascot();
 
       function newRound() {
         const r = api.fresh(() => L.makeDigraphFinish(C.DIGRAPH_FINISH), (x) => x.word);

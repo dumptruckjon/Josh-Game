@@ -373,6 +373,15 @@ test("makeSpotDifference: exactly one position changes between the rows", () => 
   assert.throws(() => L.makeSpotDifference(["🐶", "🐱"], 3, rng), /pool > count/);
 });
 
+test("huntSize: harder every round or as hard, and always whole rows — three across to twelve, four across after that (main.css .find__field)", () => {
+  const css = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "styles", "main.css"), "utf8");
+  assert.match(css, /\.find__field \{ display: grid; grid-template-columns: repeat\(3, /, "three across");
+  assert.match(css, /\.find__field:has\(> :nth-child\(13\)\) \{ grid-template-columns: repeat\(4, /, "four across from the thirteenth card");
+  const all = [0, 1, 2, 3, 4, 5].map((r) => L.huntSize(r));
+  all.forEach((n, r) => { assert.equal(n % (n > 12 ? 4 : 3), 0, "round " + r + ": " + n + " cards leave no lonely one"); if (r) assert.ok(n >= all[r - 1]); });
+  assert.deepEqual([all[0], all[4], all[5]], [9, 20, 20], "from nine to twenty, and no more than fits his phone");
+});
+
 test("makeFindHero: exactly K target copies, rest are distractors", () => {
   const rng = mulberry32(23);
   for (const size of [9, 13, 17]) {
@@ -1686,12 +1695,14 @@ test("makeCategoryCount: k members (2-5) all in-category; NO filler is a member"
     last = r.idx;
   }
 });
-test("makeSizePick: 7 distinct sizes; answer is biggest/tiniest as asked", () => {
+test("makeSizePick: 6 distinct sizes (two full rows), the ends as far apart as they were; answer is biggest/tiniest as asked", () => {
   const rng = mulberry32(427); let last = null;
   for (let i = 0; i < 400; i++) {
     const r = L.makeSizePick(rng, last);
-    assert.equal(r.sizes.length, 7);
-    assert.equal(new Set(r.sizes).size, 7, "distinct sizes");
+    assert.equal(r.sizes.length, 6);
+    assert.equal(new Set(r.sizes).size, 6, "distinct sizes");
+    const by = r.sizes.slice().sort((a, b) => a - b);
+    assert.ok(by[1] - by[0] === 6 && by[5] - by[4] === 6, "the one he looks for is only a little smaller, or bigger, than the next");
     assert.equal(r.sizes[r.answerIdx], r.ask === "biggest" ? Math.max(...r.sizes) : Math.min(...r.sizes));
     last = r.ask;
   }
