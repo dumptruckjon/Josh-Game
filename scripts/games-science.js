@@ -563,7 +563,7 @@
         const mine = r;
         api.setPrompt("Who says " + r.item.q + "?", ["🔊", "🐾", "👉"]);
         api.speak();
-        api.later(() => { if (r === mine) call(mine.item); }, 1500); // the question, and then the animal itself
+        api.later(() => { if (r === mine) call(mine.item); }, 2600); // the question, and then the animal itself (an iPhone turns everything else down for a second after it speaks)
         bubble.textContent = r.item.q;
         chips.innerHTML = "";
         r.choices.forEach((ch) => {

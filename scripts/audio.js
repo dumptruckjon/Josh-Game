@@ -8,9 +8,21 @@
   let muted = true;
   try { muted = localStorage.getItem(KEY) !== "0"; } catch (e) { muted = true; }
 
+  // HIS PHONE'S SILENT SWITCH. On an iPhone a page's sounds are "ambient": switched to
+  // silent, as a grown-up's phone nearly always is, it plays none of them. The voice goes
+  // another way (WebKit speaks on a session of its own), so on such a phone a game would
+  // talk and never moo, ring or splash (found 2026-12 in WebKit's own source; no browser
+  // here has such a switch). 🔊 on in the app is somebody asking for sound, so while it is
+  // on they are asked for as playback, which that switch leaves alone; 🔇, and they are
+  // the phone's own business again. (Safari 16.4 and later; nothing elsewhere.)
+  function session(on) {
+    try { const s = global.navigator && global.navigator.audioSession; if (s) s.type = on ? "playback" : "auto"; } catch (e) { /* ignore */ }
+  }
+  if (!muted) session(true); // it was left on
   function isMuted() { return muted; }
   function setMuted(m) {
     muted = !!m;
+    session(!muted);
     try { localStorage.setItem(KEY, muted ? "1" : "0"); } catch (e) { /* ignore */ }
   }
   function toggle() {
@@ -360,5 +372,5 @@
   // A soft, low knock of wood: "hmm, try another" (never a harsh buzzer).
   function bumpCue() { cue([{ name: "boop", opts: { gain: 0.8 } }]); }
 
-  global.JoshAudio = { isMuted, setMuted, toggle, say, lineKey, tone, noise, play, says, asked, unlock, winCue, goodCue, bumpCue, KEY };
+  global.JoshAudio = { isMuted, setMuted, toggle, say, lineKey, tone, noise, play, says, asked, session, unlock, winCue, goodCue, bumpCue, KEY };
 })(typeof window !== "undefined" ? window : globalThis);

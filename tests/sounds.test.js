@@ -342,7 +342,7 @@ test("🐮 animals speak for themselves: each in Hi, Animals! and Who Says Moo? 
     await p.clock.runFor(1000);
     for (let round = 0; round < 4; round++) {
       const word = await p.locator("#screen-animal-sounds .sound__bubble").textContent(), it = C.ANIMAL_SOUNDS.find((x) => x.sound === word);
-      await p.clock.runFor(1600);
+      await p.clock.runFor(2700);
       assert.deepEqual(await log(), [`“Who says ${word}?”`, word.toLowerCase()], "asked, and then heard");
       const wrong = await p.evaluate(() => { const b = document.querySelector("#screen-animal-sounds .choice:not([data-correct])"); b.click(); return b.textContent; });
       const other = C.ANIMAL_SOUNDS.find((x) => wrong.includes(x.animal));
@@ -560,6 +560,32 @@ test("🔘 a big button clicks as it goes down: the doors, the tiles, the round 
   } finally { await browser.close(); server.close(); }
 });
 
+test("📵 his phone switched to SILENT still plays the sounds of a page whose 🔊 is on, and not of one that is off: the page asks for it, at the start and at every switch; Word Cards by its own", async () => {
+  // (WebKit: a page's sounds are "ambient" and the silent switch stops them, unless its audioSession
+  // is "playback". No browser here has the switch, so what is asked of it is what is tested.)
+  const { server, baseURL } = await startServer(), browser = await launchBrowser();
+  try {
+    for (const [page, key, on, off] of [["", "josh-muted", "0", "1"], ["wordcards.html", "wc-sound", "1", "0"]]) for (const start of [on, off]) {
+      const ctx = await browser.newContext({ viewport: { width: 402, height: 874 }, serviceWorkers: "block", reducedMotion: "reduce" }), p = await ctx.newPage();
+      // (on Word Cards the games' own switch is set the other way: it must not be the one that decides)
+      await p.addInitScript(([key, v, other]) => {
+        if (!sessionStorage.getItem("set")) { if (other) localStorage.setItem("josh-muted", other); localStorage.setItem(key, v); sessionStorage.setItem("set", "1"); }
+        Object.defineProperty(navigator, "audioSession", { configurable: true, value: { type: "auto" } });
+      }, [key, start, page ? (start === on ? "1" : "0") : ""]);
+      const type = () => p.evaluate(() => navigator.audioSession.type), want = (is) => (is ? "playback" : "auto");
+      const flip = () => p.evaluate((page) => { if (page) { document.querySelector("#readGrid .chip").click(); document.querySelector("#deck .icon.snd").click(); document.getElementById("back").click(); } else document.getElementById("sound-toggle").click(); }, page);
+      let is = start === on;
+      await p.goto(baseURL + page); assert.equal(await type(), want(is), `${page || "the games"}, opened with the sound ${is ? "on" : "off"}`);
+      for (let k = 0; k < 2; k++) { await flip(); is = !is; assert.equal(await type(), want(is), `${page || "the games"}: switched ${is ? "on" : "off"}`); }
+      await flip(); is = !is; await p.reload(); assert.equal(await type(), want(is), "…and it is still so when he comes back");
+      await ctx.close();
+      // a browser that has no such thing is none the worse
+      const q = await (await browser.newContext({ serviceWorkers: "block" })).newPage(), errs = []; q.on("pageerror", (e) => errs.push(String(e)));
+      await q.goto(baseURL + page); await q.evaluate(() => { JoshAudio.setMuted(false); JoshAudio.session(true); }); assert.deepEqual(errs, []); await q.context().close();
+    }
+  } finally { await browser.close(); server.close(); }
+});
+
 test("🃏 Word Cards has sounds, on the same switch as its voice: a card turns, a page turns, a right answer rings, a brush writes, the end is a party — and off means off", async () => {
   const { server, baseURL } = await startServer(), browser = await launchBrowser();
   try {
@@ -578,18 +604,21 @@ test("🃏 Word Cards has sounds, on the same switch as its voice: a card turns,
       await does("the menu again", ["click"], ...click("#back"));
       // a card of something that has a voice: the word first, and when it has been said, the dog itself
       await p.evaluate(() => { const said = window.__said = []; Object.defineProperty(window, "speechSynthesis", { configurable: true, value: { cancel() {}, getVoices: () => [], speak: (u) => said.push(u) } }); });
-      const turn = async (list, word, want, leave) => {
+      const turn = async (list, word, want, leave, then) => {
         await p.evaluate(([list, word]) => { start([(list === "WORDS" ? WORDS : HANZI).find((c) => c[0] === word)], "x", "", "grouped"); document.getElementById("card").click(); }, [list, word]);
         await heard(p); // (the deck, the card)
         if (leave) await p.evaluate((sel) => document.querySelector(sel).click(), leave);
         await heard(p);
         await p.evaluate(() => { for (const u of window.__said.splice(0)) if (u.onend) u.onend(); });
-        assert.deepEqual(await heard(p), on ? want : [], `${word}${leave ? ", and gone from it" : ""} (sound ${on ? "on" : "off"})`);
+        assert.deepEqual(await heard(p), [], word + ": not at once (his phone is still turned down after speaking)");
+        if (then) await p.evaluate((sel) => document.querySelector(sel).click(), then);
+        await heard(p); await p.clock.runFor(1300);
+        assert.deepEqual(await heard(p), on ? want : [], `${word}${leave || then ? ", and gone from it" : ""} (sound ${on ? "on" : "off"})`);
         await p.evaluate(() => document.getElementById("back").click());
       };
       await turn("WORDS", "dog", ["woof"]); await turn("WORDS", "train", ["toot"]); await turn("WORDS", "turtle", []);
       await turn("HANZI", "狗", ["woof"]); await turn("HANZI", "大", []); // 大 is drawn as an elephant, and is not one
-      await turn("WORDS", "dog", [], "#card"); await turn("WORDS", "dog", [], "#back"); // turned back, or left: nobody barks at him from behind
+      await turn("WORDS", "dog", [], "#card"); await turn("WORDS", "dog", [], "#back"); await turn("WORDS", "dog", [], null, "#card"); // turned back, or left: nobody barks at him from behind
       // matching: a pick, a wrong one, then the four pairs, each a note higher
       await does("the matching board", ["click"], ...click("#matchBtn"));
       const pair = (k, right) => p.evaluate(([k, right]) => { const c = document.querySelectorAll("#mchars .mtile")[k]; if (c.getAttribute("aria-pressed") !== "true") c.click(); [...document.querySelectorAll("#mpics .mtile")].find((x) => (x.dataset.ch === c.dataset.ch) === right && x.getAttribute("aria-disabled") !== "true").click(); }, [k, right]);

@@ -17776,4 +17776,7 @@ need an ORDER, and one owner of it: the voice, then the words, then the next que
 900ms. (2) **Words that are still to come must be dropped when he taps on**, or five quick taps are five sentences behind his
 finger. (3) **Play a reading game with the sound ON**: Read & Zap showed "pig" and said "pig", so there was nothing to read. (4) A
 test that hands a game something and looks 450ms later is a race: the game hears it at its next FRAME. `__drained` in
-hole.test.js waits for that. Slow `requestAnimationFrame` down in a copy of the test and see that it still passes.
+hole.test.js waits for that. Slow `requestAnimationFrame` down in a copy of the test and see that it still passes. (5) **Ask what the PHONE does to a sound, not only what the
+page asks for.** Switched to silent, an iPhone plays the voice and none of the sounds, and it turns everything else down for a second
+after speaking. `JoshAudio.session` asks for playback while the 🔊 is on. When a site cannot be reached, its source often can:
+WebKit, MDN and the W3C are all on GitHub.

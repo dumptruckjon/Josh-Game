@@ -2069,7 +2069,7 @@ document.addEventListener("click", (e) => {
   lastTap = { control, seen: onScreen(), at, x: e.clientX, y: e.clientY };
 }, true);
 
-let deck = [], i = 0, deckKind = "";
+let deck = [], i = 0, deckKind = "", barkAt = 0;
 
 /* ---------- remember where he got to ----------
    The order is seeded so it is the SAME every time, which is only worth
@@ -2438,9 +2438,11 @@ card.addEventListener("click", () => {
   card.classList.toggle("flipped"); fx("flick");
   paintCardLabel();
   if (!card.classList.contains("flipped")) return;
-  // the word, and then the thing itself: "dog"… woof woof (unless he has gone on by then)
+  // the word, and then the thing itself: "dog"… woof woof (unless he has gone on by then).
+  // Not at once: an iPhone turns everything else down while it speaks and for about a second after.
   const c = deck[i], [text, lang] = cardSpeech(c);
-  speak(text, lang, () => { if (deck[i] === c && card.classList.contains("flipped") && !$("deck").classList.contains("hidden")) says(c); });
+  clearTimeout(barkAt);
+  speak(text, lang, () => { barkAt = setTimeout(() => { if (deck[i] === c && card.classList.contains("flipped") && !$("deck").classList.contains("hidden")) says(c); }, 1100); });
 });
 nextBtn.addEventListener("click", () => go(1));
 prevBtn.addEventListener("click", () => go(-1));
@@ -2501,6 +2503,7 @@ function paintSound(){
     b.setAttribute("aria-pressed", soundOn ? "true" : "false");
     b.classList.toggle("on", soundOn);
   }
+  try { JoshAudio.session(soundOn); } catch (e) {} // (this page's switch, not the games': a phone on silent plays its sounds too)
   wearBar();
 }
 /* 🏠 and the sound wear the same pictures as everywhere else in his app. */

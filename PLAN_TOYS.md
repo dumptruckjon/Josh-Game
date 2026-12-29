@@ -1,6 +1,6 @@
 # 🧸 Real pictures in Josh's games
 
-**Status: BUILT (2026-12), thirty-nine parts.** The owner, after Puzzle World's art: "Now that
+**Status: BUILT (2026-12), in parts.** The owner, after Puzzle World's art: "Now that
 we have the new art engine what else can/should we improve?", then "Yes. Do those
 and then keep going." Each part shipped on its own.
 
@@ -878,3 +878,8 @@ Part 53, animals answer:
 - Six new voices: chick, hen, owl, snake, eagle, seal.
 - **Read & Zap read the word out loud before he could.** The voice says it now when he has it right, and to help after two misses. (All
   240 games' spoken questions were compared with their written answers; it was the only one.)
+- **A phone switched to silent** plays none of a page's sounds, while the voice still speaks (WebKit's own source says why: sounds are
+  "ambient", the voice has a session of its own). A grown-up's phone is nearly always on silent, so he may never have heard a moo. While
+  the app's 🔊 is on it asks for playback, which that switch leaves alone; with 🔇 on it does not. Other music on the phone stops then.
+- An iPhone also turns every other sound down while it speaks and for about a second after, so what should be heard clearly comes
+  before the words, or more than a second after them.
