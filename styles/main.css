@@ -633,11 +633,11 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
   /* (the room beside the words is there from the first moment, game--room: when it
      came with the scene, a late scene pushed a word onto a second line) */
   .game--room:not(.game--hl) .coop__turn, .game--room:not(.game--hl) .sort__binLabel, .game--room:not(.game--hl) .sdice__label, .game--room:not(.game--hl) .cg__label, .game--room:not(.game--hl) .spot__label,
-  .game--room:not(.game--hl) .music__hint, .game--room:not(.game--hl) .find__targetLabel, .game--room:not(.game--hl) .spy__targetLabel, .game--room:not(.game--hl) .cd__num, .game--room:not(.game--hl) .tc__num, .game--room:not(.game--hl) .vowel__word, .game--room:not(.game--hl) .digf__word, .game--room:not(.game--hl) .solid__label, .game--room:not(.game--hl) .grow__num, .game--room:not(.game--hl) .partner__say {
+  .game--room:not(.game--hl) .music__hint, .game--room:not(.game--hl) .find__targetLabel, .game--room:not(.game--hl) .spy__targetLabel, .game--room:not(.game--hl) .cd__num, .game--room:not(.game--hl) .tc__num, .game--room:not(.game--hl) .vowel__word, .game--room:not(.game--hl) .digf__word, .game--room:not(.game--hl) .solid__label, .game--room:not(.game--hl) .grow__num, .game--room:not(.game--hl) .partner__say, .game--room:not(.game--hl) .take__eq {
     width: -webkit-fit-content; width: fit-content; max-width: 100%; margin-left: auto; margin-right: auto; padding-left: 0.35em; padding-right: 0.35em;
   }
   .game--place:not(.game--hl) .coop__turn, .game--place:not(.game--hl) .sort__binLabel, .game--place:not(.game--hl) .sdice__label, .game--place:not(.game--hl) .cg__label, .game--place:not(.game--hl) .spot__label,
-  .game--place:not(.game--hl) .music__hint, .game--place:not(.game--hl) .find__targetLabel, .game--place:not(.game--hl) .spy__targetLabel, .game--place:not(.game--hl) .cd__num, .game--place:not(.game--hl) .tc__num, .game--place:not(.game--hl) .vowel__word, .game--place:not(.game--hl) .digf__word, .game--place:not(.game--hl) .solid__label, .game--place:not(.game--hl) .grow__num, .game--place:not(.game--hl) .partner__say {
+  .game--place:not(.game--hl) .music__hint, .game--place:not(.game--hl) .find__targetLabel, .game--place:not(.game--hl) .spy__targetLabel, .game--place:not(.game--hl) .cd__num, .game--place:not(.game--hl) .tc__num, .game--place:not(.game--hl) .vowel__word, .game--place:not(.game--hl) .digf__word, .game--place:not(.game--hl) .solid__label, .game--place:not(.game--hl) .grow__num, .game--place:not(.game--hl) .partner__say, .game--place:not(.game--hl) .take__eq {
     background: rgba(255, 255, 255, 0.86); box-shadow: 0 0 0 0.16em rgba(255, 255, 255, 0.86); border-radius: 0.5em;
   }
   /* A card or a slot that let the old plain sky through is solid in a room… */
@@ -848,7 +848,7 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
 .take__scene { display: flex; flex-wrap: wrap; justify-content: center; font-size: clamp(2rem, min(12.2vw, 6.4vh), 3.2rem); max-width: 7.1em; }
 .take__obj { width: 1.38em; margin: 0.05em 0; text-align: center; transition: opacity 0.25s; }
 .take__obj--gone { opacity: 0.16; filter: grayscale(1); }
-.take__eq { font-size: 1.1rem; font-weight: 700; color: #5e5e5e; }
+.take__eq { font-size: 1.3rem; line-height: 1.1; font-weight: 800; color: #2f3d47; }
 
 /* ---------- Which Has More ---------- */
 .more__row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--pad); width: 100%; }

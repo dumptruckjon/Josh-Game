@@ -136,13 +136,17 @@ const TRANSIENT = /TLS handshake|Connection reset|ECONNRESET|ECONNREFUSED|EPIPE|
 // in run #653. A size was never the question. Ask the thing you mean.
 const noteWhatRan = () => {
   const ran = window.__ran = new Set();
+  // a page with its scripts switched OFF (a test looks at what is there before any has run)
+  // calls nobody, not even this: `listening` says that somebody could have told us
+  document.addEventListener("DOMContentLoaded", () => { ran.listening = true; });
   document.addEventListener("load", (e) => { if (e.target && e.target.tagName === "SCRIPT" && e.target.src) ran.add(e.target.src); }, true);
 };
 async function missingScripts(page) {
   try {
     return await page.evaluate(() => {
-      // no listener on this page, or it is still being read: there is nothing to say yet
-      if (!window.__ran || document.readyState === "loading") return [];
+      // no listener on this page, one that nobody calls, or a page still being read: there
+      // is nothing to say (yet)
+      if (!window.__ran || !window.__ran.listening) return [];
       return [...document.querySelectorAll("script[src]")].map((el) => new URL(el.getAttribute("src"), location.href))
         .filter((u) => u.origin === location.origin && !window.__ran.has(u.href)) // (another site's script is not ours to police)
         .map((u) => u.pathname + u.search);

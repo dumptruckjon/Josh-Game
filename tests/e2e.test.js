@@ -2573,11 +2573,21 @@ test("a script that never arrives is NOTICED, not left to five downstream failur
     const n3 = await p3.evaluate(() => { const n = window.__ran.size; window.__ran.clear(); return n; });
     assert.ok(n3 >= 20, `fixture: the listener heard the page's scripts run (${n3})`);
     assert.equal((await missingScripts(p3)).length, total, "scripts that never said they ran are all named");
-    await p3.evaluate(() => Object.defineProperty(document, "readyState", { get: () => "loading", configurable: true }));
+    await p3.evaluate(() => { window.__ran.listening = false; });
     assert.deepEqual(await missingScripts(p3), [], "a page still being read has lost nothing yet");
-    await p3.evaluate(() => { delete document.readyState; delete window.__ran; });
+    await p3.evaluate(() => { delete window.__ran; });
     assert.deepEqual(await missingScripts(p3), [], "a page nobody listens to has nothing to say");
   } finally { await blind.close(); }
+  // 4. …and a page whose scripts are switched OFF on purpose (what he sees before any has
+  //    run) opens at the first try. Here the check cried wolf the day it was written.
+  const off = await browser.newContext({ javaScriptEnabled: false });
+  const warn = console.warn, cried = []; console.warn = (m) => cried.push(String(m));
+  try {
+    const p4 = await off.newPage();
+    await p4.goto(baseURL, { waitUntil: "load" });
+    assert.ok(await p4.locator(".start-tile").count() >= 9, "fixture: the page as it is written");
+    assert.deepEqual(cried, [], "a page with its scripts off has lost none");
+  } finally { console.warn = warn; await off.close(); }
 });
 
 test("a file the server REFUSES is noticed too, the retry really loads the page again, and a wait that runs out says what was on the screen", async () => {
