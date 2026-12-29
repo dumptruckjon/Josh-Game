@@ -8970,7 +8970,9 @@ test("an app left open picks up a new version when it comes back — on a menu s
 });
 
 test("the owner's new picks play as designed: Story Dice, Hunt at Home and the 🗺️ World", async () => {
-  await page.evaluate(() => { const A = window.JoshAudio; window.__SAY1 = A.say; window.__S1 = []; A.say = (t, o) => { window.__S1.push([String(t), (o && o.lang) || ""]); return window.__SAY1.call(A, t, o); }; });
+  // (The animals' own voices come before the words about them; that is sounds.test.js, "the animal he
+  // found answers in its own voice". Here they say nothing, so every line is there at the tap.)
+  await page.evaluate(() => { const A = window.JoshAudio; window.__VOICES1 = A.says; A.says = () => 0; window.__SAY1 = A.say; window.__S1 = []; A.say = (t, o) => { window.__S1.push([String(t), (o && o.lang) || ""]); return window.__SAY1.call(A, t, o); }; });
   const said = () => page.evaluate(() => window.__S1.splice(0));
   try {
     // 🎲 Story Dice: The end before a roll is not a story; a roll tells one and
@@ -9047,9 +9049,7 @@ test("the owner's new picks play as designed: Story Dice, Hunt at Home and the �
     assert.ok((await said()).some((x) => x[0] === cw.charAt(0).toUpperCase() + cw.slice(1) + "? That's not from China!"), `a wrong China Trip tap names it and says it is not from China (${cw})`);
     await page.waitForTimeout(400);
     await page.evaluate(() => document.querySelector("#screen-china-trip [data-correct]").click());
-    // (a panda is heard first, then the words about it)
-    const cn = [];
-    for (let k = 0; k < 20 && !cn.some((x) => x[1] === "zh-CN"); k++) { cn.push(...await said()); if (k) await page.waitForTimeout(100); }
+    const cn = await said();
     assert.ok(cn.some((x) => /China|Chinese/.test(x[0]) && x[1] === ""), "the fact is said in English");
     assert.ok(cn.some((x) => /^[一-鿿]+$/.test(x[0]) && x[1] === "zh-CN"), `the Chinese word is said in a zh-CN voice (${JSON.stringify(cn)})`);
 
@@ -9092,8 +9092,6 @@ test("the owner's new picks play as designed: Story Dice, Hunt at Home and the �
       const home = (right.querySelector(".map__marker") || {}).textContent || "";
       return { pins, zones, icon, wn, rn, home, wrongSaid, rightSaid: window.__S1.slice(), prompt: s.querySelector(".game__promptText").textContent };
     });
-    // (a lion is heard first, then the words about it)
-    for (let k = 0; k < 20 && !saf.rightSaid.some((x) => / lives in /.test(x[0])); k++) { await page.waitForTimeout(100); saf.rightSaid.push(...await said()); }
     assert.equal(saf.zones, 7, "Animal Safari shows the seven continents");
     assert.equal(saf.pins, 0, "…with no pictures on them (a picture would be the answer)");
     const safAnimal = (await page.evaluate(() => window.JoshContent.ANIMAL_SAFARI)).find((a) => saf.prompt === "Where does " + a.name + " live?");
@@ -9198,7 +9196,7 @@ test("the owner's new picks play as designed: Story Dice, Hunt at Home and the �
     const fat = ffs.findIndex((x) => x[0] === fc.zh && x[1] === "zh-CN");
     assert.ok(fat > 0 && / is known for /.test(ffs[fat - 1][0]), `Flag Friends says ${fc.name} is known for…, then ${fc.zh} in a zh-CN voice (${JSON.stringify(ffs)})`);
   } finally {
-    await page.evaluate(() => { window.JoshAudio.say = window.__SAY1; if (window.__RND) Math.random = window.__RND; });
+    await page.evaluate(() => { window.JoshAudio.say = window.__SAY1; window.JoshAudio.says = window.__VOICES1; if (window.__RND) Math.random = window.__RND; });
   }
 });
 
