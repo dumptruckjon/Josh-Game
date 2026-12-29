@@ -2542,6 +2542,60 @@ test("guardrail: a PICTURE emoji must carry VS16 (text-default ones render monoc
     "picture emoji rendering as a monochrome glyph — append U+FE0F (️) or pick a colour-presentation emoji:\n" + bad.join("\n"));
 });
 
+test("🎊 confetti falls by the clock, not by the picture: the same on a screen that draws 30, 60 or 120 a second; sharp; and the stars are the app's own toy stars", () => {
+  // It moved once per picture: twice as fast on a 120Hz phone, half as fast in low power mode.
+  const vm = require("node:vm");
+  const run = (hz, what, { cut, dpr = 3, calm = false } = {}) => {
+    let seed = 7, q = [], seen = [], drawn = [], emoji = 0;
+    const cvs = [];
+    const math = Object.create(Math);
+    for (const k of Object.getOwnPropertyNames(Math)) math[k] = Math[k];
+    math.random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const ctx = new Proxy({}, { set: (o, k, v) => { o[k] = v; return true; }, get: (o, k) => k in o ? o[k]
+      : k === "translate" ? (x, y) => seen.push([x, y, 0]) : k === "drawImage" ? (img) => drawn.push(img) : k === "fillText" ? () => { emoji++; } : () => {} });
+    const box = { Math: math, requestAnimationFrame: (f) => q.push(f), devicePixelRatio: dpr, innerWidth: 402, innerHeight: 874, matchMedia: () => ({ matches: calm }),
+      JoshToys: cut && { cut },
+      document: { body: { appendChild() {} }, createElement: () => { const c = { style: {}, setAttribute() {}, getContext: () => ctx, remove() { c.gone = true; } }; cvs.push(c); return c; } } };
+    box.window = box;
+    vm.runInNewContext(read("scripts/effects.js"), box);
+    what(box.JoshEffects);
+    const at = {}; let t = 5000, ms = 0;
+    const size = cvs[0] && [cvs[0].width, cvs[0].height];
+    while (q.length && ms < 20000) {
+      seen = []; const l = q.splice(0); l.forEach((f) => f(t));
+      if (Math.abs(ms % 400) < 0.01 || 400 - ms % 400 < 0.01) at[Math.round(ms)] = seen;
+      t += 1000 / hz; ms += 1000 / hz;
+    }
+    return { at, ms, size, drawn, emoji, cvs };
+  };
+  for (const [name, what] of [["a right answer", (F) => F.confetti({ count: 60, at: { x: 200, y: 600 } })], ["a win", (F) => F.confetti()], ["the stars", (F) => F.stars()]]) {
+    const at60 = run(60, what);
+    assert.ok(at60.ms > 1000 && at60.ms < 5000, `${name}: over in ${at60.ms}ms`);
+    for (const hz of [30, 120]) {
+      const r = run(hz, what);
+      assert.ok(Math.abs(r.ms - at60.ms) < 150, `${name} lasts ${Math.round(r.ms)}ms at ${hz} a second and ${Math.round(at60.ms)}ms at 60`);
+      const [a, b] = [at60.at[800], r.at[800]];
+      assert.ok(a.length > 30 && Math.abs(a.length - b.length) <= 6, `${name}: ${a.length} and ${b.length} pieces in the air`);
+      const mid = (l) => l.reduce((n, p) => n + p[1], 0) / l.length; // how far down they are, on average
+      assert.ok(Math.abs(mid(a) - mid(b)) < 25, `${name}, after 0.8s: at ${Math.round(mid(b))} down the screen at ${hz} a second, at ${Math.round(mid(a))} at 60`);
+    }
+    assert.ok(at60.cvs.length === 1 && at60.cvs[0].gone && at60.cvs[0].width === 0, `${name}: the canvas is taken away, and its memory given back`);
+    assert.deepEqual(at60.size, [804, 1748], `${name}: two dots to a pixel on his phone`);
+    assert.deepEqual(run(60, what, { dpr: 1 }).size, [402, 874]);
+    assert.equal(run(60, what, { calm: true }).cvs.length, 0, `${name}: nothing at all with less motion`);
+    assert.equal(at60.emoji, 0, `${name}: no plain emoji falls`);
+  }
+  // a right answer's handful starts where he tapped
+  const first = run(60, (F) => F.confetti({ count: 60, at: { x: 90, y: 640 } })).at[0];
+  assert.ok(first.every((p) => Math.abs(p[0] - 90) < 25 && Math.abs(p[1] - 640) < 25), "it comes from the answer");
+  // the star he sees is the picture from the sheet of signs, once it is here; before that a painted one
+  let asked = null;
+  const late = run(60, (F) => F.stars(), { cut: (e, then, small) => { asked = [e, small]; } });
+  assert.deepEqual(asked, ["⭐", true]); assert.equal(late.drawn.length, 0);
+  assert.ok(run(60, (F) => F.stars(), { cut: (e, then) => then("STAR") }).drawn.every((x) => x === "STAR"));
+  assert.ok(run(60, (F) => F.stars(), { cut: (e, then) => then("STAR") }).drawn.length > 1000);
+});
+
 test("guardrail: app-wide deep-audit fixes stay wired (speech gate, confetti cap, SW hygiene, fort merge)", () => {
   // RULE 7 source-locks for the 27-defect app-wide audit (behavioral tests live
   // in e2e/td/offline suites; these keep the load-bearing lines from vanishing).

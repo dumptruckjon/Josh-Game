@@ -209,6 +209,16 @@
     });
   }
 
+  // ---- Everything he has won stays on the phone ----
+  // His stars, stickers and pyramids live only here, and a phone that is running out of
+  // room may clear what a website keeps. An app opened from the home screen can ask to be
+  // left out of that; an iPhone just says yes, with no question on the screen. (In a
+  // browser's own window some browsers would ask him, so there we do not.)
+  try {
+    const home = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+    if (home && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  } catch (e) { /* a phone too old to be asked */ }
+
   // ---- Stay current while the app stays open ----
   // A home-screen app that iOS keeps in memory is never reloaded: moving
   // between screens only changes the hash, so it could run an old version for

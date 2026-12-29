@@ -10205,3 +10205,48 @@ test("🌙 the phone does not lock while he is playing: a touch keeps its screen
     }
   } finally { await b.close(); srv.close(); }
 });
+
+test("🎊 the confetti for a right answer comes from under his finger; the stars are toy stars; and the app on his home screen asks the phone to keep what he has won", async () => {
+  const { launchBrowser: launch, startServer: serve } = require("./helpers.js");
+  const { server: srv, baseURL: url } = await serve(), b = await launch();
+  const open = async (init) => {
+    const c = await b.newContext({ viewport: { width: 402, height: 874 }, isMobile: true, hasTouch: true, serviceWorkers: "block" }), p = await c.newPage();
+    p.errs = []; p.on("pageerror", (e) => p.errs.push(String(e)));
+    await p.addInitScript(() => { window.__kept = 0; const no = !navigator.storage; const st = no ? {} : navigator.storage; Object.defineProperty(st, "persist", { configurable: true, value: () => { window.__kept += 1; return Promise.resolve(true); } }); if (no) Object.defineProperty(navigator, "storage", { value: st }); });
+    if (init) await p.addInitScript(init);
+    return p;
+  };
+  try {
+    const p = await open(() => { Object.defineProperty(navigator, "standalone", { value: true }); });
+    await p.goto(url + "#odd-one-out");
+    await p.waitForSelector("#screen-odd-one-out:not([hidden]) [data-correct]");
+    assert.equal(await p.evaluate(() => window.__kept), 1, "opened from the home screen: asked once");
+    await p.evaluate(() => { const FX = window.JoshEffects, real = FX.confetti; window.__fx = []; FX.confetti = (o) => { window.__fx.push(o); real(o); }; });
+    for (let k = 0; k < 2; k++) {
+      const at = await p.evaluate(() => { const r = document.querySelector("#screen-odd-one-out [data-correct]").getBoundingClientRect(); return [r.left + r.width * 0.3, r.top + r.height * 0.4]; });
+      await p.touchscreen.tap(at[0], at[1]);
+      await p.waitForFunction((n) => window.__fx.length > n, k, { timeout: 5000 });
+      const from = await p.evaluate((n) => window.__fx[n].at, k);
+      assert.ok(from && Math.abs(from.x - at[0]) < 2 && Math.abs(from.y - at[1]) < 2, `he tapped ${at.map(Math.round)}, and it came from ${JSON.stringify(from)}`);
+      await p.waitForFunction(() => !document.querySelector("#screen-odd-one-out").dataset.closed && document.querySelector("#screen-odd-one-out [data-correct]"), null, { timeout: 8000 });
+      await p.waitForTimeout(400); // (a second tap at once is the first one's echo)
+    }
+    // the star that falls is the one on the sheet of signs: gold, and see-through round it
+    const star = await p.evaluate(() => new Promise((ok) => window.JoshToys.cut("⭐", (cv) => {
+      if (!cv) { ok(null); return; }
+      const d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data, px = (x, y) => [...d.slice((y * cv.width + x) * 4, (y * cv.width + x) * 4 + 4)];
+      ok({ w: cv.width, mid: px(cv.width >> 1, cv.height >> 1), corner: px(1, 1) });
+    }, true)));
+    assert.ok(star && star.w === 84 && star.corner[3] === 0 && star.mid[3] === 255 && star.mid[0] > 200 && star.mid[1] > 160 && star.mid[2] < 140, JSON.stringify(star));
+    assert.deepEqual(p.errs, []);
+    // in a browser's own window nobody is asked anything
+    const q = await open(); await q.goto(url); await q.waitForSelector("#screen-start:not([hidden])");
+    assert.equal(await q.evaluate(() => window.__kept), 0);
+    // …and a phone that says no, or has no such thing, opens all the same
+    for (const no of [() => { Object.defineProperty(navigator, "standalone", { value: true }); Object.defineProperty(navigator, "storage", { value: { persist: () => Promise.reject(new Error("no")) } }); }, () => { Object.defineProperty(navigator, "standalone", { value: true }); Object.defineProperty(navigator, "storage", { value: undefined }); }]) {
+      const n = await (await b.newContext({ serviceWorkers: "block" })).newPage(), errs = []; n.on("pageerror", (e) => errs.push(String(e)));
+      await n.addInitScript(no); await n.goto(url); await n.waitForSelector("#screen-start:not([hidden])"); await n.waitForTimeout(100);
+      assert.deepEqual(errs, []); await n.context().close();
+    }
+  } finally { await b.close(); srv.close(); }
+});

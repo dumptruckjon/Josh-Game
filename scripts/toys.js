@@ -777,8 +777,9 @@
       then(cv);
     });
   }
-  function cut(e, then) {
-    const at = thingOf(e);
+  // (`small`: off the little sheet every game has open anyway, for the signs over its question)
+  function cut(e, then, small) {
+    const at = thingOf(e) && cell(e, small);
     if (at) frame(at[0], at[1], then); else then(null);
   }
 

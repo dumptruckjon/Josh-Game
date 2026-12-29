@@ -250,7 +250,8 @@
       answered = stage.contains(t) ? t.closest("[data-correct]") : null; // read before the game's own handler moves the flag on
       rightTap = answered || (stage.contains(t) && t.closest("[data-toy]")) ? heard : -1; askedAt = asks;
       if (key !== finished) finished = null; // he has played on (rule 2)
-      lastTap = { key, at, known: onScreen() };
+      const r = key.getBoundingClientRect(); // (where it was: the game may take it away)
+      lastTap = { key, at, known: onScreen(), x: finger ? e.clientX : r.left + r.width / 2, y: finger ? e.clientY : r.top + r.height / 2 };
     }, true);
     // EVERY RIGHT TAP IS HEARD. Playing all 260 games with the sound on found 348 of 2,362
     // right taps that made none (2026-12): a hero found, a dot joined, a cup picked up. Where
@@ -453,7 +454,9 @@
       // A correct round in a multi-round game (celebrate, keep going).
       roundWin(opts) {
         roundOver(); // the echo of the tap that won it must not answer again
-        cue(() => FX.confetti({ colors: C.CONFETTI_COLORS, count: 70 }));
+        // (from under his finger, if a tap won it: a line he drew has no one place)
+        const from = lastTap && clock() - lastTap.at < FINISHED_MS ? { x: lastTap.x, y: lastTap.y } : null;
+        cue(() => FX.confetti({ colors: C.CONFETTI_COLORS, count: from ? 60 : 70, at: from }));
         yes();
         reactMascot("cheer");
         // Extend the clean streak only if this round had no miss; a stumbled round
