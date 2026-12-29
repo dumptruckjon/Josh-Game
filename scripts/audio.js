@@ -88,7 +88,9 @@
   }
   // Speak a short phrase. Guarded so a missing/blocked speech API is harmless.
   // opts.lang switches the voice language (e.g. "zh-CN" for 华丽's games —
-  // Mandarin at a calmer rate/pitch); omitted = the device default (English).
+  // Mandarin at a calmer rate/pitch); omitted = American English, said so: left
+  // to the device, a phone set to Chinese reads his questions in a Chinese voice.
+  // The VOICE itself is never picked here: an iPhone gives each language its best.
   function say(text, opts) {
     if (muted || !text) return;
     try {
@@ -106,7 +108,7 @@
       turn.add(key);
       const u = new global.SpeechSynthesisUtterance(String(text));
       const zh = !!(opts && opts.lang && String(opts.lang).indexOf("zh") === 0);
-      if (opts && opts.lang) u.lang = opts.lang;
+      u.lang = (opts && opts.lang) || "en-US";
       u.rate = zh ? 0.85 : 0.95;
       u.pitch = zh ? 1.0 : 1.15;
       global.speechSynthesis.speak(u);

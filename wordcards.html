@@ -1832,16 +1832,6 @@ const XIN_PLAIN = "#21123F";
    only ever spoken from inside a tap, which is what iOS requires. */
 let soundOn = false, made = 0; // (`made`: how many times this page has made a sound or said something)
 try { soundOn = localStorage.getItem("wc-sound") === "1"; } catch (e) {}
-function voiceFor(lang){
-  // getVoices() is empty until the platform has loaded them, and a Linux CI box
-  // may have no Chinese voice at all — both simply fall back to the lang TAG,
-  // which is what iOS honours anyway (it ships Ting-Ting for zh-CN).
-  try {
-    const want = lang.slice(0, 2).toLowerCase();
-    return (speechSynthesis.getVoices() || []).find(
-      (v) => (v.lang || "").slice(0, 2).toLowerCase() === want) || null;
-  } catch (e) { return null; }
-}
 /* A LINE may change language part-way ("西瓜 means watermelon"), so it is a
    list of [text, lang] parts, queued in order after ONE cancel — cancelling
    between them would cut each part off. speak() is the one-part case, so there
@@ -1859,9 +1849,10 @@ function speakParts(parts, then){
       // A Chinese line left on the page's own en-US voice is read as letter
       // noise, so the LANGUAGE travels with the text rather than being a
       // property of the page.
+      // And only the language: the phone has its own best voice for each. (It used to
+      // take the first "en" voice on the list, and on an iPhone that is Karen, who is
+      // Australian: "car" and "bird" without the R he was practising.)
       u.lang = lang || "en-US";
-      const v = voiceFor(u.lang);
-      if (v) u.voice = v;
       u.rate = 0.75; u.pitch = 1.05;
       if (then && part === last) u.onend = then; // when all of it has been said
       speechSynthesis.speak(u);

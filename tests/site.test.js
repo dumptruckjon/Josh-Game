@@ -884,7 +884,8 @@ test("guardrail: a TURN is one message — a reply is heard in full, and only th
   const listeners = {};
   const synth = {
     cancel() { log.push("cancel"); },
-    speak(u) { log.push((u.lang ? "[" + u.lang + "] " : "") + u.text); },
+    // (every line says its language; only the ones that are not English are worth a mark here)
+    speak(u) { log.push((u.lang === "en-US" ? "" : "[" + (u.lang || "no language") + "] ") + u.text); },
   };
   function Utterance(t) { this.text = t; this.lang = ""; }
   const box = {

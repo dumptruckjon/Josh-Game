@@ -885,3 +885,5 @@ Part 53, animals answer:
   before the words, or more than a second after them.
 - **The phone does not lock while he plays.** Only the fort kept the screen on. Now a touch keeps it on for three minutes, on every
   page (`scripts/awake.js`); put down and forgotten, it goes to sleep as it always did.
+- **Word Cards' voice**: it took the first "en" voice on the phone's list, which on an iPhone is an Australian one: "car" and "bird"
+  without the R he is practising. Every page says only the language now ("en-US", always said) and the phone uses its own voice for it.

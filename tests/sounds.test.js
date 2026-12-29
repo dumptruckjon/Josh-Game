@@ -560,6 +560,32 @@ test("🔘 a big button clicks as it goes down: the doors, the tiles, the round 
   } finally { await browser.close(); server.close(); }
 });
 
+test("🗣️ every line says its LANGUAGE and leaves the voice to the phone: never the first English one on an iPhone's list (she is Australian, and says 'car' without the R he is learning), nor a phone's own language", async () => {
+  const { server, baseURL } = await startServer(), browser = await launchBrowser();
+  try {
+    const ctx = await browser.newContext({ viewport: { width: 402, height: 874 }, serviceWorkers: "block", reducedMotion: "reduce", locale: "zh-CN" }), said = {};
+    await ctx.addInitScript(() => {
+      localStorage.setItem("josh-muted", "0"); localStorage.setItem("wc-sound", "1");
+      const list = [["Karen", "en-AU"], ["Daniel", "en-GB"], ["Albert", "en-US"], ["Samantha", "en-US"], ["Sinji", "zh-HK"], ["Tingting", "zh-CN"]].map(([name, lang]) => ({ name, lang, voiceURI: name, localService: true, default: false }));
+      window.__said = [];
+      Object.defineProperty(window, "SpeechSynthesisUtterance", { configurable: true, writable: true, value: function (text) { this.text = text; this.lang = ""; this.voice = null; } });
+      Object.defineProperty(window, "speechSynthesis", { configurable: true, value: { cancel() {}, getVoices: () => list, speak: (u) => window.__said.push([u.text, u.lang, u.voice && u.voice.name]) } });
+    });
+    const p = await ctx.newPage(); await p.goto(baseURL + "#animal-sounds"); await p.waitForTimeout(150);
+    await p.evaluate(() => document.querySelector("#screen-animal-sounds .choice:not([data-correct])").click()); await p.waitForTimeout(80);
+    said.his = await p.evaluate(() => window.__said.splice(0));
+    await p.evaluate(() => { location.hash = "#hl-who-hid"; }); await p.waitForTimeout(150);
+    said.hers = await p.evaluate(() => window.__said.splice(0));
+    await p.goto(baseURL + "wordcards.html");
+    const card = (word) => p.evaluate((w) => { start([(/[a-z]/.test(w) ? WORDS : HANZI).find((c) => c[0] === w)], "x", "", "grouped"); document.getElementById("card").click(); document.getElementById("back").click(); return window.__said.splice(0); }, word);
+    said.word = await card("car"); said.hanzi = await card("车");
+    for (const [who, lang] of [["his", "en-US"], ["hers", "zh-CN"], ["word", "en-US"], ["hanzi", "zh-CN"]]) {
+      assert.ok(said[who].length >= 1, "fixture: something was said (" + who + ")");
+      for (const [text, l, voice] of said[who]) assert.deepEqual([l, voice], [lang, null], `${who}: "${text}"`);
+    }
+  } finally { await browser.close(); server.close(); }
+});
+
 test("📵 his phone switched to SILENT still plays the sounds of a page whose 🔊 is on, and not of one that is off: the page asks for it, at the start and at every switch; Word Cards by its own", async () => {
   // (WebKit: a page's sounds are "ambient" and the silent switch stops them, unless its audioSession
   // is "playback". No browser here has the switch, so what is asked of it is what is tested.)
