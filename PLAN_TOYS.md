@@ -887,3 +887,18 @@ Part 53, animals answer:
   page (`scripts/awake.js`); put down and forgotten, it goes to sleep as it always did.
 - **Word Cards' voice**: it took the first "en" voice on the phone's list, which on an iPhone is an Australian one: "car" and "bird"
   without the R he is practising. Every page says only the language now ("en-US", always said) and the phone uses its own voice for it.
+
+## Part 54: the party, and what only a real phone does (2026-12)
+
+- **Confetti is paper now** (`scripts/effects.js`): squares that turn over (lighter in front, darker
+  behind), curls of ribbon, dots, and the app's own toy star, two dots to a pixel. A right answer
+  throws a handful from under his finger; a win fires a popper from each bottom corner.
+- **It falls by the clock.** It moved once per picture, so twice as fast on a 120Hz screen and half as
+  fast when the phone saves its battery. A test drops it at 30, 60 and 120 a second and compares.
+- **After a phone call the sound comes back.** Safari says "interrupted", not "suspended", when a call or
+  Siri took the speaker, and we only knew the second word. Every sound starts through `ready()` in
+  `audio.js`: it asks for the speaker back, starts a stopped one again, and drops what is over a second late.
+- **His stars are kept.** Opened from the home screen, the app asks the phone not to clear what it stores
+  when it runs out of room (`navigator.storage.persist()`; an iPhone shows no question).
+- Seven tests were out of date after parts 47 to 53 and had not been run whole: run EVERY test file after
+  a change to `framework.js` or `audio.js`, not the ones that sound related.

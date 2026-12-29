@@ -1159,7 +1159,7 @@ test("TASTES (§15.3): a thing with a taste SOUNDS, LOOKS and is NAMED like itse
   const main = fs.readFileSync(path.join(__dirname, "../scripts/hole-main.js"), "utf8");
   const at = main.indexOf("const TASTE_SFX = {");
   assert.ok(at > 0, "fixture: the page has its taste sounds");
-  const sfx = [...main.slice(at, main.indexOf("\n  };", at)).matchAll(/^ {4}(\w+): \(k\) =>/gm)].map((m) => m[1]).sort();
+  const sfx = [...main.slice(at, main.indexOf("\n  };", at)).matchAll(/^ {4}(\w+): \(k?\) =>/gm)].map((m) => m[1]).sort();
   assert.deepEqual(sfx, fams, "every family has its own SOUND, and every sound a family");
   assert.deepEqual(Object.keys(HR.TASTE_LOOK).sort(), fams, "every family has its own LOOK, and every look a family");
   assert.deepEqual(Object.keys(DATA.SAY.taste).sort(), fams, "every family has its first-time WORD, and every word a family");
@@ -1170,8 +1170,9 @@ test("TASTES (§15.3): a thing with a taste SOUNDS, LOOKS and is NAMED like itse
   }
   // no two families sound alike (a sound is its table entry's text)
   const bodies = new Map();
-  for (const m of main.slice(at, main.indexOf("\n  };", at)).matchAll(/^ {4}(\w+): \(k\) => (.*)$/gm)) {
+  for (const m of main.slice(at, main.indexOf("\n  };", at)).matchAll(/^ {4}(\w+): \(k?\) => (.*)$/gm)) {
     const body = m[2].replace(/\s*\/\/.*$/, "");
+    assert.ok(body.length > 6, m[1] + " has a sound"); // (whether that sound exists: sounds.test.js)
     assert.ok(!bodies.has(body), m[1] + " sounds exactly like " + bodies.get(body));
     bodies.set(body, m[1]);
   }

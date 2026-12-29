@@ -135,17 +135,17 @@ test("the sound switch: OFF silences every way JoshAudio can make a noise, but n
     require("vm").runInNewContext(read("scripts/audio.js"), w);
     return { A: w.JoshAudio, heard };
   };
-  const SPEECH_AND_SWITCHES = ["asked", "isMuted", "setMuted", "toggle", "say", "lineKey", "unlock"]; // nothing of these is a noise
+  const SPEECH_AND_SWITCHES = ["asked", "isMuted", "setMuted", "toggle", "say", "lineKey", "unlock", "session"]; // nothing of these is a noise
   const { A, heard } = box(), ways = Object.keys(A).filter((k) => typeof A[k] === "function" && !SPEECH_AND_SWITCHES.includes(k));
   for (const k of SPEECH_AND_SWITCHES) assert.equal(typeof A[k], "function", k + " is still there to be left out");
   assert.ok(ways.includes("play") && ways.includes("tone") && ways.includes("noise") && ways.includes("winCue"), "the ways to make a noise: " + ways);
-  const ask = (k, always) => A[k](k === "play" ? "drum" : k === "tone" ? 440 : { always }, { always });
+  const ask = (k, always) => A[k](k === "play" ? "drum" : k === "says" ? "🐮" : k === "tone" ? 440 : { always }, { always });
   const wait = () => new Promise((ok) => setTimeout(ok, 480)); // a tune's last note comes after 400ms
   assert.equal(A.isMuted(), true, "off until he turns it on");
   for (const k of ways) ask(k);
   await wait();
   assert.equal(heard.length, 0, `with the sound off something started: ${heard.map((n) => n.kind)}`);
-  for (const k of ["play", "tone", "noise"]) { heard.length = 0; ask(k, true); assert.ok(heard.length >= 1, `${k}: an instrument he plays himself is heard with the sound off`); }
+  for (const k of ["play", "says", "tone", "noise"]) { heard.length = 0; ask(k, true); assert.ok(heard.length >= 1, `${k}: an instrument he plays himself is heard with the sound off`); }
   A.setMuted(false);
   for (const k of ways) { heard.length = 0; ask(k); await wait(); assert.ok(heard.length >= 1, `${k} makes no sound with the sound ON`); }
   // the note: the same sound, faster or slower; a sound with no note of its own is never bent
@@ -155,6 +155,57 @@ test("the sound switch: OFF silences every way JoshAudio can make a noise, but n
   // switched off in the middle of a tune: the rest of it is not played
   heard.length = 0; A.winCue(); const first = heard.length; A.setMuted(true); await wait();
   assert.ok(first >= 1 && heard.length === first, `the tune stops when he switches it off (${first}, then ${heard.length})`);
+});
+
+test("☎️ after a phone call the sound comes back: a speaker that was taken away is asked for again, a stopped one is started again, and nothing that was missed plays late", async () => {
+  // Safari says "interrupted" while a call, Siri or another app has the speaker, and may leave
+  // it at that. We only asked for it back when it said "suspended" (2026-12).
+  let now = 1e6;
+  const box = (first) => {
+    const heard = [], did = [], doc = {}, param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} });
+    const sp = { state: first, clock: () => now / 1000, wait: null, no: false }; // the phone's side of it
+    class Ctx { constructor() { this.sampleRate = 48000; this.destination = {}; } get state() { return sp.state; } get currentTime() { return sp.clock(); }
+      resume() { did.push("resume"); return (sp.wait || Promise.resolve()).then(() => { if (sp.no) throw new Error("no"); sp.state = "running"; }); }
+      suspend() { did.push("suspend"); return Promise.resolve().then(() => { sp.state = "suspended"; }); }
+      createOscillator() { return node(); } createGain() { return node(); } createBiquadFilter() { return node(); } createBufferSource() { return node(); }
+      createBuffer(c, n) { const d = new Float32Array(n); return { length: n, getChannelData: () => d }; } }
+    const node = () => ({ frequency: param(), gain: param(), Q: param(), playbackRate: param(), connect() {}, start() { heard.push(sp.state); }, stop() {} });
+    class When extends Date { static now() { return now; } }
+    const document = { hidden: false, documentElement: {}, addEventListener(t, f) { doc[t] = f; } };
+    const w = { AudioContext: Ctx, JoshSounds: L, Date: When, setTimeout: () => 0, clearTimeout() {}, queueMicrotask, Promise, addEventListener() {}, document, localStorage: { getItem: () => null, setItem() {}, removeItem() {} } };
+    w.window = w; w.global = w;
+    require("vm").runInNewContext(read("scripts/audio.js"), w);
+    w.JoshAudio.setMuted(false);
+    return { A: w.JoshAudio, heard, did, sp, document, back: () => doc.visibilitychange && doc.visibilitychange() };
+  };
+  const soon = () => new Promise((ok) => setImmediate(ok));
+  for (const state of ["suspended", "interrupted"]) for (const [name, make] of [["play", (A) => A.play("drum")], ["tone", (A) => A.tone(440, { plain: true })], ["noise", (A) => A.noise()]]) {
+    const { A, heard, did } = box(state);
+    make(A); assert.deepEqual(heard, [], `${name} into a speaker that is ${state}: nothing is started yet`);
+    await soon(); assert.deepEqual([heard, did], [["running"], ["resume"]], `${name}, ${state}: the speaker is asked for, and then it sounds`);
+    now += 50; make(A); assert.deepEqual([heard.length, did.length], [2, 1], `${name}: and the next one at once`);
+  }
+  // the call goes on for a while: what he tapped meanwhile is not played all at once afterwards
+  { const { A, heard, sp } = box("interrupted"); let over; sp.wait = new Promise((ok) => { over = ok; });
+    for (let k = 0; k < 5; k++) { A.play("pop"); now += 300; }
+    over(); await soon();
+    assert.equal(heard.length, 3, "only what was asked for in the last second");
+    now += 20; A.play("pop"); assert.equal(heard.length, 4); }
+  // it says no: no error, and it is asked again next time
+  { const { A, heard, sp } = box("interrupted"); sp.no = true; A.play("pop"); await soon(); assert.equal(heard.length, 0); sp.no = false; A.play("pop"); await soon(); assert.equal(heard.length, 1); }
+  // it says it is running, and its clock stands still
+  { const { A, heard, did, sp } = box("running");
+    A.play("pop"); now += 5000; A.play("pop"); now += 3; const t = sp.clock(); sp.clock = () => t; A.play("pop"); A.play("pop"); // (two in one moment: the same time on it)
+    assert.deepEqual([heard.length, did], [4, []]);
+    now += 900; A.play("pop"); assert.equal(heard.length, 4, "not into a dead speaker");
+    await soon(); await soon(); assert.deepEqual([did, heard.length], [["suspend", "resume"], 5], "stopped, started, and heard");
+    now += 900; A.play("pop"); now += 900; A.play("pop"); await soon(); await soon();
+    assert.equal(did.length, 2, "still dead: it is not stopped and started for every tap");
+    now += 4000; A.play("pop"); await soon(); await soon(); assert.equal(did.length, 4, "…but now and then"); }
+  // back in the app: the speaker is asked for before he taps anything, but only if he wants sound
+  { const { A, did, sp, document, back } = box("running"); A.play("pop"); sp.state = "interrupted";
+    document.hidden = true; back(); assert.deepEqual(did, []); document.hidden = false; back(); await soon(); assert.deepEqual([did, sp.state], [["resume"], "running"]);
+    back(); assert.equal(did.length, 1); sp.state = "interrupted"; A.setMuted(true); back(); assert.equal(did.length, 1, "with the sound off nothing is asked for"); }
 });
 
 test("really played, in a browser, through the page's own mixer: every sound can be heard, none is too loud, and five at once do not crackle", async () => {
@@ -194,7 +245,7 @@ test("really played, in a browser, through the page's own mixer: every sound can
     assert.deepEqual(out.filter((x) => x.over > 0).map(show), [], "louder than a speaker can go: it crackles");
     const one = out.slice(0, -1).map((x) => x.loud);
     assert.ok(Math.max(...one) / Math.min(...one) < 8, `one sound is far louder than another: ${out.map(show).join(", ")}`);
-  } finally { await browser.close(); server.close(); }
+  } finally { await browser.close(); if (server) server.close(); }
 });
 
 /* ---------- where they are played ---------- */
@@ -299,7 +350,7 @@ test("played to the end with the sound OFF: every sound written in a game or a l
       Object.keys(k.places).forEach((x) => got.places.add(x)); Object.keys(k.own).forEach((x) => got.own.add(x)); Object.keys(k.names).forEach((x) => got.names.add(x)); k.leaks.forEach((x) => got.leaks.add(x)); got.instruments += k.instruments;
       await ctx.close();
     }));
-  } finally { await browser.close(); server.close(); }
+  } finally { await browser.close(); if (server) server.close(); }
   assert.deepEqual(errors, []);
   assert.deepEqual(got.stuck, [], "played to the end");
   assert.deepEqual([...got.leaks], [], "made a sound with the sound switched off");
@@ -354,7 +405,7 @@ test("🐮 animals speak for themselves: each in Hi, Animals! and Who Says Moo? 
       await p.clock.runFor(1400);
     }
     assert.equal(await p.evaluate(() => document.querySelector("#screen-animal-sounds").dataset.won), "1");
-  } finally { await browser.close(); server.close(); }
+  } finally { await browser.close(); if (server) server.close(); }
 });
 
 // THE ANIMAL FIRST, AND THEN THE WORDS: in every game where an animal is the answer. The
@@ -404,7 +455,7 @@ test("🦉 the animal he found answers in its own voice, then the words about it
       assert.ok(young >= 4, "the babies have little voices: " + young);
       await p.context().close();
     }
-  } finally { await browser.close(); server.close(); }
+  } finally { await browser.close(); if (server) server.close(); }
 });
 
 test("📖 Read & Zap: HE reads the word — the voice never says it first; it does when he has it right (a pig, then \"pig!\"), and to help after two misses", async () => {
@@ -432,7 +483,7 @@ test("📖 Read & Zap: HE reads the word — the voice never says it first; it d
       assert.equal((await said())[0], word + "!", "right: now the voice says it");
       await p.clock.runFor(1500); await said();
     }
-  } finally { await browser.close(); server.close(); }
+  } finally { await browser.close(); if (server) server.close(); }
 });
 
 // What a page has asked its speaker for since the last look, by name ("chime:523" when it has a note).
@@ -481,7 +532,7 @@ test("👂 EVERY right tap is heard: in every game and every New Worlds level, f
       }
       await ctx.close();
     }));
-  } finally { await browser.close(); server.close(); }
+  } finally { await browser.close(); if (server) server.close(); }
   assert.deepEqual(errors, []);
   assert.ok(places >= 300 && taps >= 2000, `fixture: ${taps} right taps in ${places} games and levels`);
   assert.deepEqual(quiet, {}, "a right tap that says nothing");
@@ -536,7 +587,7 @@ test("🎶 finding things is a little tune: each one a note higher, the round's 
     assert.deepEqual(await tap(EGG), ["chime:523"], "a new tune, from its first note");
     // …and with the sound off, nothing of all this
     await p.evaluate(() => { window.JoshAudio.setMuted(true); });
-  } finally { await browser.close(); server.close(); }
+  } finally { await browser.close(); if (server) server.close(); }
 });
 
 test("🔘 a big button clicks as it goes down: the doors, the tiles, the round ones, in every world — with the sound on; Poopa's sounds stay Josh's own", async () => {
@@ -557,7 +608,7 @@ test("🔘 a big button clicks as it goes down: the doors, the tiles, the round 
     // what lies on a game's board has its own sound and no click on top of it
     const board = await press("#find-hero", "#screen-find-hero [data-correct]");
     assert.ok(board.length === 1 && board[0].startsWith("chime"), "one sound: " + board);
-  } finally { await browser.close(); server.close(); }
+  } finally { await browser.close(); if (server) server.close(); }
 });
 
 test("🗣️ every line says its LANGUAGE and leaves the voice to the phone: never the first English one on an iPhone's list (she is Australian, and says 'car' without the R he is learning), nor a phone's own language", async () => {
@@ -583,7 +634,7 @@ test("🗣️ every line says its LANGUAGE and leaves the voice to the phone: ne
       assert.ok(said[who].length >= 1, "fixture: something was said (" + who + ")");
       for (const [text, l, voice] of said[who]) assert.deepEqual([l, voice], [lang, null], `${who}: "${text}"`);
     }
-  } finally { await browser.close(); server.close(); }
+  } finally { await browser.close(); if (server) server.close(); }
 });
 
 test("📵 his phone switched to SILENT still plays the sounds of a page whose 🔊 is on, and not of one that is off: the page asks for it, at the start and at every switch; Word Cards by its own", async () => {
@@ -609,7 +660,7 @@ test("📵 his phone switched to SILENT still plays the sounds of a page whose �
       const q = await (await browser.newContext({ serviceWorkers: "block" })).newPage(), errs = []; q.on("pageerror", (e) => errs.push(String(e)));
       await q.goto(baseURL + page); await q.evaluate(() => { JoshAudio.setMuted(false); JoshAudio.session(true); }); assert.deepEqual(errs, []); await q.context().close();
     }
-  } finally { await browser.close(); server.close(); }
+  } finally { await browser.close(); if (server) server.close(); }
 });
 
 test("🃏 Word Cards has sounds, on the same switch as its voice: a card turns, a page turns, a right answer rings, a brush writes, the end is a party — and off means off", async () => {
@@ -672,5 +723,5 @@ test("🃏 Word Cards has sounds, on the same switch as its voice: a card turns,
       assert.deepEqual(errors, []);
       await ctx.close();
     }
-  } finally { await browser.close(); server.close(); }
+  } finally { await browser.close(); if (server) server.close(); }
 });

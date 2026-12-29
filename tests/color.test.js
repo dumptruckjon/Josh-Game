@@ -280,11 +280,19 @@ test("the page's own sound plays when it comes alive (and the mute silences it)"
   assert.deepEqual([tones[tones.length - 1], tones.filter((n) => n === "blastoff").length], ["blastoff", 1], "the rocket blasts off as it comes alive (" + tones.join(" ") + ")");
   assert.ok(tones.filter((n) => n === "chime").length >= 5, "…and every shape he painted on the way had its note");
   // muted: nothing plays at all
-  await page.evaluate(() => { window.JoshAudio.setMuted(true); window.__tones.length = 0; window.__COLOR.reset(); });
-  await openPage("sun");
-  await paintAll();
-  assert.equal(await page.evaluate(() => window.__tones.length), 0, "with sound off, the page makes no sound");
-  await page.evaluate(() => window.JoshAudio.setMuted(false));
+  // (counted at the speaker: a button asks for its click all the same, and the 🔇 is the one that says no)
+  await page.evaluate(() => { window.__out = 0; for (const K of [AudioBufferSourceNode, OscillatorNode]) { const real = K.prototype.start; K.prototype.start = function (...a) { window.__out += 1; return real.apply(this, a); }; } });
+  const sun = async (muted) => {
+    await page.evaluate((m) => { window.JoshAudio.setMuted(m); window.__COLOR.reset(); }, muted);
+    await openPage("sun");
+    await page.evaluate(() => { window.__out = 0; });
+    await paintAll();
+    await page.waitForTimeout(200);
+    return page.evaluate(() => window.__out);
+  };
+  assert.equal(await sun(true), 0, "with sound off, the page makes no sound");
+  const on = await sun(false);
+  assert.ok(on > 3, "fixture: with it on, the same page does (" + on + ")");
 });
 
 test("magic crayons: rainbow, glitter, stripes and dots — on any color, saved, back after a reload, and in the book", async () => {

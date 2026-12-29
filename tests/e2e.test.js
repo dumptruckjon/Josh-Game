@@ -1841,7 +1841,9 @@ test("EVERY game: an answered round answers nothing, and its next round waits fo
           }
           // the last dot of a letter he is writing goes with the tap: what he got
           // right is the whole letter, there on the paper
-          const drew = [...stage.querySelectorAll(".tr--done .tr__ink")].some((x) => (x.getAttribute("d") || "").length > 4 && x.getClientRects().length);
+          // (…and the last stroke of 福: the brush is on its way with it, and the twelve before it stay)
+          const drew = [...stage.querySelectorAll(".tr--done .tr__ink")].some((x) => (x.getAttribute("d") || "").length > 4 && x.getClientRects().length)
+            || [...stage.querySelectorAll(".tr--fu .tr__dry")].filter((x) => x.style.visibility !== "hidden" && x.getClientRects().length).length === 12;
           return {
             over: !prompted, toy: !!t.closest("[data-toy]"), blanks,
             seen: drew || (t.isConnected && t.getClientRects().length > 0), lit: drew || t.classList.contains("is-right"),
@@ -1906,7 +1908,7 @@ test("EVERY game: an answered round answers nothing, and its next round waits fo
           const hidden = await screen.evaluate((el) => ({ ended: el.dataset.closed !== "1" || window.__prompted }));
           await p.evaluate((i) => { location.hash = "#" + i; }, id);
           await screen.waitFor({ state: "visible" });
-          const back = await screen.evaluate((el) => { window.__pmo.disconnect(); return { closed: el.dataset.closed === "1" }; });
+          const back = await screen.evaluate((el) => { window.__pmo.disconnect(); return { closed: el.dataset.closed === "1" && el.dataset.won !== "1" }; }); // (a win that waited for its beat: the party is on, and its board stays shut)
           left += 1;
           if (hidden.ended) bad.push(`${id}: the answered round ENDED on a HIDDEN screen — a round's end must wait for the child`);
           if (back.closed) bad.push(`${id}: coming back after leaving inside the beat left him on the ANSWERED board — the round must end the moment he returns`);
@@ -9045,7 +9047,9 @@ test("the owner's new picks play as designed: Story Dice, Hunt at Home and the �
     assert.ok((await said()).some((x) => x[0] === cw.charAt(0).toUpperCase() + cw.slice(1) + "? That's not from China!"), `a wrong China Trip tap names it and says it is not from China (${cw})`);
     await page.waitForTimeout(400);
     await page.evaluate(() => document.querySelector("#screen-china-trip [data-correct]").click());
-    const cn = await said();
+    // (a panda is heard first, then the words about it)
+    const cn = [];
+    for (let k = 0; k < 20 && !cn.some((x) => x[1] === "zh-CN"); k++) { cn.push(...await said()); if (k) await page.waitForTimeout(100); }
     assert.ok(cn.some((x) => /China|Chinese/.test(x[0]) && x[1] === ""), "the fact is said in English");
     assert.ok(cn.some((x) => /^[一-鿿]+$/.test(x[0]) && x[1] === "zh-CN"), `the Chinese word is said in a zh-CN voice (${JSON.stringify(cn)})`);
 
@@ -9088,6 +9092,8 @@ test("the owner's new picks play as designed: Story Dice, Hunt at Home and the �
       const home = (right.querySelector(".map__marker") || {}).textContent || "";
       return { pins, zones, icon, wn, rn, home, wrongSaid, rightSaid: window.__S1.slice(), prompt: s.querySelector(".game__promptText").textContent };
     });
+    // (a lion is heard first, then the words about it)
+    for (let k = 0; k < 20 && !saf.rightSaid.some((x) => / lives in /.test(x[0])); k++) { await page.waitForTimeout(100); saf.rightSaid.push(...await said()); }
     assert.equal(saf.zones, 7, "Animal Safari shows the seven continents");
     assert.equal(saf.pins, 0, "…with no pictures on them (a picture would be the answer)");
     const safAnimal = (await page.evaluate(() => window.JoshContent.ANIMAL_SAFARI)).find((a) => saf.prompt === "Where does " + a.name + " live?");
@@ -10203,7 +10209,7 @@ test("🌙 the phone does not lock while he is playing: a touch keeps its screen
       assert.deepEqual(errs, []);
       await p.context().close();
     }
-  } finally { await b.close(); srv.close(); }
+  } finally { await b.close(); if (srv) srv.close(); }
 });
 
 test("🎊 the confetti for a right answer comes from under his finger; the stars are toy stars; and the app on his home screen asks the phone to keep what he has won", async () => {
@@ -10248,5 +10254,5 @@ test("🎊 the confetti for a right answer comes from under his finger; the star
       await n.addInitScript(no); await n.goto(url); await n.waitForSelector("#screen-start:not([hidden])"); await n.waitForTimeout(100);
       assert.deepEqual(errs, []); await n.context().close();
     }
-  } finally { await b.close(); srv.close(); }
+  } finally { await b.close(); if (srv) srv.close(); }
 });

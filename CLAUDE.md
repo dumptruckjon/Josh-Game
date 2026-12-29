@@ -17780,4 +17780,6 @@ test that hands a game something and looks 450ms later is a race: the game hears
 hole.test.js waits for that. Slow `requestAnimationFrame` down in a copy of the test and see that it still passes. (5) **Ask what the PHONE does to a sound, not only what the
 page asks for.** Switched to silent, an iPhone plays the voice and none of the sounds, and it turns everything else down for a second
 after speaking. `JoshAudio.session` asks for playback while the 🔊 is on. When a site cannot be reached, its source often can:
-WebKit, MDN and the W3C are all on GitHub.
+WebKit, MDN and the W3C are all on GitHub. (6) **After a call, Safari's sound is "interrupted", not
+"suspended"**: `ready()` in audio.js is the one place a sound starts, for any state but running. (7) **Whatever moves on the screen
+moves by the time that has passed, never once per picture**: his phone draws 120 a second, and 30 when it saves its battery.

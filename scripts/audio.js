@@ -138,6 +138,29 @@
     if (!actx) { try { actx = new AC(); } catch (e) { return null; } }
     return actx;
   }
+  // EVERY sound starts through here: now, if the speaker is ours, and as soon as it is if it
+  // is not. It is not when the app has just opened ("suspended"), and after a phone call, Siri
+  // or another app took it ("interrupted", a word only Safari uses: it was not asked about, so
+  // after a call every sound was sent to a speaker that was switched off). Two more things
+  // can go wrong there, and both sound like a broken game:
+  //  - the phone may be slow to give it back, and everything asked for meanwhile would play
+  //    at once when it does. A late note is worse than no note: over a second old, it is dropped.
+  //  - it may say it is running while its clock stands still. Then nothing is heard until it
+  //    has been stopped and started again (tried at most once in four seconds).
+  const LATE = 1000;
+  let beat = null, mended = 0;
+  function ready(c, fn) {
+    const now = Date.now(), t = c.currentTime;
+    const again = (p) => p.then(() => { beat = null; if (Date.now() - now < LATE) fn(); }).catch(() => {});
+    if (c.state && c.state !== "running" && c.resume) { beat = null; again(c.resume()); return; }
+    if (beat && now - beat.at > 400 && t === beat.t && c.suspend && c.resume && now - mended > 4000) { mended = now; again(c.suspend().then(() => c.resume())); return; }
+    if (!beat || t !== beat.t) beat = { at: now, t };
+    fn();
+  }
+  // back from another app or a call: ask for the speaker at once, so his first tap is heard on time
+  const wakeUp = () => { try { if (!global.document.hidden && !muted && actx && actx.state !== "running" && actx.resume) actx.resume().catch(() => {}); } catch (e) { /* ignore */ } };
+  if (global.document && global.document.addEventListener) global.document.addEventListener("visibilitychange", wakeUp);
+
   // THE MASTER BUS. Every voice in every world goes through it, and it
   // exists because the old code connected each oscillator straight to
   // `destination`: with no headroom and no limiter, simultaneous cues simply
@@ -257,8 +280,7 @@
     try {
       const c = audioCtx();
       if (!c) return;
-      if (c.state === "suspended" && c.resume) c.resume().then(() => playFreq(c, freq, opts)).catch(() => {});
-      else playFreq(c, freq, opts);
+      ready(c, () => playFreq(c, freq, opts));
     } catch (e) { /* ignore */ }
   }
   // A puff of NOISE — a chomp, a scrub, a BANG — through the same bus and the
@@ -297,8 +319,7 @@
         setTimeout(done, (dur + 0.5) * 1000);
         n.start(t); n.stop(t + dur + 0.05);
       };
-      if (c.state === "suspended" && c.resume) c.resume().then(play).catch(() => {});
-      else play();
+      ready(c, play);
     } catch (e) { /* ignore */ }
   }
   // ---- What a THING sounds like (scripts/sounds.js): a drum, a bell, a splash ----
@@ -334,8 +355,7 @@
         setTimeout(done, (one.sec / rate + 0.5) * 1000);
         n.start(t);
       };
-      if (c.state === "suspended" && c.resume) c.resume().then(go).catch(() => {});
-      else go();
+      ready(c, go);
     } catch (e) { /* ignore */ }
   }
   // An animal (or a car, a drum) answers in its own voice (sounds.js SAYS), and whoever asked
@@ -352,7 +372,7 @@
   // Warm the audio context on the first user gesture so the first note isn't the
   // one that "spends" the resume. Best-effort, safe to call repeatedly.
   function unlock() {
-    try { const c = audioCtx(); if (c && c.state === "suspended" && c.resume) c.resume().catch(() => {}); } catch (e) { /* ignore */ }
+    try { const c = audioCtx(); if (c && c.state && c.state !== "running" && c.resume) c.resume().catch(() => {}); } catch (e) { /* ignore */ }
   }
 
   // ---- Celebration cues: the game's SOUND feedback (win / correct / oops) ----

@@ -1987,11 +1987,14 @@ test("a card that grows must not keep a phone-sized picture (derived, no lists)"
   const shot = async (w, h) => {
     const ctx2 = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
     const p2 = await ctx2.newPage();
+    // The same luck on both screens, game by game: a round with three stages on the phone and
+    // one with four (two and two, so twice as wide) on the big screen compares nothing.
+    await p2.addInitScript(() => { let s = 1; window.__luck = (n) => { s = n; }; Math.random = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; });
     await p2.goto(baseURL, { waitUntil: "load" });
     const ids = await p2.evaluate(() => (window.JoshGames || []).map((g) => g.id));
     const out = {};
     for (const id of ids) {
-      await p2.evaluate((x) => { location.hash = "#" + x; }, id);
+      await p2.evaluate(([x, n]) => { window.__luck(n); location.hash = "#" + x; }, [id, 1000 + ids.indexOf(id)]);
       try { await p2.locator("#screen-" + id).waitFor({ state: "visible", timeout: 2500 }); } catch { continue; }
       await p2.waitForTimeout(190);
       const m = await p2.evaluate((x) => {

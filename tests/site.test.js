@@ -863,7 +863,10 @@ test("guardrail: JoshAudio.tone resumes the context BEFORE scheduling (iOS-safe)
   // Lock in the shape of the fix so a future refactor can't reintroduce
   // schedule-then-resume (which is silent on iOS).
   const a = read("scripts/audio.js");
-  assert.ok(/resume\(\)\s*\.then\(/.test(a), "tone() must resume().then(play) — resume BEFORE scheduling the note");
+  // (one owner, ready(): what it does with a speaker that is not ours is driven in sounds.test.js, "after a phone call")
+  assert.match(a, /const again = \(p\) => p\.then\(\(\) => \{[^}]*\bfn\(\);/, "the sound starts when the promise is kept…");
+  assert.match(a, /again\(c\.resume\(\)\); return;/, "…of resume(): BEFORE scheduling the note");
+  assert.equal((a.match(/(?<!function )\bready\(c, /g) || []).length, 3, "a tone, a noise and a sound all start through ready()");
   assert.ok(/currentTime\s*\+\s*0?\.0/.test(a), "the note must be scheduled slightly in the FUTURE (never at a past time)");
   assert.ok(/JoshAudio\s*=\s*\{[^}]*\btone\b/.test(a.replace(/\s+/g, " ")), "JoshAudio must export tone()");
 });
