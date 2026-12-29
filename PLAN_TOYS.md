@@ -48,7 +48,7 @@ and then keep going." Each part shipped on its own.
 | 43 | a gold cup for winning every game on a shelf, on its tile at home and in the Sticker Book (his and Grandma's) | built |
 
 **Left alone on purpose:** flags (a flag is a flag), the Color Book's
-pages (line drawings, to be colored), the fort, and POOPA (Josh's own art).
+pages (line drawings, to be colored), and POOPA (Josh's own art). The fort was on this list until part 55.
 
 ## 1. What a picture has to do
 
@@ -296,7 +296,7 @@ Part 13, a picture for every game:
   a test holds it to the tool's own list and to the games on each shelf, both ways, so a new
   game is red until it has a picture.
 - **The round buttons** (home, hear it again, the way out, sound on and off, the word cards)
-  wear the same six pictures in every world (`tl-bar`, `JoshToys.marks`). The fort keeps its own.
+  wear the same six pictures in every world (`tl-bar`, `JoshToys.marks`). The fort had its own until part 55.
 
 Part 14, the doors of the other worlds:
 
@@ -902,3 +902,18 @@ Part 53, animals answer:
   when it runs out of room (`navigator.storage.persist()`; an iPhone shows no question).
 - Seven tests were out of date after parts 47 to 53 and had not been run whole: run EVERY test file after
   a change to `framework.js` or `audio.js`, not the ones that sound related.
+
+## Part 55: Fort Josh in 3D (2026-12, the owner: "Josh loves that game")
+
+- **Everything on the battlefield is a toy**: 46 bad guys that waddle in two steps, ten bosses that get angry when they are nearly
+  beaten, all four tower lines at every rank and all ten final forms, army guys (the dinosaurs and race cars too), and ten rooms, each
+  with its own floor, road, furniture and little doorway. The game itself is untouched: same levels, same prices, same stars.
+- **They act.** A gun turns to what it shoots at, a piece at a time, and jumps back when it fires; a fan spins; the mole is a molehill
+  while it is under the ground; an army guy who is down stands faint on his post until he is back.
+- **The menus wear the same toys.** Every level's card is a map of that very level, its own road on its own floor, with one of its bad
+  guys walking it. The guide, the next-wave sign, the build menu, the badges, the powers and the star tree show the thing itself. Behind
+  the fort's home stands his block castle at night (`fort`), with the toys marching up to it.
+- `scripts/td-art.js` says which picture is which and paints it; `tools/fort-art.py` draws them. The battle's sheets are fetched when a
+  battle opens, and are on the phone for the car like every picture. A sheet that is lost leaves the old drawing.
+- **To add a bad guy**: draw it in `tools/fort-art.py`, put its name in the same place in `FOES` (td-art.js), render `td-foes`,
+  `node tools/pic-stamp.js`. A test fails until every enemy in td-data.js has its picture.

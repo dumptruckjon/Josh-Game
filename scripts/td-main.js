@@ -774,7 +774,7 @@
     // BUCKET the powers pour into — so it keeps an explicit label here.
     const BUCKET = { ability: "🧨 Abilities" };
     const rows = Object.keys(dmg).sort((a, b) => dmg[b] - dmg[a]).map((k) => ({
-      line: k, label: BUCKET[k] || UI.lineLabel(k, true), dmg: Math.round(dmg[k]),
+      line: k, label: BUCKET[k] || UI.lineHtml(k, true), dmg: Math.round(dmg[k]),
       pct: total ? Math.round((dmg[k] / total) * 100) : 0,
     }));
     const spent = st.towers.reduce((a, t) => a + (t.spent || 0), 0);
@@ -807,7 +807,7 @@
         // ROLE, never a key. One owner in UI.lineLabel, so the glyph here is the
         // glyph on the button you are being sent to press.
         advice = "Nothing you built could even reach the " + def.name + ". Try: " +
-          reach.map((k) => UI.lineLabel(k)).join(" or ") + ".";
+          reach.map((k) => UI.lineHtml(k)).join(" or ") + ".";
         focus = t; break;
       }
       if (def.splashResist && built.length === 1 && built[0] === "mortar") { advice = "The " + def.name + " soaks splash — bring single-target damage."; focus = t; break; }
@@ -893,7 +893,7 @@
   function frame(t) {
     if (!cur) return;
     cur.raf = requestAnimationFrame(frame);
-    if (cur.paused) { cur.lastT = t; return; }
+    if (cur.paused) { cur.lastT = t; if (cur.render.stale()) cur.render.draw(0); return; }   // (its pictures came while it stood still)
     if (!cur.lastT) cur.lastT = t;
     let elapsed = Math.min(100, t - cur.lastT); // clamp: background tabs / hiccups
     cur.lastT = t;
@@ -1510,7 +1510,7 @@
     const sp = cur.render.worldToScreen(at.x + 0.5, at.y + 0.5);
     UI.showBubble(
       '<div class="td-inspect" data-enemy="' + hit.type + '">' +
-        '<div class="td-inspect__head"><span class="td-inspect__icon">' + b.icon +
+        '<div class="td-inspect__head"><span class="td-inspect__icon">' + b.pic +
           '</span><span class="td-inspect__name">' + b.name + "</span></div>" +
         '<p class="td-inspect__stats">' + b.stats + "</p>" +
         '<p class="td-inspect__reach">Can be hit by: ' + b.reach + "</p>" +
@@ -1709,13 +1709,13 @@
           const banned = cur.engine.lineAllowed && !cur.engine.lineAllowed(id);
           if (banned) {
             return '<button class="td-buy td-buy--chipban" data-line="' + id + '" type="button" disabled>' +
-              '<span class="td-buy__icon">' + d.icon + "</span>" +
+              '<span class="td-buy__icon">' + UI.towerPic(id) + "</span>" +
               '<span class="td-buy__role">off for this challenge</span>' +
               '<span class="td-buy__cost">🎖️</span>' +
               "</button>";
           }
           return '<button class="td-buy" data-line="' + id + '" data-cost="' + cost + '" type="button">' +
-            '<span class="td-buy__icon">' + d.icon + "</span>" +
+            '<span class="td-buy__icon">' + UI.towerPic(id) + "</span>" +
             '<span class="td-buy__role">' + d.role + "</span>" +
             covTxt +
             '<span class="td-buy__cost">' + cost + "🪙</span>" +
@@ -1766,7 +1766,7 @@
           // the number actually charged (🔧 Handyman took 110 → 99, and the old
           // DATA-derived label showed 110 and greyed out the button at 100-109).
           const c = cur.engine.priceOf("upgrade", t.id);
-          middle = '<button class="td-up" data-cost="' + c + '" type="button">⬆ ' + c + "🪙</button>";
+          middle = '<button class="td-up" data-cost="' + c + '" type="button">' + UI.towerPic(t.lineId, t.tier + 1) + "⬆ " + c + "🪙</button>";
         } else if (t.tier === 3) {
           // Each branch states its ROLE at the moment of choosing, because the
           // panel's dps line actively MISLEADS here: Sniper Scope reads 47.3
@@ -1800,7 +1800,7 @@
               : " · road " + pct(now) + "→" + pct(bc);
             return '<button class="td-branch" data-b="' + k + '" data-cost="' + c + '" type="button" aria-label="' +
               b.name + " — " + b.role + road + ", " + c + ' gold">' +
-              '<span class="td-branch__name">' + b.name + " " + c + "🪙</span>" +
+              UI.towerPic(t.lineId, 4, k) + '<span class="td-branch__name">' + b.name + " " + c + "🪙</span>" +
               '<span class="td-branch__role">' + b.role + road + "</span></button>";
           }).join("") + "</div>";
         } else if (t.branch && s.role) {
@@ -1835,7 +1835,7 @@
             targetName(t.targeting) + "</button>";
         UI.showBubble(
           '<div class="td-panel">' +
-            '<span class="td-panel__name">' + s.name + "</span>" +
+            '<span class="td-panel__name">' + UI.towerPic(t.lineId, t.tier, t.branch) + s.name + "</span>" +
             '<span class="td-panel__stats">' + statLine(t) + "</span>" +
             // What ⬆ actually BUYS. The most frequent decision in the game
             // showed a price and nothing else, while the tier-3 branch cards
@@ -1921,7 +1921,7 @@
         const nextMode = modes[(modes.indexOf(live.targeting) + 1) % modes.length];
         const r = cur.engine.setTargeting(towerId, nextMode);
         if (r.ok) {
-          e2.target.textContent = "🎯 " + targetName(nextMode);
+          e2.currentTarget.textContent = "🎯 " + targetName(nextMode);
           // Remember it for the NEXT tower of this line (see the boot coercion).
           save.settings.aim[live.lineId] = nextMode; persist(save);
         } else sfx("deny");
@@ -1956,6 +1956,7 @@
         );
         UI.renderResume(save, resumeMidRun, () => { discardRun(); JonTD.route("td-home"); }); // TD-5 resume banner
         const s = doc.getElementById("screen-td-home");
+        if (global.JoshToys && global.JoshToys.place) global.JoshToys.place("fort", s); // his castle at night, and the toys on their way up to it
         if (s) s.hidden = false;
         if (cur) { cur.paused = true; syncRun(); } // browsing the fort must not hold the screen awake
         global.scrollTo(0, 0);
@@ -1971,6 +1972,7 @@
         doc.body.classList.add("in-game");
         const s = doc.getElementById("screen-td-play");
         if (s) s.hidden = false;
+        if (s && global.JoshToys && global.JoshToys.things) { global.JoshToys.marks(s); global.JoshToys.things(s, true); } // the bar, the powers and every panel wear the pictures too
         // Deep entry with no live run. If a checkpoint exists, send the player to
         // the fort so the Resume banner can offer it — starting a fresh L1 here
         // DESTROYED the saved run on any reload from this hash.

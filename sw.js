@@ -40,6 +40,7 @@ const CORE = [
   "./scripts/hl-main.js",
   "./scripts/td-data.js",
   "./scripts/td-logic.js",
+  "./scripts/td-art.js",
   "./scripts/td-render.js",
   "./scripts/td-ui.js",
   "./scripts/td-main.js",

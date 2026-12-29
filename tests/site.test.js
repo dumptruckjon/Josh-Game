@@ -234,7 +234,7 @@ test("guardrail: Fort Josh (TD) is wired in AND fully isolated from the kid worl
   // Sticker Book and kid audits never see it), its own storage namespace, and
   // audio only through the ONE iOS-safe JoshAudio path.
   const tdFiles = SCRIPTS.filter((s) => /scripts\/td-/.test(s));
-  assert.equal(tdFiles.length, 5, "the five td-*.js files are in the SCRIPTS wiring list");
+  assert.equal(tdFiles.length, 6, "the six td-*.js files are in the SCRIPTS wiring list");
   for (const f of tdFiles) {
     const src = read(f);
     assert.ok(!/JoshFramework\s*\.\s*register|JoshGames\s*\.\s*push/.test(src),
@@ -369,7 +369,7 @@ test("the fort-source population is derived, not typed", () => {
   // rather than a count, because a count cannot separate "narrowed" from "went
   // quiet".
   assert.deepEqual(TD_SOURCES,
-    ["scripts/td-data.js", "scripts/td-logic.js", "scripts/td-main.js", "scripts/td-render.js", "scripts/td-ui.js"],
+    ["scripts/td-art.js", "scripts/td-data.js", "scripts/td-logic.js", "scripts/td-main.js", "scripts/td-render.js", "scripts/td-ui.js"],
     "every fort script the page loads must be in TD_SOURCES");
 });
 
@@ -2901,7 +2901,7 @@ test("guardrail: a fort control that SPENDS a resource shows the price on its fa
   const ui = read("scripts/td-ui.js");
   assert.ok(/class="td-hud__chargeBuy"/.test(ui),
     "the ⚙️ exchange must have a visible price element, not just a title");
-  assert.ok(/buyEl\.textContent\s*=\s*priceable\s*\?\s*price\s*\+\s*"🪙"/.test(ui),
+  assert.ok(/say\(buyEl, priceable\s*\?\s*price\s*\+\s*"🪙"/.test(ui),
     "…and it must be filled with the LIVE price from the engine");
   // The count and the price are separate nodes: a whole-node textContent write
   // is what forced the price into the title in the first place, because it
@@ -3636,7 +3636,7 @@ test("guardrail: \"how far into this run\" has exactly ONE owner", () => {
     `a wave position is converted to 1-based in ${all} places and ${mine} of them are inside waveLabel — ` +
     "a second formatter is how the endless branch gets forgotten, which is the one that throws");
   // Both surfaces must READ it, or the owner is decorative.
-  assert.match(ui, /wave\.textContent = UI\.waveLabel\(/, "the HUD reads the owner");
+  assert.match(ui, /say\(wave, UI\.waveLabel\(/, "the HUD reads the owner");
   assert.match(ui, /UI\.waveLabel\(mr\./, "…and so does the resume banner");
   assert.match(ui, /inf = endless \|\| !level/,
     "waveLabel must carry the endless predicate — a generated level is not in DATA.LEVELS");
@@ -3700,7 +3700,8 @@ test("guardrail: a tower LINE's icon and name have exactly one owner", () => {
   assert.equal((ui.match(/UI\.lineIcon = function/g) || []).length, 1, "lineIcon is defined once");
   assert.equal((ui.match(/UI\.lineLabel = function/g) || []).length, 1, "lineLabel is defined once");
   assert.match(ui, /TOWERS \|\| \{\}\)\[id\]/, "…and it reads the tower data rather than a table of its own");
-  assert.match(strip(read("scripts/td-main.js")), /UI\.lineLabel\(/,
+  assert.match(ui, /UI\.lineHtml = \(id, short\) => UI\.lineLabel\(id, short\)/, "the line with its picture is the same words");
+  assert.match(strip(read("scripts/td-main.js")), /UI\.lineHtml\(/,
     "the defeat advice and the run summary go through the owner");
 });
 

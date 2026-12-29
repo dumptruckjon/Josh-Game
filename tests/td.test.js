@@ -19,6 +19,16 @@ before(async () => {
   page.on("pageerror", (e) => pageErrors.push(String(e)));
   await page.goto(baseURL, { waitUntil: "load" });
 });
+// A test that reads the board's own pixels waits for its pictures first (td-art.js): until
+// they come a board is calm and empty on purpose, and how long that takes is the machine's affair.
+const picsHere = () => page.evaluate(async () => {
+  for (const w of window.TDArt.WORLDS) window.TDArt.want(w);
+  const all = () => window.TDArt.WORLDS.every((w) => window.TDArt.place(w) === "here") && ["td-foes", "td-boss", "td-towers", "td-crew"].every(window.TDArt.here);
+  for (let i = 0; !all(); i++) {
+    if (i > 1500) throw new Error("the fort's pictures never came");
+    await new Promise((ok) => setTimeout(ok, 20));
+  }
+});
 
 after(async () => {
   if (browser) await browser.close();
@@ -426,7 +436,7 @@ test("QoL: the fort home brings the NEXT level to play into view", async () => {
         total: cards.length,
         tagged: document.querySelector("#screen-td-home .td-level[data-next]") === next,
         top: b.top, inView: b.top >= 0 && b.bottom <= window.innerHeight,
-        scrollY: window.scrollY, docTop: b.top + window.scrollY, vh: window.innerHeight,
+        scrollY: window.scrollY, docTop: b.top + window.scrollY, docBottom: b.bottom + window.scrollY, vh: window.innerHeight,
         // Ask the function itself, AFTER reading scrollY. It returns the card it
         // scrolled to, or null when it declined because the card was already
         // visible — a crisp contract, unlike a pixel delta that happened to be
@@ -447,15 +457,13 @@ test("QoL: the fort home brings the NEXT level to play into view", async () => {
     `the next level to play must be brought into view (top ${Math.round(deep.top)}, viewport ${deep.vh}, scrollY ${deep.scrollY})`);
 
   // 2. …and it must NOT be over-eager: a level already on screen must not move
-  //    the page at all. Deliberately measured at FOUR beaten, not zero — at zero
-  //    L1 sits ABOVE the centre line, so centring it would scroll negative and
-  //    clamp to 0, and the mutation that deletes the already-visible guard is
-  //    unobservable. At four, L5 is in view at ~473px and centring WOULD scroll
-  //    ~98px, so this clause can actually fail.
-  const shallow = await seed(4);
-  assert.ok(shallow.inView, "fixture: L5 is visible at four beaten without help");
-  assert.ok(shallow.docTop > 400 && shallow.docTop + 94 < shallow.vh,
-    `fixture: L5 must sit fully in view but BELOW the centre line, or the guard is unobservable (docTop ${shallow.docTop}, viewport ${shallow.vh})`);
+  //    the page at all. Measured at ONE beaten: L2 is on the first screen, under
+  //    the castle and the buttons, and BELOW the centre line, so centring it
+  //    WOULD scroll and this clause can actually fail.
+  const shallow = await seed(1);
+  assert.ok(shallow.inView, "fixture: L2 is visible at one beaten without help");
+  assert.ok(shallow.docTop > 400 && shallow.docBottom <= shallow.vh,
+    `fixture: L2 must sit fully in view but BELOW the centre line, or the guard is unobservable (docTop ${shallow.docTop}, viewport ${shallow.vh})`);
   // The crisp clause FIRST: a pixel delta happened to be 2px here and could
   // round to 0 and flake, and if it fired first it would mask this one — the
   // "a mutation that fires an EARLIER clause has not proven the later one" trap.
@@ -3021,7 +3029,7 @@ test("QoL: 📥 Restore confirms, and the confirm NAMES what you are trading", a
     // not help here: the danger is not a mis-tap (restoring your own save is a
     // no-op) but pasting an OLDER backup over newer progress, which is invisible
     // until it is gone. Seeing 27 stars become 3 is what catches that.
-    const c = await page.evaluate(() => document.querySelector(".td-overlay--confirm").innerText);
+    const c = await page.evaluate(() => document.querySelector(".td-overlay--confirm").textContent.replace(/\s+/g, " "));
     const want = await page.evaluate((t) => ({
       now: window.TDUI.saveSummary(JSON.parse(localStorage.getItem("jon-td-save-v1"))),
       inc: window.TDUI.saveSummary(JSON.parse(t)),
@@ -4137,6 +4145,7 @@ test("TD-9 abilities: the in-wave strip arms on tap and a real field tap fires i
 // is not visible to any "does it win?" test — the engine is right, the picture
 // is wrong — so it gets a test that measures actual INK against actual state.
 test("GEOMETRY: the engine's coordinates and the picture agree (no half-cell drift)", async () => {
+  await picsHere();
   await page.evaluate(() => { location.hash = "#td-play"; });
   await page.locator("#screen-td-play").waitFor({ state: "visible" });
   await page.evaluate(() => { window.__TD.newGame(1, { seed: 9 }); });
@@ -5176,6 +5185,7 @@ test("🎵 the music actually PLAYS, and follows the run", async () => {
 });
 
 test("🚪 a side door warns you a WAVE ahead, not as it opens", async () => {
+  await picsHere();
   // Reported: you cannot prepare for a flank you are only told about once your
   // gold is committed. The marker existed but only for waves IN FLIGHT plus the
   // one queued during build — i.e. it appears at the moment it is too late to
@@ -5337,6 +5347,7 @@ test("the NEWEST world opens, builds, and plays in a real browser", async () => 
 });
 
 test("ART: every tower TIER draws differently, and each tier-4 branch is its own machine", async () => {
+  await picsHere();
   // "I want towers to look visibly different each level up they get." Before this
   // pass only the Dart changed at all (barrel count); mortar/fan/camp drew the
   // IDENTICAL sprite at every tier, and a tier-4 branch was indistinguishable
@@ -5500,6 +5511,7 @@ const TOWER_SHAPE_PROBE = `(lines, tiers, pens, boost) => {
 }`;
 
 test("ART: the four tower LINES do not draw the same shape", async () => {
+  await picsHere();
   // Measured on the art this replaced, at the 27px cell a phone actually
   // renders: the three SHOOTING lines were all discs — circularity 0.669 (dart),
   // 0.687 (mortar), 0.698 (fan) against camp's 0.395 triangle — and dart-vs-fan
@@ -5535,6 +5547,7 @@ test("ART: the four tower LINES do not draw the same shape", async () => {
 });
 
 test("ART: the shipped ink budget covers a whole tower, with nothing starving it", async () => {
+  await picsHere();
   // The per-sprite ink budget is consumed in DRAW ORDER, so decoration drawn
   // before the body silently steals the body's contour — and it had. The
   // plinth's six 0.028u skirt bolts (0.75px at a 27px cell, so inking them buys
@@ -6215,6 +6228,7 @@ test("ART: EVERY tier-4 branch survives a real draw on a live board", async () =
 });
 
 test("ART: a frame never LEAKS canvas state, and a decoration cannot cost the board", async () => {
+  await picsHere();
   // Reported from real play as "Tail Wind wipes the board and things went
   // crazy": no towers, orange circles down the lane, a big cyan cone, HUD still
   // counting. The cause was a ReferenceError in the support-link block (it
@@ -6293,6 +6307,7 @@ test("ART: a frame never LEAKS canvas state, and a decoration cannot cost the bo
 });
 
 test("ART: both new mechanics actually PAINT — 'does it work' and 'can you see it' are different questions", async () => {
+  await picsHere();
   // The first cut of this feature had ZERO references to either mechanic in the
   // renderer and emitted no events, so a 270-gold gun and a 300-gold support
   // tower changed nothing a player could perceive. That is the same defect as
@@ -6577,6 +6592,7 @@ test("ART: both new mechanics actually PAINT — 'does it work' and 'can you see
 });
 
 test("ART: every enemy draws as ITSELF — none falls through to the Sock Goblin", async () => {
+  await picsHere();
   // The enemy draw is a long if/else chain ending in a default sock. Two shipped
   // enemies never got a branch: the Tin Plane, and — worse — **the Tickmaster**,
   // the entire World-4 finale, which marched in as a 3200hp sock. Nothing caught
@@ -6629,6 +6645,7 @@ test("ART: every enemy draws as ITSELF — none falls through to the Sock Goblin
 });
 
 test("ART: every enemy has a SILHOUETTE against the lane it walks on, and no two are near-twins", async () => {
+  await picsHere();
   // TWO defects in one measurement pass, both invisible to the exact-hash test
   // above — which only ever caught a MISSING branch, so two enemies could be 98%
   // alike and sail through (measured: screw/tinplane were RGB distance 0).
@@ -6735,11 +6752,24 @@ test("ART: every enemy has a SILHOUETTE against the lane it walks on, and no two
       // the neighbourhood minimum asks the real question — "is there a dark line
       // here at all". Measured separation is emphatic: a rimmed roster sits at
       // 24-68 and the two un-rimmed sprites sat at 186 and 191.
+      // (…of the non-ink OUTSIDE it: a white van on a white road has patches inside
+      // its own outline that match the road, and their edges are not its contour.)
+      const out = new Uint8Array(ink.length), todo = [];
+      for (let x = 0; x < A.w; x++) todo.push(x, (A.h - 1) * A.w + x);
+      for (let y = 0; y < A.h; y++) todo.push(y * A.w, y * A.w + A.w - 1);
+      while (todo.length) {
+        const p = todo.pop();
+        if (p < 0 || p >= ink.length || ink[p] || out[p]) continue;
+        out[p] = 1;
+        if (p % A.w) todo.push(p - 1);
+        if (p % A.w < A.w - 1) todo.push(p + 1);
+        todo.push(p - A.w, p + A.w);
+      }
       const edge = [];
       for (let y = 1; y < A.h - 1; y++) for (let x = 1; x < A.w - 1; x++) {
         const p = y * A.w + x;
         if (!ink[p]) continue;
-        if (ink[p - 1] && ink[p + 1] && ink[p - A.w] && ink[p + A.w]) continue;
+        if (!out[p - 1] && !out[p + 1] && !out[p - A.w] && !out[p + A.w]) continue;
         let m = 999;
         for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) m = Math.min(m, luma(A.d, ((y + dy) * A.w + (x + dx)) * 4));
         edge.push(m);
@@ -6804,6 +6834,7 @@ test("ART: every enemy has a SILHOUETTE against the lane it walks on, and no two
 });
 
 test("ART: the frame still fits its budget at the crowded-board peak", async () => {
+  await picsHere();
   // The ink line adds a stroke per fill inside the enemy pass, so it has a real
   // per-frame cost — and CLAUDE.md's TD-6 lesson is that perf worry here is
   // usually unfounded but must be MEASURED, not guessed. A/B at L24's documented
@@ -6860,9 +6891,13 @@ test("ART: the frame still fits its budget at the crowded-board peak", async () 
     return { alive, n: N, ms: mid(crowded), base: mid(empty), ratio: mid(crowded) / Math.max(0.01, mid(empty)) };
   });
   assert.ok(out.alive >= 20, `the board is genuinely crowded for this measurement (${out.alive} alive)`);
-  assert.ok(out.ratio < 6,
+  // The pictures made BOTH sides cheaper and the empty board far more so (every
+  // tower is one picture now): 3.2 ms against 0.5, where the old drawings cost
+  // 6.7 against 2.7. So the same crowd reads 5.2x to 6.4x, and the bar moved with it: a
+  // crowd painted seven times over reads about 12x.
+  assert.ok(out.ratio < 10,
     `drawing ${out.alive} enemies costs ${out.ratio.toFixed(2)}x an empty-board draw ` +
-    `(${out.ms.toFixed(2)} ms vs ${out.base.toFixed(2)} ms) — the crowd costs 2.48x on a clean measurement, ` +
+    `(${out.ms.toFixed(2)} ms vs ${out.base.toFixed(2)} ms) — the crowd costs about 6.4x on a clean measurement, ` +
     "so this is a MULTIPLE-cost regression in the per-enemy path, not a slow machine");
   // Absolute sanity, deliberately loose: this can only fail if a draw is
   // catastrophically slow in a way the ratio would miss (e.g. the floor itself).
@@ -6874,6 +6909,7 @@ test("no uncaught page errors in the fort run", () => {
 });
 
 test("ART: firing PAINTS something — a gun that only makes a sound is half a gun", async () => {
+  await picsHere();
   // The engine has always emitted `shoot` and td-main has always played a tick
   // for it, but nothing was ever DRAWN: on a full board every gun fired
   // continuously and the muzzle showed nothing, so a projectile appeared out of
@@ -6918,6 +6954,7 @@ test("ART: firing PAINTS something — a gun that only makes a sound is half a g
 });
 
 test("ART: the field is lit from ONE direction, in BOTH orientations", async () => {
+  await picsHere();
   // The fort had shading but no LIGHT: every shadow was a centred blob, so
   // nothing agreed about where it was lit from and objects read as stickers on a
   // plane. One shared vector now drives every cast shadow and lit edge — and it
@@ -6979,6 +7016,7 @@ test("ART: the field is lit from ONE direction, in BOTH orientations", async () 
 });
 
 test("ART: a boss really is BIGGER, and its leak flashes deeper than a sock's", async () => {
+  await picsHere();
   // TD-15 made both of these DATA fields (`size`, `lives`) read by one helper
   // each, and neither was ever rendered in a test — a boss could have shipped
   // at sock scale, or a 10-life leak could have blinked like a 1-life one, and
@@ -7817,6 +7855,7 @@ test("P4 loadout: the star tree can pack and unpack, and never past the cap", as
 });
 
 test("ART: every world's FLOOR is its own room — no two render the same", async () => {
+  await picsHere();
   // The floor is the biggest pixel area on screen and shipped as ONE hard-coded
   // blue grid on all 24 levels, so the Toy Store and the Garage looked like the
   // same room. It is a data field now (WORLDS[w].floor), and this is the generic
@@ -7896,6 +7935,7 @@ test("ART: every world's FLOOR is its own room — no two render the same", asyn
 });
 
 test("ART: a body REACTS when it is shot — the flash lands on the enemy, not the air", async () => {
+  await picsHere();
   // Shots landed with a poof in the AIR and no reaction from the body they hit,
   // so on a 14-tower board you saw sparks near things rather than things being
   // shot. `hit` now carries the enemy id and the renderer whitens that sprite.
@@ -8010,6 +8050,7 @@ test("ART: a body REACTS when it is shot — the flash lands on the enemy, not t
 });
 
 test("ART: a killed body POPS instead of blinking out of existence", async () => {
+  await picsHere();
   // An enemy is only ever FLAGGED dead (it is never spliced), and the draw loop
   // skips `!alive` — so a hundred bodies a wave vanished mid-stride while the
   // stars and the gold number played over empty floor.
@@ -8065,6 +8106,7 @@ test("ART: a killed body POPS instead of blinking out of existence", async () =>
 });
 
 test("ART: a corpse EXPIRES — every fx must age, including the ones that draw and continue", async () => {
+  await picsHere();
   // Reported from real play: "some of the bad guys after being killed are stuck
   // on the map — 0 health sprites just persisting there wave after wave."
   //
@@ -8118,6 +8160,7 @@ test("ART: a corpse EXPIRES — every fx must age, including the ones that draw 
 });
 
 test("ART: a prop casts a FLAT ground shadow, offset toward SHADOW, in both orientations", async () => {
+  await picsHere();
   // Reported from real play as "some of the shadows are just circles after
   // circles", and the source read innocent — so this measures INK. Suppressing
   // the props and diffing isolates exactly their contribution; the shading is
@@ -8127,11 +8170,18 @@ test("ART: a prop casts a FLAT ground shadow, offset toward SHADOW, in both orie
   // disc the prop sat on, because a leftover call-site ellipse was drawn in
   // BAKE space (so the 90° portrait rotation stood it on end) on top of
   // drawProp's own cast and contact.
-  for (const vp of [{ w: 390, h: 844, n: "portrait" }, { w: 844, h: 390, n: "landscape" }]) {
+  // Both ways it can be drawn: under the 3D furniture (its picture left out, so
+  // that what is measured is the shadow alone), and the old drawing that stands
+  // in when a picture never comes.
+  for (const pics of [true, false]) for (const vp of [{ w: 390, h: 844, n: "portrait" }, { w: 844, h: 390, n: "landscape" }]) {
     await page.setViewportSize({ width: vp.w, height: vp.h });
-    await page.evaluate(() => { location.hash = "#td-play"; });
+    await page.evaluate(() => { location.hash = "#td-play"; window.TDArt.want("bedroom"); });
     await page.locator("#screen-td-play").waitFor({ state: "visible" });
-    const m = await page.evaluate(() => {
+    await page.waitForFunction(() => window.TDArt.place("bedroom") === "here");
+    const m = await page.evaluate((pics) => {
+      const A = window.TDArt, paint = A.paint, place = A.place;
+      A.paint = (c, pic, ...rest) => (pic && pic[0] === "td-room" ? true : paint(c, pic, ...rest));
+      if (!pics) A.place = () => "late";
       const shot = (noProps) => {
         const orig = window.TDLogic.propCells;
         if (noProps) window.TDLogic.propCells = () => [];
@@ -8165,28 +8215,30 @@ test("ART: a prop casts a FLAT ground shadow, offset toward SHADOW, in both orie
         out.push({ aspect: (x1 - x0 + 1) / (y1 - y0 + 1), dx: (x0 + x1) / 2 - cx, dy: (y0 + y1) / 2 - cy,
           wCells: (x1 - x0 + 1) / cellPx });
       }
+      A.paint = paint; A.place = place;
       return out;
-    });
-    assert.ok(m.length >= 3, `${vp.n}: found ${m.length} props to measure`);
+    }, pics);
+    assert.ok(m.length >= 3, `${vp.n}${pics ? "" : ", drawn"}: found ${m.length} props to measure`);
     const avg = (f) => m.reduce((s, r) => s + f(r), 0) / m.length;
     // A ground shadow lies FLAT on the floor — in screen space, always wider
     // than tall, whichever way the world-oriented plate happens to be rotated.
     assert.ok(avg((r) => r.aspect) > 1.35,
-      `${vp.n}: prop shading averages aspect ${avg((r) => r.aspect).toFixed(2)} — a ground shadow must ` +
+      `${vp.n}${pics ? "" : ", drawn"}: prop shading averages aspect ${avg((r) => r.aspect).toFixed(2)} — a ground shadow must ` +
       "be flat (wider than tall) on screen, not a disc");
     // …and it falls AWAY from the light, which is upper-left.
     assert.ok(avg((r) => r.dx) > 0 && avg((r) => r.dy) > 0,
-      `${vp.n}: shading sits at (${avg((r) => r.dx).toFixed(1)}, ${avg((r) => r.dy).toFixed(1)})px from the ` +
+      `${vp.n}${pics ? "" : ", drawn"}: shading sits at (${avg((r) => r.dx).toFixed(1)}, ${avg((r) => r.dy).toFixed(1)})px from the ` +
       "prop — it must fall down-and-right, away from the light");
     // …and it belongs to the prop rather than dwarfing it.
     assert.ok(avg((r) => r.wCells) < 1.3,
-      `${vp.n}: shading is ${avg((r) => r.wCells).toFixed(2)} cells wide — a shadow bigger than the thing ` +
+      `${vp.n}${pics ? "" : ", drawn"}: shading is ${avg((r) => r.wCells).toFixed(2)} cells wide — a shadow bigger than the thing ` +
       "casting it stops reading as a shadow");
   }
   await page.setViewportSize({ width: 390, height: 844 });
 });
 
 test("ART: the spawn and exit markers sit ON the road, not on its end cap", async () => {
+  await picsHere();
   // "The entrance bed isn't on the path." A lane's first and last waypoints are
   // at the board EDGE, so both markers were centred half a cell in and straddled
   // the lane's rounded end cap, with the cap poking out past them. They are
@@ -8252,6 +8304,7 @@ test("ART: the spawn and exit markers sit ON the road, not on its end cap", asyn
 });
 
 test("ART: every ground band is one continuous sheet, not a string of beads", async () => {
+  await picsHere();
   // GENERALIZED from the L2-cover-only version below, because fixing the cover
   // band did NOT fix the mud patch — they are drawn by different code, and the
   // mud kept stamping an ellipse every 0.6 cells. That shipped as a row of beads
@@ -8405,6 +8458,7 @@ test("ART: a ground band is drawn as ONE shape, never as repeated stamps", async
 });
 
 test("ART: a cover band is one continuous sheet, not a string of beads", async () => {
+  await picsHere();
   // Reported from real play on L2 as "weird shadows": the ⛱️ Blanket Cover
   // stamped an ellipse every 0.6 cells while each was a full cell wide, so a
   // 15-cell band rendered as ~26 overlapping discs down the lane with ~40 hem
@@ -8471,6 +8525,7 @@ test("ART: a cover band is one continuous sheet, not a string of beads", async (
 });
 
 test("ART: the spawn marker's INK lands on the lane, not just its anchor", async () => {
+  await picsHere();
   // Three attempts at "the bed is on the lane" passed while a photo of the real
   // iPad showed it hanging over the kerb, because each measured the wrong thing:
   //   1. the anchor's distance to the lane — derived from lane[0], so 0.00 by
@@ -8485,9 +8540,11 @@ test("ART: the spawn marker's INK lands on the lane, not just its anchor", async
     await page.setViewportSize({ width: vp.w, height: vp.h });
     await page.evaluate(() => { location.hash = "#td-play"; });
     await page.locator("#screen-td-play").waitFor({ state: "visible" });
-    const rows = await page.evaluate(() => {
-      const out = [];
+    const rows = await page.evaluate(async () => {
+      const out = [], A = window.TDArt, mark = A.mark;
       for (const id of [1, 9, 21, 33]) {
+        const w = window.TDData.LEVELS.find((l) => l.id === id).world;
+        A.want(w); while (A.place(w) !== "here") await new Promise((ok) => setTimeout(ok, 30));
         const lv = window.TDData.LEVELS.find((l) => l.id === id);
         const W = window.TDData.WORLDS[lv.world];
         const real = W.spawnGlyph;
@@ -8499,9 +8556,9 @@ test("ART: the spawn marker's INK lands on the lane, not just its anchor", async
             w: c.width, h: c.height, dpr: c.width / c.clientWidth, mk: r.markerInfo() };
         };
         const on = shot();
-        W.spawnGlyph = " ";                 // blank ONLY the marker
+        W.spawnGlyph = " "; A.mark = (n) => (n === w ? null : mark(n));   // blank ONLY the marker
         const off = shot();
-        W.spawnGlyph = real;
+        W.spawnGlyph = real; A.mark = mark;
         let sx = 0, sy = 0, n = 0, x0 = 1e9, x1 = -1e9;
         for (let y = 0; y < on.h; y++) {
           for (let x = 0; x < on.w; x++) {
@@ -8538,6 +8595,7 @@ test("ART: the spawn marker's INK lands on the lane, not just its anchor", async
 });
 
 test("ART: the marker is centred by its INK, proven with a deliberately off-centre glyph", async () => {
+  await picsHere();
   // The check above cannot prove the CENTRING in this sandbox, and that is worth
   // stating: Chromium's bed emoji is already nearly centred in its box, so
   // deleting the correction moves it by ~0.04 cells and the assertion still
@@ -8562,11 +8620,13 @@ test("ART: the marker is centred by its INK, proven with a deliberately off-cent
       return { d: c.getContext("2d").getImageData(0, 0, c.width, c.height).data,
         w: c.width, h: c.height, dpr: c.width / c.clientWidth, mk: r.markerInfo() };
     };
+    // (the emoji stands in only where the place's picture is not there)
+    const A = window.TDArt, mark = A.mark; A.mark = (n) => (n === lv.world ? null : mark(n));
     W.spawnGlyph = "g";
     const on = shot();
     W.spawnGlyph = " ";
     const off = shot();
-    W.spawnGlyph = real;
+    W.spawnGlyph = real; A.mark = mark;
     let sx = 0, sy = 0, n = 0;
     for (let y = 0; y < on.h; y++) {
       for (let x = 0; x < on.w; x++) {
@@ -9315,6 +9375,7 @@ test("UX: the damage-numbers toggle actually draws the damage", async () => {
 });
 
 test("UX: a hider flushed out by 🧨 LOOKS catchable", async () => {
+  await picsHere();
   // `engine.isRevealed` exists for exactly one reason — the renderer paints a
   // flushed-out hider with a pulsing halo, and that halo is the player's ONLY
   // confirmation that a 130-gold blast did anything to a body it cannot
@@ -9592,6 +9653,7 @@ test("the ⚙️ exchange shows its GOLD PRICE on the button, not only in a titl
 });
 
 test("ART: a body you must SINGLE OUT is not the faintest thing on the field", async () => {
+  await picsHere();
   // 🎇 the Sparkler's entire mechanic is that YOU choose where it dies, so the
   // player has to pick it out of a crowd early. Its first cut did the opposite:
   // rendered on a real board it painted 442 ink pixels against the party
@@ -10813,6 +10875,7 @@ test("QoL: the next-wave pill dodges the lanes instead of sitting on the incomin
 });
 
 test("QoL: an armed blast shows WHERE it will land and HOW BIG", async () => {
+  await picsHere();
   // Every other armed or aimed control in the fort previews its reach — a
   // selected camp draws its rally range, a build ghost draws the tower's — and
   // the one that costs the most (130 gold, two ⚙️ and a cooldown) drew nothing,
@@ -11295,7 +11358,10 @@ test("QoL: the resume banner's label stays readable on the narrowest phone", asy
       if (!b || b.hidden) return null;
       const t = b.querySelector(".td-resume__txt");
       const rng = document.createRange(); rng.selectNodeContents(t);
-      return { lines: rng.getClientRects().length,
+      // (lines of WORDS: a picture beside them has boxes of its own)
+      const tops = [], w = document.createTreeWalker(t, 4);
+      while (w.nextNode()) { if (w.currentNode.parentElement.closest(".cover, .thing")) continue; const q = document.createRange(); q.selectNodeContents(w.currentNode); for (const c of q.getClientRects()) if (c.width > 2 && !tops.some((y) => Math.abs(y - c.bottom) < 9)) tops.push(c.bottom); }
+      return { lines: tops.length,
         goH: Math.round(b.querySelector(".td-resume__go").getBoundingClientRect().height),
         xW: Math.round(b.querySelector(".td-resume__x").getBoundingClientRect().width),
         ovf: document.documentElement.scrollWidth - document.documentElement.clientWidth };
@@ -12025,6 +12091,7 @@ test("QoL: the CALL button reserves its tallest line, so the field never moves u
 });
 
 test("QoL: a shielded leak reads as a SAVE, not as a loss", async () => {
+  await picsHere();
   // 🌟 Sticker Shield is a 6⭐ capstone behind an 8⭐ in-branch spend whose whole
   // effect is one moment: the first leak each run costs 0 lives. That moment was
   // presented exactly like losing stickers — the same descending cue and the
@@ -12262,6 +12329,7 @@ test("QoL: buying ⚙️ Toy Energy makes a sound, like every other purchase", a
 });
 
 test("QoL: a refused rally says why, and keeps your aim", async () => {
+  await picsHere();
   // Arming ⛺ Rally and tapping a spot beyond the camp's reach used to be
   // COMPLETELY silent: no cue, no reason, the arm consumed — and, worst of all,
   // `setSelection(null)`, which erases the camp's rallyRange RING, i.e. the one
@@ -13002,6 +13070,7 @@ test("QoL: the wave pill lands ON the battlefield, not beside it", async () => {
 });
 
 test("QoL: the range ring draws the mortar's DEAD ZONE, not a filled disc", async () => {
+  await picsHere();
   // The ring is the placement cue, and for the one line with a minimum range it
   // was drawing a shape the gun does not have: a filled disc where the truth is
   // an annulus with a hole under the tube. Measured over the campaign, 152 of
@@ -13081,6 +13150,7 @@ test("QoL: the range ring draws the mortar's DEAD ZONE, not a filled disc", asyn
 });
 
 test("QoL: a downed soldier leaves a MARKED post, and it follows the rally", async () => {
+  await picsHere();
   // A camp's whole job is a wall, and `respawn` is EIGHT seconds on every camp
   // tier (four on RC Racers). The field showed a 0.6s dust puff and then nothing
   // at all for the remaining 7.4: a hole in the wall was indistinguishable from a

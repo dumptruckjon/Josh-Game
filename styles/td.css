@@ -71,9 +71,9 @@ body.td-mode #screens { padding: 0; }
   .td-levels { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 .td-level {
-  min-height: 88px; border-radius: 16px; border: 2px solid #3a548a;
-  background: #182a4a; color: #e8eefc;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  position: relative; min-height: 88px; padding: 0 0 7px; border-radius: 16px; border: 2px solid #3a548a;
+  background: #182a4a; color: #e8eefc; box-shadow: 0 5px 0 #0a1428;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
   gap: 4px; font-size: 0.95rem; font-weight: 700;
   touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
@@ -91,8 +91,24 @@ body.td-mode #screens { padding: 0; }
 .td-worldhead:first-child { margin-top: 0; }
 .td-worldhead__name { color: #e8eefc; font-size: 0.92rem; font-weight: 800; }
 .td-worldhead__stars { color: #9db4dd; font-size: 0.78rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.td-level--locked { opacity: 0.45; }
-.td-level__n { color: #9db4dd; font-size: 0.85rem; }
+/* Shut: the map lies in the dark under a lid. Never see-through: the castle stands behind it. */
+.td-level--locked { color: #8ba2cc; }
+.td-level--locked .td-level__map { position: relative; }
+.td-level--locked .td-level__map::after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(13, 21, 44, 0.7); }
+/* The little map on top of a level's card: its own road on its own floor, with one of its toys. */
+.td-level__map { display: block; position: relative; width: 100%; height: 84px; overflow: hidden; border-radius: 13px 13px 0 0; pointer-events: none; }
+.td-level__map > .cover--tiled, .td-level__map > svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.td-level__toy { position: absolute; width: 44px; height: 44px; margin: -36px 0 0 -22px; }
+.td-level__toy--boss { width: 66px; height: 66px; margin: -52px 0 0 -33px; }
+.td-level__toy .td-pic, .td-level__toy .cover { display: block; width: 100%; height: 100%; margin: 0; }
+.td-level__row { display: flex; align-items: center; justify-content: center; }
+.td-level__row > * + * { margin-left: 8px; }
+/* a fort toy's picture in a line of words: as tall as an emoji, and its own shadow of room left out */
+.td-pic { display: inline-block; vertical-align: -0.42em; width: 1.75em; height: 1.75em; margin: -0.3em -0.12em; line-height: 1; }
+.td-pic > .cover { width: 100%; height: 100%; }
+.td-pic--boss { width: 2em; height: 2em; }
+.td-pic--tower, .td-pic--mark { width: 1.6em; height: 1.6em; margin: -0.25em 0; vertical-align: -0.36em; }
+.td-level__n { min-width: 1.7em; padding: 3px 6px; border-radius: 999px; background: #0f1c36; color: #e8eefc; font-size: 0.85rem; line-height: 1.2; text-align: center; }
 .td-level__name { text-align: center; padding: 0 4px; }
 .td-level__stars { font-size: 0.85rem; }
 /* TD-18: challenge chips WON here, stamped under the stars */
@@ -102,10 +118,10 @@ body.td-mode #screens { padding: 0; }
 /* What this level does to you (mud / conveyor / cover / socket / door / fork /
    night), derived from the level's own fields. A CORNER badge so it costs the
    40-card grid ZERO height — growing that grid has broken a layout twice. */
-.td-level__top { display: flex; align-items: center; justify-content: center; }
+.td-level__top { position: absolute; top: 5px; left: 5px; right: 5px; display: flex; align-items: center; justify-content: space-between; }
 /* margin, never flex `gap`: Safari 14.0 DROPS gap in flex, and this is real
    separation rather than decoration, so the iOS floor law applies. */
-.td-level__tricks { margin-left: 4px; font-size: 0.62rem; line-height: 1; letter-spacing: -1px; }
+.td-level__tricks { margin-left: 4px; padding: 4px 6px; border-radius: 999px; background: #0f1c36; font-size: 0.72rem; line-height: 1; }
 /* difficulty pips (1-3), colored by tier */
 .td-level__badge { font-size: 0.62rem; letter-spacing: 1px; line-height: 1; }
 .td-badge--1 { color: #6fd08a; }
@@ -122,6 +138,19 @@ body.td-mode #screens { padding: 0; }
    Toy Works and the Party) shipped with no tint at all while CLAUDE.md said the
    fort home "shows world tints". A per-item list that lives in two places is a
    list nobody can audit; deriving it means an 11th world inherits its colour. */
+/* The fort's own scene behind its home (JoshToys.place): its castle stands under the title,
+   so on a phone held upright the page leaves it that room. The words that lie on the scene
+   itself have a dark paper of their own, there from the start. */
+.place[data-place="fort"] { background: linear-gradient(180deg, #0d1536, #1d2a63 30%, #1c2a66); }
+@media (orientation: portrait) and (min-height: 700px) {
+  .td-home.game--room .td-title { margin-right: 54px; text-align: center; flex: 1; font-size: 1.8rem; text-shadow: 0 3px 0 #0a1230; }
+  .td-home.game--room .td-bar__pad { display: none; }
+  .td-home.game--room .td-sub { visibility: hidden; height: 24vh; margin: 0; }
+}
+@media (orientation: landscape) { .td-home > .place { display: none; } }
+.td-home .td-diffwhat, .td-home .td-note { padding: 6px 10px; border-radius: 12px; background: #14203f; }
+.td-home .td-worldhead { padding: 6px 10px; border-radius: 12px; background: #14203f; }
+.td-mini > .cover { width: 100%; height: 100%; }
 .td-note { margin-top: 14px; color: #8ba2cc; font-size: 0.9rem; }
 
 /* ---- grown-ups: reset the fort (quiet, adult-only; the text gate is the lock) ---- */
@@ -250,7 +279,7 @@ body.td-mode #screens { padding: 0; }
    it escaped that and rendered 171px wide and hard left in a column of 272px
    siblings. It reads as a button that failed to size rather than a deliberate
    secondary one. A flex-item rule is escaped by nesting; say the width here. */
-.td-pm__guide { display: block; width: 100%; }
+.td-pm__guide { display: block; width: 100%; margin-top: 8px; }
 .td-btn--call { background: #ffd94a; color: #3a2c00; }
 .td-btn--danger { background: #7a2b33; color: #ffdede; }
 .td-overlay__box p.td-overlay__warn { color: #ffbf8f; font-weight: 700; }
@@ -360,6 +389,10 @@ body.td-mode #screens { padding: 0; }
   gap: 1px; line-height: 1.05; min-height: 72px;   /* 4 lines now: icon / role / road / cost */
 }
 .td-buy__icon { font-size: 1.3rem; }
+.td-panel__name .td-pic { width: 44px; height: 44px; margin: -10px 4px -8px -6px; vertical-align: middle; }
+.td-branch > .td-pic { width: 42px; height: 42px; margin: -7px 0 -4px; }
+.td-up > .td-pic { width: 34px; height: 34px; margin: -8px 4px -8px -4px; vertical-align: middle; }
+.td-buy__icon .td-pic { width: 46px; height: 46px; margin: -6px 0 -4px; }
 /* MEASURED, not eyeballed: hierarchy here comes from SIZE and CASE, never from
    `opacity`. The affordable state paints #052a14 on #2fa562, which is 4.96:1 at
    full strength — real headroom over AA's 4.5, but none at all to spend, so the
@@ -1111,7 +1144,8 @@ body.td-mode #screens { padding: 0; }
 .td-pm { margin-top: 6px; text-align: left; }
 .td-pm__wave { color: #ffbf8f; font-weight: 800; margin: 0 0 6px; }
 .td-pm__list { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: row; gap: 4px; }
-.td-pm__list li { color: #cfe2ff; font-size: 0.92rem; }
+.td-pm__list li { color: #cfe2ff; font-size: 0.92rem; display: flex; align-items: center; }
+.td-pm__list .td-pic { display: block; margin: -2px 0; }
 .td-pm__ico { margin-right: 6px; }
 .td-pm__n { color: #ff9db4; font-weight: 800; margin-left: 6px; }
 .td-pm__advice { color: #ffe27a; font-size: 0.92rem; margin: 8px 0 0; line-height: 1.35; }

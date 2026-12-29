@@ -39,7 +39,17 @@
     solids: { w: 300, h: 300, n: 4, cols: 4 },
     butterfly: { w: 520, h: 370, n: 5, cols: 3 },
     spider: { w: 190, h: 170, n: 2, cols: 2 },
+    // Fort Josh (tools/fort-art.py; scripts/td-art.js knows which is which)
+    "td-foes": { w: 160, h: 160, n: 94, cols: 12 },
+    "td-boss": { w: 260, h: 260, n: 40, cols: 8 },
+    "td-towers": { w: 168, h: 168, n: 88, cols: 12 },
+    "td-crew": { w: 110, h: 110, n: 15, cols: 15 },
+    "td-road": { w: 76, h: 76, n: 55, cols: 10 },
+    "td-room": { w: 150, h: 150, n: 30, cols: 10 },
+    "td-marks": { w: 150, h: 150, n: 16, cols: 8 },
   };
+  // …and its ten floors: seven squares by seven, and each joins itself on every side.
+  for (const w of ["bedroom", "backyard", "toystore", "attic", "garage", "moving", "newhouse", "sortline", "toyworks", "party"]) SHEETS["td-floor-" + w] = { w: 434, h: 434, n: 1, cols: 1 };
   // The things he taps on (tools/thing-art.py): each sheet's pictures, in its order, by
   // the emoji a game writes. `things` below puts the picture where the emoji is.
   const THINGS = {
@@ -60,6 +70,7 @@
     "th-extra": "🌄🌺☔⏰📍🔓❗‼🆗🔙🌓⏳📆🍱🎓🕗📒💯🚸🎊🪶🟥⬜🟧🟨⚪⚫🚃🎡🗝🛻🚛🪛⛑🧰🏢📮🛵🏪⚾🏸🏓🏐🏈🥏🛼🏏🏒",
     "th-out": "⛳🏟🪅🧴⛱🛥🗿🥌🎿🚡🚠🛫🧳🛺🛩🚟🛰📡🏧🏬⛲🪔🏺🧪⚱💠🔮🛡🏭🪄🛕🎐🌥🌩🏴🏚🎢🏯🗄⛽🧿🛳🏨🗞🥽🛎⛩",
     "th-bits": "🫑💝🥐🥖🍡🍨🟣🎼🪘🎧🎙🎷🪕🫖🥘🍆🔱🩱🍹🍢🎱🔬🚆🚏🚉🍧🕰👢📰🎏👒⚗💾🔌🖨🖥🦿🦾🏥🚔🆘🧨🫓🥮🔖🗂🥋⏮▶📋🚅👾📘",
+    "th-fort": "⚔💀🔇📣🪖🟤🎇🗜🌪👊⏩🏷🪃💣⏱😡💔♾🎖⏸📥⚠🙂🔕",
   };
   const each = (s) => s.match(/[0-9]\u20E3|.(?:\u200D.)*/gu) || []; // a polar bear is three characters, a number block two: one picture
   for (const id in THINGS) SHEETS[id] = { w: 280, h: 280, n: each(THINGS[id]).length, cols: 8 };
@@ -277,7 +288,7 @@
   for (const id in (sk || {}).SHAPE) { const [w, cols, rows] = sk.SHAPE[id]; SHEETS["sk-" + id] = { w, h: w, n: cols * rows, cols }; }
   if (sk && sk.SIZE) SHEETS["sk-set"] = { w: sk.SIZE[0], h: sk.SIZE[1], n: 1, cols: 1 };
   const PLACES = ["site", "garden", "glade", "wash", "party", "city", "kitchen", "street", "yard", "plot", "show", "playroom", "night",
-    "count", "read", "puzzle", "woods", "lab", "fair", "sea", "lounge", "teahouse", "gametable", "bedroom"];
+    "count", "read", "puzzle", "woods", "lab", "fair", "sea", "lounge", "teahouse", "gametable", "bedroom", "fort"];
   // A game with no scene of its own stands in its shelf's room (framework.js).
   const ROOMS = { numbers: "count", letters: "read", thinking: "puzzle", find: "woods", science: "lab", play: "fair", world: "sea", friends: "lounge", hl: "teahouse" };
   // A picture's address carries a stamp of what is IN it (`?h=`, scripts/pics.js). So a
@@ -635,6 +646,13 @@
     return '<span class="cover cover--fill cover--' + id + '"' + (h === w ? "" : ' style="padding-top:' + (h / w * 100).toFixed(2) + '%"') + '><span class="cover__old">' + old +
       '</span><span class="cover__new" style="background-size:' + +(W / w * 100).toFixed(3) + "% " + +(H / h * 100).toFixed(3) + "%;background-position:" + at(x, W, w) + " " + at(y, H, h) + '"></span></span>';
   }
+  // A picture laid over and over to fill its box, like a floor: `across` is how much of the
+  // box's width one of them takes.
+  function tiled(id, across) {
+    if (!SHEETS[id]) return "";
+    ask(id);
+    return '<span class="cover cover--tiled cover--' + id + '" aria-hidden="true"><span class="cover__new" style="background-size:' + +(across * 100).toFixed(2) + '% auto"></span></span>';
+  }
   // The same for a mark that is already on the page.
   // `worn` on a mark written in a page's own HTML: until then the stylesheet hides it, or the
   // first thing on the screen is the emoji it was before any script ran.
@@ -795,5 +813,5 @@
   // which sheet an address on the page is ("url(blob:…)" -> "th-animals")
   const sheetOf = (url) => Object.keys(LOADED).find((id) => LOADED[id].url && String(url).indexOf(LOADED[id].url) >= 0) || "";
 
-  global.JoshToys = Object.assign(api, { toy, crate, wagon, letterBalloon, units, numBlock, numTower, isoStack, place, load, cover, show, cutout, dress, wear, marks, things, thingOf, sheetOf, cut, frame, doors });
+  global.JoshToys = Object.assign(api, { toy, crate, wagon, letterBalloon, units, numBlock, numTower, isoStack, place, load, cover, tiled, show, cutout, dress, wear, marks, things, thingOf, sheetOf, cut, frame, doors });
 })(typeof window !== "undefined" ? window : globalThis);

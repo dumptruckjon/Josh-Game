@@ -26,7 +26,10 @@
     const fx = [];        // {kind, x, y, ttl, max, text?} (world coords)
     const prevPos = new Map();
     const prevProj = new Map();
-    let bg = null;
+    let drawnWith = 0;                // how many sheets had come at the last draw
+    let bg = null, bakedAs = "";       // the floor, once painted, and whether with its pictures
+    const ART = global.TDArt || null, WORLD = engine.levelDef.world;
+    if (ART) ART.want(WORLD);
     const NIGHT = !!engine.levelDef.night;
     const ZONES = engine.levelDef.zones || null;
     // TD-6 fx juice: a tiny screen-shake on heavy impacts (boss/Bertha/stomp),
@@ -111,7 +114,7 @@
       else cell = Math.max(10, Math.min(Math.floor(vw / GRID.w), Math.floor(vh / GRID.h)));
       cssW = cell * (rotated ? GRID.h : GRID.w);
       cssH = cell * (rotated ? GRID.w : GRID.h);
-      dpr = Math.min(global.devicePixelRatio || 1, 2);
+      dpr = Math.min(global.devicePixelRatio || 1, 3);
       canvas.style.width = cssW + "px";
       canvas.style.height = cssH + "px";
       canvas.width = cssW * dpr;
@@ -310,14 +313,31 @@
       // cannot inherit a blank one.
       const FLOOR = (global.TDData.WORLDS[engine.levelDef.world] || {}).floor
         || { pattern: "carpet", top: "#12213c", bottom: "#1c2c49", ink: "rgba(255,255,255,0.035)" };
+      // The place's own pictures (td-art.js): "here", or still on their way ("soon": a calm
+      // floor and a plain road until they come), or they never will ("late": the old drawing).
+      bakedAs = ART ? ART.place(WORLD) : "late";
+      const pics = bakedAs === "here", calm = bakedAs !== "late";
+      // A picture is lit from the upper left of the SCREEN, and this plate is laid down
+      // turned: paint it the way the phone is held.
+      const onScreen = (fn) => { b.save(); if (rotated) b.transform(0, -1, 1, 0, 0, cssW); fn(); b.restore(); };
       const g = b.createLinearGradient(0, 0, 0, H);
       g.addColorStop(0, FLOOR.top); g.addColorStop(1, FLOOR.bottom);
       b.fillStyle = g; b.fillRect(0, 0, W, H);
+      if (pics) onScreen(() => {
+        const px = Math.round(cell * 7 * dpr), tile = ART.floor(WORLD, px);
+        for (let y = 0; y < cssH; y += cell * 7) for (let x = 0; x < cssW; x += cell * 7) b.drawImage(tile, x, y, cell * 7, cell * 7);
+        const about = global.TDLogic.propCells(engine.levelDef, GRID).map((q) => ({ q, p: worldToScreen(q.x + 0.5, q.y + 0.5) })).sort((m, n) => m.p.y - n.p.y);
+        for (const { q, p } of about) {
+          const w = cell * (1.5 + q.s * 0.45), y = p.y + cell * 0.36;
+          softEllipse(b, p.x + cell * 0.1, y + cell * 0.04, w * 0.3, w * 0.115, 0, [[0, 0.42], [0.5, 0.26], [0.8, 0.08], [1, 0]]);
+          ART.paint(b, ART.room(WORLD, q.kind), p.x, y, w, { dpr });
+        }
+      });
       // Night used to REPLACE the world's floor with a flat blue-black, throwing
       // away the one surface that says which room you are in — a night level
       // looked like no world at all. It now DIMS the real floor with a cool
       // overlay, so the backyard's grass is still grass after dark.
-      if (NIGHT) { b.fillStyle = "rgba(6,10,26,0.72)"; b.fillRect(0, 0, W, H); }
+      if (NIGHT) { b.fillStyle = pics ? "rgba(8,12,44,0.58)" : "rgba(6,10,26,0.72)"; b.fillRect(0, 0, W, H); }
       if (NIGHT) { // scattered firefly glows (baked, deterministic positions)
         for (let i = 0; i < 14; i++) {
           const fx0 = ((i * 137) % (GRID.w * 10)) / 10, fy0 = ((i * 71) % (GRID.h * 10)) / 10;
@@ -359,7 +379,7 @@
       const spot = (i, m) => ((i * 2654435761) % m) / m;
       const ink = NIGHT ? "rgba(255,255,255,0.03)" : FLOOR.ink;
       b.save();
-      if (FLOOR.pattern === "carpet") {
+      if (calm) { /* the picture has it all, or soon will */ } else if (FLOOR.pattern === "carpet") {
         // Short pile with a faint vacuum-stripe nap. THE BEDROOM DECLARED THIS
         // AND NO BRANCH EXISTED, so World 1 — the first floor anybody sees, and
         // the one a new player judges the whole game by — rendered as a bare
@@ -608,6 +628,35 @@
         }
         b.setLineDash([]);
       };
+      // ---- the road as it is built now: a kerb you could trip over, and real planks,
+      // stones or tiles laid square by square between its two sides ----
+      function layRoads() {
+        const R = FLOOR.road || {}, L = bakeVec(LIGHT), D = bakeVec(SHADOW), at = (c, r) => c + "," + r, laid = new Map();
+        const shifted = (path, w, color, v, k) => { b.save(); b.translate(v.x * cell * k, v.y * cell * k); ribbon(path, w, color); b.restore(); };
+        lanes.forEach((path, i) => {                 // which way the road runs through every square
+          for (let k = 1; k < path.length; k++) {
+            const [ax, ay] = path[k - 1], [bx, by] = path[k], n = Math.max(Math.abs(bx - ax), Math.abs(by - ay));
+            const along = (ay === by) !== rotated ? "h" : "v";
+            for (let j = 0; j <= n; j++) {
+              const x = ax + Math.sign(bx - ax) * j, y = ay + Math.sign(by - ay) * j, was = laid.get(at(x, y));
+              if (!was) laid.set(at(x, y), { x, y, way: along, side: i > 0 });
+              else if (was.side === i > 0 && was.way !== along) was.way = "x";
+            }
+          }
+        });
+        for (let i = lanes.length - 1; i >= 0; i--) for (const [w, a, k] of [[2.1, 0.03, 0.13], [1.98, 0.035, 0.13], [1.86, 0.04, 0.12], [1.74, 0.045, 0.12], [1.62, 0.05, 0.12], [1.52, 0.06, 0.11], [1.42, 0.14, 0.1]]) shifted(lanes[i], cell * w, "rgba(10,8,30," + a + ")", D, k);
+        for (let i = lanes.length - 1; i >= 0; i--) {
+          const [edge, rail, lit] = i ? ["#22303f", "#7f96ad", "#b7cadd"] : [R.edge || "#3c2f22", R.base || "#caa268", R.top || "#e0bd83"];
+          ribbon(lanes[i], cell * 1.3, edge); ribbon(lanes[i], cell * 1.21, rail); shifted(lanes[i], cell * 1.13, lit, L, 0.03); shifted(lanes[i], cell * 1.06, "rgba(10,8,30,0.45)", L, 0.0);
+        }
+        onScreen(() => {
+          for (const s of laid.values()) {
+            const p = worldToScreen(s.x + 0.5, s.y + 0.5);
+            ART.paint(b, ART.road(s.side ? "siding" : WORLD, s.way, s.x + s.y), p.x, p.y, cell, { dpr, mid: true });
+          }
+        });
+        if (NIGHT) for (const path of lanes) ribbon(path, cell * 1.3, "rgba(8,12,44,0.34)");
+      }
       // ---- decorative floor PROPS, baked under the lane ----
       // Three quarters of every board was bare: the lane takes ~65 of 336 cells
       // and the pads ≤14, so the Bedroom, the Garage and Moving Day were told
@@ -622,7 +671,7 @@
       // any lane so they never touch the corridor an enemy walks. Drawn BEFORE
       // the lanes and pads, so anything that matters paints over them.
       const PROPS = FLOOR.props;
-      if (PROPS && global.TDLogic && global.TDLogic.propCells) {
+      if (!calm && PROPS && global.TDLogic && global.TDLogic.propCells) {
         const ink2 = FLOOR.propInk || "rgba(0,0,0,0.34)";
         b.save();
         b.globalAlpha = NIGHT ? 0.38 : 0.62;
@@ -642,7 +691,7 @@
       }
       // TD-7: secondary lanes (the lever's "switch track") beneath, in a cooler
       // steel-blue so the alternate route reads as a toy train siding.
-      for (let i = lanes.length - 1; i >= 1; i--) {
+      if (!pics) for (let i = lanes.length - 1; i >= 1; i--) {
         ribbon(lanes[i], cell * 1.12, "#243244");
         ribbon(lanes[i], cell * 0.9, "#4d6b86");
         ribbon(lanes[i], Math.max(2, cell * 0.08), "rgba(180,220,255,0.5)", [cell * 0.28, cell * 0.28]);
@@ -656,6 +705,7 @@
       // the room rather than a path worn into it. Three widening, fading passes
       // fake a soft occlusion falloff without a blur filter — `ctx.filter` is the
       // documented WebKit rasterisation cliff and this file uses none.
+      if (pics) layRoads(); else {
       ribbon(primaryPath, cell * 2.05, "rgba(0,0,0,0.055)", null, cell * 0.10);
       ribbon(primaryPath, cell * 1.70, "rgba(0,0,0,0.075)", null, cell * 0.10);
       ribbon(primaryPath, cell * 1.46, "rgba(0,0,0,0.10)", null, cell * 0.10);
@@ -666,7 +716,8 @@
       // The white centre dash is GONE: it duplicated the lever's own running
       // dashes on the six fork levels, and the per-world texture is a stronger
       // centre cue than a highway line on a toy road.
-      roadTexture(primaryPath, ROAD);
+      if (!calm) roadTexture(primaryPath, ROAD);
+      }
       b.setLineDash([]);
       // spawn/exit endcaps tinted so the route reads at a glance (lanes share both)
       const cap = (pt, color) => { b.fillStyle = color; b.beginPath(); b.arc((pt[0] + 0.5) * cell, (pt[1] + 0.5) * cell, cell * 0.6, 0, 7); b.fill(); };
@@ -699,7 +750,14 @@
       }
 
       // build pads: bolted steel sockets that clearly say "build here"
-      for (const p of engine.levelDef.pads) {
+      if (pics) onScreen(() => {
+        for (const q of engine.levelDef.pads) {
+          const p = worldToScreen(q.cx + 0.5, q.cy + 0.5), y = p.y + cell * 0.12;
+          softEllipse(b, p.x + cell * 0.08, y + cell * 0.1, cell * 0.58, cell * 0.34, 0, [[0, 0.4], [0.7, 0.28], [1, 0]]);
+          ART.paint(b, ART.mark(q.boost ? "power" : "pad"), p.x, y, cell * 1.42, { dpr });
+        }
+      });
+      else for (const p of engine.levelDef.pads) {
         const px = (p.cx + 0.5) * cell, py = (p.cy + 0.5) * cell;
         b.fillStyle = "rgba(0,0,0,0.22)";
         b.beginPath(); b.ellipse(px, py + cell * 0.12, cell * 0.44, cell * 0.2, 0, 0, 7); b.fill();
@@ -992,6 +1050,107 @@
     // here, so a ninth boss inherits it — and a guardrail derived from
     // `DATA.ENEMIES` fails if any boss's draw branch does not call it.
     // `topY` is the top of the body, in screen px; the crown sits above it.
+    // (The pictures wear their own crown.)
+    // ---------- the pictures (td-art.js) ----------
+    // Every body is a little 3D toy. It walks by the ground it covers (so a slowed one
+    // really trudges), and everything a drawing used to say is still said: the hit
+    // flash, the ghost that fades, the mole that is only a moving heap of earth, the
+    // shield's bubble, the bull seeing red, a boss with red eyes when it is nearly beaten.
+    const FLASHED = "rgba(255,246,214,0.55)", SEES_RED = "rgba(255,70,40,0.32)";
+    // How big a body is, from how tough it is: a swarm body is small, a brute is not.
+    const foeSize = (def) => Math.max(0.74, Math.min(1.16, 0.74 + 0.095 * Math.log2((def.hp || 16) / 14)));
+    function foePic(e) {
+      const def = global.TDData.ENEMIES[e.type] || {}, tick = engine.state.tick;
+      if (def.boss) return { pic: ART.boss(e.type, Math.floor(e.dist / 0.4), e.hp / (e.maxHp || 1) < ART.ANGRY_AT), w: cell * 0.34 * bossScale(e, 1.8) * 3.3, def };
+      const laneTot = (engine.paths[e.pathIdx || 0] || { total: 1 }).total;
+      const under = def.tunnel && e.dist > laneTot / 3 && e.dist < (laneTot * 2) / 3 && !revealed(e);
+      const step = def.flier ? (tick + e.id * 3) >> 3 : Math.floor(e.dist / 0.26 + e.id * 0.5);
+      return { pic: ART.foe(under ? "molehill" : e.type, step), w: cell * 1.62 * foeSize(def), def, under };
+    }
+    const footOf = (def, w) => (def.boss ? w * 0.2 : def.flier ? cell * 0.44 : cell * 0.34);
+    function paintFoe(e, sx, sy) {
+      if (!ART) return false;
+      const f = foePic(e);
+      if (!f.pic || (!ART.here(f.pic[0]) && ART.late(f.pic[0]))) return false;
+      const gy = sy + footOf(f.def, f.w), tick = engine.state.tick;
+      const faded = f.def.phase && e.phaseHidden && !revealed(e), a0 = ctx.globalAlpha;
+      if (!f.under) shadow(sx, gy, f.w * (f.def.flier ? 0.17 : 0.24), f.w * (f.def.flier ? 0.055 : 0.08));
+      if (faded) ctx.globalAlpha = a0 * 0.3;
+      const charging = e.chargeUntil && tick < e.chargeUntil;
+      if (revealed(e)) noInk(() => {                   // flushed out: a glow all round it says "now you can hit me"
+        const k = 0.72 + 0.2 * Math.sin(tick / 4 + e.id), cy = gy - f.w * 0.34, rr = f.w * 0.56;
+        const g = ctx.createRadialGradient(sx, cy, rr * 0.3, sx, cy, rr);
+        g.addColorStop(0, "rgba(255,226,120," + k.toFixed(2) + ")"); g.addColorStop(0.75, "rgba(255,206,90," + (k * 0.8).toFixed(2) + ")"); g.addColorStop(1, "rgba(255,206,90,0)");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, cy, rr, 0, 7); ctx.fill();
+      });
+      ART.paint(ctx, f.pic, sx, gy, f.w, { dpr, tint: flashOn > 0 ? FLASHED : charging ? SEES_RED : "" });
+      ctx.globalAlpha = a0;
+      if (faded || e.shield > 0) noInk(() => {          // the ghost's outline; a shield's bubble
+        const k = 0.45 + 0.2 * Math.sin(tick / 5 + e.id), cy = gy - f.w * 0.36, rr = f.w * 0.36;
+        ctx.strokeStyle = (faded ? "rgba(225,205,255," : "rgba(130,205,255,") + k.toFixed(2) + ")";
+        ctx.lineWidth = Math.max(1.5, cell * 0.06);
+        if (!faded) { ctx.fillStyle = "rgba(130,205,255,0.16)"; ctx.beginPath(); ctx.arc(sx, cy, rr, 0, 7); ctx.fill(); }
+        ctx.beginPath(); ctx.arc(sx, cy, rr, 0, 7); ctx.stroke();
+      });
+      return true;
+    }
+    // Where the top of a body is on the screen, for its health bar.
+    function foeTop(e, y) {
+      if (ART) {
+        const f = foePic(e), t = f.pic && ART.here(f.pic[0]) ? ART.topOf(f.pic) : null;
+        if (t !== null) return y + footOf(f.def, f.w) - f.w * t;
+      }
+      return y - cell * 0.5 * bossScale(e, 1);
+    }
+
+    // A tower that shoots turns to face what it shoots at, a little every tick, and
+    // jumps back when it fires. All of it is read off the engine; nothing is written.
+    const aims = new Map(), kicks = new Map();      // tower id -> { a, tick }; tower id -> the tick it fired
+    function aimOf(t, x, y) {
+      const tick = engine.state.tick, now = aims.get(t.id) || { a: Math.PI / 4, tick, to: Math.PI / 4 }; // (at rest it looks a little aside: head on, a gun is a dot)
+      const foe = t.targetId ? engine.state.enemies.find((e) => e.alive && e.id === t.targetId) : null;
+      if (foe) {
+        const at = engine.posOn(foe.pathIdx, foe.dist), p = worldToScreen(at.x + 0.5, at.y + 0.5);
+        now.to = Math.atan2(p.x - x, p.y - y);      // 0: straight at him; a quarter turn: to the right
+      }
+      let d = now.to - now.a;
+      while (d > Math.PI) d -= 2 * Math.PI;
+      while (d < -Math.PI) d += 2 * Math.PI;
+      const most = reduceMotion ? 7 : Math.max(0, tick - now.tick) * 0.5;
+      now.a += Math.max(-most, Math.min(most, d));
+      if (now.a > Math.PI) now.a -= 2 * Math.PI; else if (now.a < -Math.PI) now.a += 2 * Math.PI;
+      now.tick = tick;
+      aims.set(t.id, now);
+      return now.a;
+    }
+    const TOWER_W = 1.86;
+    function paintTower(t, x, y, u, tier, br) {
+      if (!ART || (!ART.here("td-towers") && ART.late("td-towers"))) return false;
+      const tick = engine.state.tick, how = (ART.LOOKS.find((l) => l[0] === ART.lookOf(t.lineId, tier, br)) || [])[2];
+      if (!how) return false;
+      let side = 0, flip = false, kx = 0, ky = 0;
+      if (how === "turn") {
+        const a = aimOf(t, x, y), k = tick - (kicks.has(t.id) ? kicks.get(t.id) : -99);
+        side = Math.round(Math.abs(a) / (Math.PI / 4)); flip = a < 0 && side > 0 && side < 4;
+        if (k >= 0 && k < 4 && !reduceMotion) { const j = u * 0.09 * (1 - k / 4); kx = -Math.sin(a) * j; ky = -Math.cos(a) * j * 0.6; }
+      }
+      const step = how === "wave" ? tick >> 3 : how === "spin" ? Math.floor(tick / (br === "b" ? 3 : 2)) : t.targetId ? tick >> 1 : 0;
+      shadow(x, y + u * 0.3, u * 0.5, u * 0.17);
+      ART.paint(ctx, ART.tower(t.lineId, tier, br, side, step), x + kx, y + u * 0.22 + ky, u * TOWER_W, { dpr, flip });
+      return true;
+    }
+    const facing = new Map();                       // army guy id -> true when he looks left
+    function paintSoldier(s, x, y, u, rank) {
+      if (!ART || (!ART.here("td-crew") && ART.late("td-crew"))) return false;
+      const tick = engine.state.tick, foe = s.engagedId ? engine.state.enemies.find((e) => e.alive && e.id === s.engagedId) : null;
+      const going = !foe && Number.isFinite(s.tx) && Math.hypot(s.tx - s.x, s.ty - s.y) > 0.06;
+      const at = foe ? engine.posOn(foe.pathIdx, foe.dist) : going ? { x: s.tx, y: s.ty } : null;
+      if (at) { const p = worldToScreen(at.x + 0.5, at.y + 0.5); if (Math.abs(p.x - x) > 1) facing.set(s.id, p.x < x); }
+      const pose = foe ? ((tick + s.id * 5) % 18 < 6 ? 2 : 0) : going ? (tick >> 2) & 1 : 0;
+      ART.paint(ctx, ART.crew(rank, pose), x, y + u * 0.3, u * (rank === "a" ? 1.16 : rank === "b" ? 1.1 : 0.98), { dpr, flip: !!facing.get(s.id) });
+      return true;
+    }
+
     function bossCrown(sx, topY, R) {
       const h = R * 0.3, w = R * 0.42;
       ctx.fillStyle = "#ffd94a";
@@ -1014,11 +1173,13 @@
     function revealed(e) { return !!(engine.isRevealed && engine.isRevealed(e)); }
     function drawEnemy(e, sx, sy) {
       const r = cell * 0.34;
-      if (revealed(e)) noInk(() => {
+      if (revealed(e) && !(ART && ART.here("td-foes"))) noInk(() => { // (a picture has its own glow, as big as it is)
         const pulse = 0.25 + 0.15 * Math.sin(engine.state.tick / 4 + e.id);
         ctx.fillStyle = "rgba(255,214,120," + pulse.toFixed(2) + ")";
         ctx.beginPath(); ctx.arc(sx, sy, r * 1.5, 0, 7); ctx.fill();
       });
+      if (paintFoe(e, sx, sy)) return;
+      // From here down is the old drawing: it stands in if the pictures never come.
       if (e.type === "balloon") {
         // a floating balloon-bug: small ground shadow (it hovers), body, knot, string
         shadow(sx, sy + cell * 0.5, r * 0.6, r * 0.22);
@@ -2745,11 +2906,15 @@
         ctx.strokeStyle = "rgba(150,175,205,0.75)"; ctx.lineWidth = Math.max(1, u * 0.045);
         ctx.beginPath(); ctx.arc(x, y - u * 0.02, u * 0.28, 0.5, Math.PI - 0.5); ctx.stroke();
       });
-      shadow(x, y + u * 0.36, u * 0.4, u * 0.16);
-      towerPlinth(x, y, u, tier);
-      towerBody(t, x, y, u, tier, br);
+      // The picture wears its rank on its own base: a bronze, silver or gold ring and its stars.
+      const pictured = paintTower(t, x, y, u, tier, br);
+      if (!pictured) {
+        shadow(x, y + u * 0.36, u * 0.4, u * 0.16);
+        towerPlinth(x, y, u, tier);
+        towerBody(t, x, y, u, tier, br);
+      }
       // tier pips — a tier-4 branch gets a crown instead of a fourth dot
-      if (tier >= 4) {
+      if (pictured) { /* on its base */ } else if (tier >= 4) {
         ctx.fillStyle = "#ffd94a";
         ctx.beginPath();
         ctx.moveTo(x - u * 0.16, y + u * 0.46); ctx.lineTo(x - u * 0.16, y + u * 0.38);
@@ -2789,7 +2954,8 @@
       const camp = engine.state.towers.find((t) => t.id === s.campId);
       const tier = camp ? camp.tier : 1, br = camp && camp.tier >= 4 ? camp.branch : "";
       shadow(x, y + u * 0.24, u * 0.2, u * 0.09);
-      if (br === "a") { // Dino Squad: a stout little dinosaur with a spine ridge
+      const pictured = paintSoldier(s, x, y, u, br || tier);
+      if (pictured) { /* a toy of its own */ } else if (br === "a") { // Dino Squad: a stout little dinosaur with a spine ridge
         ctx.fillStyle = "#2f6a38";
         ctx.beginPath(); ctx.ellipse(x, y + u * 0.22, u * 0.18, u * 0.06, 0, 0, 7); ctx.fill();
         ctx.fillStyle = "#6cc24a";
@@ -2878,9 +3044,9 @@
         ctx.beginPath(); ctx.arc(x - u * 0.04, y - u * 0.22, u * 0.03, 0, 7); ctx.fill();
       }
       if (s.hp < s.maxHp) {
-        const w = u * 0.42, frac = Math.max(0, s.hp / s.maxHp);
-        ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fillRect(x - w / 2, y - u * 0.38, w, 3);
-        ctx.fillStyle = frac > 0.5 ? "#69d06a" : "#f0b040"; ctx.fillRect(x - w / 2, y - u * 0.38, w * frac, 3);
+        const w = u * 0.42, frac = Math.max(0, s.hp / s.maxHp), top = y - u * (pictured ? 0.56 : 0.38);
+        ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fillRect(x - w / 2, top, w, 3);
+        ctx.fillStyle = frac > 0.5 ? "#69d06a" : "#f0b040"; ctx.fillRect(x - w / 2, top, w * frac, 3);
       }
     }
 
@@ -2899,7 +3065,7 @@
     // and the lever's countdown numeral. It is frozen while paused for free,
     // since it is derived from state.tick.
     let lastPostMark = null;
-    function drawDownedPost(r) {
+    function drawDownedPost(r, s) {
       // +0.5 like drawSoldier: a post is a corner-based lane coordinate, and the
       // squad once drew half a cell off the road for want of this.
       const p = worldToScreen(r.x + 0.5, r.y + 0.5);
@@ -2944,6 +3110,9 @@
         ctx.stroke();
       };
       ctx.save();
+      // …and the army guy himself, faint: the one who is coming back.
+      const camp = engine.state.towers.find((t) => t.id === s.campId);
+      if (ART && camp) { ctx.globalAlpha = 0.6; paintSoldier(Object.assign({}, s, { engagedId: 0, x: r.x, y: r.y, tx: r.x, ty: r.y }), x, y, u, camp.tier >= 4 ? camp.branch : camp.tier); ctx.globalAlpha = 1; }
       pass("rgba(20,16,10,0.75)", 1.5);
       pass("rgba(236,222,180,0.9)", 0);
       drain("rgba(20,16,10,0.75)", 1.5);
@@ -3098,6 +3267,8 @@
         // has to expire almost immediately or the fx list grows without bound at
         // the peak. Two ops, no shake: a shake per shot would be a seizure.
         fx.push(fxAt({ kind: "muzzle", ttl: 4, max: 4, line: e.tower }, e.x, e.y));
+        const gun = engine.state.towers.find((t) => t.cx === e.x && t.cy === e.y);
+        if (gun) kicks.set(gun.id, engine.state.tick);
       } else if (e.type === "build" || e.type === "upgrade") fx.push(fxAt({ kind: "ring", ttl: 12, max: 12 }, e.x, e.y));
       else if (e.type === "leak" && e.shielded) {
         // 🌟 Sticker Shield ate it. A save costs nothing, so painting the
@@ -3524,7 +3695,11 @@
           // lines later — measured as zero changed pixels across the whole
           // canvas, which reads exactly like "the effect does not work". A muzzle
           // flash belongs in front of the gun that made it.
-          const p = worldToScreen(f.x, f.y);
+          const p = worldToScreen(f.x, f.y), gun = ART && ART.here("td-towers") && engine.state.towers.find((t) => t.cx + 0.5 === f.x && t.cy + 0.5 === f.y);
+          if (gun && aims.has(gun.id)) {               // at the end of the barrel, wherever that is now
+            const at = aims.get(gun.id).a;
+            p.x += Math.sin(at) * cell * 0.6; p.y += Math.cos(at) * cell * 0.34 - cell * (gun.lineId === "mortar" ? 0.7 : 0.26);
+          }
           const big = f.line === "mortar" ? 1.5 : f.line === "fan" ? 0.9 : 1.0;
           const r0 = cell * 0.34 * big * (0.55 + a * 0.45);
           const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r0);
@@ -3615,7 +3790,8 @@
     }
 
     function draw(alpha) {
-      if (!bg) bakeBg();
+      if (ART) drawnWith = ART.came;
+      if (!bg || (ART && bakedAs !== ART.place(WORLD))) bakeBg();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, cssW, cssH);
       // TD-6 screen-shake: offset the whole frame a few px on heavy impacts,
@@ -3721,7 +3897,8 @@
             ctx.setLineDash([]);
             ctx.strokeStyle = "rgba(255,203,110,0.75)";
             ctx.lineWidth = Math.max(1, cell * 0.035);
-            ctx.beginPath(); ctx.arc(p1.x, p1.y, cell * 0.44, 0, 7); ctx.stroke();
+            // (round the foot of the tower, outside its plinth, or the tower hides it)
+            ctx.beginPath(); ctx.ellipse(p1.x, p1.y + cell * 0.2, cell * 0.68, cell * 0.42, 0, 0, 7); ctx.stroke();
           }
         }
       } catch (err) {
@@ -3736,7 +3913,7 @@
       for (const s of st.soldiers) {
         if (s.alive) { drawSoldier(s); continue; }
         const back = engine.soldierReturn ? engine.soldierReturn(s.id) : null;
-        if (back) drawDownedPost(back);
+        if (back) drawDownedPost(back, s);
       }
       // mortar shells arc between launch and impact
       for (const sh of st.shells) {
@@ -3944,6 +4121,16 @@
       // that already spilled the tower panel and the next-wave line.
       const glyph = (wx, wy, ch, sz, fit) => {
         const p = worldToScreen(wx + 0.5, wy + 0.5);
+        const pic = ART && ART.mark(ch === "🚪" ? "door" : ch === "🚩" ? "flag" : WORLD);
+        if (pic && (ART.here("td-marks") || !ART.late("td-marks"))) {   // a little house of its own; the emoji stands in
+          const w = (fit || cell) * (sz || 0.9) / 0.9;
+          // (as big as the others, but never wider than the road it stands on)
+          const wide = Math.min(w * (ch === "🚩" ? 1.7 : 1.66), ART.here(pic[0]) ? w * 0.81 / ART.wideOf(pic) : Infinity);
+          const foot = p.y + Math.min(cell * 0.42, (ART.here(pic[0]) && ART.topOf(pic) || 1) * wide * 0.5 + cell * 0.04);   // (a low one stands higher up, so its middle is on the road)
+          shadow(p.x, foot, w * 0.34, w * 0.13);
+          ART.paint(ctx, pic, p.x, foot, wide, { dpr });
+          return w;
+        }
         let px = Math.round(cell * (sz || 0.9));
         let ink = inkBox(ch, px);
         // Fit by the INK width, not the advance. The advance carries side
@@ -3980,12 +4167,16 @@
         const span = ls.phase === "running" ? (RU.leverHold || 10) : (RU.leverCooldown || 10);
         const frac = ls.phase === "ready" ? 0 : Math.max(0, Math.min(1, ls.secs / span));
         const rad = cell * 0.46;
+        const pulled = ART && ART.here("td-marks") && ART.paint(ctx, ART.mark("lever" + (st.leverRoute ? 1 : 0)), lp.x, lp.y + cell * 0.16, cell * 1.9,
+          { dpr, tint: ls.phase === "running" ? "rgba(40,140,240,0.45)" : ls.phase === "cooldown" ? "rgba(84,98,122,0.6)" : "" });
+        if (!pulled) {
         ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.beginPath(); ctx.ellipse(lp.x, lp.y + cell * 0.14, rad * 0.95, rad * 0.45, 0, 0, 7); ctx.fill();
         // running = live blue (it is DOING something), cooling = dead steel, ready = red
         ctx.fillStyle = ls.phase === "running" ? "#1f6fb2" : ls.phase === "cooldown" ? "#54627a" : "#c8382a";
         ctx.beginPath(); ctx.arc(lp.x, lp.y, rad, 0, 7); ctx.fill();
         ctx.strokeStyle = "rgba(255,255,255,0.9)"; ctx.lineWidth = Math.max(2, cell * 0.06);
         ctx.beginPath(); ctx.arc(lp.x, lp.y, rad, 0, 7); ctx.stroke();
+        }
         if (frac > 0) { // arc DRAINS clockwise as the timer runs out
           ctx.strokeStyle = ls.phase === "running" ? "rgba(160,225,255,0.98)" : "rgba(255,225,120,0.95)";
           ctx.lineWidth = Math.max(2, cell * 0.1);
@@ -4003,9 +4194,11 @@
         }
         // the thrown-arm indicator (points toward the active branch direction)
         const dir = st.leverRoute ? -1 : 1;
+        if (!pulled) {
         ctx.strokeStyle = "#fff"; ctx.lineWidth = Math.max(2, cell * 0.09); ctx.lineCap = "round";
         ctx.beginPath(); ctx.moveTo(lp.x, lp.y + cell * 0.1); ctx.lineTo(lp.x + dir * cell * 0.24, lp.y - cell * 0.24); ctx.stroke();
         ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(lp.x + dir * cell * 0.24, lp.y - cell * 0.24, cell * 0.08, 0, 7); ctx.fill();
+        }
         // The tag names the CURRENT route, and when the lever is armed it says so
         // — "SHORT WAY" alone never told you the button was waiting for a tap,
         // which is half of why the old toggle read as fire-and-forget.
@@ -4124,7 +4317,7 @@
         if (e.hp >= e.maxHp) continue;
         const sc = bossScale(e, 1);
         const w = cell * 0.6 * Math.min(2, sc), frac = Math.max(0, e.hp / e.maxHp);
-        const top = y - cell * (0.5 * sc + 0.16), h = Math.max(3, Math.round(3 * Math.min(2, sc)));
+        const top = foeTop(e, y) - cell * 0.16, h = Math.max(3, Math.round(3 * Math.min(2, sc)));
         ctx.fillStyle = "rgba(0,0,0,0.45)";
         ctx.fillRect(x - w / 2, top, w, h);
         ctx.fillStyle = frac > 0.5 ? "#69d06a" : "#f0b040";
@@ -4143,6 +4336,7 @@
     resize();
     return {
       draw, resize, pushFx, afterTick,
+      stale: () => !!ART && ART.came !== drawnWith,
       setSelection: (s) => { selection = s; },
       // The aiming ring for a point power. The caller passes the radius the
       // ENGINE gave it — this never reaches into DATA, because 💣 Wider Blast

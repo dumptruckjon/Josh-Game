@@ -357,6 +357,33 @@
     const d = (global.TDData.TOWERS || {})[id];
     return (d && d.icon) || "•";
   };
+  // THE SAME TOY IN THE MENUS AS ON THE BOARD: a bad guy's and a tower's picture is the
+  // first frame of the one that marches or shoots (scripts/td-art.js says which). The
+  // emoji stays inside it as the words, and shows only if the picture never comes.
+  const pic = (at, old, kind) => (at && global.JoshToys && global.JoshToys.cover
+    ? '<span class="td-pic td-pic--' + kind + '">' + global.JoshToys.cover(at[0], at[1], old) + "</span>" : old);
+  UI.foePic = function (type) {
+    const A = global.TDArt, d = (global.TDData.ENEMIES || {})[type];
+    return pic(A && (A.boss(type, 0) || A.foe(type, 0)), (d && d.icon) || "•", A && A.boss(type, 0) ? "boss" : "foe");
+  };
+  // (seen from a little to one side, or a gun pointing straight at you is only a dot)
+  UI.towerPic = function (line, tier, branch) {
+    const A = global.TDArt, turns = A && line !== "fan" && line !== "camp";
+    return pic(A && A.tower(line, tier || 1, branch, turns ? 1 : 0, 0), UI.lineIcon(line), "tower");
+  };
+  // A readout that is painted many times a second is only written when it says something
+  // new, or its picture would be put up again each time.
+  const say = (el, text) => { if (el && el.textContent !== text) el.textContent = text; };
+  // Which button of a dialog was tapped. The finger lands on the words or the picture INSIDE
+  // it as often as on the button.
+  const actOf = (ev) => { const b = ev.target && ev.target.closest && ev.target.closest("[data-act]"); return b ? b.dataset.act : ""; };
+  UI.markPic = (name, old) => pic(global.TDArt && global.TDArt.mark(name), old, "mark");
+  // "🛏️ Bedroom": the place's doorway, the one its toys come out of, and its name.
+  UI.worldName = function (world) {
+    const d = (global.TDData.WORLDS || {})[world], at = d ? d.label.indexOf(" ") : -1;
+    return at < 0 ? (d ? d.label : world) : UI.markPic(world, d.label.slice(0, at)) + d.label.slice(at);
+  };
+
   // The ONE owner of what the game SAYS about a body — its stat line, what can
   // reach it, and its tricks — all derived from TDLogic rather than re-typed.
   // TWO surfaces read it now (the 📖 Guide's card and the field's tap-to-inspect
@@ -371,7 +398,8 @@
       stats: "❤️ " + d.hp + " · 🏃 " + d.speed +
         (d.armor ? " · 🛡️ " + Math.round(d.armor * 100) + "%" : "") +
         (d.shield ? " · 🔋 " + d.shield : "") + " · 🪙 " + d.bounty,
-      reach: L.reachedBy(d).map((k) => UI.lineIcon(k)).join(" "),
+      pic: UI.foePic(type),
+      reach: L.reachedBy(d).map((k) => UI.towerPic(k)).join(" "),
       traits: L.enemyTraits(d),
     };
   };
@@ -390,6 +418,8 @@
     if (!d) return id;
     return UI.lineIcon(id) + " " + ((short && d.short) || d.name);
   };
+  // (the same words, for a page: the icon is the toy)
+  UI.lineHtml = (id, short) => UI.lineLabel(id, short).replace(UI.lineIcon(id), () => UI.towerPic(id));
 
   UI.rosterBlurb = function () {
     const E = global.TDData.ENEMIES, L = global.TDLogic;
@@ -509,9 +539,34 @@
       head.dataset.world = w;
       const t = worldTint(w);
       if (t) head.style.borderColor = t.border;
-      head.innerHTML = '<span class="td-worldhead__name">' + def.label + "</span>" +
+      head.innerHTML = '<span class="td-worldhead__name">' + UI.worldName(w) + "</span>" +
         '<span class="td-worldhead__stars">⭐ ' + got + "/" + (mine.length * 3) + "</span>";
       return head;
+    };
+
+    // A LITTLE MAP OF THE LEVEL on its card: its real road on its world's floor, and one of
+    // the toys that walk it (the boss, or the one you meet there first). No two are alike,
+    // so a level can be known by its picture.
+    const met = {};
+    LEVELS.forEach((l) => {
+      const count = {};
+      l.waves.forEach((w) => w.groups.forEach((g) => { count[g.type] = (count[g.type] || 0) + g.count; }));
+      const E = global.TDData.ENEMIES, types = Object.keys(count).sort((a, b) => count[b] - count[a]);
+      met[l.id] = types.find((t) => E[t].boss) || types.find((t) => !met["t:" + t]) || types[l.id % types.length];
+      types.forEach((t) => { met["t:" + t] = 1; });
+    });
+    const levelMap = (def, boss) => {
+      const T = global.JoshToys, road = ((((global.TDData.WORLDS || {})[def.world] || {}).floor) || {}).road || {};
+      const lanes = global.TDLogic.lanesOf(def), W = 24, H = 14, pts = (p) => p.map((q) => (q[0] + 0.5) + "," + (q[1] + 0.5)).join(" ");
+      const line = (p, c, w, dash) => '<polyline points="' + pts(p) + '" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"' + (dash ? ' stroke-dasharray="0.1 1.3"' : "") + "/>";
+      // halfway along the road is where its toy stands
+      const path = global.TDLogic.buildPath(lanes[0]), mid = global.TDLogic.posAt(path, path.total * 0.5);
+      const at = (v, n, m) => Math.max(m, Math.min(100 - m, (v + 0.5) / n * 100)).toFixed(1) + "%";
+      return '<span class="td-level__map" aria-hidden="true">' + (T && T.tiled ? T.tiled("td-floor-" + def.world, 7 / W) : "") +
+        '<svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" focusable="false">' +
+        lanes.slice(1).map((p) => line(p, "rgba(0,0,0,0.4)", 1.9) + line(p, "#8fa4c4", 1.1)).join("") +
+        line(lanes[0], "rgba(0,0,0,0.45)", 2.3) + line(lanes[0], road.edge || "#4a3a22", 1.9) + line(lanes[0], road.top || "#d9b478", 1.3) + "</svg>" +
+        '<span class="td-level__toy' + (boss ? " td-level__toy--boss" : "") + '" style="left:' + at(mid.x, W, boss ? 22 : 16) + ";top:" + Math.max(boss ? 78 : 62, Math.min(92, (mid.y + 0.5) / H * 100)).toFixed(1) + '%">' + UI.foePic(met[def.id]) + "</span></span>";
     };
 
     for (let n = 1; n <= TOTAL_PLANNED; n++) {
@@ -564,12 +619,12 @@
             tricks.map((g) => g.name).join(", ") + '">' +
             tricks.map((g) => g.icon).join("") + "</span>"
           : "";
-        card.innerHTML =
+        card.innerHTML = levelMap(def, isBoss) +
           '<span class="td-level__top"><span class="td-level__n">' + n +
           (isBoss ? " 👑" : "") + "</span>" + trickTxt + "</span>" +
           '<span class="td-level__name">' + def.name + "</span>" +
-          pips +
-          '<span class="td-level__stars">' + "⭐".repeat(stars) + '<span class="td-level__dim">' + "⭐".repeat(Math.max(0, 3 - stars)) + "</span></span>" +
+          '<span class="td-level__row">' + pips +
+          '<span class="td-level__stars">' + "⭐".repeat(stars) + '<span class="td-level__dim">' + "⭐".repeat(Math.max(0, 3 - stars)) + "</span></span></span>" +
           chipTxt;
         // NAME IT. A button with no aria-label is announced as its concatenated
         // textContent, which here was "1🕳️Under the Bed●●●⭐⭐⭐🥵" — and that is
@@ -592,7 +647,8 @@
       } else if (def && !unlocked) {
         // built, but still locked behind the previous level — tell the player why
         card.disabled = true;
-        card.innerHTML = '<span class="td-level__n">' + n + "</span>" +
+        card.innerHTML = levelMap(def, def.waves.some((w) => w.boss)) +
+          '<span class="td-level__top"><span class="td-level__n">' + n + "</span></span>" +
           '<span class="td-level__name">🔒</span>' +
           '<span class="td-level__stars td-level__need">win level ' + (n - 1) + "</span>";
         // The visible label used to read "win 8 ⭐", and the UNIT was wrong: the
@@ -955,14 +1011,14 @@
     // restyled in place.
     const sec = (label) => '<h4 class="td-guide__sec" data-sec="' + label + '">' + label + "</h4>";
     const L = global.TDLogic, E = global.TDData.ENEMIES, T = global.TDData.TOWERS;
-    const LINE = (k) => UI.lineIcon(k);
+    const LINE = (k) => UI.towerPic(k);
     const order = Object.keys(E);
     const card = (type) => {
       const b = UI.enemyBrief(type);
       if (!b) return "";
       const traits = b.traits.map((t) => '<li><span class="td-guide__tico">' + t.icon + "</span>" + t.text + "</li>").join("");
       return '<div class="td-guide__card' + (focusType === type ? " td-guide__card--focus" : "") + '" data-enemy="' + type + '">' +
-        '<div class="td-guide__head"><span class="td-guide__icon">' + b.icon + "</span>" +
+        '<div class="td-guide__head"><span class="td-guide__icon">' + b.pic + "</span>" +
           '<span class="td-guide__name">' + b.name + "</span></div>" +
         '<p class="td-guide__stats">' + b.stats + "</p>" +
         '<p class="td-guide__reach">Can be hit by: ' + b.reach + "</p>" +
@@ -977,7 +1033,7 @@
     // ninth branch documents itself (guardrail-locked).
     const branchRow = (k) => Object.keys(T[k].branches || {}).map((bk) => {
       const b = T[k].branches[bk];
-      return '<li class="td-guide__branch"><span class="td-guide__tico">✦</span><b>' + b.name + "</b> — " + b.role +
+      return '<li class="td-guide__branch"><span class="td-guide__tico">' + UI.towerPic(k, 4, bk) + '</span><b>' + b.name + "</b> — " + b.role +
         " <i>(" + b.cost + "🪙)</i></li>";
     }).join("");
     const towerRow = Object.keys(T).map((k) =>
@@ -1436,14 +1492,14 @@
   // arena, which chip (if any), and both bests. The pick itself is computed in
   // td-main (it owns the calendar); this overlay just states it.
   UI.showDaily = function (pick, save, onPlay) {
-    const arena = (global.TDData.ENDLESS.worlds[pick.world] || {}).label || pick.world;
+    const arena = UI.worldName(pick.world);
     const chip = pick.chip ? (global.TDData.CHIPS || []).find((c) => c.id === pick.chip) : null;
     const d = save.daily || { day: "", best: 0, allTime: 0 };
     const today = d.day === pick.day ? (d.best | 0) : 0;
     // The arena's signature body, from the same owner the endless picker reads:
     // the day's board IS one of those arenas, and which spike it brings is the
     // fact that separates today's puzzle from yesterday's.
-    const spike = UI.arenaSpike(pick.world);
+    const spike = UI.arenaSpikeHtml(pick.world);
     // A daily is pinned to ONE ladder, and the card that exists to state the
     // day's rules before you commit did not state that one — so a player sitting
     // on the 💀 Hard chip pressed Play and got Normal with nothing said. Read
@@ -1605,6 +1661,11 @@
     const mb = (global.TDData.ENEMIES || {})[w.miniBoss];
     return mb ? "spikes with " + mb.icon + " " + mb.name : "";
   };
+  // (the same words with the toy itself, for a page: a control's spoken name takes the words)
+  UI.arenaSpikeHtml = function (world) {
+    const type = ((global.TDData.ENDLESS.worlds || {})[world] || {}).miniBoss, d = (global.TDData.ENEMIES || {})[type];
+    return d ? UI.arenaSpike(world).replace(d.icon, () => UI.foePic(type)) : "";
+  };
 
   UI.showEndless = function (save, onPick) {
     // DERIVED from the data, never a literal list — World 4's attic arena
@@ -1650,8 +1711,8 @@
         (open ? (best[w] ? "best wave " + best[w] : "not played yet") : "locked until all " + n + " levels are 3 stars");
       return '<button class="td-endless' + (open ? "" : " td-endless--locked") + '"' + (open ? "" : " disabled") +
         ' aria-label="' + aria.replace(/"/g, "&quot;") + '"' +
-        ' data-world="' + w + '"><span class="td-endless__name">' + label +
-        (spike ? '<span class="td-endless__spike">' + spike + "</span>" : "") + "</span>" +
+        ' data-world="' + w + '"><span class="td-endless__name">' + UI.worldName(w) +
+        (spike ? '<span class="td-endless__spike">' + UI.arenaSpikeHtml(w) + "</span>" : "") + "</span>" +
         '<span class="td-endless__best">' + state + "</span></button>";
     }).join("");
     const el = metaOverlay("td-endlesspick", '<h3>♾️ Endless</h3>' +
@@ -1719,8 +1780,8 @@
   UI.hud = function (state) {
     const q = (s) => doc.querySelector("#screen-td-play " + s);
     const lives = q(".td-hud__lives"), gold = q(".td-hud__gold"), wave = q(".td-hud__wave");
-    if (lives) lives.textContent = "❤️ " + state.lives;
-    if (gold) gold.textContent = "🪙 " + state.gold;
+    say(lives, "❤️ " + state.lives);
+    say(gold, "🪙 " + state.gold);
     // ⚙️ Toy Energy is the powers' real cost late, so it belongs beside gold —
     // a resource you can't see is a resource you can't plan around.
     const charge = q(".td-hud__charge");
@@ -1729,8 +1790,8 @@
       // `charge.textContent = ...`, which is why the price could only ever live
       // in the title: a whole-node write erases any child you add.
       const nEl = charge.querySelector(".td-hud__chargeN");
-      if (nEl) nEl.textContent = "⚙️ " + (state.charge || 0);
-      else charge.textContent = "⚙️ " + (state.charge || 0);
+      if (nEl) say(nEl, "⚙️ " + (state.charge || 0));
+      else say(charge, "⚙️ " + (state.charge || 0));
       // NAME the resource and its price, every frame. ⚙️ shipped once as a bare
       // numeral that nothing in the app ever explained — the documented "a
       // symbol the player cannot decode is a mechanic they cannot plan around"
@@ -1754,7 +1815,7 @@
       if (buyEl) {
         const priceable = price > 0 && (r.ok || r.reason === "gold" || r.reason === "not-in-wave");
         buyEl.hidden = !priceable;
-        buyEl.textContent = priceable ? price + "🪙" : "";
+        say(buyEl, priceable ? price + "🪙" : "");
       }
       // aria-disabled, NOT `disabled`. A disabled button dispatches no click, so
       // the whole refusal branch of the buyCharge handler — four hint strings
@@ -1773,7 +1834,7 @@
     const level = global.TDData.LEVELS.find((l) => l.id === state.levelId);
     const endless = state.endless || !level; // endless runs aren't in DATA.LEVELS
     const total = level ? level.waves.length : 0;
-    if (wave) wave.textContent = UI.waveLabel(state.levelId, state.endless, state.waveIdx, state.sentIdx);
+    say(wave, UI.waveLabel(state.levelId, state.endless, state.waveIdx, state.sentIdx));
     // ONE read of the engine's own wave-end quantity. It is the number
     // `finishIfWaveDone` itself tests, so a readout saying "0 left" while the
     // wave grinds on is not a state this engine can reach — and most of a fresh
@@ -1805,16 +1866,16 @@
       call.classList.toggle("td-call--rush", state.phase !== "build");
       if (state.phase === "build") {
         const secs = Math.ceil(state.countdown / global.TDData.TICK_RATE);
-        label.textContent = "▶ CALL";
+        say(label, "▶ CALL");
         // The figure comes from the engine or it is not shown. This fallback
         // used to re-derive it from RULES.earlyCallRate, which ⏩ Early Bird
         // multiplies by 1.5 — so whenever it was reached it UNDERSTATED an
         // owning run by a third, the quiet half of this class: an overcharge
         // gets reported, being handed more than the label promised never is.
         // If the engine has not spoken yet, show the clock, not a guess.
-        meta.textContent = !ok ? "" : info ? "+" + info.bonus + "🪙 · " + secs + "s" : secs + "s";
+        say(meta, !ok ? "" : info ? "+" + info.bonus + "🪙 · " + secs + "s" : secs + "s");
       } else if (!over) {
-        label.textContent = "⏩ RUSH";
+        say(label, "⏩ RUSH");
         // This line states the button's OWN offer or refusal, and nothing else.
         // It used to append "· N left" as well — the same count the field pill
         // renders — and the duplication cost more than it looked: measured with
@@ -1824,10 +1885,10 @@
         // large and unbroken in the pill. Dropping it also takes the button from
         // two lines to one (74.6 → 62.6px at 390), and in portrait a shorter
         // control is a bigger battlefield.
-        meta.textContent = ok ? "+" + info.bonus + "🪙"
+        say(meta, ok ? "+" + info.bonus + "🪙"
           : info.reason === "too-soon" ? "steady…"
             : info.reason === "too-many-waves" ? info.max + " waves out"
-              : "last wave";
+              : "last wave");
       }
     }
     // Next-wave preview: during the build phase, show WHAT is coming (enemy icons
@@ -1851,7 +1912,7 @@
       // the spawn end of the field.
       const rush = UI._callInfo ? UI._callInfo() : null;
       const rushable = state.phase !== "build" && !!(rush && rush.ok);
-      let preview = "";
+      let preview = "", shown = "";
       if (!endless && (state.phase === "build" || rushable) && nextIdx < total) {
         // 🧭 Scout Report is the tree's one PURE-INFORMATION node: it changes no
         // engine number at all (so it carries exactly zero balance risk) and
@@ -1865,6 +1926,7 @@
           const def = global.TDData.ENEMIES[type];
           return (def && def.icon ? def.icon : "•") + counts[type];
         });
+        const faces = Object.keys(counts).map((type) => UI.foePic(type) + counts[type]);
         // A flank has to be ANTICIPATED, not discovered. The preview named the
         // enemies but never said any of them skip most of the lane, so the first
         // you knew of a side door was 45 marbles appearing behind your guns
@@ -1875,6 +1937,7 @@
         // The field marker says WHERE; this says a flank is coming at all.
         const flank = groups.filter((g) => g.at > 0).reduce((n, g) => n + g.count, 0);
         preview = (scouting ? "Next 2: " : "Next: ") + parts.join("  ") + (flank ? "   🚪" + flank : "");
+        shown = (scouting ? "Next 2: " : "Next: ") + faces.join("  ") + (flank ? "   " + UI.markPic("door", "🚪") + flank : "");
       }
       // How much of the wave you are IN is the question this strip never
       // answered. The number did exist — at 11.5px in the CALL button's meta
@@ -1910,7 +1973,7 @@
         // and narrow landscape. Two persistent spans rather than a rebuild: this
         // runs every frame.
         nwLeft.textContent = live ? live + "\n" : "";
-        nwNext.textContent = preview;
+        if (nwNext.textContent !== preview) nwNext.innerHTML = shown;   // the same words, with the toys themselves
         nw.classList.toggle("td-nextwave--split", !!(live && preview));
         // A count that changes on every kill must not be ANNOUNCED on every kill.
         // The preview still is: it changes once per wave and is what a decision
@@ -2117,7 +2180,7 @@
       '<button class="td-btn td-btn--call" data-act="no" type="button">' + (opts.no || "↩ Keep playing") + "</button>" +
       '<button class="td-btn td-btn--danger" data-act="yes" type="button">' + (opts.yes || "Leave") + "</button>");
     el.addEventListener("click", (ev) => {
-      const act = ev.target && ev.target.dataset && ev.target.dataset.act;
+      const act = actOf(ev);
       if (act === "yes") { if (opts.onYes) opts.onYes(); }
       else if (act === "no") { if (opts.onNo) opts.onNo(); }
     });
@@ -2280,7 +2343,7 @@
       '<button class="td-btn" data-act="dmg" type="button">' + (settings.dmgNumbers ? "🔢 Damage numbers on" : "🔢 Damage numbers off") + "</button>" +
       '<button class="td-btn" data-act="quit" type="button">🏰 Back to the fort</button>');
     el.addEventListener("click", (ev) => {
-      const act = ev.target && ev.target.dataset && ev.target.dataset.act;
+      const act = actOf(ev);
       if (act) hooks[act]();
     });
   };
@@ -2360,7 +2423,7 @@
       (hasNext ? '<button class="td-btn td-btn--call" data-act="next" type="button" aria-label="' + nxAria + '">' + nxText + "</button>" : "") +
       '<button class="td-btn" data-act="continue" type="button">' + (hasNext ? "🏰 Back to the fort" : "Continue") + "</button>");
     el.addEventListener("click", (ev) => {
-      const act = ev.target && ev.target.dataset && ev.target.dataset.act;
+      const act = actOf(ev);
       if (act === "continue") hooks.continueOn();
       else if (act === "next" && hooks.onNext) hooks.onNext();
     });
@@ -2391,7 +2454,7 @@
         (pm ? '<div class="td-pm">' +
           '<p class="td-pm__wave">Wave ' + pm.wave + " · " + pm.total + " got past you</p>" +
           '<ul class="td-pm__list">' + pm.rows.map((r) =>
-            '<li><span class="td-pm__ico">' + r.icon + "</span>" + r.name + '<span class="td-pm__n">×' + r.n + "</span></li>").join("") + "</ul>" +
+            '<li><span class="td-pm__ico">' + UI.foePic(r.type) + "</span>" + r.name + '<span class="td-pm__n">×' + r.n + "</span></li>").join("") + "</ul>" +
           (pm.advice ? '<p class="td-pm__advice">' + pm.advice + "</p>" : "") +
           // A flank is its own diagnosis, and it is ADDITIVE rather than
           // instead of: the wave can both come in behind you AND carry
@@ -2414,7 +2477,7 @@
         '<span class="td-btn__sub">a different roll</span></button>') +
       '<button class="td-btn" data-act="quit" type="button">🏰 Back to the fort</button>');
     el.addEventListener("click", (ev) => {
-      const act = ev.target && ev.target.dataset && ev.target.dataset.act;
+      const act = actOf(ev);
       if (!act || !hooks[act]) return;
       // "guide" carries the enemy the post-mortem blamed, so the guide opens
       // scrolled to the thing that actually beat you.

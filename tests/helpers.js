@@ -263,6 +263,7 @@ function guardNav(page, name, real) {
           (full ? `the server is busy: waiting ${busy.waits[slow]}s, then again` : `attempt ${quick} of ${NAV_ATTEMPTS}, retrying`));
       } catch (err) {
         last = err;
+        if (err && err.name === "TimeoutError" && page.__open) err.message += `\n  (still waiting for: ${[...page.__open].slice(0, 8).map((r) => r.url()).join(", ") || "nothing"})`;
         if (!TRANSIENT.test(String(err && err.message))) throw err;   // a real failure, unmasked
         if (++quick >= NAV_ATTEMPTS) break;
         console.warn(`  ⚠️  ${what} failed (${String(err.message).split("\n")[0]}) — ` +
@@ -287,6 +288,10 @@ const crash = { end(why) { process.stderr.write(why + "\n", () => process.exit(1
 function watchCrash(page) {
   if (typeof page.on !== "function" || page.__watched) return; // (browser.newPage goes through newContext: once is enough)
   page.__watched = true;
+  // …and what it has asked for and not been given: a page that never finishes loading says what
+  // it is still waiting for, not only that thirty seconds went by.
+  const open = page.__open = new Set();
+  page.on("request", (r) => open.add(r)); page.on("requestfinished", (r) => open.delete(r)); page.on("requestfailed", (r) => open.delete(r));
   page.on("crash", () => crash.end("THE PAGE DIED (its browser process was killed, most often out of memory) at " + (page.url ? page.url() : "?")));
 }
 
