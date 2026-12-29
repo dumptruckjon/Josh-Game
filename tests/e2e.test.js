@@ -2562,32 +2562,27 @@ test("a script that never arrives is NOTICED, not left to five downstream failur
       `fixture: blocking one of her two files must reproduce the live symptom (saw ${hl} of 40)`);
   } finally { await ctx.close(); }
 
-  // 3. THE FAILURE DIRECTION, which decides whether this is safe to ship at all.
-  //    Resource Timing body sizes are an engine feature and WebKit is not
-  //    installed in the dev sandbox, so "it works in Chromium" proves nothing
-  //    about the browser CI actually runs this against. An engine that reports
-  //    no body for ANYTHING must make the check a no-op — never a machine that
-  //    flags all 26 scripts and fails the run three retries later.
+  // 3. THE FAILURE DIRECTION: a page nobody listens to must make the check say nothing —
+  //    never a machine that flags every script and fails the run three retries later. And
+  //    a page that is still being read has not lost anything yet.
   const blind = await browser.newContext();
   try {
-    await blind.addInitScript(() => {
-      const real = performance.getEntriesByType.bind(performance);
-      performance.getEntriesByType = (t) => real(t).map((e) => (t !== "resource" ? e
-        : { name: e.name, initiatorType: e.initiatorType, decodedBodySize: 0 }));
-    });
     const p3 = await blind.newPage();
     await p3.goto(baseURL, { waitUntil: "load" });
-    const none = await missingScripts(p3);
-    const n3 = await p3.evaluate(() => document.querySelectorAll("script[src]").length);
-    assert.ok(n3 >= 20, `fixture: the blind page still carries its scripts (saw ${n3})`);
-    assert.deepEqual(none, [],
-      `an engine with no Resource Timing sizes must silence this check, not fail every script (flagged ${none.length} of ${n3})`);
+    assert.deepEqual(await missingScripts(p3), []);
+    const n3 = await p3.evaluate(() => { const n = window.__ran.size; window.__ran.clear(); return n; });
+    assert.ok(n3 >= 20, `fixture: the listener heard the page's scripts run (${n3})`);
+    assert.equal((await missingScripts(p3)).length, total, "scripts that never said they ran are all named");
+    await p3.evaluate(() => Object.defineProperty(document, "readyState", { get: () => "loading", configurable: true }));
+    assert.deepEqual(await missingScripts(p3), [], "a page still being read has lost nothing yet");
+    await p3.evaluate(() => { delete document.readyState; delete window.__ran; });
+    assert.deepEqual(await missingScripts(p3), [], "a page nobody listens to has nothing to say");
   } finally { await blind.close(); }
 });
 
 test("a file the server REFUSES is noticed too, the retry really loads the page again, and a wait that runs out says what was on the screen", async () => {
   // Run #647: one map game never opened on the live site, and thirty seconds later the log
-  // said only that. An error page has a body, so the check above took it for the script.
+  // said only that.
   const warn = console.warn, said = [], { busy } = require("./helpers.js"), waits = busy.waits;
   const open = async (times, addr) => {
     const ctx = await browser.newContext({ serviceWorkers: "block" });
@@ -2624,45 +2619,60 @@ test("a file the server REFUSES is noticed too, the retry really loads the page 
   } finally { await all.ctx.close(); }
 });
 
-test("a script that has NOT CHANGED is not a missing one: the live server's answer, 304, has no size", async () => {
-  // Run #652: 46 of the live check's 47 reds were this check's own mistake. A page asked "has
-  // this script changed?", was told no, ran its own copy, and Resource Timing says 0 bytes for
-  // that. Only a server that answers so can show it, so here is one; and one script it always
-  // sends whole, because a page where NOTHING has a size is let off by another rule.
+test("a script that has NOT CHANGED is not a missing one, on the visit the server says so and on every visit after it", async () => {
+  // Runs #652 and #653: 60 of the live check's 61 reds were this check's own mistake. A page
+  // asked "has this script changed?", was told no (304) and ran its own copy — whose size is 0,
+  // on that visit AND on the next ones, when the copy is fresh again and nobody is asked. Only
+  // a server like the live one can show it, so here is one: `fresh` is how long a file is good.
+  let fresh = "no-cache";
   const http = require("node:http"), fs = require("node:fs"), path = require("node:path"), { ROOT, missingScripts } = require("./helpers.js");
   const TYPES = { ".js": "text/javascript", ".css": "text/css", ".html": "text/html" };
-  let lose = "", blank = "";
+  let lose = "", blank = "", asked = 0;
   const server = http.createServer((q, r) => {
     let f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0]));
     if (f.endsWith(path.sep)) f += "index.html";
     if (lose && f.endsWith(lose)) return q.socket.destroy();
-    if (blank && f.endsWith(blank)) { r.writeHead(200, { "content-type": "text/javascript", "cache-control": "no-store" }); return r.end(); }
+    if (blank && f.endsWith(blank)) { r.writeHead(200, { "content-type": "text/javascript", "content-length": 0, "cache-control": "no-store" }); return r.end(); }
     fs.readFile(f, (e, body) => {
       if (e) { r.writeHead(404); return r.end(); }
-      const whole = f.endsWith("logic.js"), tag = '"' + body.length + '"', type = TYPES[path.extname(f)] || "application/octet-stream";
-      if (!whole && q.headers["if-none-match"] === tag) { r.writeHead(304, { etag: tag, "cache-control": "no-cache" }); return r.end(); }
-      r.writeHead(200, whole ? { "content-type": type, "cache-control": "no-store" } : { "content-type": type, etag: tag, "cache-control": "no-cache" });
+      const tag = '"' + body.length + '"', type = TYPES[path.extname(f)] || "application/octet-stream";
+      asked++;
+      if (q.headers["if-none-match"] === tag) { r.writeHead(304, { etag: tag, "cache-control": fresh }); return r.end(); }
+      r.writeHead(200, { "content-type": type, etag: tag, "cache-control": fresh });
       r.end(body);
     });
   });
   await new Promise((ok) => server.listen(0, ok));
-  const ctx = await browser.newContext({ serviceWorkers: "block" }), warn = console.warn;
+  let ctx = await browser.newContext({ serviceWorkers: "block" });
+  const warn = console.warn;
   try {
     const p = await ctx.newPage(), said = [];
     console.warn = (m) => said.push(String(m));
     await p.goto(`http://localhost:${server.address().port}/`, { waitUntil: "load" });
-    await p.reload({ waitUntil: "load" });
-    const it = await p.evaluate(() => {
+    const sizes = () => p.evaluate(() => {
       const js = performance.getEntriesByType("resource").filter((e) => /\.js(\?|$)/.test(e.name));
-      return { empty: js.filter((e) => !e.decodedBodySize).length, whole: js.filter((e) => e.decodedBodySize).length, games: (window.JoshGames || []).length };
+      return { empty: js.filter((e) => !e.decodedBodySize).length, games: (window.JoshGames || []).length };
     });
-    assert.ok(it.empty >= 20 && it.whole >= 1, `fixture: most scripts must come back with no size, and one with (${JSON.stringify(it)})`);
-    assert.ok(it.games >= 240, `fixture: and every one of them ran (${it.games} games)`);
+    fresh = "max-age=600"; // "not changed, and good for ten minutes": the live server's own words
+    await p.reload({ waitUntil: "load" });
+    const first = await sizes(), before = asked;
+    await p.goto("about:blank"); await p.goto(`http://localhost:${server.address().port}/`, { waitUntil: "load" });
+    const second = await sizes();
+    for (const [it, when] of [[first, "on the visit it is asked"], [second, "on the visit after"]]) {
+      assert.ok(it.empty >= 20, `fixture: ${when}, most scripts must come back with no size (${JSON.stringify(it)})`);
+      assert.ok(it.games >= 240, `fixture: and every one of them ran (${it.games} games)`);
+    }
+    assert.ok(asked - before < 20, `fixture: the second visit must run the browser's own copies (${asked - before} files asked for)`);
     assert.deepEqual(await missingScripts(p), [], "a script the browser already had is not missing");
     assert.deepEqual(said, [], "…and the page is not loaded again for it");
     // …and one that really does not come is still named, on a page it was fine on a moment ago:
     // a connection that breaks, and a good answer with nothing in it
-    const again = () => p.reload({ waitUntil: "load" }).then(() => "nothing", (e) => e.message);
+    fresh = "no-cache"; // (a new window, where every file is asked for every time)
+    await ctx.close();
+    ctx = await browser.newContext({ serviceWorkers: "block" });
+    const q = await ctx.newPage();
+    await q.goto(`http://localhost:${server.address().port}/`, { waitUntil: "load" });
+    const again = () => q.reload({ waitUntil: "load" }).then(() => "nothing", (e) => e.message);
     lose = "games-hl-a.js";
     let why = await again();
     assert.match(why, /did not run: \S*games-hl-a\.js[^,]*$/, `only the lost one is named (${why})`);

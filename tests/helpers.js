@@ -124,64 +124,49 @@ const TRANSIENT = /TLS handshake|Connection reset|ECONNRESET|ECONNREFUSED|EPIPE|
 //
 // Which SCRIPTS: derived from the page, never a list — the same reason the
 // precache scan reads `<script src>` out of index.html rather than naming files.
-// A script that ran has a same-origin Resource Timing entry with a real decoded
-// body; one that never arrived has no entry, or an empty one. Both engines
-// expose the size for same-origin resources, and cache hits still report their
-// decoded size, so a warm load is not a false positive.
+// And whether each one RAN is asked of the script itself: the browser tells every
+// <script> "load" when its file has come and been run, and "error" when it has not.
+// (retryNavigation puts the listener on every page before the page's own first line.)
 //
-// …EXCEPT one kind of cache hit. When the browser asks "has this changed?" and the server
-// says no (304), the script runs from the browser's own copy and its entry says 0 bytes.
-// Only the live site does that (its files are good for ten minutes, then asked about
-// again), and only for a page that has no service worker: the first live check without one
-// (run #652) went red on 46 tests whose pages were whole. So the page's own traffic
-// decides those: a script answered "not changed" did arrive.
+// It used to be guessed from the file's SIZE in Resource Timing, and that was wrong
+// twice on a site that was fine. When the browser asks "has this changed?" and the
+// server says no (304), the script runs from the browser's own copy and its size is 0:
+// 46 reds in run #652. That one answer was let off — and the browser's copy went on
+// saying 0 every time the page was loaded again after it, with no 304 in sight: 14 reds
+// in run #653. A size was never the question. Ask the thing you mean.
+const noteWhatRan = () => {
+  const ran = window.__ran = new Set();
+  document.addEventListener("load", (e) => { if (e.target && e.target.tagName === "SCRIPT" && e.target.src) ran.add(e.target.src); }, true);
+};
 async function missingScripts(page) {
   try {
-    const out = await page.evaluate(() => {
-      const here = location.origin;
-      const timed = new Map();
-      for (const e of performance.getEntriesByType("resource")) {
-        if (e.initiatorType === "script" || /\.js(\?|$)/.test(e.name)) {
-          timed.set(e.name.split("#")[0], (timed.get(e.name.split("#")[0]) || 0) + (e.decodedBodySize || 0));
-        }
-      }
-      const out = [];
-      let seen = 0;
-      for (const el of document.querySelectorAll("script[src]")) {
-        const abs = new URL(el.getAttribute("src"), location.href);
-        if (abs.origin !== here) continue;                 // a CDN script is not ours to police
-        const got = timed.get(abs.href.split("#")[0]);
-        if (got) seen++; else out.push(abs.pathname + abs.search);
-      }
-      // SELF-VERIFYING, and it decides the failure DIRECTION. Resource Timing
-      // sizes are an engine feature, and WebKit is not installed in the dev
-      // sandbox — so a browser that reports no body for anything must make this
-      // check a NO-OP, never a machine that flags all 26 scripts and then fails
-      // the run three retries later. If nothing at all reported a body, the
-      // mechanism is unavailable here and there is nothing to say.
-      return seen ? out : [];
+    return await page.evaluate(() => {
+      // no listener on this page, or it is still being read: there is nothing to say yet
+      if (!window.__ran || document.readyState === "loading") return [];
+      return [...document.querySelectorAll("script[src]")].map((el) => new URL(el.getAttribute("src"), location.href))
+        .filter((u) => u.origin === location.origin && !window.__ran.has(u.href)) // (another site's script is not ours to police)
+        .map((u) => u.pathname + u.search);
     });
-    return out.filter((f) => !(page.__same && page.__same.has(f)));
   } catch (_) {
     return [];   // no page to ask (a closed context) is not a missing script
   }
 }
 
-// …and a file that was REFUSED looks like one that arrived: the error page a busy
-// server sends instead has a body too, so the check above counts it. Run #647's live
-// check went red on one map game that never opened, nothing was reported missing, and
-// the log could not say why. So the page's own traffic is watched as well: a script or
-// a stylesheet the page asks for whose last answer was an error, or that broke off
-// half way, is a file that did not arrive.
+// …and WHY it did not come decides what to do about it: a busy server is waited out,
+// one lost file is simply asked for again. (Run #647's live check went red on one map
+// game that never opened, and the log could not say why.) So the page's own traffic is
+// watched as well: a script or a stylesheet the page asks for whose last answer was an
+// error, or nothing at all, or that broke off half way, is a file that did not arrive.
 function watchFiles(page) {
   if (typeof page.on !== "function" || page.__lost) return; // (a fake page has no traffic)
-  const lost = page.__lost = new Map(), errs = page.__errs = [], same = page.__same = new Set(); // (the scripts last answered "not changed")
-  const ours = (r) => /^(script|stylesheet)$/.test(r.resourceType()), name = (r) => { const u = new URL(r.url()); return u.pathname + u.search; };
-  page.on("request", (r) => { if (ours(r)) same.delete(name(r)); });
+  const lost = page.__lost = new Map(), errs = page.__errs = [];
+  const ours = (r) => /^(script|stylesheet)$/.test(r.resourceType());
   page.on("response", (res) => {
     const r = res.request();
-    if (ours(r) && res.status() === 304) same.add(name(r));
-    if (ours(r)) { if (res.status() >= 400) lost.set(r.url(), "answered " + res.status()); else lost.delete(r.url()); }
+    if (!ours(r)) return;
+    if (res.status() >= 400) lost.set(r.url(), "answered " + res.status());
+    else if (res.status() === 200 && res.headers()["content-length"] === "0") lost.set(r.url(), "came with nothing in it");
+    else lost.delete(r.url());
   });
   page.on("requestfailed", (r) => { if (ours(r) && !/^answered/.test(lost.get(r.url()) || "")) lost.set(r.url(), (r.failure() || {}).errorText || "broke off"); });
   page.on("pageerror", (e) => { errs.push(String((e && e.message) || e).split("\n")[0]); if (errs.length > 3) errs.shift(); });
@@ -296,8 +281,9 @@ function watchCrash(page) {
   page.on("crash", () => crash.end("THE PAGE DIED (its browser process was killed, most often out of memory) at " + (page.url ? page.url() : "?")));
 }
 
-function retryNavigation(page) {
+async function retryNavigation(page) {
   watchCrash(page);
+  if (typeof page.addInitScript === "function") await page.addInitScript(noteWhatRan); // (a fake page has none)
   watchFiles(page);
   for (const wait of ["waitForSelector", "waitForFunction", "click"]) if (typeof page[wait] === "function") sayWhatItShows(page, wait);
   if (typeof page.locator === "function") { const find = page.locator.bind(page); page.locator = (...a) => { const l = find(...a); sayWhatItShows(page, "waitFor", l); return l; }; }

@@ -17715,9 +17715,12 @@ a busy machine, and so was the page: keep what is happening by the clock, not by
 **A LIVE CHECK THAT WAS RED FOR A SITE THAT WAS FINE (run #652, 2026-12): 47 reds, all the test's.** (1) 46 were our own
 "did every script arrive?" check. The live server answers "not changed" (304) once its ten minutes are up, the browser runs its own
 copy, and Resource Timing says that copy has 0 bytes. It showed the first time the live windows had no service worker.
-helpers.js leaves out what was answered 304; a script answered 200 with nothing in it is still named. (2) The 47th scrolled a
+Leaving out what was answered 304 was not enough: the copy goes on saying 0 on every LATER visit, when it is fresh again and
+nobody is asked, and run #653 was red on 14. **A size was never the question.** Every page now listens for each script's own
+`load` event (`noteWhatRan` in helpers.js), and a script that did not say it ran is named. The second mistake in the same check
+means the check is asking the wrong thing; do not add a second exception. (2) The 47th scrolled a
 shelf before its own change of screen had finished, and that change goes to the top. When every red says the same
-sentence, ask about the sentence first. To see what the live site does, imitate its SERVER here (an ETag and 304s), not only its files.
+sentence, ask about the sentence first. To see what the live site does, imitate its SERVER here (an ETag, 304s, and an age that is different for every file), not only its files.
 
 **WHAT ONLY SAFARI'S ENGINE SHOWS (2026-12; PLAN_TOYS.md, part 46).** Photograph every world in real WebKit, not only his games. (1) **A
 `<canvas>` on a page that is hidden and shown again is BLANK there** until something draws on it: Josh's own door on the front page was an
