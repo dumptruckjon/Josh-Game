@@ -10153,3 +10153,55 @@ test("no script uses a name that is not there: a helper taken away while somethi
   } finally { await c.close(); }
   assert.ok(scripts >= 60 && names >= 60, `fixture: ${scripts} scripts and ${names} names were read`);
 });
+
+test("🌙 the phone does not lock while he is playing: a touch keeps its screen on for three minutes, on every page; put down, it sleeps as it always did; the fort looks after itself", async () => {
+  const { launchBrowser: launch, startServer: serve } = require("./helpers.js");
+  const { server: srv, baseURL: url } = await serve(), b = await launch();
+  try {
+    for (const where of ["#home", "#count-feed", "#poopa-home", "wordcards.html"]) {
+      const ctx = await b.newContext({ viewport: { width: 402, height: 874 }, hasTouch: true, serviceWorkers: "block", reducedMotion: "reduce" }), p = await ctx.newPage(), errs = [];
+      p.on("pageerror", (e) => errs.push(String(e)));
+      await p.addInitScript(() => {
+        const w = window.__wl = { held: 0, asked: 0, all: [] };
+        Object.defineProperty(navigator, "wakeLock", { configurable: true, value: { request: async (what) => {
+          if (what !== "screen") throw new Error(what);
+          const l = new EventTarget(); w.asked += 1; w.held += 1; w.all.push(l);
+          l.release = async () => { if (l.gone) return; l.gone = true; w.held -= 1; l.dispatchEvent(new Event("release")); };
+          return l;
+        } } });
+      });
+      await p.clock.install({ time: new Date("2026-01-01T08:00:00") });
+      await p.goto(url + where);
+      const held = () => p.evaluate(() => window.__wl.held), touch = async () => { await p.touchscreen.tap(201, 868); await p.clock.runFor(50); };
+      assert.equal(await held(), 0, where + ": nobody has touched it yet");
+      await touch();
+      assert.equal(await held(), 1, where + ": a touch, and the screen stays on");
+      for (let k = 0; k < 4; k++) { await p.clock.fastForward(100000); await touch(); }
+      assert.equal(await held(), 1, where + ": still playing nearly seven minutes later: on, and asked for once at a time");
+      await p.clock.fastForward(170000);
+      assert.equal(await held(), 1, where + ": thinking");
+      await p.clock.fastForward(15000);
+      assert.equal(await held(), 0, where + ": put down three minutes ago: the phone may sleep");
+      await touch();
+      assert.equal(await held(), 1, where + ": picked up again");
+      // the phone takes it back when he leaves for another app; back again within the time, it is on
+      const show = (state) => p.evaluate((s) => { Object.defineProperty(document, "hidden", { configurable: true, value: s === "hidden" }); if (s === "hidden") window.__wl.all.filter((l) => !l.gone).forEach((l) => l.release()); document.dispatchEvent(new Event("visibilitychange")); }, state);
+      await show("hidden"); await p.clock.fastForward(1000); assert.equal(await held(), 0, where + ": away");
+      await show("visible"); await p.clock.runFor(50); assert.equal(await held(), 1, where + ": and back");
+      if (where === "#home") { // Dad's fort asks for itself (a battle nobody touches): this one lets go
+        await p.evaluate(() => { location.hash = "#td-home"; }); await p.clock.fastForward(6000); await touch();
+        assert.equal(await held(), 0, "in the fort it is the fort's");
+      }
+      assert.deepEqual(errs, []);
+      await ctx.close();
+    }
+    // a phone that has no such thing, or says no
+    for (const no of [() => { delete Navigator.prototype.wakeLock; }, () => { Object.defineProperty(navigator, "wakeLock", { configurable: true, value: { request: () => Promise.reject(new Error("no")) } }); }]) {
+      const p = await (await b.newContext({ serviceWorkers: "block", hasTouch: true })).newPage(), errs = [];
+      p.on("pageerror", (e) => errs.push(String(e)));
+      await p.addInitScript(no); await p.goto(url); await p.touchscreen.tap(5, 5); await p.waitForTimeout(100);
+      assert.deepEqual(errs, []);
+      await p.context().close();
+    }
+  } finally { await b.close(); srv.close(); }
+});

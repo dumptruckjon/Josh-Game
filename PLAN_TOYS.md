@@ -883,3 +883,5 @@ Part 53, animals answer:
   the app's 🔊 is on it asks for playback, which that switch leaves alone; with 🔇 on it does not. Other music on the phone stops then.
 - An iPhone also turns every other sound down while it speaks and for about a second after, so what should be heard clearly comes
   before the words, or more than a second after them.
+- **The phone does not lock while he plays.** Only the fort kept the screen on. Now a touch keeps it on for three minutes, on every
+  page (`scripts/awake.js`); put down and forgotten, it goes to sleep as it always did.
