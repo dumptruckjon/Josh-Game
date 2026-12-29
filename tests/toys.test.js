@@ -506,7 +506,7 @@ test("🧸 the words over a scene are easy to read, as painted", async () => {
     }
   }
   assert.equal(runs, 20);
-  assert.deepEqual(places.sort(), await page.evaluate(() => { const R = Object.values(window.JoshToys.ROOMS); return window.JoshToys.PLACES.filter((p) => !R.includes(p) && p !== "gametable" && p !== "bedroom").sort(); }), "every place a game asks for by name was read over (the shelves' rooms, Game Night's table and Word Cards' bedroom have their own tests)");
+  assert.deepEqual(places.sort(), await page.evaluate(() => { const R = Object.values(window.JoshToys.ROOMS); return window.JoshToys.PLACES.filter((p) => !R.includes(p) && p !== "gametable" && p !== "bedroom" && p !== "fort").sort(); }), "every place a game asks for by name was read over (the shelves' rooms, Game Night's table and Word Cards' bedroom and Fort Josh's castle have their own tests)");
   await own.close();
 });
 
@@ -554,6 +554,35 @@ const wordsOnScene = async (p, id) => {
   }
   return { places: seen.places, bad, runs: seen.words.length };
 };
+
+test("🏰 every word on the fort's home reads over the castle behind it, from the top of the page to the bottom", async () => {
+  for (const [w, h, font] of [[402, 874, ""], [402, 874, "DejaVu Sans"], [320, 568, ""]]) {
+    const { c, p } = await open({ viewport: { width: w, height: h }, deviceScaleFactor: 1, reducedMotion: "reduce" });
+    await p.goto(baseURL, { waitUntil: "load" });
+    // half way through, with stars to spend and a battle left standing: every line it can show
+    await p.evaluate(() => { const s = {}; for (let i = 1; i <= 14; i++) s[i] = 1 + i % 3; localStorage.setItem("jon-td-save-v1", JSON.stringify({ v: 1, stars: { casual: {}, normal: s, heroic: {} }, difficulty: "normal" })); });
+    await p.reload({ waitUntil: "load" });
+    if (font) await p.addStyleTag({ content: `* { font-family: "${font}" !important; }` });
+    await p.evaluate(() => { window.__TD.newGame(2, { seed: 7 }); window.__TD.script([["call"], ["untilPhase", "build", 400000]]); location.hash = "#td-play"; });
+    await p.waitForTimeout(200);
+    await p.evaluate(() => { location.hash = "#td-home"; });
+    await p.locator("#screen-td-home .td-resume").waitFor({ state: "visible" });
+    await p.waitForFunction(() => { const i = document.querySelector("#screen-td-home .place__pic"); return i && i.complete && i.naturalWidth; });
+    let runs = 0;
+    const end = await p.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+    for (let y = 0; ; y = Math.min(end, y + h * 0.8)) {
+      await p.evaluate((q) => window.scrollTo(0, q), y);
+      await p.waitForTimeout(60);
+      const r = await wordsOnScene(p, "td-home");
+      assert.deepEqual(r.places, ["fort"], "fixture: his castle stands behind it");
+      assert.deepEqual(r.bad, [], `${w}x${h} ${font} at ${Math.round(y)}`);
+      runs += r.runs;
+      if (y >= end) break;
+    }
+    assert.ok(runs >= 1, "fixture: its title stands straight on the picture (every other line has a card or a dark paper of its own)");
+    await c.close();
+  }
+});
 
 test("🧸 EVERY game stands somewhere: its own scene or its shelf's room, and every word it writes there can be read, as painted", async () => {
   // Josh's 220 and 华丽's 40, from the registry. A room has books and blocks in it,

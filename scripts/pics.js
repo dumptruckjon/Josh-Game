@@ -99,7 +99,7 @@
     "assets/toys/flower.webp": "f18972f91f41",
     "assets/toys/flutter.webp": "c01ca7547e10",
     "assets/toys/foods.webp": "9076a3a6e55f",
-    "assets/toys/fort.jpg": "bccf9c4a900f",
+    "assets/toys/fort.jpg": "14db738663a7",
     "assets/toys/front.webp": "21aef63550ab",
     "assets/toys/fuscroll.webp": "9e21b8fafbca",
     "assets/toys/games.webp": "e3fd50e5efc3",

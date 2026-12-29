@@ -1785,6 +1785,8 @@ def p_fort():
     q = random.Random(12)
     for k in range(90):
         x, z = q.uniform(-14, 14), q.uniform(12, 34)
+        if abs(x) < 6 and z > 15.4:
+            continue                                # no star behind "Fort Josh": MEASURED, columns 230 to 675 of the picture, rows 48 to 131 (and 62 px lower on his phone, under the clock)
         sph((x, 44, z), q.uniform(.03, .09), mat(q.choice(["#ffffff", "#ffeec2", "#cfe0ff"]), .5, 0, 3), seg=10)
 
 

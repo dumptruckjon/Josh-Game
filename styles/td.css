@@ -36,6 +36,7 @@ body.td-mode #screens { padding: 0; }
 
 /* ---- fort home ---- */
 .td-sub { margin: 0 0 12px; color: #9db4dd; }
+.td-home.game--room .td-sub { width: -webkit-fit-content; width: fit-content; margin: 0 auto 10px; padding: 1px 14px; border-radius: 12px; background: #101a33; color: #cfe2ff; }
 /* TWO columns, not three. Every world is four levels (a boss headlines each
    world's fourth, which `TD structure` pins), so a 3-wide grid orphans exactly
    one card per world — ten ragged half-rows — while costing the SAME number of
