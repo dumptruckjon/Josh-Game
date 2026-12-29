@@ -1606,7 +1606,7 @@ test("the hammer's ECHO: each rule catches the case only it can see, and a delib
     // WIN AFTER A BEAT: Again appears with no recent tap to echo
     await open("echo-win-after");
     await tap(await at("#screen-echo-win-after .choice"));
-    assert.deepEqual(await log(), ["answer"], "fixture: the last answer is in; the win waits for its beat");
+    assert.deepEqual(await log(), ["answer", "goodCue"], "fixture: the last answer is in, and heard; the win waits for its beat");
     await wait(650);
     assert.equal(await p.evaluate(() => document.getElementById("screen-echo-win-after").dataset.won), "1", "fixture: the beat is over and the game is won");
     await log();
@@ -1741,7 +1741,7 @@ test("an ANSWERED round is over: api.nextRound closes its board, and the next ro
     // ROUND 3 wins the game after a beat: recorded at the tap
     await wait(400);
     await tap(await at("A"));
-    assert.deepEqual(await log(), ["answer"], "fixture: the last answer is in, and the win waits for its beat");
+    assert.deepEqual(await log(), ["answer", "goodCue"], "the last answer is in: it rings at the tap, and the party (its jingle too) waits for the beat");
     assert.equal(await p.evaluate(() => localStorage.getItem("josh-won-ro-game")), "1",
       "a win after a beat is RECORDED at the tap — he earned it, and keeps the sticker even if he never sees the party");
     assert.deepEqual(await state(), { closed: true, flags: 0, won: false }, "…the board is closed through the beat, and the party has not started");
