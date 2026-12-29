@@ -187,12 +187,17 @@ async function refusedFiles(page) {
 // give it to, and Playwright says "Response has been disposed". One suite knew that and its sibling
 // did not, so every test passed and the file went red (2026-12). The ONE way to do it; site.test.js
 // lets no test fetch a routed file by itself.
+const CUT = /ECONNRESET|ECONNREFUSED|EPIPE|socket hang up/;
 function rewriteServed(ctx, which, change) {
   return ctx.route(which, async (route) => {
     try {
-      const res = await route.fetch();
+      // (a connection cut on the way is asked once more, as the page's own would be; cut again, the page is told so)
+      const res = await route.fetch().catch((e) => { if (!CUT.test(String(e))) throw e; return route.fetch(); });
       await route.fulfill({ response: res, body: change(await res.text(), route.request().url()) });
-    } catch (e) { if (!/disposed|closed/i.test(String(e))) throw e; }
+    } catch (e) {
+      if (CUT.test(String(e))) return route.abort("connectionreset").catch(() => {});
+      if (!/disposed|closed/i.test(String(e))) throw e;
+    }
   });
 }
 

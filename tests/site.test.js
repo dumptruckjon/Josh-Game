@@ -4661,7 +4661,15 @@ test("a file rewritten for a page that has gone is nobody's failure, and there i
   assert.deepEqual(await play({}), ["css@u"], "the changed file reaches the page");
   assert.deepEqual(await play({ text: "apiResponse.text: Response has been disposed" }), [], "a page that went away while it was read");
   assert.deepEqual(await play({ fulfill: "route.fulfill: Target page, context or browser has been closed" }), [], "…or while it was being handed over");
-  await assert.rejects(play({ fetch: "connect ECONNREFUSED" }), /ECONNREFUSED/, "a file that could not be fetched is still told");
+  await assert.rejects(play({ fetch: "no such protocol" }), /no such protocol/, "any other trouble is still told");
+  // a connection cut on the way: asked for once more; cut again, the PAGE is told, and its test fails there
+  for (const [cuts, want] of [[1, ["css@u"]], [2, ["abort connectionreset"]]]) {
+    let run, asked = 0; const out = [];
+    await H.rewriteServed({ route: async (which, fn) => { run = fn; } }, /x/, (body, url) => body + "@" + url);
+    await run({ request: () => ({ url: () => "u" }), fetch: async () => { if (asked++ < cuts) throw new Error("route.fetch: read ECONNRESET"); return { text: async () => "css" }; },
+      fulfill: async (o) => { out.push(o.body); }, abort: async (why) => { out.push("abort " + why); } });
+    assert.deepEqual([out, asked], [want, 2], "cut " + cuts + " time(s)");
+  }
   const own = fs.readdirSync(path.join(root, "tests")).filter((f) => /\.test\.js$/.test(f))
     .filter((f) => /\b(route|r)\.fetch\(/.test(read("tests/" + f).split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n")));
   assert.deepEqual(own, [], "these fetch a routed file by themselves; use rewriteServed (helpers.js)");
