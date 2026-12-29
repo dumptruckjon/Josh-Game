@@ -501,6 +501,8 @@ body.td-mode #screens { padding: 0; }
    map at 320). */
 .td-nextwave--split { line-height: 1.12; }
 .td-nextwave--split .td-nextwave__left { display: block; }
+/* (a toy's picture has room left and right of it: without this the sign is wider than the words need, and lies on the road) */
+.td-nextwave .td-pic { margin: -0.3em -0.26em; }
 .td-nextwave--left { left: 8px; transform: none; }
 .td-nextwave--right { left: auto; right: 8px; transform: none; }
 
@@ -661,6 +663,8 @@ body.td-mode #screens { padding: 0; }
   .td-abils { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .td-abil { width: auto; min-width: 44px; max-width: 60px; justify-self: center; }
 }
+/* (two lines with a coin in them are a little taller, in a wide font) */
+@media (orientation: portrait) and (min-width: 375px) { .td-call { min-height: 60px; } }
 /* Small portrait phones: keep the top bar on ONE line too (it wrapped to two at
    320px, costing another 23px of battlefield). Still above the adult 44px
    floor — this is Jon's space, not Josh's. */
