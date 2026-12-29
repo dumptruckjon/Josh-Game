@@ -11,6 +11,7 @@
   // The ONE owner of "what is this SPOT_POOL picture called" (hl-content.js), so
   // every game that speaks or labels one says the same word.
   const spotName = (e) => (HL.SPOT_NAMES && HL.SPOT_NAMES[e]) || e;
+  const beast = (who) => (HL.ZODIAC.find((z) => z.name === who) || {}).emoji || ""; // 马 → 🐴, for its voice
 
   function reg(cat, def) {
     def.hl = true;
@@ -67,7 +68,7 @@
             if (!ch.correct) { api.tryAgain(b); return; }
             const hid = row.querySelector(".hl-lineupcell--hid");
             if (hid) { hid.innerHTML = ""; hid.appendChild(Art.animal(ch.name)); hid.classList.remove("hl-lineupcell--hid"); hid.classList.add("pop"); }
-            api.say("是" + ch.name + "！被您找出来了！");
+            api.says(beast(ch.name), "是" + ch.name + "！被您找出来了！");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "谁都藏不住，好记性！" });
             else { api.roundWin(); api.nextRound(newRound, 800); }
@@ -265,7 +266,7 @@
             if (!ch.correct) { api.tryAgain(b); return; }
             const blank = row.querySelector(".hl-runtile--blank");
             if (blank) { blank.textContent = ""; blank.append(...Art.named(Art.animal(r.answer), r.answer)); blank.classList.remove("hl-runtile--blank"); blank.classList.add("pop"); }
-            api.say("对！是" + r.answer + "！");
+            api.says(beast(r.answer), "对！是" + r.answer + "！");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "十二生肖烂熟于心！" });
             else { api.roundWin(); api.nextRound(newRound); }

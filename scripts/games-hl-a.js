@@ -597,7 +597,7 @@
           const a = open; open = null;
           if (a.dataset.tile === b.dataset.tile) {
             a.classList.add("hl-card--done"); b.classList.add("hl-card--done");
-            api.say("配上了！是" + z.name + "！");
+            api.says(z.emoji, "配上了！是" + z.name + "！");
             matched += 1;
             syncFlags();
             if (matched >= PAIRS) api.win({ say: "全部配对成功！" });

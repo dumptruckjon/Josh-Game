@@ -308,7 +308,7 @@
           made[name] = c.createBuffer(1, wave.length, lib.RATE);
           made[name].getChannelData(0).set(wave);
         }
-        const n = c.createBufferSource(), g = c.createGain(), rate = opts.freq && one.freq ? opts.freq / one.freq : 1, t = c.currentTime + 0.01;
+        const n = c.createBufferSource(), g = c.createGain(), rate = opts.freq && one.freq ? opts.freq / one.freq : opts.rate || 1, t = c.currentTime + 0.01;
         n.buffer = made[name];
         n.playbackRate.value = rate;
         g.gain.value = 0.6 * (opts.gain === undefined ? 1 : opts.gain);
@@ -323,6 +323,17 @@
       if (c.state === "suspended" && c.resume) c.resume().then(go).catch(() => {});
       else go();
     } catch (e) { /* ignore */ }
+  }
+  // An animal (or a car, a drum) answers in its own voice (sounds.js SAYS), and whoever asked
+  // is told how long to wait before the words about it: the moo first, then "The cow…".
+  // `young`: a baby is the same voice, higher and quicker. 0 when there is nothing to wait
+  // for (a turtle, or the sound is off), so nobody is ever kept waiting in silence.
+  function says(pic, opts) {
+    const lib = global.JoshSounds, name = lib && lib.says ? lib.says(pic) : "";
+    if (!name) return 0;
+    const rate = opts && opts.young && name !== "cheep" ? 1.45 : 1, always = !!(opts && opts.always);
+    global.JoshAudio.play(name, { rate, always, gain: opts && opts.gain });
+    return muted && !always ? 0 : Math.round(Math.max(420, Math.min(1000, 850 * lib.SOUNDS[name].sec / rate)));
   }
   // Warm the audio context on the first user gesture so the first note isn't the
   // one that "spends" the resume. Best-effort, safe to call repeatedly.
@@ -349,5 +360,5 @@
   // A soft, low knock of wood: "hmm, try another" (never a harsh buzzer).
   function bumpCue() { cue([{ name: "boop", opts: { gain: 0.8 } }]); }
 
-  global.JoshAudio = { isMuted, setMuted, toggle, say, lineKey, tone, noise, play, asked, unlock, winCue, goodCue, bumpCue, KEY };
+  global.JoshAudio = { isMuted, setMuted, toggle, say, lineKey, tone, noise, play, says, asked, unlock, winCue, goodCue, bumpCue, KEY };
 })(typeof window !== "undefined" ? window : globalThis);

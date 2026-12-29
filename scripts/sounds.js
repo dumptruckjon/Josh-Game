@@ -248,6 +248,19 @@
     neigh: { sec: 1.6, vol: 0.7, make(b) { voice(b, { dur: 1.5, f: [620, 980, 1040, 900, 1020, 860, 960, 780, 880, 700, 790, 610, 660, 500, 420, 340], mouth: [[[900, 1300, 1200, 1000, 700], 3, 1], [[2500, 2700, 2300, 1900], 5, 0.6]], breath: 0.16, rough: 0.3, roughHz: 12, attack: 0.04, release: 0.35, seed: 419 }); } },
     buzz: { sec: 1.2, vol: 0.5, make(b) { voice(b, { dur: 1.1, f: [196, 232, 250, 238, 262, 244, 214, 190], mouth: [[[700, 1000, 1200, 900], 1.5, 1], [2600, 2, 0.6]], rough: 0.25, roughHz: 31, attack: 0.1, release: 0.3, breath: 0.05, seed: 421 }); } },
     squawk: { sec: 0.85, vol: 0.65, make(b) { [0, 0.4].forEach((at, k) => voice(b, { at, dur: 0.32, f: [330, 430, 410, 300], mouth: [[[800, 1200, 1000], 4, 1], [2500, 5, 0.7]], rough: 0.6, roughHz: 71, breath: 0.1, attack: 0.02, release: 0.1, seed: 431 + k })); } }, // a penguin
+    cheep: { sec: 0.7, vol: 0.5, make(b) { [[0, 1], [0.2, 1.08], [0.44, 0.94]].forEach(([at, k]) => note(b, { at, f: 2500 * k, to: 3900 * k, bend: 0.035, attack: 0.006, dur: 0.11, decay: 0.05, harm: [0.18], wob: 0.02, wobHz: 45 })); } }, // a chick: peep, peep, peep
+    cluck: { sec: 1.15, vol: 0.65, make(b) { // a hen: bok bok bok, b'GAWK
+      [[0, 0.09, [340, 420, 330]], [0.2, 0.09, [350, 430, 330]], [0.4, 0.09, [340, 420, 320]], [0.6, 0.42, [390, 620, 830, 800, 640, 430]]].forEach(([at, dur, f], k) => voice(b, { at, dur, f, mouth: [[k < 3 ? [780, 1050, 760] : [850, 1300, 1700, 1500, 950], 4, 1], [2700, 5, 0.5]], rough: k < 3 ? 0.15 : 0.45, roughHz: 63, breath: 0.08, attack: 0.008, release: k < 3 ? 0.04 : 0.16, a: k < 3 ? 0.75 : 1, seed: 437 + k }));
+    } },
+    hoot: { sec: 1.8, vol: 0.75, make(b) { // an owl: hoo, hoo-hoo, hooo (nearly one clean note, with a little air in it)
+      [[0, 0.3, 1], [0.5, 0.15, 1.05], [0.69, 0.27, 1.03], [1.1, 0.6, 0.96]].forEach(([at, dur, k], n) => {
+        note(b, { at, f: 318 * k, to: 366 * k, bend: 0.12, attack: 0.03, dur, decay: dur * 0.7, harm: [0.2, 0.07, 0.03], a: n === 1 ? 0.75 : 1 });
+        hiss(b, { at, f: 760, q: 1.2, dur: dur * 0.8, swell: true, a: 0.09, seed: 443 + n });
+      });
+    } },
+    hiss: { sec: 1.2, vol: 0.45, make(b) { hiss(b, { f: 4200, to: 6400, q: 1.1, dur: 0.95, attack: 0.05, decay: 0.7, a: 1, seed: 449 }); [0, 0.05, 0.1, 0.15].forEach((at, k) => hiss(b, { at: 0.98 + at, f: 5200, q: 1.4, decay: 0.009, a: 0.55 - k * 0.09, seed: 453 + k })); } }, // a snake: ssssss
+    kee: { sec: 1.25, vol: 0.55, make(b) { [[0, 1.05, 0.1], [0.16, 1.1, 0.1], [0.34, 1.2, 0.17], [0.56, 1.14, 0.16], [0.76, 1.05, 0.15], [0.95, 0.94, 0.2]].forEach(([at, k, dur], n) => note(b, { at, f: 2700 * k, to: 1950 * k, bend: dur * 1.4, attack: 0.008, dur, decay: 0.12, harm: [0.3, 0.1], a: n < 2 ? 0.7 : 1, wob: 0.015, wobHz: 38 })); } }, // an eagle (it really is a high little voice)
+    arf: { sec: 1.1, vol: 0.75, make(b) { [0, 0.36, 0.72].forEach((at, k) => voice(b, { at, dur: 0.25, f: [190, 285, 300, 220], mouth: [[[520, 760, 700, 520], 3, 1], [[1250, 1500, 1300], 4, 0.65], [2500, 5, 0.25]], rough: 0.7, roughHz: 54, breath: 0.16, attack: 0.02, release: 0.09, a: 1 - k * 0.08, seed: 461 + k })); } }, // a seal
     vroom: { sec: 1.4, vol: 0.8, make(b) { voice(b, { dur: 1.3, f: [62, 104, 150, 176, 128, 172, 214, 236], mouth: [[[320, 480, 640, 700, 560, 720, 900, 980], 2, 1], [[1100, 1500, 1900, 2100], 3, 0.6]], rough: 0.35, roughHz: 34, breath: 0.12, attack: 0.05, release: 0.35, seed: 323 }); } }, // a big engine, changing up
     siren: { sec: 1.3, vol: 0.5, make(b) { [[0, 880], [0.3, 659.25], [0.6, 880], [0.9, 659.25]].forEach(([at, f], k) => note(b, { at, f: k % 2 ? 880 : 659.25, to: f, bend: 0.05, attack: 0.01, dur: 0.31, decay: 2, harm: [0.35, 0.3, 0.12, 0.1] })); } }, // wee-woo
     horn: { sec: 0.95, vol: 0.7, make(b) { [155.56, 196, 233.08].forEach((f, k) => note(b, { f: f * 0.97, to: f, bend: 0.08, attack: 0.03, dur: 0.85, decay: 3, a: 0.4 - k * 0.05, harm: [0.95, 0.85, 0.7, 0.5, 0.35, 0.22, 0.14] })); } }, // a big truck, a ship
@@ -276,7 +289,24 @@
     return b;
   }
 
-  const api = { RATE, SOUNDS, render };
+  // ---- What a thing SAYS, by its picture: the one list, for every game in which an animal
+  // is found, hatched or sorted, and for his flash cards (JoshAudio.says). One that is not
+  // here says nothing, and that is true too: a turtle, a snail, a giraffe, a fish. A few are
+  // what it is heard DOING: a bunny hops, a panda munches, a beaver slaps the water.
+  const SAYS = {
+    "🐶": "woof", "🐕": "woof", "🐱": "meow", "🐈": "meow", "🐮": "moo", "🐄": "moo", "🐂": "moo", "🐷": "oink", "🐖": "oink", "🐑": "baa", "🐏": "baa", "🐐": "baa", "🐴": "neigh", "🐎": "neigh", "🦄": "neigh",
+    "🐣": "cheep", "🐤": "cheep", "🐥": "cheep", "🐔": "cluck", "🐓": "cluck", "🐦": "tweet", "🦆": "quack", "🦉": "hoot", "🦅": "kee", "🐧": "squawk", "🦜": "squawk",
+    "🐻": "growl", "🐻‍❄️": "growl", "🦬": "growl", "🐊": "growl", "🦁": "roar", "🐯": "roar", "🐅": "roar", "🐲": "roar", "🐉": "roar", "🦖": "roar", "🦕": "roar",
+    "🐭": "squeak", "🐀": "squeak", "🐁": "squeak", "🦇": "squeak", "🐿️": "squeak", "🦦": "squeak", "🦊": "yip", "🐸": "ribbit", "🐍": "hiss", "🐵": "ooh", "🐒": "ooh", "🦍": "ooh", "🐘": "trumpet", "🦣": "trumpet", "🐝": "buzz", "🦭": "arf", "🦙": "hum",
+    "🐰": "boing", "🐇": "boing", "🦘": "boing", "🐼": "munch", "🦫": "splash", "🐳": "splash", "🐋": "splash", "🐬": "splash",
+    "🚗": "honk", "🚕": "honk", "🚙": "honk", "🚌": "honk", "🚛": "horn", "🚚": "horn", "🚢": "horn", "🏎️": "vroom", "🏍️": "vroom", "🛵": "vroom", "🚤": "vroom", "🚜": "chug", "🚒": "siren", "🚓": "siren", "🚑": "siren", "🚂": "toot", "🚞": "toot", "🚅": "whoosh", "✈️": "whoosh", "🛩️": "whoosh", "🛫": "whoosh", "🚀": "blastoff",
+    "🥁": "drum", "🔔": "bell", "🎸": "string", "🤖": "robot", "👶": "giggle", "🎆": "firework", "🌊": "splash", "🚪": "knock", "🔨": "knock", "⏰": "bell", "⛲": "splash", "🪄": "twinkle",
+  };
+  const bare = (pic) => String(pic).replace(/\uFE0F/g, ""), BARE = {}; // (written with or without its VS16)
+  for (const pic of Object.keys(SAYS)) BARE[bare(pic)] = SAYS[pic];
+  const says = (pic) => BARE[bare(pic)] || "";
+
+  const api = { RATE, SOUNDS, SAYS, says, render };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else global.JoshSounds = api;
 })(typeof window !== "undefined" ? window : globalThis);

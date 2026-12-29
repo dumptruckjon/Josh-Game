@@ -79,8 +79,9 @@
             api.tickPlay();
             opens += 1;
             // A few peekaboos (not a timer) earns the sticker — kept low for short bursts.
-            if (opens === 4 && !won) { won = true; api.win({ say: "Peekaboo! You found everyone!" }); }
-            else { api.roundWin(); api.say(who.name); }
+            const party = opens === 4 && !won;
+            api.says(who.emoji || "", () => { if (open && !party) api.say(who.name); }); // who is it? (a cat says so itself)
+            if (party) { won = true; api.win({ say: "Peekaboo! You found everyone!" }); } else api.roundWin();
           } else {
             cell.classList.remove("peek--open"); api.fx("knock", { gain: 0.5 });
           }
@@ -757,7 +758,7 @@
         egg.classList.remove("egg--wobble"); void egg.offsetWidth; egg.classList.add("egg--wobble");
         if (taps >= 4) {
           // still looking at who came out: say hello again, then a new egg
-          if (now() - since < LOOK_MS) { api.say("Hello, little " + baby.name + "!"); return; }
+          if (now() - since < LOOK_MS) { api.says(baby.emoji, "Hello, little " + baby.name + "!", { young: true }); return; }
           const was = baby;
           lay(); baby = was; // so the next bag does not open with the same one
           api.say("A new egg!");
@@ -771,7 +772,8 @@
         egg.setAttribute("aria-label", "a baby " + baby.name + " in its shell");
         api.setPrompt("Tap again for a new egg!", ["👋", "👆", "🥚"]);
         const hello = "It's " + L.article(baby.name) + " " + baby.name + "! Hello, little one!";
-        if (!won) { won = true; api.win({ say: hello }); } else api.roundWin({ say: hello });
+        api.says(baby.emoji, won ? hello : null, { young: true }); // its first word, in a little voice
+        if (!won) { won = true; api.win({ say: hello }); } else api.roundWin();
       });
       lay();
     },

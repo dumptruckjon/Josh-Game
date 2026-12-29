@@ -175,7 +175,18 @@
 
   // ---- Sound: through JoshAudio only, and only while the picture is up ---------
   function audioOK() { const a = global.JoshAudio; return !!a && !a.isMuted(); }
-  function say(text) { if (audioOK() && text) global.JoshAudio.say(text); }
+  function say(text) { telling += 1; if (audioOK() && text) global.JoshAudio.say(text); }
+  // What he tapped answers first (a dog woofs, a fire engine wails), and then its name.
+  // Tapping on to the next thing drops the words that were still to come, or they would
+  // pile up behind his finger. Gives back how long the words will wait.
+  let telling = 0;
+  function tell(kind, text) {
+    const wait = audioOK() && playVisible() && global.JoshAudio.says && D.KINDS[kind] ? global.JoshAudio.says(D.KINDS[kind].art, { gain: 0.8 }) : 0;
+    if (!wait) { say(text); return 0; }
+    const mine = telling += 1;
+    later(() => { if (mine === telling && playVisible()) say(text); }, wait);
+    return wait;
+  }
   function fx(name, opts) { if (audioOK() && playVisible() && global.JoshAudio.play) global.JoshAudio.play(name, opts); }
   function cue(name) { const a = global.JoshAudio; if (a && a[name] && playVisible()) a[name](); }
 
@@ -771,7 +782,7 @@
     if (it.kind !== "buddy") {
       const s = D.KINDS[it.kind].say;
       const art = global.JoshLogic && global.JoshLogic.article ? global.JoshLogic.article(s) : "a";
-      say(D.SAY.that(art + " " + s));
+      tell(it.kind, D.SAY.that(art + " " + s));
     }
   }
   function bounce(el, cls) {
@@ -814,17 +825,18 @@
       bounce(run.cards[li], "seek-card--pop");
       cue("goodCue");
       fx(it.role === "buddy" ? "twinkle" : "pop", { gain: 0.8 });
+      let wait = 0;
       if (it.role === "buddy") say(D.SAY.buddy(buddyName()));
-      else if (e.n > 1) say(e.done ? D.SAY.foundAll(e.n, D.KINDS[e.kind].many) : NUM[e.got] || "");
-      else if (from) say(D.SAY.popped(D.KINDS[e.kind].say, from));
-      else say(D.SAY.found(D.KINDS[e.kind].say));
+      else if (e.n > 1) wait = tell(e.kind, e.done ? D.SAY.foundAll(e.n, D.KINDS[e.kind].many) : NUM[e.got] || "");
+      else if (from) wait = tell(e.kind, D.SAY.popped(D.KINDS[e.kind].say, from));
+      else wait = tell(e.kind, D.SAY.found(D.KINDS[e.kind].say));
       saveRun();
       if (run.story) {
         for (let k = 0; k < run.list.length; k++) paintCard(k);
         paintStory();
-        if (e.done && !run.list.every((x) => x.done)) later(() => { if (playVisible() && run) say(storyLine(false)); }, 1100);
+        if (e.done && !run.list.every((x) => x.done)) later(() => { if (playVisible() && run) say(storyLine(false)); }, Math.max(1100, wait + 200));
       }
-      if (run.list.every((x) => x.done)) later(() => showWin(false), 900);
+      if (run.list.every((x) => x.done)) later(() => showWin(false), Math.max(900, wait + 200));
     }
   }
 

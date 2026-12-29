@@ -700,7 +700,7 @@
           }, [ch.a]);
           b.addEventListener("click", () => {
             if (!ch.correct) { api.tryAgain(b); return; }
-            api.say("The " + r.item.name + " made those tracks!");
+            api.says(ch.a, "The " + r.item.name + " made those tracks!");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "You're a great tracker!" });
             else { api.roundWin(); api.nextRound(newRound); }

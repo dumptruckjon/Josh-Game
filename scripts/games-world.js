@@ -35,8 +35,7 @@
             });
             b.addEventListener("click", () => {
               if (!ch.correct) { api.tryAgain(b); api.say(cap(ch.item.name) + "? " + cfg.notHere); return; }
-              api.say(ch.item.fact);
-              if (ch.item.zh) api.say(ch.item.zh, { lang: "zh-CN" });
+              api.says(ch.item.e, () => { api.say(ch.item.fact); if (ch.item.zh) api.say(ch.item.zh, { lang: "zh-CN" }); });
               round += 1;
               if (round >= ROUNDS) api.win({ say: cfg.done }); else { api.roundWin(); api.nextRound(newRound, 1400); }
             });
@@ -115,8 +114,8 @@
           // pin has no picture, so a found pin was an empty green box)
           const mark = cfg.marker || (item && item.e);
           if (mark) { b.appendChild(api.el("span", { class: "map__marker" + (cfg.marker ? "" : " map__marker--home"), aria: { hidden: "true" } }, [mark])); }
-          api.say(z === target ? cfg.found(z, item) : cfg.alsoFound(z, item, target));
-          if (z.zh) api.say(z.zh, { lang: "zh-CN" });
+          const words = z === target ? cfg.found(z, item) : cfg.alsoFound(z, item, target);
+          api.says(item ? item.e : "", () => { api.say(words); if (z.zh) api.say(z.zh, { lang: "zh-CN" }); }); // (on Animal Safari it says hello from home)
           round += 1;
           if (round >= ROUNDS) api.win({ say: cfg.done }); else { api.roundWin(); api.nextRound(newRound, 1200); }
         });

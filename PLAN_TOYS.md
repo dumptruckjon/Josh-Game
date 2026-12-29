@@ -864,3 +864,17 @@ To add a game: write its line in `tools/tile-sheets.py`, put its id in the same 
 `TILES` (toys.js), and run `python3 tools/tile-art.py bits --out /tmp/bits` (and
 `python3 tools/hole-art.py hbits --out /tmp/bits`), then
 `python3 tools/tile-art.py shelves --bits /tmp/bits --fonts DIR --maps DIR --out assets/toys`.
+
+Part 53, animals answer:
+
+- The owl he finds hoots, the snake hisses, the eagle cries; the hatched chick peeps. **One list says what each thing sounds like, by its
+  picture** (`SAYS` in `scripts/sounds.js`), and `api.says(picture, words)` plays it first and says the words after it. The next question
+  and the party wait for both; with the sound off nobody waits. A turtle says nothing, because it does not.
+- Where: Hi Animals, Who Says Moo, Hatch the Egg, Mama & Baby (the baby calls in a little voice, its mama answers), Whose Tracks, Whose
+  Home, Who Eats This, both Washington and safari games, the sorters, the curtain, Peekaboo, and Grandma's zodiac games.
+- **Seek & Find**: anything he taps answers before its name (a bark, a siren, a train). Tapping on drops the words still to come.
+- **Word Cards**: the card is turned, the word is said, and then the dog barks. A Chinese card does it only when its picture is what the
+  character means (大 is drawn as an elephant, and does not trumpet).
+- Six new voices: chick, hen, owl, snake, eagle, seal.
+- **Read & Zap read the word out loud before he could.** The voice says it now when he has it right, and to help after two misses. (All
+  240 games' spoken questions were compared with their written answers; it was the only one.)

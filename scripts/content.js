@@ -116,22 +116,22 @@
 
     // ---- "Say hi to the animals" toy ----
     // In the order of the pictures in tools/toy-art.py's `hello` (toys-logic.test.js): each looks at him, then waves.
-    // voice: what it really sounds like (scripts/sounds.js); a turtle says nothing
+    // (what each really sounds like is in scripts/sounds.js, SAYS; a turtle says nothing)
     ANIMALS: [
-      { emoji: "🐶", name: "Dog", voice: "woof", hi: "Woof woof!" },
-      { emoji: "🐱", name: "Cat", voice: "meow", hi: "Meow!" },
-      { emoji: "🐰", name: "Bunny", voice: "boing", hi: "Boing boing!" },
-      { emoji: "🐻", name: "Bear", voice: "growl", hi: "Growl!" },
-      { emoji: "🦁", name: "Lion", voice: "roar", hi: "Roar!" },
-      { emoji: "🐸", name: "Frog", voice: "ribbit", hi: "Ribbit!" },
-      { emoji: "🐷", name: "Pig", voice: "oink", hi: "Oink oink!" },
-      { emoji: "🐵", name: "Monkey", voice: "ooh", hi: "Ooh ooh, ah ah!" },
-      { emoji: "🐘", name: "Elephant", voice: "trumpet", hi: "Toot toot!" },
-      { emoji: "🦊", name: "Fox", voice: "yip", hi: "Yip yip!" },
-      { emoji: "🐧", name: "Penguin", voice: "squawk", hi: "Honk honk!" },
-      { emoji: "🦄", name: "Unicorn", voice: "neigh", hi: "Neigh!" },
+      { emoji: "🐶", name: "Dog", hi: "Woof woof!" },
+      { emoji: "🐱", name: "Cat", hi: "Meow!" },
+      { emoji: "🐰", name: "Bunny", hi: "Boing boing!" },
+      { emoji: "🐻", name: "Bear", hi: "Growl!" },
+      { emoji: "🦁", name: "Lion", hi: "Roar!" },
+      { emoji: "🐸", name: "Frog", hi: "Ribbit!" },
+      { emoji: "🐷", name: "Pig", hi: "Oink oink!" },
+      { emoji: "🐵", name: "Monkey", hi: "Ooh ooh, ah ah!" },
+      { emoji: "🐘", name: "Elephant", hi: "Toot toot!" },
+      { emoji: "🦊", name: "Fox", hi: "Yip yip!" },
+      { emoji: "🐧", name: "Penguin", hi: "Honk honk!" },
+      { emoji: "🦄", name: "Unicorn", hi: "Neigh!" },
       { emoji: "🐢", name: "Turtle", hi: "Slow and steady!" },
-      { emoji: "🐝", name: "Bee", voice: "buzz", hi: "Buzz buzz!" },
+      { emoji: "🐝", name: "Bee", hi: "Buzz buzz!" },
     ],
 
     // ---- Count & Feed (math [M], counting 1-10) ----

@@ -173,7 +173,7 @@
     // last letter of a word he spelled was never drawn at all). They all end a
     // round here now, and while the board is closed the answer he tapped wears a
     // green ring (`is-right`, main.css).
-    let closedBoard = null, pending = null, pendingTimer = 0, winDue = false, recorded = false, firstWin = false, answered = null;
+    let closedBoard = null, talking = 0, pending = null, pendingTimer = 0, winDue = false, recorded = false, firstWin = false, answered = null;
     function closeBoard() {
       closedBoard = new WeakSet();
       for (const n of stage.querySelectorAll("*")) closedBoard.add(n);
@@ -203,7 +203,8 @@
       // a hidden screen keeps the round's end for when the child comes back
       // (`pace` is 1. Only a test that plays all 260 games to the end turns it
       // down, so the walk does not spend its time looking at answers.)
-      pendingTimer = live() ? setTimeout(runPending, ms * global.JoshFramework.pace) : 0;
+      // (…and never before an animal has been heard, and the words about it said)
+      pendingTimer = live() ? setTimeout(runPending, Math.max(ms * global.JoshFramework.pace, talking - clock() + 20)) : 0;
     }
     function record() {
       if (recorded) return;
@@ -247,7 +248,7 @@
         return;
       }
       answered = stage.contains(t) ? t.closest("[data-correct]") : null; // read before the game's own handler moves the flag on
-      rightTap = answered || (stage.contains(t) && t.closest("[data-toy]")) ? heard : -1;
+      rightTap = answered || (stage.contains(t) && t.closest("[data-toy]")) ? heard : -1; askedAt = asks;
       if (key !== finished) finished = null; // he has played on (rule 2)
       lastTap = { key, at, known: onScreen() };
     }, true);
@@ -256,7 +257,7 @@
     // a game has a sound for it, that is what he hears; where it has none he hears a soft
     // xylophone note, and the next one is a note higher, so finding all six is a little tune
     // that the round's own "yes!" finishes. A finger that writes says so with "josh-step".
-    let heard = 0, rightTap = -1, steps = 0;
+    let heard = 0, rightTap = -1, steps = 0, asks = 0, askedAt = 0;
     const NOTES = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51];
     const note = (k) => NOTES[k < NOTES.length ? k : NOTES.length - 1 - (k - NOTES.length + 1) % 2];
     const step = () => { cue(() => A.play && A.play("chime", { freq: note(steps), gain: 0.42 })); steps += 1; };
@@ -264,6 +265,7 @@
       const was = rightTap; rightTap = -1;
       if (was < 0) return;
       if (was === heard) step(); else steps += 1;
+      if (asks !== askedAt) steps = 0; // (the tap that brought the next question is no step of ITS tune)
     });
     stage.addEventListener("josh-step", step);
     // what the child could SEE when he tapped (rule 3): an element with no box
@@ -296,7 +298,7 @@
     const cue = (fn) => { try { if (live()) fn(); } catch (e) { /* ignore */ } };
     function speak() { sayLive(currentPrompt); }
     const timers = new Set();
-    function clearTimers() { for (const id of timers) clearTimeout(id); timers.clear(); }
+    function clearTimers() { for (const id of timers) clearTimeout(id); timers.clear(); talking = 0; }
 
     // A#2: an optional reactive buddy. A game opts in with api.mascot() (idempotent
     // — reuses the same character across rounds) and the shared win/roundWin/
@@ -356,7 +358,7 @@
       // question twice in two wordings.
       setPrompt(text, icons, spoken) {
         finished = null; // a new round has begun, so the finished one is gone (echo rule 2)
-        steps = 0; // …and its little tune starts low again
+        steps = 0; asks += 1; // …and its little tune starts low again
         if (mascotEl) mascotEl.classList.remove("mascot--cheer", "mascot--wiggle"); // his arms come down for the next question
         currentPrompt = spoken || text || "";
         promptText.textContent = text || "";
@@ -393,6 +395,19 @@
       // INSTRUMENT he taps himself (a drum, a bell): that plays even then, as it always has.
       fx: (name, opts) => { heard += 1; cue(() => { if (A.play) A.play(name, opts); }); },
       play: (name, opts) => { heard += 1; cue(() => { if (A.play) A.play(name, Object.assign({}, opts, { always: true })); }); },
+      // IT ANSWERS: what an animal (or a car, a drum) really says, by its picture
+      // (scripts/sounds.js SAYS), and then the words about it (a line, or what to do then).
+      // The round's end and the party wait for both. One that says nothing, and any of
+      // them with the sound off: the words at once.
+      says(pic, words, opts) {
+        const then = () => { if (typeof words === "function") words(); else if (words) sayLive(words); };
+        let wait = 0;
+        cue(() => { wait = A.says ? A.says(pic, opts) * global.JoshFramework.pace : 0; });
+        if (!wait) { then(); return; }
+        heard += 1;
+        talking = clock() + wait;
+        api.later(then, wait);
+      },
       speak,
       // a setTimeout that is auto-cleared when the screen hides or restarts —
       // use for stagger/animation timers so a hidden game can never mutate or
@@ -459,13 +474,13 @@
         // RECORDED now — he earned it at the tap, and keeps the sticker even if
         // he walks away inside the beat — celebrated when the beat is over (or
         // the moment he comes back). The board is closed meanwhile.
-        if (opts && opts.after) {
+        if ((opts && opts.after) || talking > clock()) {
           if (winDue) return;
           const rest = Object.assign({}, opts);
           delete rest.after;
           yes(); // (the jingle waits for the beat; the tap that won it does not)
           record();
-          api.nextRound(() => api.win(rest), opts.after);
+          api.nextRound(() => api.win(rest), (opts && opts.after) || 0);
           winDue = true;
           return;
         }
@@ -612,7 +627,7 @@
     screen.__started = false;
     // Back on the game with a round still waiting to end → end it now (its beat
     // is long over); otherwise say the question again.
-    screen.__onShow = () => { if (pending) runPending(); else speak(); if (screen.dataset.won) fitWin(); fitBuddy(); };
+    screen.__onShow = () => { if (pending) runPending(); else if (talking <= clock()) speak(); /* (something is answering, and the question comes after it) */ if (screen.dataset.won) fitWin(); fitBuddy(); };
     // Navigation kills the game's timers (audit) — and PAUSES a round's end: the
     // answered board stays closed and the next round waits for the child.
     screen.__onHide = () => { clearTimers(); dropSticker(); clearTimeout(pendingTimer); pendingTimer = 0; };

@@ -528,8 +528,12 @@
 
       function newRound() {
         const r = api.fresh(() => L.makeWordPicture(api.C.CVC_WORDS), (x) => x.word);
-        api.setPrompt("Read the word — tap its picture!", ["👀", "🔤", "👆"], "Read the word — tap its picture!" + " " + (r.word));
+        // HE reads it: the voice says what to do and never the word (it used to read it
+        // out, and then there was nothing left to read). It says the word when he has it
+        // right, and to help him after two misses.
+        api.setPrompt("Read the word — tap its picture!", ["👀", "🔤", "👆"]);
         api.speak();
+        let misses = 0;
         word.textContent = r.word;
         choices.innerHTML = "";
         r.choices.forEach((ch) => {
@@ -540,9 +544,10 @@
           b.addEventListener("click", () => {
             if (ch.correct) {
               b.classList.add("readzap__hit");
+              api.says(ch.emoji, r.word + "!");
               round += 1;
               if (round >= ROUNDS) api.win({ say: "You read it! Zap!" }); else { api.roundWin(); api.nextRound(newRound); }
-            } else api.tryAgain(b);
+            } else { api.tryAgain(b); misses += 1; if (misses >= 2) api.say(r.word); }
           });
           choices.appendChild(b);
         });

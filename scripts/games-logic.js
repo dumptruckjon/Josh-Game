@@ -1305,7 +1305,7 @@
           b.addEventListener("click", () => {
             if (!ch.correct) { api.tryAgain(b); return; }
             up(3); api.fx("whoosh");
-            api.say((step <= 1 ? "You knew from just a peek! It's " : "Yes! It's ") + r.answer.name + "!");
+            api.says(ch.emoji, (step <= 1 ? "You knew from just a peek! It's " : "Yes! It's ") + r.answer.name + "!");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "You're a great guesser!" }); else { api.roundWin(); api.nextRound(newRound, 500); }
           });

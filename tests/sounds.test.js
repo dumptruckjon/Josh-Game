@@ -224,13 +224,16 @@ test("every name a script asks for is a sound, and every sound is asked for by o
     for (const m of src.matchAll(/(?:\bapi\.fx|\bapi\.play|[^.\w]fx|JoshAudio\.play|\bA\.play)\(\s*"([^"]+)"/g)) { calls += 1; assert.ok(L.SOUNDS[m[1]], `${f} asks for "${m[1]}", which is no sound (he would hear a plain beep)`); }
   }
   // …and a name kept in a table: which sound an animal, a drum, a food or a river has
-  const TABLES = [["content.js", /\bvoice: "([a-z]+)"/g, 13], ["hl-content.js", /\bsound: "([a-z]+)"/g, 3], ["town-band.js", /\bsound: "([a-z]+)"/g, 3],
+  const TABLES = [["hl-content.js", /\bsound: "([a-z]+)"/g, 3], ["town-band.js", /\bsound: "([a-z]+)"/g, 3],
     ["town-kitchen.js", /(?<=const SOUND = \{[^}]*): "([a-z]+)"/g, 5], ["hole-main.js", /(?<=const CARRIES = \{[^}]*): "([a-z]+)"/g, 5]];
   for (const [f, re, least] of TABLES) {
     const got = [...strip(read("scripts/" + f)).matchAll(re)].map((m) => m[1]);
     assert.ok(got.length >= least, `${f}: its table was read (${got.length})`);
     assert.deepEqual(got.filter((n) => !L.SOUNDS[n]), [], f + ": in its table, and no sound");
   }
+  assert.deepEqual(Object.entries(L.SAYS).filter(([, n]) => !L.SOUNDS[n]).map(([pic]) => pic), [], "says something that is no sound");
+  assert.deepEqual([L.says("🐿️"), L.says("🐿"), L.says("🐢"), L.says("")], ["squeak", "squeak", "", ""], "found with its VS16 or without, and nothing for one that says nothing");
+  for (const n of Object.values(L.SAYS)) said.add(n);
   assert.ok(calls >= 120, `only ${calls} sounds asked for by name — the scan is not reading`);
   assert.deepEqual(NAMES.filter((n) => !said.has(n)), [], "a sound nothing plays");
 });
@@ -311,11 +314,10 @@ test("played to the end with the sound OFF: every sound written in a game or a l
 });
 
 test("🐮 animals speak for themselves: each in Hi, Animals! and Who Says Moo? has its own real voice, heard before the words about it", async () => {
-  const C = require("../scripts/content.js"), voices = C.ANIMALS.filter((a) => a.voice);
-  assert.deepEqual(C.ANIMALS.filter((a) => !a.voice).map((a) => a.name), ["Turtle"], "only a turtle has nothing to say");
-  assert.equal(new Set(voices.map((a) => a.voice)).size, voices.length, "no two say the same");
-  assert.deepEqual(voices.filter((a) => !L.SOUNDS[a.voice]).map((a) => a.name), []);
-  assert.deepEqual(C.ANIMAL_SOUNDS.filter((a) => !L.SOUNDS[a.sound.toLowerCase()]).map((a) => a.sound), [], "each word he reads there is a sound he can hear");
+  const C = require("../scripts/content.js"), voices = C.ANIMALS.filter((a) => L.says(a.emoji));
+  assert.deepEqual(C.ANIMALS.filter((a) => !L.says(a.emoji)).map((a) => a.name), ["Turtle"], "only a turtle has nothing to say");
+  assert.equal(new Set(voices.map((a) => L.says(a.emoji))).size, voices.length, "no two say the same");
+  assert.deepEqual(C.ANIMAL_SOUNDS.filter((a) => L.says(a.animal) !== a.sound.toLowerCase()).map((a) => a.sound), [], "each word he reads there is what the animal really says");
   const { server, baseURL } = await startServer(), browser = await launchBrowser();
   try {
     const p = await (await browser.newContext({ viewport: { width: 402, height: 874 }, reducedMotion: "reduce", serviceWorkers: "block" })).newPage();
@@ -331,7 +333,7 @@ test("🐮 animals speak for themselves: each in Hi, Animals! and Who Says Moo? 
       await p.evaluate(() => document.querySelector("#screen-animals .animal-card").click());
       await p.clock.runFor(1600);
       const heard = await log();
-      if (k !== 3) assert.deepEqual(heard, [...(a.voice ? [a.voice] : []), `“Hi, ${name}! ${a.hi}”`], name + ": its own voice, then the words"); // (the fourth hello is the party)
+      if (k !== 3) assert.deepEqual(heard, [L.says(a.emoji)].filter(Boolean).concat( `“Hi, ${name}! ${a.hi}”`), name + ": its own voice, then the words"); // (the fourth hello is the party)
       met.add(name);
     }
     assert.equal(met.size, C.ANIMALS.length, "every animal was met");
@@ -352,6 +354,84 @@ test("🐮 animals speak for themselves: each in Hi, Animals! and Who Says Moo? 
       await p.clock.runFor(1400);
     }
     assert.equal(await p.evaluate(() => document.querySelector("#screen-animal-sounds").dataset.won), "1");
+  } finally { await browser.close(); server.close(); }
+});
+
+// THE ANIMAL FIRST, AND THEN THE WORDS: in every game where an animal is the answer. The
+// round's end and the party wait for both, one that says nothing keeps nobody waiting, and
+// with the sound off everything is as quick as it was.
+test("🦉 the animal he found answers in its own voice, then the words about it, and only then the next question or the party — his games and Grandma's; off, nobody waits", async () => {
+  const GAMES = ["animal-sounds", "hatch-egg", "mama-baby", "whose-tracks", "who-lives-here", "who-eats", "wa-animals", "animal-safari", "curtain-peek", "night-friends", "animal-coats", "hl-memory", "hl-who-hid", "hl-zodiac-order"];
+  const { server, baseURL } = await startServer(), browser = await launchBrowser();
+  try {
+    for (const on of [true, false]) {
+      const p = await (await browser.newContext({ viewport: { width: 402, height: 874 }, reducedMotion: "reduce", serviceWorkers: "block" })).newPage();
+      await p.clock.install({ time: new Date("2026-01-01T08:00:00") });
+      await p.goto(baseURL);
+      await p.evaluate((on) => {
+        const A = window.JoshAudio, log = window.__log = [], at = () => Math.round(performance.now()), says = A.says, play = A.play; let rate = 0;
+        A.play = (n, o) => { rate = (o && o.rate) || 1; return play(n, o); }; A.setMuted(!on); window.JoshFramework.pace = 1;
+        A.says = (pic, o) => { const wait = says(pic, o), name = window.JoshSounds.says(pic); if (name) log.push({ at: at(), does: "voice", pic, name, young: !!(o && o.young), wait, rate }); return wait; };
+        A.say = (t) => log.push({ at: at(), does: "say", t }); // (asked for: with the sound off it says nothing, and is still asked)
+        A.winCue = () => log.push({ at: at(), does: "party" });
+      }, on);
+      const ids = await p.evaluate(() => window.JoshGames.map((g) => g.id));
+      let voices = 0, young = 0;
+      for (const id of GAMES) {
+        assert.ok(ids.includes(id), "no such game: " + id);
+        await p.evaluate((id) => { window.__log.length = 0; location.hash = "#" + id; }, id); await p.clock.runFor(1200);
+        // (the first out of an egg may be a turtle, and behind the curtain a tree: then once more)
+        const enough = (id) => document.getElementById("screen-" + id).dataset.won && window.__log.some((x) => x.does === "voice");
+        for (let k = 0; k < 60 && !(await p.evaluate(enough, id)); k++) {
+          await p.evaluate((id) => { const s = document.getElementById("screen-" + id); const b = s.querySelector("[data-correct]") || s.querySelector("[data-toy]") || (s.dataset.won && s.querySelector(".game__again")); if (b) b.click(); }, id); // (none: the answer is still being looked at)
+          await p.clock.runFor(on ? 2600 : 1500);
+        }
+        await p.clock.runFor(2500);
+        const log = await p.evaluate(() => window.__log), heard = log.filter((x) => x.does === "voice");
+        assert.ok(log.some((x) => x.does === "party"), id + " was played to its party");
+        assert.ok(heard.length >= 1, `${id}: not one of its animals answered`);
+        const twice = log.filter((x, i) => i && x.does === "say" && log[i - 1].t === x.t && x.at - log[i - 1].at > 250); assert.deepEqual(twice, [], id + ": the same words twice running"); // (in one breath JoshAudio.say says them once)
+        for (const v of heard) {
+          const i = log.indexOf(v), next = log[i + 1];
+          voices += 1; if (v.young) young += 1;
+          assert.equal(v.rate > 1.2, v.young && v.name !== "cheep", `${id}: ${v.pic} at ${v.rate} (a baby is higher; a chick is little already)`);
+          if (!on) { assert.equal(v.wait, 0, id + ": nobody waits for a sound that is off"); continue; }
+          assert.ok(v.wait >= 400 && v.wait <= 1000, `${id}: ${v.name} keeps him waiting ${v.wait}ms`);
+          assert.ok(next && next.at >= v.at + v.wait - 2, `${id}: ${v.pic} says ${v.name}, and ${JSON.stringify(next)} talks over it`);
+        }
+      }
+      assert.ok(voices >= 30, `only ${voices} answers heard`);
+      assert.ok(young >= 4, "the babies have little voices: " + young);
+      await p.context().close();
+    }
+  } finally { await browser.close(); server.close(); }
+});
+
+test("📖 Read & Zap: HE reads the word — the voice never says it first; it does when he has it right (a pig, then \"pig!\"), and to help after two misses", async () => {
+  const C = require("../scripts/content.js"), { server, baseURL } = await startServer(), browser = await launchBrowser();
+  try {
+    const p = await (await browser.newContext({ viewport: { width: 402, height: 874 }, reducedMotion: "reduce", serviceWorkers: "block" })).newPage();
+    await p.clock.install({ time: new Date("2026-01-01T08:00:00") });
+    await p.goto(baseURL);
+    await p.evaluate(() => { const A = window.JoshAudio, log = window.__log = []; A.setMuted(false); window.JoshFramework.pace = 1; A.play = () => {}; A.bumpCue = () => {}; A.say = (t) => log.push(t); location.hash = "#read-zap"; });
+    await p.clock.runFor(700);
+    const said = () => p.evaluate(() => window.__log.splice(0)), at = "#screen-read-zap ", shown = () => p.evaluate((at) => { const e = document.querySelector(at + "[data-correct]").closest(".game__stage"); return e.firstElementChild.textContent.trim(); }, at);
+    const words = C.CVC_WORDS.map((w) => w.word), has = (lines, w) => lines.some((t) => new RegExp("\\b" + w + "\\b", "i").test(t));
+    for (let round = 0; round < 2; round++) {
+      const word = await shown(); assert.ok(words.includes(word), "fixture: the word on the screen (" + word + ")");
+      await p.evaluate((at) => document.querySelector(at + ".game__speak, " + at + "[aria-label='Hear it again']").click(), at); // 👂 does not give it away either
+      const asked = await said();
+      assert.ok(asked.length && !has(asked, word), `"${word}" is read out before he has read it: ${JSON.stringify(asked)}`);
+      if (!round) { // two misses: the first is only "try again", the second says the word
+        const miss = () => p.evaluate((at) => document.querySelector(at + ".choice:not([data-correct])").click(), at);
+        await miss(); await p.clock.runFor(500); assert.ok(!has(await said(), word), "one miss: he looks again");
+        await miss(); await p.clock.runFor(500); assert.ok(has(await said(), word), "two: the word is said");
+      }
+      await p.evaluate((at) => document.querySelector(at + "[data-correct]").click(), at);
+      await p.clock.runFor(1050);
+      assert.equal((await said())[0], word + "!", "right: now the voice says it");
+      await p.clock.runFor(1500); await said();
+    }
   } finally { await browser.close(); server.close(); }
 });
 
@@ -448,6 +528,12 @@ test("🎶 finding things is a little tune: each one a note higher, the round's 
     assert.ok(got.log.includes("crayon"), "the crayon is heard: " + got.log);
     const tune = got.log.filter((n) => /^(chime|yes)/.test(n)).map(pitch);
     assert.ok(tune.length >= 2 && tune.every((f, k) => !k || f > tune[k - 1]), "each dot a note higher: " + got.log);
+    // the tap that BRINGS the next question is no step of its tune (an egg with a turtle in it, who
+    // says nothing: the hello after he is out is the low note again, not the second one)
+    await p.evaluate(() => { const B = window.JoshContent.EGG_BABIES; B.splice(0, B.length, B.find((b) => b.name === "turtle")); location.hash = "#hatch-egg"; }); await p.clock.runFor(700);
+    const EGG = "#screen-hatch-egg .egg", crack = async () => { for (let k = 0; k < 4; k++) { await tap(EGG); await p.clock.runFor(120); } };
+    await crack(); await p.clock.runFor(1200); await tap(EGG); await p.clock.runFor(300); await crack();
+    assert.deepEqual(await tap(EGG), ["chime:523"], "a new tune, from its first note");
     // …and with the sound off, nothing of all this
     await p.evaluate(() => { window.JoshAudio.setMuted(true); });
   } finally { await browser.close(); server.close(); }
@@ -490,6 +576,20 @@ test("🃏 Word Cards has sounds, on the same switch as its voice: a card turns,
       await does("and back", ["flick"], ...click("#card"));
       await does("the next card", ["page"], ...click("#next"));
       await does("the menu again", ["click"], ...click("#back"));
+      // a card of something that has a voice: the word first, and when it has been said, the dog itself
+      await p.evaluate(() => { const said = window.__said = []; Object.defineProperty(window, "speechSynthesis", { configurable: true, value: { cancel() {}, getVoices: () => [], speak: (u) => said.push(u) } }); });
+      const turn = async (list, word, want, leave) => {
+        await p.evaluate(([list, word]) => { start([(list === "WORDS" ? WORDS : HANZI).find((c) => c[0] === word)], "x", "", "grouped"); document.getElementById("card").click(); }, [list, word]);
+        await heard(p); // (the deck, the card)
+        if (leave) await p.evaluate((sel) => document.querySelector(sel).click(), leave);
+        await heard(p);
+        await p.evaluate(() => { for (const u of window.__said.splice(0)) if (u.onend) u.onend(); });
+        assert.deepEqual(await heard(p), on ? want : [], `${word}${leave ? ", and gone from it" : ""} (sound ${on ? "on" : "off"})`);
+        await p.evaluate(() => document.getElementById("back").click());
+      };
+      await turn("WORDS", "dog", ["woof"]); await turn("WORDS", "train", ["toot"]); await turn("WORDS", "turtle", []);
+      await turn("HANZI", "狗", ["woof"]); await turn("HANZI", "大", []); // 大 is drawn as an elephant, and is not one
+      await turn("WORDS", "dog", [], "#card"); await turn("WORDS", "dog", [], "#back"); // turned back, or left: nobody barks at him from behind
       // matching: a pick, a wrong one, then the four pairs, each a note higher
       await does("the matching board", ["click"], ...click("#matchBtn"));
       const pair = (k, right) => p.evaluate(([k, right]) => { const c = document.querySelectorAll("#mchars .mtile")[k]; if (c.getAttribute("aria-pressed") !== "true") c.click(); [...document.querySelectorAll("#mpics .mtile")].find((x) => (x.dataset.ch === c.dataset.ch) === right && x.getAttribute("aria-disabled") !== "true").click(); }, [k, right]);

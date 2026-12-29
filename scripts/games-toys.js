@@ -47,15 +47,12 @@
         card.classList.add("animal-card--hi");
         hellos += 1;
         const a = C.ANIMALS[idx];
-        if (a.voice) api.fx(a.voice);
         // A few taps (not a timer) earns the sticker — kept low because Josh plays
         // these endless toys in short bursts, so the win must land fast.
-        if (hellos === 4 && !won) { won = true; api.win({ say: a.hi + " You said hi to so many animals! Yay!" }); }
-        else {
-          api.roundWin();
-          // the animal first, then the words (unless he has gone on to another)
-          api.later(() => { if (waved === mine) api.say("Hi, " + a.name + "! " + a.hi); }, a.voice ? 900 : 0);
-        }
+        const party = hellos === 4 && !won;
+        // its own voice first, then the words (unless he has gone on to another)
+        api.says(a.emoji, () => { if (waved === mine && !party) api.say("Hi, " + a.name + "! " + a.hi); });
+        if (party) { won = true; api.win({ say: a.hi + " You said hi to so many animals! Yay!" }); } else api.roundWin();
         api.later(() => {
           if (waved !== mine) return; // he has said hi to another since
           waved = 0; next(); show(idx);

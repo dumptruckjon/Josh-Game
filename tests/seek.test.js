@@ -37,6 +37,8 @@ async function spy() {
     if (A.__spied) return;
     const say = A.say;
     A.say = function (t, o) { window.__said.push(String(t)); return say.call(this, t, o); };
+    const says = A.says; window.__voices = [];
+    A.says = function (pic, o) { const wait = says.call(this, pic, o); if (wait) window.__voices.push(pic); return wait; };
     A.__spied = true;
   });
 }
@@ -186,15 +188,49 @@ test("a double tap is ONE tap: the echo of a wrong tap does not name the thing t
     await page.waitForTimeout(300);
   };
   const wrong = its.findIndex((it) => it.role === "fill" && !r0.list.some((e) => e.kind === it.kind));
-  await page.evaluate(() => { window.__said.length = 0; });
+  await page.evaluate(() => { window.__said.length = window.__voices.length = 0; });
   await dbl(wrong);
+  await page.waitForFunction(() => window.__said.some((s) => /^That's /.test(s)), null, { timeout: 5000 }).catch(() => {}); // (a parrot squawks first)
+  await page.waitForTimeout(1100);
   const named = (await page.evaluate(() => window.__said.slice())).filter((s) => /^That's /.test(s));
   assert.equal(named.length, 1, "a double tap names the thing once: " + named.join(" | "));
+  assert.ok((await page.evaluate(() => window.__voices.length)) <= 1, "…and it answers once");
   const counted = r0.list.find((e) => e.n > 1);
   const i = its.findIndex((it) => it.role === "find" && it.kind === counted.kind);
   await dbl(i);
   const e = (await run()).list.find((x) => x.kind === counted.kind);
   assert.equal(e.got, 1, "one find, one count");
+});
+
+test("what he taps ANSWERS first (a bark, a siren), and then its name; tapping on drops the words still to come, so they never pile up behind his finger; with the sound off there is no waiting", async () => {
+  await freshPlace("farm");
+  await spy();
+  const r0 = await run(), its = await items(), S = require("../scripts/sounds.js"), D = require("../scripts/seek-data.js");
+  const art = (it) => (D.KINDS[it.kind] || {}).art, listed = (it) => r0.list.some((e) => e.kind === it.kind);
+  // two of different kinds that have a voice and are on nobody's list
+  const loud = its.map((it, i) => ({ it, i })).filter(({ it }) => it.role === "fill" && !listed(it) && art(it) && S.says(art(it)));
+  const a = loud[0], b = loud.find((x) => x.it.kind !== a.it.kind);
+  assert.ok(a && b, "fixture: two things with a voice to tap");
+  const judge = (i) => page.evaluate((k) => window.__SEEK.markForTest(k), i);
+  const clear = () => page.evaluate(() => { window.__said.length = window.__voices.length = 0; });
+  const word = (x) => D.KINDS[x.it.kind].say;
+  await clear();
+  await judge(a.i);
+  assert.deepEqual(await page.evaluate(() => [window.__voices.slice(), window.__said.slice()]), [[art(a.it)], []], "the " + word(a) + " itself, and no words over it");
+  await page.waitForFunction(() => window.__said.length > 0, null, { timeout: 5000 });
+  assert.match((await page.evaluate(() => window.__said.slice())).join(" | "), new RegExp("^That's an? " + word(a) + "\\.$"));
+  await clear();
+  await page.evaluate(([i, j]) => { window.__SEEK.markForTest(i); window.__SEEK.markForTest(j); }, [a.i, b.i]);
+  await page.waitForFunction(() => window.__said.length > 0, null, { timeout: 5000 });
+  await page.waitForTimeout(1200);
+  const both = await page.evaluate(() => window.__said.slice());
+  assert.equal(both.length, 1, "only the last one tapped is named: " + both.join(" | "));
+  assert.ok(both[0].includes(word(b)), both[0]);
+  await page.evaluate(() => window.JoshAudio.setMuted(true)); await clear();
+  try {
+    await judge(a.i); await page.waitForTimeout(1200);
+    assert.deepEqual(await page.evaluate(() => [window.__voices.slice(), window.__said.slice()]), [[], []], "the sound off: not a sound, not a word");
+  } finally { await page.evaluate(() => window.JoshAudio.setMuted(false)); }
 });
 
 test("leaving mid-picture keeps what he found: the same picture comes back with the same finds marked", async () => {

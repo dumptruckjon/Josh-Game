@@ -56,7 +56,7 @@
                 // B#1: say WHY it belongs here, so a correct-by-guess tap still
                 // teaches (turns a 50/50 into a little lesson).
                 const why = set.bins[r.correctIndex] && set.bins[r.correctIndex].why;
-                if (why) api.say(why);
+                api.says(r.item, why); // (an owl hoots, and then why it is a night friend)
                 round += 1;
                 // a beat to SEE it go into the crate
                 if (round >= ROUNDS) api.win({ after: 900 });
@@ -513,7 +513,7 @@
         r = L.makeMamaBaby(C.MAMA_BABY, undefined, asked);
         asked.push(r.idx);
         api.setPrompt("Who is the mama?", ["🐣", "👀", "💞"], "I'm a " + r.pair.babyName + "! Where's my mama?");
-        api.speak();
+        api.says(r.pair.baby, api.speak, { young: true }); // a little voice calls…
         babyEl.textContent = r.pair.baby;
         babyEl.classList.remove("pop"); void babyEl.offsetWidth; babyEl.classList.add("pop");
         chips.innerHTML = "";
@@ -530,8 +530,9 @@
             b.appendChild(heart);
             setTimeout(() => heart.remove(), 1100);
             round += 1;
+            api.says(ch.emoji, "The " + r.pair.babyName + "'s mama is the " + ch.name + "!"); // …and its mama answers
             if (round >= ROUNDS) api.win({ say: "Every baby found its mama!" });
-            else { api.roundWin({ say: "The " + r.pair.babyName + "'s mama is the " + ch.name + "!" }); api.nextRound(newRound); }
+            else { api.roundWin(); api.nextRound(newRound); }
           });
           chips.appendChild(b);
         });
@@ -552,7 +553,7 @@
       const ROUNDS = 4;
       let round = 0, asked = [], r = null;
       const items = (C.ANIMAL_SOUNDS || []).map((s) => ({ q: s.sound, a: s.animal, name: s.name }));
-      const call = (it) => api.fx(it.q.toLowerCase()); // MOO is the word he reads, and what the cow really says
+      const call = (it, words) => api.says(it.a, words); // MOO is the word he reads, and what the cow really says
       const bubble = api.el("div", { class: "sound__bubble" });
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(bubble, chips);
@@ -574,8 +575,7 @@
             if (!ch.correct) { api.tryAgain(b); call(items.find((x) => x.a === ch.a)); return; } // …and that one says what IT says
             // the animal first, then the words, then the next question
             const it = r.item;
-            call(it); r = null;
-            api.later(() => api.say("The " + it.name + " says " + it.q + "!"), 900);
+            call(it, "The " + it.name + " says " + it.q + "!"); r = null;
             round += 1;
             if (round >= ROUNDS) api.win({ say: "You know all the animal sounds!", after: 2400 });
             else { api.roundWin(); api.nextRound(newRound, 2400); }
@@ -617,7 +617,7 @@
           });
           b.addEventListener("click", () => {
             if (!ch.correct) { api.tryAgain(b); return; }
-            api.say("Yes! " + r.food.say + " — yum!");
+            api.says(ch.animal, "Yes! " + r.food.say + " — yum!");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "You know what everyone eats!" });
             else { api.roundWin(); api.nextRound(newRound); }
@@ -711,7 +711,7 @@
             });
             b.addEventListener("click", () => {
               if (!ch.correct) { api.tryAgain(b); return; }
-              api.say(cfg.win(r.item));
+              api.says(r.item.a, cfg.win(r.item));
               round += 1;
               if (round >= ROUNDS) api.win({ say: cfg.done }); else { api.roundWin(); api.nextRound(newRound); }
             });

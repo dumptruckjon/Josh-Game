@@ -1845,12 +1845,14 @@ function voiceFor(lang){
    list of [text, lang] parts, queued in order after ONE cancel — cancelling
    between them would cut each part off. speak() is the one-part case, so there
    is one owner of how anything on this page is said. */
-function speakParts(parts){
+function speakParts(parts, then){
   try {
     if (!soundOn || !window.speechSynthesis) return;
     made += 1;
     speechSynthesis.cancel();
-    for (const [text, lang] of parts){
+    const last = parts.filter((x) => x[0]).pop();
+    for (const part of parts){
+      const [text, lang] = part;
       if (!text) continue;
       const u = new SpeechSynthesisUtterance(text);
       // A Chinese line left on the page's own en-US voice is read as letter
@@ -1860,17 +1862,25 @@ function speakParts(parts){
       const v = voiceFor(u.lang);
       if (v) u.voice = v;
       u.rate = 0.75; u.pitch = 1.05;
+      if (then && part === last) u.onend = then; // when all of it has been said
       speechSynthesis.speak(u);
     }
   } catch (e) {}
 }
-function speak(text, lang){ speakParts([[text, lang]]); }
+function speak(text, lang, then){ speakParts([[text, lang]], then); }
 /* What a thing SOUNDS like (scripts/sounds.js, the same toys' sounds as in his games): a card
    turned over, a page, a brush, "yes!". One switch for both, the 🔊 on this page: `always`
    because JoshAudio's own mute is the games' switch, not this one's. */
 function fx(name, opts){
   made += 1;
   try { if (soundOn && window.JoshAudio) JoshAudio.play(name, Object.assign({}, opts, { always: true })); } catch (e) {}
+}
+// A card's own voice, by its picture (a dog, a train, a drum): sounds.js SAYS, as in his games.
+// A Chinese card's picture may only hint at its character (大 is an elephant), so that one
+// speaks only when the picture IS what the character means: 狗 woofs, 大 does not trumpet.
+function says(c){
+  if (isHan(c) && !WORDS.some((w) => w[1] === c[1] && c[4].split(/[^a-z]+/i).includes(w[0]))) return;
+  try { if (soundOn && window.JoshAudio) JoshAudio.says(c[1], { always: true, gain: 0.8 }); } catch (e) {}
 }
 // A right answer, a note higher each time on the same board (k = how many before it).
 const yesNotes = [523.25, 659.25, 783.99, 1046.5];
@@ -2427,7 +2437,10 @@ function go(step){
 card.addEventListener("click", () => {
   card.classList.toggle("flipped"); fx("flick");
   paintCardLabel();
-  if (card.classList.contains("flipped")) speak.apply(null, cardSpeech(deck[i]));
+  if (!card.classList.contains("flipped")) return;
+  // the word, and then the thing itself: "dog"… woof woof (unless he has gone on by then)
+  const c = deck[i], [text, lang] = cardSpeech(c);
+  speak(text, lang, () => { if (deck[i] === c && card.classList.contains("flipped") && !$("deck").classList.contains("hidden")) says(c); });
 });
 nextBtn.addEventListener("click", () => go(1));
 prevBtn.addEventListener("click", () => go(-1));
@@ -3730,7 +3743,7 @@ const STORIES = [
     ["🔦", "Josh has a light."],
     ["✨", "The light is bright!"],
     ["🦉", "An owl! It sits up high."],
-    ["😴", "Night, night, Josh! Sleep tight."]] },
+    ["😴", "Night, Josh! Sleep tight."]] },
   { id: "goat", team: "oa", cover: "🐐", title: "The Goat and the Boat", pages: [
     ["⛵", "A goat is on a boat."],
     ["🧥", "The goat has a red coat."],
