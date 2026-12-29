@@ -4891,7 +4891,8 @@ const THIN = `(root, ghosts) => { const out = []; for (const e of root.querySele
 } return [...new Set(out)]; }`;
 test("🃏 no card in any game is see-through, not when it is done and not when it has to wait (there is a room behind it)", async () => {
   // what IS gone, or given away, is a ghost of itself: a snack he fed, a penny he spent, a pot he poured, the menu she has to remember
-  const GHOSTS = ".feed__snack.eaten, .coin__penny--used, .cent--nickel, .mix__pot--poured, .hl-menu--dim, .breathe__star";
+  // (and a coin that is too much for the piggy steps back ON its card, whichever of the two it is: the round decides)
+  const GHOSTS = ".feed__snack.eaten, .coin__penny--used, .coin--off .cent, .mix__pot--poured, .hl-menu--dim, .breathe__star";
   const bad = {}; let games = 0;
   await Promise.all([0, 1].map((k) => onNewPhone(async (page) => {
     const ids = (await page.evaluate(() => window.JoshGames.map((g) => g.id))).filter((_, i) => i % 2 === k);
