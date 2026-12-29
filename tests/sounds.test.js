@@ -385,6 +385,7 @@ test("🐮 animals speak for themselves: each in Hi, Animals! and Who Says Moo? 
       await p.clock.runFor(1600);
       const heard = await log();
       if (k !== 3) assert.deepEqual(heard, [L.says(a.emoji)].filter(Boolean).concat( `“Hi, ${name}! ${a.hi}”`), name + ": its own voice, then the words"); // (the fourth hello is the party)
+      else { await p.clock.runFor(6000); await log(); } // …and his sticker jumps in after it: let that be over before the next hello
       met.add(name);
     }
     assert.equal(met.size, C.ANIMALS.length, "every animal was met");
