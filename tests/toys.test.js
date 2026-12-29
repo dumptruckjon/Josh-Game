@@ -1837,8 +1837,9 @@ test("🛁 what sinks lies on the sand and what floats lies on top of the water,
   const did = new Set();
   for (let k = 0; k < 5; k++) {
     await page.waitForFunction((q) => document.querySelector(q + ".tub__guess[data-correct]"), Q);
-    await page.waitForTimeout(1000);
-    let v = await within(page, Q + ".tub__item", Q + ".tub");
+    // (the next thing comes up out of the tank and stops over it: 0.9s, and longer on a busy machine)
+    let v = null;
+    for (let w = 0; w < 50; w++) { await page.waitForTimeout(100); v = await within(page, Q + ".tub__item", Q + ".tub"); if (w > 3 && v.b < 0.12) break; }
     assert.ok(v.b < 0.12, "it waits over the tank: " + JSON.stringify(v));
     const way = await page.locator(Q + ".tub__guess[data-correct]").getAttribute("aria-label");
     await tap(page, Q + ".tub__guess[data-correct]");
