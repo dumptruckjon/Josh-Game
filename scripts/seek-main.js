@@ -178,7 +178,6 @@
   function say(text) { if (audioOK() && text) global.JoshAudio.say(text); }
   function fx(name, opts) { if (audioOK() && playVisible() && global.JoshAudio.play) global.JoshAudio.play(name, opts); }
   function cue(name) { const a = global.JoshAudio; if (a && a[name] && playVisible()) a[name](); }
-  function tone(f, o) { if (audioOK() && playVisible()) global.JoshAudio.tone(f, o); }
 
   const timers = new Set();
   function later(fn, ms) {
@@ -945,7 +944,7 @@
     paintStory();
     paintNight();
     const mine = run;
-    if (!restored && global.JoshStickers) global.JoshStickers.giveCup("seek:all", { on: play, to: play.querySelector(".seek-back"), live: () => run === mine && playVisible(), later, say, tone, wait: 1600 });
+    if (!restored && global.JoshStickers) global.JoshStickers.giveCup("seek:all", { on: play, to: play.querySelector(".seek-back"), live: () => run === mine && playVisible(), later, say, wait: 1600 });
   }
   function hideWin() { if (win) win.hidden = true; }
 

@@ -135,7 +135,7 @@ test("the sound switch: OFF silences every way JoshAudio can make a noise, but n
     require("vm").runInNewContext(read("scripts/audio.js"), w);
     return { A: w.JoshAudio, heard };
   };
-  const SPEECH_AND_SWITCHES = ["isMuted", "setMuted", "toggle", "say", "lineKey", "unlock"]; // nothing of these is a noise
+  const SPEECH_AND_SWITCHES = ["asked", "isMuted", "setMuted", "toggle", "say", "lineKey", "unlock"]; // nothing of these is a noise
   const { A, heard } = box(), ways = Object.keys(A).filter((k) => typeof A[k] === "function" && !SPEECH_AND_SWITCHES.includes(k));
   for (const k of SPEECH_AND_SWITCHES) assert.equal(typeof A[k], "function", k + " is still there to be left out");
   assert.ok(ways.includes("play") && ways.includes("tone") && ways.includes("noise") && ways.includes("winCue"), "the ways to make a noise: " + ways);
@@ -214,10 +214,11 @@ const NOT_ON_THE_WAY = {
 };
 
 test("every name a script asks for is a sound, and every sound is asked for by one", () => {
-  const files = fs.readdirSync(path.join(ROOT, "scripts")).filter((f) => f.endsWith(".js") && f !== "sounds.js"), said = new Set();
+  // the scripts, and what a page of its own says (Word Cards)
+  const files = fs.readdirSync(path.join(ROOT, "scripts")).filter((f) => f.endsWith(".js") && f !== "sounds.js").concat(fs.readdirSync(ROOT).filter((f) => f.endsWith(".html"))), said = new Set();
   let calls = 0;
   for (const f of files) {
-    const src = strip(read("scripts/" + f));
+    const src = strip(f.endsWith(".html") ? [...read(f).matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join("\n") : read("scripts/" + f));
     for (const m of src.matchAll(/"([a-z]+)"/g)) said.add(m[1]);
     if (f === "content.js") for (const m of src.matchAll(/\bsound: "([A-Z]+)"/g)) said.add(m[1].toLowerCase()); // MOO, the word he reads
     for (const m of src.matchAll(/(?:\bapi\.fx|\bapi\.play|[^.\w]fx|JoshAudio\.play|\bA\.play)\(\s*"([^"]+)"/g)) { calls += 1; assert.ok(L.SOUNDS[m[1]], `${f} asks for "${m[1]}", which is no sound (he would hear a plain beep)`); }
@@ -351,5 +352,170 @@ test("🐮 animals speak for themselves: each in Hi, Animals! and Who Says Moo? 
       await p.clock.runFor(1400);
     }
     assert.equal(await p.evaluate(() => document.querySelector("#screen-animal-sounds").dataset.won), "1");
+  } finally { await browser.close(); server.close(); }
+});
+
+// What a page has asked its speaker for since the last look, by name ("chime:523" when it has a note).
+const LISTEN = () => { const A = window.JoshAudio, log = window.__log = []; for (const k of ["play", "tone", "noise"]) { const was = A[k]; A[k] = function (n, o) { log.push(k === "play" ? n + (o && o.freq ? ":" + Math.round(o.freq) : "") : k); return was.apply(this, arguments); }; }
+  A.goodCue = (f) => { log.push("yes" + (f ? ":" + Math.round(f) : "")); }; A.winCue = () => { log.push("win"); }; A.bumpCue = () => { log.push("bump"); }; A.say = () => {}; };
+const heard = (p) => p.evaluate(() => window.__log.splice(0));
+const pitch = (n) => Number(n.split(":")[1]);
+
+test("👂 EVERY right tap is heard: in every game and every New Worlds level, first tap to last (348 of 2,362 made no sound at all)", async () => {
+  const { server, baseURL } = await startServer(), browser = await launchBrowser(), quiet = {}, high = {}, errors = []; let taps = 0, places = 0, rounds = 0;
+  try {
+    const l0 = await browser.newPage(); await l0.goto(baseURL);
+    const list = await l0.evaluate(() => window.JoshGames.map((g) => ["#" + g.id]).concat(window.__TOWN.worlds().flatMap((w) => w.levels.map((k) => ["town", w.id, k]))));
+    await l0.close();
+    const PAGES = 4;
+    await Promise.all(Array.from({ length: PAGES }, async (_, me) => {
+      const ctx = await browser.newContext({ viewport: { width: 402, height: 874 }, serviceWorkers: "block", reducedMotion: "reduce" }), p = await ctx.newPage();
+      p.on("pageerror", (e) => errors.push(String(e)));
+      await p.addInitScript(() => localStorage.setItem("josh-muted", "0"));
+      await p.clock.install({ time: new Date("2026-01-01T08:00:00") });
+      await p.goto(baseURL); await p.evaluate(LISTEN);
+      for (const [i, [a, w, l]] of list.entries()) {
+        if (i % PAGES !== me) continue;
+        await p.evaluate(([a, w, l]) => { if (w) window.__TOWN.start(w, l, { seed: 7 }); else location.hash = a; }, [a, w, l]);
+        await p.clock.runFor(700); places += 1;
+        let over = false; // a round has just ended: the next little tune starts at the bottom again
+        for (let k = 0; k < 60; k++) {
+          const what = await p.evaluate((town) => {
+            const s = town ? document.querySelector("#screen-town-play") : [...document.querySelectorAll(".screen.game")].find((x) => !x.hidden);
+            if (!s || s.dataset.done === "1" || s.dataset.won === "1") return "end";
+            const e = [...s.querySelectorAll("[data-correct]")].find((x) => x.getClientRects().length) || [...s.querySelectorAll("[data-toy]")].find((x) => x.getClientRects().length);
+            if (!e) return null;
+            window.__log.length = 0; e.click();
+            return String(e.getAttribute("class")).slice(0, 60);
+          }, !!w);
+          if (what === "end") break;
+          await p.clock.runFor(400); // (some answer with their own sound a moment later: a splash, an animal)
+          if (what) {
+            const got = await heard(p), id = w ? w + "/" + l : a; taps += 1;
+            if (!got.length) (quiet[id] = quiet[id] || []).push(what);
+            if (over && !w && id !== "#count-down" && /^chime:/.test(got[0]) && got[0] !== "chime:523") high[id] = got[0]; // (the countdown's own notes go up all the way to zero)
+            over = got.some((n) => n.startsWith("yes")); if (over) rounds += 1;
+          }
+          await p.clock.runFor(200);
+        }
+      }
+      await ctx.close();
+    }));
+  } finally { await browser.close(); server.close(); }
+  assert.deepEqual(errors, []);
+  assert.ok(places >= 300 && taps >= 2000, `fixture: ${taps} right taps in ${places} games and levels`);
+  assert.deepEqual(quiet, {}, "a right tap that says nothing");
+  assert.ok(rounds >= 500, "fixture: " + rounds + " rounds ended");
+  assert.deepEqual(high, {}, "a new round, and its tune goes on from the last one");
+});
+
+test("🎶 finding things is a little tune: each one a note higher, the round's yes higher still; a wrong tap is no step; a new round starts low again; a finger that writes climbs too", async () => {
+  const { server, baseURL } = await startServer(), browser = await launchBrowser();
+  try {
+    const p = await (await browser.newContext({ viewport: { width: 402, height: 874 }, serviceWorkers: "block", reducedMotion: "reduce" })).newPage();
+    await p.addInitScript(() => localStorage.setItem("josh-muted", "0"));
+    await p.clock.install({ time: new Date("2026-01-01T08:00:00") });
+    await p.goto(baseURL); await p.evaluate(LISTEN);
+    const tap = async (sel) => { await heard(p); await p.evaluate((sel) => document.querySelector(sel).click(), sel); return heard(p); };
+    await p.evaluate(() => { location.hash = "#find-hero"; }); await p.clock.runFor(700);
+    const RIGHT = "#screen-find-hero [data-correct]", WRONG = "#screen-find-hero .find__cell:not([data-correct]):not(.find__cell--found)";
+    for (let round = 0; round < 2; round++) {
+      let last = 0, notes = 0;
+      for (let k = 0; k < 12; k++) {
+        if (k === 1) { const w = await tap(WRONG); assert.deepEqual(w, ["bump"], "a hero who is not the one: a soft knock and no note"); }
+        const got = await tap(RIGHT);
+        assert.equal(got.length, 1, "one sound for one hero: " + got);
+        if (!notes) assert.equal(pitch(got[0]), 523, "every round starts on the low note");
+        assert.ok(pitch(got[0]) > last, `find ${k + 1}: ${got[0]} is not higher than ${last}`);
+        last = pitch(got[0]); notes += 1;
+        if (got[0].startsWith("yes")) break;
+        assert.ok(got[0].startsWith("chime"), got[0]);
+        assert.ok(k < 11, "the round ends");
+      }
+      assert.ok(notes >= 2, "fixture: a round with a few to find");
+      await p.clock.runFor(1500);
+    }
+    // a line drawn with his finger: the crayon is heard, and each dot is a step of the tune
+    await p.evaluate(() => { location.hash = "#letter-maker"; }); await p.clock.runFor(700); await heard(p);
+    const got = await p.evaluate(() => {
+      const el = document.querySelector("#screen-letter-maker .tr"), out = [], at = (x, y, t) => { const r = el.getBoundingClientRect(); el.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 5, isPrimary: true, buttons: 1, clientX: r.left + r.width * x / 100, clientY: r.top + r.height * y / 100 })); };
+      const line = window.JoshContent.STROKES.J || window.JoshContent.STROKES.j, pts = line[0];
+      at(pts[0][0], pts[0][1], "pointerdown");
+      for (let k = 0; k + 1 < pts.length; k++) for (let f = 0; f <= 1; f += 0.02) at(pts[k][0] + (pts[k + 1][0] - pts[k][0]) * f, pts[k][1] + (pts[k + 1][1] - pts[k][1]) * f, "pointermove");
+      return { step: Number(el.dataset.step), log: window.__log.splice(0) };
+    });
+    assert.ok(got.step >= 2, "fixture: the finger wrote (" + got.step + " dots)");
+    assert.ok(got.log.includes("crayon"), "the crayon is heard: " + got.log);
+    const tune = got.log.filter((n) => /^(chime|yes)/.test(n)).map(pitch);
+    assert.ok(tune.length >= 2 && tune.every((f, k) => !k || f > tune[k - 1]), "each dot a note higher: " + got.log);
+    // …and with the sound off, nothing of all this
+    await p.evaluate(() => { window.JoshAudio.setMuted(true); });
+  } finally { await browser.close(); server.close(); }
+});
+
+test("🔘 a big button clicks as it goes down: the doors, the tiles, the round ones, in every world — with the sound on; Poopa's sounds stay Josh's own", async () => {
+  const { server, baseURL } = await startServer(), browser = await launchBrowser();
+  try {
+    const p = await (await browser.newContext({ viewport: { width: 402, height: 874 }, serviceWorkers: "block", reducedMotion: "reduce" })).newPage();
+    await p.addInitScript(() => { if (!localStorage.getItem("josh-muted")) localStorage.setItem("josh-muted", "0"); });
+    await p.goto(baseURL); await p.evaluate(LISTEN);
+    const press = async (hash, sel) => {
+      await p.evaluate((h) => { location.hash = h; }, hash); await p.waitForFunction((sel) => { const e = document.querySelector(sel); return e && e.getClientRects().length; }, sel); await p.waitForTimeout(60); await heard(p);
+      await p.evaluate((sel) => document.querySelector(sel).click(), sel);
+      return heard(p);
+    };
+    for (const [hash, sel] of [["", "#start-josh"], ["#home", "#screen-home .tile"], ["#home", "#screen-home .btn-round"], ["#cat-numbers", "#screen-cat-numbers .tile"], ["#hl-home", "#screen-hl-home .tile"], ["#hole-home", "#screen-hole-home button:not(.btn-round):not([data-adult])"], ["#town-home", "#screen-town-home button:not(.btn-round):not([data-adult])"], ["#board-home", "#screen-board-home button:not(.btn-round):not([data-adult])"]]) {
+      assert.deepEqual(await press(hash, sel), ["click"], `${hash || "the front door"} ${sel}`);
+    }
+    assert.deepEqual(await press("#poopa-home", "#screen-poopa-home button:not(.btn-round)").then((l) => l.filter((n) => n === "click")), [], "Poopa's own");
+    // what lies on a game's board has its own sound and no click on top of it
+    const board = await press("#find-hero", "#screen-find-hero [data-correct]");
+    assert.ok(board.length === 1 && board[0].startsWith("chime"), "one sound: " + board);
+  } finally { await browser.close(); server.close(); }
+});
+
+test("🃏 Word Cards has sounds, on the same switch as its voice: a card turns, a page turns, a right answer rings, a brush writes, the end is a party — and off means off", async () => {
+  const { server, baseURL } = await startServer(), browser = await launchBrowser();
+  try {
+    for (const on of [true, false]) {
+      const ctx = await browser.newContext({ viewport: { width: 402, height: 874 }, serviceWorkers: "block", reducedMotion: "reduce" }), p = await ctx.newPage(), errors = [];
+      p.on("pageerror", (e) => errors.push(String(e)));
+      await p.addInitScript((on) => { localStorage.setItem("wc-sound", on ? "1" : "0"); localStorage.setItem("josh-muted", on ? "1" : "0"); }, on); // (the games' switch the other way: this page has its own)
+      await p.clock.install({ time: new Date("2026-01-01T08:00:00") });
+      await p.goto(baseURL + "wordcards.html"); await p.evaluate(LISTEN);
+      const does = async (what, want, js, arg) => { await heard(p); await p.evaluate(js, arg); await p.clock.runFor(60); assert.deepEqual(await heard(p), on ? want : [], `${what} (sound ${on ? "on" : "off"})`); };
+      const click = (sel) => [(s) => document.querySelector(s).click(), sel];
+      await does("a deck", ["click"], ...click("#readGrid .chip"));
+      await does("the card turns", ["flick"], ...click("#card"));
+      await does("and back", ["flick"], ...click("#card"));
+      await does("the next card", ["page"], ...click("#next"));
+      await does("the menu again", ["click"], ...click("#back"));
+      // matching: a pick, a wrong one, then the four pairs, each a note higher
+      await does("the matching board", ["click"], ...click("#matchBtn"));
+      const pair = (k, right) => p.evaluate(([k, right]) => { const c = document.querySelectorAll("#mchars .mtile")[k]; if (c.getAttribute("aria-pressed") !== "true") c.click(); [...document.querySelectorAll("#mpics .mtile")].find((x) => (x.dataset.ch === c.dataset.ch) === right && x.getAttribute("aria-disabled") !== "true").click(); }, [k, right]);
+      await heard(p); await pair(0, false); assert.deepEqual(await heard(p), on ? ["click", "boop"] : [], "a wrong pair");
+      const tune = [];
+      for (let k = 0; k < 4; k++) { await pair(k, true); tune.push(...(await heard(p)).filter((n) => n.startsWith("chime")).map(pitch)); }
+      assert.ok(on ? tune.length === 4 && tune.every((f, k) => !k || f > tune[k - 1]) : !tune.length, "four pairs, a tune: " + tune);
+      await p.clock.runFor(1200); await p.evaluate(() => document.getElementById("mback").click());
+      // writing: the pad's own hand, every stroke a brush, the last one rings
+      await p.evaluate(() => document.getElementById("writeBtn").click()); await heard(p);
+      await p.evaluate(() => { wOpen([HANZI.find((c) => c[0] === "\u4eba")], null, "x"); }); await heard(p);
+      await p.evaluate(() => document.getElementById("wshow").click()); await p.clock.runFor(600);
+      await p.evaluate(() => document.getElementById("wshow").click()); await p.clock.runFor(600);
+      const wrote = await heard(p);
+      assert.deepEqual(wrote.map((n) => n.split(":")[0]), on ? ["brush", "brush", "chime"] : [], "人, two strokes");
+      // a book: each page turns, and The End sparkles; the end of a deck is a party
+      await p.evaluate(() => { document.getElementById("wback").click(); document.getElementById("storyBtn").click(); }); await heard(p);
+      await does("a book opens", ["page"], ...click("#books .book, .book"));
+      const n = await p.evaluate(() => sBook.pages.length); const turns = [];
+      for (let k = 0; k < n; k++) { await p.evaluate(() => document.getElementById("snext").click()); await p.clock.runFor(60); turns.push(...await heard(p)); }
+      assert.deepEqual(turns, on ? [...Array(n - 1).fill("page"), "twinkle"] : [], "every page, and The End");
+      await p.evaluate(() => fin("wc-at-first", "All 46 cards!", () => {}, () => {})); await p.clock.runFor(900);
+      const party = await heard(p);
+      assert.deepEqual(party.map((x) => x.split(":")[0]), on ? ["chime", "chime", "chime", "chime", "twinkle"] : [], "the party");
+      assert.deepEqual(errors, []);
+      await ctx.close();
+    }
   } finally { await browser.close(); server.close(); }
 });

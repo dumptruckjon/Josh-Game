@@ -197,6 +197,14 @@
     spray: { sec: 0.8, vol: 0.5, make(b) { hiss(b, { f: 3400, to: 4300, q: 0.6, dur: 0.72, swell: true, a: 1, seed: 107 }); several(8, 109, (k, r) => drop(b, 0.1 + r() * 0.5, 700 + r() * 700, 0.2)); } },
     scrub: { sec: 0.5, vol: 0.55, make(b) { hiss(b, { f: 1500, to: 2800, q: 1.2, dur: 0.17, swell: true, a: 1, seed: 113 }); hiss(b, { at: 0.2, f: 2700, to: 1400, q: 1.2, dur: 0.18, swell: true, a: 0.9, seed: 127 }); } },
     splat: { sec: 0.4, vol: 0.85, make(b) { hiss(b, { f: 1100, to: 260, kind: "low", dur: 0.2, decay: 0.045, a: 1.6, seed: 131 }); note(b, { f: 360, to: 170, bend: 0.06, decay: 0.05, a: 0.9 }); [0.05, 0.09, 0.12].forEach((at, k) => drop(b, at, 520 + k * 210, 0.35 - k * 0.08)); } },
+    page: { sec: 0.42, vol: 0.42, make(b) { hiss(b, { f: 1500, to: 4200, q: 0.8, dur: 0.24, swell: true, a: 1, seed: 431 }); hiss(b, { at: 0.17, f: 3000, to: 900, q: 0.8, dur: 0.2, attack: 0.02, decay: 0.05, a: 0.7, seed: 433 }); } }, // a page turned
+    crayon: { sec: 0.42, vol: 0.4, make(b) { // wax on paper: it catches a little as it goes
+      hiss(b, { f: 2300, to: 1700, q: 1.3, dur: 0.38, swell: true, a: 0.5, seed: 439 }); several(26, 443, (k, r) => hiss(b, { at: 0.01 + r() * 0.34, f: 1500 + r() * 1900, q: 1.8, decay: 0.005, a: 0.35 + r() * 0.45, seed: 450 + k }));
+    } },
+    brush: { sec: 0.5, vol: 0.4, make(b) { hiss(b, { f: 1500, to: 620, q: 0.7, dur: 0.46, attack: 0.03, decay: 0.17, a: 1, seed: 449 }); hiss(b, { f: 3800, to: 2300, q: 0.9, dur: 0.3, swell: true, a: 0.25, seed: 457 }); } }, // a wet brush, put down and drawn along
+    breath: { sec: 3, vol: 0.34, make(b) { // in… and out…
+      hiss(b, { f: 520, to: 1150, q: 0.8, dur: 1.25, swell: true, a: 0.8, seed: 461 }); hiss(b, { at: 1.35, f: 1000, to: 430, q: 0.7, dur: 1.6, swell: true, a: 1, seed: 463 });
+    } },
     flick: { sec: 0.16, vol: 0.5, make(b) { hiss(b, { f: 3000, to: 1600, q: 0.9, dur: 0.075, swell: true, a: 1, seed: 229 }); hiss(b, { at: 0.06, f: 1200, q: 0.8, decay: 0.008, a: 0.9, seed: 233 }); } }, // a card turned over
     scoop: { sec: 0.55, vol: 0.65, make(b) { // a digger's bucket, or sand brushed away
       hiss(b, { f: 900, to: 1900, q: 0.8, dur: 0.4, swell: true, a: 0.6, seed: 137 }); several(24, 139, (k, r) => hiss(b, { at: r() * 0.4, f: 1500 + r() * 2600, q: 1.4, decay: 0.004, a: 0.4 + r() * 0.6, seed: 150 + k }));

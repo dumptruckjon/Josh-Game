@@ -247,9 +247,25 @@
         return;
       }
       answered = stage.contains(t) ? t.closest("[data-correct]") : null; // read before the game's own handler moves the flag on
+      rightTap = answered || (stage.contains(t) && t.closest("[data-toy]")) ? heard : -1;
       if (key !== finished) finished = null; // he has played on (rule 2)
       lastTap = { key, at, known: onScreen() };
     }, true);
+    // EVERY RIGHT TAP IS HEARD. Playing all 260 games with the sound on found 348 of 2,362
+    // right taps that made none (2026-12): a hero found, a dot joined, a cup picked up. Where
+    // a game has a sound for it, that is what he hears; where it has none he hears a soft
+    // xylophone note, and the next one is a note higher, so finding all six is a little tune
+    // that the round's own "yes!" finishes. A finger that writes says so with "josh-step".
+    let heard = 0, rightTap = -1, steps = 0;
+    const NOTES = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51];
+    const note = (k) => NOTES[k < NOTES.length ? k : NOTES.length - 1 - (k - NOTES.length + 1) % 2];
+    const step = () => { cue(() => A.play && A.play("chime", { freq: note(steps), gain: 0.42 })); steps += 1; };
+    screen.addEventListener("click", () => { // (on its way up: the game has answered)
+      const was = rightTap; rightTap = -1;
+      if (was < 0) return;
+      if (was === heard) step(); else steps += 1;
+    });
+    stage.addEventListener("josh-step", step);
     // what the child could SEE when he tapped (rule 3): an element with no box
     // (hidden, or inside something hidden) is as new as one built afterwards
     function onScreen() {
@@ -316,6 +332,13 @@
     // since the last win. A game can read api.shouldRamp() to gently raise
     // difficulty once Josh is clearly mastering it, and it drops back the moment
     // he stumbles — always invisible (no number, no "level up", never a fail).
+    // A right answer: one bright note, higher than the steps that led to it.
+    function yes() {
+      heard += 1;
+      const f = steps ? note(Math.min(steps, 5)) : undefined;
+      cue(() => A.goodCue && A.goodCue(f));
+    }
+
     const asked = new Set(); // the questions api.fresh has drawn in this game
     let firstTryStreak = 0, missedSinceWin = false;
 
@@ -333,6 +356,7 @@
       // question twice in two wordings.
       setPrompt(text, icons, spoken) {
         finished = null; // a new round has begun, so the finished one is gone (echo rule 2)
+        steps = 0; // …and its little tune starts low again
         if (mascotEl) mascotEl.classList.remove("mascot--cheer", "mascot--wiggle"); // his arms come down for the next question
         currentPrompt = spoken || text || "";
         promptText.textContent = text || "";
@@ -363,12 +387,12 @@
       // played back, a robot's blend) must go through here, or it keeps sounding
       // after he has left — the framework hides a screen, it never stops a
       // game's own setTimeout. A guardrail scans for a timer that does not.
-      tone: (freq, opts) => cue(() => { if (A.tone) A.tone(freq, opts); }),
+      tone: (freq, opts) => { heard += 1; cue(() => { if (A.tone) A.tone(freq, opts); }); },
       // What a thing SOUNDS like (scripts/sounds.js). `fx` is what things in a game do (a
       // pop, a splash, rocks), silent with the sound off like everything else. `play` is an
       // INSTRUMENT he taps himself (a drum, a bell): that plays even then, as it always has.
-      fx: (name, opts) => cue(() => { if (A.play) A.play(name, opts); }),
-      play: (name, opts) => cue(() => { if (A.play) A.play(name, Object.assign({}, opts, { always: true })); }),
+      fx: (name, opts) => { heard += 1; cue(() => { if (A.play) A.play(name, opts); }); },
+      play: (name, opts) => { heard += 1; cue(() => { if (A.play) A.play(name, Object.assign({}, opts, { always: true })); }); },
       speak,
       // a setTimeout that is auto-cleared when the screen hides or restarts —
       // use for stagger/animation timers so a hidden game can never mutate or
@@ -415,7 +439,7 @@
       roundWin(opts) {
         roundOver(); // the echo of the tap that won it must not answer again
         cue(() => FX.confetti({ colors: C.CONFETTI_COLORS, count: 70 }));
-        cue(() => A.goodCue && A.goodCue());
+        yes();
         reactMascot("cheer");
         // Extend the clean streak only if this round had no miss; a stumbled round
         // resets it. (Observable via screen.dataset.streak so it can be tested.)
@@ -439,6 +463,7 @@
           if (winDue) return;
           const rest = Object.assign({}, opts);
           delete rest.after;
+          yes(); // (the jingle waits for the beat; the tap that won it does not)
           record();
           api.nextRound(() => api.win(rest), opts.after);
           winDue = true;
@@ -451,7 +476,7 @@
         // The win itself is EARNED and still recorded below even if the player
         // has walked away mid-celebration — only the party is withheld.
         cue(() => FX.confetti({ colors: C.CONFETTI_COLORS }));
-        cue(() => A.winCue && A.winCue()); // the "you did it!" jingle
+        rightTap = -1; cue(() => A.winCue && A.winCue()); // the "you did it!" jingle
         reactMascot("cheer");
         cue(() => FX.stars && FX.stars());
         sayLive((opts && opts.say) || randItem((zh ? HL.PRAISE : C.PRAISE_SPOKEN) || ["Yay"]));
@@ -489,7 +514,7 @@
           void node.offsetWidth;
           node.classList.add("bump");
         }
-        cue(() => A.bumpCue && A.bumpCue()); // soft, non-punishing
+        heard += 1; cue(() => A.bumpCue && A.bumpCue()); // soft, non-punishing
         reactMascot("wiggle");
         missedSinceWin = true; // this round is no longer a clean win → breaks the ramp streak
         sayLive(randItem((zh ? HL.TRYAGAIN : C.TRYAGAIN_SPOKEN) || ["Try again"]));
@@ -520,7 +545,7 @@
       });
     }
     function jumpIn(s, words, tune, wait, stay, then) {
-      global.JoshStickers.jumpIn(s, { on: screen, to: homeBtn, words, tune, wait, stay, then, live, later: api.later, say: sayLive, tone: (f, o) => cue(() => { A.tone(f, o); }) });
+      global.JoshStickers.jumpIn(s, { on: screen, to: homeBtn, words, tune, wait, stay, then, live, later: api.later, say: sayLive });
     }
 
     // THE FRIEND WHO JUMPED IN STAYS where the board has left him room: a game that ends

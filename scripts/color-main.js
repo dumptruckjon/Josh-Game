@@ -739,7 +739,7 @@
     hintTok++;
     later(() => { if (st && st.page === page) enterFree(false); }, reduce() ? 0 : 420);
     const mine = st;
-    if (global.JoshStickers) global.JoshStickers.giveCup("color:" + page.shelf, { on: play, to: play.querySelector(".color-back"), live: () => st === mine && !play.hidden && !doc.hidden, later, say, tone, wait: 3200 });
+    if (global.JoshStickers) global.JoshStickers.giveCup("color:" + page.shelf, { on: play, to: play.querySelector(".color-back"), live: () => st === mine && !play.hidden && !doc.hidden, later, say, wait: 3200 });
   }
 
   function enterFree(restored) {

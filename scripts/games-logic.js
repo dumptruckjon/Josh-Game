@@ -229,7 +229,7 @@
       }
       function flip(card) {
         if (lock || card.dataset.matched || card === first || card.classList.contains("flipped")) return;
-        card.classList.add("flipped"); api.fx("click", { gain: 0.6 });
+        card.classList.add("flipped"); api.fx("flick");
         card.textContent = card.dataset.emoji;
         if (!first) { first = card; syncFlags(); return; }
         if (card.dataset.emoji === first.dataset.emoji) {
@@ -1400,7 +1400,7 @@
               if (round >= ROUNDS) { api.win({ say: "You drove all the way home! Beep beep!", after: 300 }); return; }
               api.roundWin();
               api.nextRound(() => { busy = false; newRound(); }, 900);
-            } else { setTimeout(() => { busy = false; showFork(); }, 350); }
+            } else { api.fx("vroom", { gain: 0.5 }); setTimeout(() => { busy = false; showFork(); }, 350); }
           });
           forks.appendChild(b);
         });

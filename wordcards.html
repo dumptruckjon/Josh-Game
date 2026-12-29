@@ -1033,6 +1033,8 @@
 <script src="scripts/toys.js?v=__BUILD__"></script>
 <script src="scripts/hanzi-strokes.js?v=__BUILD__"></script>
 <script src="scripts/hz-units.js?v=__BUILD__"></script>
+<script src="scripts/sounds.js?v=__BUILD__"></script>
+<script src="scripts/audio.js?v=__BUILD__"></script>
 <script>
 const WORDS = [["cat","🐱","animals"],["dog","🐶","animals"],["pig","🐷","animals"],["cow","🐄","animals"],["hen","🐔","animals"],["fox","🦊","animals"],["bug","🐛","animals"],["bee","🐝","animals"],["owl","🦉","animals"],["bat","🦇","animals"],["ant","🐜","animals"],["rat","🐀","animals"],["ram","🐏","animals"],["ape","🦍","animals"],["pup","🐕","animals"],["fish","🐟","animals"],["frog","🐸","animals"],["duck","🦆","animals"],["bird","🐦","animals"],["bear","🐻","animals"],["lion","🦁","animals"],["goat","🐐","animals"],["crab","🦀","animals"],["wolf","🐺","animals"],["deer","🦌","animals"],["swan","🦢","animals"],["seal","🦭","animals"],["worm","🪱","animals"],["dove","🕊️","animals"],["bull","🐂","animals"],["hare","🐇","animals"],["horse","🐴","animals"],["mouse","🐭","animals"],["sheep","🐑","animals"],["tiger","🐯","animals"],["whale","🐳","animals"],["snake","🐍","animals"],["zebra","🦓","animals"],["panda","🐼","animals"],["koala","🐨","animals"],["camel","🐫","animals"],["llama","🦙","animals"],["otter","🦦","animals"],["skunk","🦨","animals"],["sloth","🦥","animals"],["shark","🦈","animals"],["snail","🐌","animals"],["eagle","🦅","animals"],["chick","🐤","animals"],["monkey","🐵","animals"],["rabbit","🐰","animals"],["turtle","🐢","animals"],["spider","🕷️","animals"],["parrot","🦜","animals"],["beaver","🦫","animals"],["lizard","🦎","animals"],["penguin","🐧","animals"],["dolphin","🐬","animals"],["giraffe","🦒","animals"],["hamster","🐹","animals"],["peacock","🦚","animals"],["octopus","🐙","animals"],["elephant","🐘","animals"],["kangaroo","🦘","animals"],["squirrel","🐿️","animals"],["egg","🥚","food"],["pie","🥧","food"],["tea","🍵","food"],["ham","🍖","food"],["nut","🥜","food"],["cup","🥤","food"],["cake","🍰","food"],["milk","🥛","food"],["corn","🌽","food"],["rice","🍚","food"],["soup","🍲","food"],["meat","🥩","food"],["pear","🍐","food"],["salt","🧂","food"],["taco","🌮","food"],["apple","🍎","food"],["bread","🍞","food"],["grape","🍇","food"],["lemon","🍋","food"],["peach","🍑","food"],["pizza","🍕","food"],["candy","🍬","food"],["juice","🧃","food"],["honey","🍯","food"],["salad","🥗","food"],["melon","🍈","food"],["mango","🥭","food"],["olive","🫒","food"],["donut","🍩","food"],["water","💧","food"],["onion","🧅","food"],["berry","🫐","food"],["cherry","🍒","food"],["banana","🍌","food"],["carrot","🥕","food"],["tomato","🍅","food"],["cookie","🍪","food"],["potato","🥔","food"],["cheese","🧀","food"],["butter","🧈","food"],["garlic","🧄","food"],["waffle","🧇","food"],["noodle","🍜","food"],["pepper","🌶️","food"],["cupcake","🧁","food"],["popcorn","🍿","food"],["pancake","🥞","food"],["pretzel","🥨","food"],["red","🟥","colors"],["blue","🟦","colors"],["pink","🎀","colors"],["green","🟩","colors"],["black","⬛","colors"],["white","⬜","colors"],["brown","🟫","colors"],["orange","🟧","colors"],["yellow","🟨","colors"],["purple","🟪","colors"],["rainbow","🌈","colors"],["zero","0️⃣","numbers"],["one","1️⃣","numbers"],["two","2️⃣","numbers"],["three","3️⃣","numbers"],["four","4️⃣","numbers"],["five","5️⃣","numbers"],["six","6️⃣","numbers"],["seven","7️⃣","numbers"],["eight","8️⃣","numbers"],["nine","9️⃣","numbers"],["ten","🔟","numbers"],["first","🥇","numbers"],["second","🥈","numbers"],["third","🥉","numbers"],["ear","👂","body"],["eye","👁️","body"],["leg","🦵","body"],["hand","✋","body"],["foot","🦶","body"],["nose","👃","body"],["feet","👣","body"],["face","😀","body"],["bone","🦴","body"],["tooth","🦷","body"],["tongue","👅","body"],["finger","👆","body"],["mouth","👄","body"],["brain","🧠","body"],["heart","❤️","body"],["bed","🛏️","home"],["box","📦","home"],["mug","☕","home"],["key","🔑","home"],["pan","🍳","home"],["tub","🛁","home"],["door","🚪","home"],["bell","🔔","home"],["sofa","🛋️","home"],["sink","🚰","home"],["soap","🧼","home"],["fork","🍴","home"],["bowl","🥣","home"],["wall","🧱","home"],["plate","🍽️","home"],["spoon","🥄","home"],["knife","🔪","home"],["chair","🪑","home"],["clock","🕐","home"],["house","🏠","home"],["broom","🧹","home"],["phone","📱","home"],["light","💡","home"],["window","🪟","home"],["mirror","🪞","home"],["ladder","🪜","home"],["candle","🕯️","home"],["bucket","🪣","home"],["hammer","🔨","home"],["sun","☀️","nature"],["ice","🧊","nature"],["log","🪵","nature"],["web","🕸️","nature"],["star","⭐","nature"],["moon","🌙","nature"],["tree","🌳","nature"],["leaf","🍃","nature"],["rain","🌧️","nature"],["snow","❄️","nature"],["fire","🔥","nature"],["rock","🪨","nature"],["wind","🌬️","nature"],["wave","🌊","nature"],["seed","🌱","nature"],["hole","🕳️","nature"],["cloud","☁️","nature"],["grass","🌿","nature"],["beach","🏖️","nature"],["river","🏞️","nature"],["storm","⛈️","nature"],["plant","🪴","nature"],["earth","🌍","nature"],["flower","🌸","nature"],["island","🏝️","nature"],["desert","🏜️","nature"],["bus","🚌","vehicles"],["car","🚗","vehicles"],["jet","✈️","vehicles"],["van","🚐","vehicles"],["bike","🚲","vehicles"],["boat","⛵","vehicles"],["ship","🚢","vehicles"],["sled","🛷","vehicles"],["cart","🛒","vehicles"],["taxi","🚕","vehicles"],["train","🚂","vehicles"],["truck","🚚","vehicles"],["canoe","🛶","vehicles"],["ferry","⛴️","vehicles"],["rocket","🚀","vehicles"],["subway","🚇","vehicles"],["scooter","🛴","vehicles"],["tractor","🚜","vehicles"],["trolley","🚋","vehicles"],["ambulance","🚑","vehicles"],["run","🏃","verbs"],["cry","😢","verbs"],["hug","🤗","verbs"],["jump","🤸","verbs"],["walk","🚶","verbs"],["swim","🏊","verbs"],["read","📖","verbs"],["sing","🎤","verbs"],["ride","🚴","verbs"],["cook","👩‍🍳","verbs"],["talk","💬","verbs"],["help","🤝","verbs"],["hold","🤲","verbs"],["stop","🛑","verbs"],["clap","👏","verbs"],["find","🔍","verbs"],["climb","🧗","verbs"],["dance","💃","verbs"],["sleep","😴","verbs"],["laugh","😂","verbs"],["write","✍️","verbs"],["paint","🎨","verbs"],["hot","🥵","describe"],["sad","☹️","describe"],["mad","😠","describe"],["fun","🎉","describe"],["fast","🏎️","describe"],["loud","📢","describe"],["cold","🥶","describe"],["dark","🌑","describe"],["good","👍","describe"],["kind","💗","describe"],["quiet","🤫","describe"],["happy","😄","describe"],["funny","🤣","describe"],["sleepy","🥱","describe"],["strong","💪","describe"],["mom","👩","people"],["dad","👨","people"],["boy","👦","people"],["kid","🧒","people"],["girl","👧","people"],["baby","👶","people"],["firefighter","👨‍🚒","people"],["family","👨‍👩‍👧","people"],["doctor","👩‍⚕️","people"],["farmer","👩‍🌾","people"],["people","👥","people"],["grandma","👵","people"],["grandpa","👴","people"],["teacher","👩‍🏫","people"],["hat","🎩","clothes"],["cap","🧢","clothes"],["tie","👔","clothes"],["sock","🧦","clothes"],["shoe","👟","clothes"],["coat","🧥","clothes"],["boot","🥾","clothes"],["ring","💍","clothes"],["vest","🦺","clothes"],["shirt","👕","clothes"],["pants","👖","clothes"],["dress","👗","clothes"],["scarf","🧣","clothes"],["glove","🧤","clothes"],["shorts","🩳","clothes"],["sandals","🩴","clothes"],["pen","🖊️","play"],["ball","⚽","play"],["book","📕","play"],["game","🎮","play"],["doll","🪆","play"],["kite","🪁","play"],["drum","🥁","play"],["teddy","🧸","play"],["robot","🤖","play"],["paper","📄","play"],["ruler","📏","play"],["puzzle","🧩","play"],["crayon","🖍️","play"],["pencil","✏️","play"],["guitar","🎸","play"],["bubble","🔵","play"],["castle","🏰","play"],["balloon","🎈","play"],["a","a big dog","sight"],["I","I can run","sight"],["is","the sun is hot","sight"],["it","it is fun","sight"],["in","in the box","sight"],["at","at my house","sight"],["on","on the bed","sight"],["to","go to bed","sight"],["up","jump up high","sight"],["we","we can play","sight"],["he","he is my dad","sight"],["be","be my friend","sight"],["do","do it now","sight"],["go","go and play","sight"],["no","no more cake","sight"],["so","so much fun","sight"],["of","a cup of milk","sight"],["or","red or blue","sight"],["as","as big as me","sight"],["an","an old hat","sight"],["if","if you want","sight"],["us","come with us","sight"],["am","I am four","sight"],["by","sit by me","sight"],["my","my little cat","sight"],["me","give it to me","sight"],["the","the dog ran","sight"],["and","you and me","sight"],["was","it was fun","sight"],["are","we are happy","sight"],["you","you can do it","sight"],["for","for my mom","sight"],["all","all the toys","sight"],["but","small but strong","sight"],["not","not too hot","sight"],["had","I had one","sight"],["his","his blue hat","sight"],["her","her red shoe","sight"],["has","she has a dog","sight"],["him","play with him","sight"],["she","she is kind","sight"],["they","they are here","sight"],["this","this is mine","sight"],["that","that one","sight"],["with","with my dad","sight"],["hut","🛖","home"],["lock","🔒","home"],["hook","🪝","home"],["bolt","🔩","home"],["saw","🪚","home"],["axe","🪓","home"],["wrench","🔧","home"],["magnet","🧲","home"],["sponge","🧽","home"],["shower","🚿","home"],["basket","🧺","home"],["trash","🗑️","home"],["battery","🔋","home"],["compass","🧭","home"],["scissors","✂️","home"],["pin","📌","home"],["envelope","✉️","home"],["mailbox","📫","home"],["cucumber","🥒","food"],["strawberry","🍓","food"],["kiwi","🥝","food"],["pineapple","🍍","food"],["coconut","🥥","food"],["avocado","🥑","food"],["mushroom","🍄","food"],["bagel","🥯","food"],["burger","🍔","food"],["fries","🍟","food"],["sandwich","🥪","food"],["pasta","🍝","food"],["sushi","🍣","food"],["chocolate","🍫","food"],["broccoli","🥦","food"],["lettuce","🥬","food"],["lollipop","🍭","food"],["butterfly","🦋","animals"],["ladybug","🐞","animals"],["beetle","🪲","animals"],["cricket","🦗","animals"],["mosquito","🦟","animals"],["flamingo","🦩","animals"],["rooster","🐓","animals"],["turkey","🦃","animals"],["shrimp","🦐","animals"],["lobster","🦞","animals"],["squid","🦑","animals"],["shell","🐚","animals"],["hedgehog","🦔","animals"],["badger","🦡","animals"],["crocodile","🐊","animals"],["dinosaur","🦕","animals"],["bison","🦬","animals"],["feather","🪶","animals"],["cactus","🌵","nature"],["sunflower","🌻","nature"],["rose","🌹","nature"],["clover","🍀","nature"],["tulip","🌷","nature"],["volcano","🌋","nature"],["umbrella","☂️","nature"],["planet","🪐","nature"],["comet","☄️","nature"],["lightning","⚡","nature"],["snowman","⛄","nature"],["tent","⛺","nature"],["helicopter","🚁","vehicles"],["anchor","⚓","vehicles"],["flag","🚩","vehicles"],["glasses","👓","clothes"],["backpack","🎒","clothes"],["crown","👑","clothes"],["gift","🎁","play"],["dice","🎲","play"],["camera","📷","play"],["piano","🎹","play"],["trumpet","🎺","play"],["violin","🎻","play"],["skateboard","🛹","play"],["basketball","🏀","play"],["tennis","🎾","play"],["bowling","🎳","play"],["trophy","🏆","play"],["ticket","🎫","play"],["telescope","🔭","play"],["gem","💎","play"],["prince","🤴","magic"],["wizard","🧙","magic"],["elf","🧝","magic"],["fairy","🧚","magic"],["mermaid","🧜","magic"],["ghost","👻","magic"],["alien","👽","magic"],["dragon","🐉","magic"],["unicorn","🦄","magic"],["money","💵","play"],["coin","🪙","play"],["bandage","🩹","body"],["eyes","👀","body"],["map","🗺️","play"],["bag","👜","clothes"],["can","🥫","food"],["police","👮","people"],["pilot","👨‍✈️","people"],["artist","👨‍🎨","people"],["singer","👩‍🎤","people"],["astronaut","👨‍🚀","people"],["builder","👷","people"],["ninja","🥷","people"],["beard","🧔","body"],["lungs","🫁","body"],["scared","😨","describe"],["silly","🤪","describe"],["sick","🤒","describe"],["cool","😎","describe"],["smile","😊","verbs"],["wink","😉","verbs"],["point","👉","verbs"],["think","🤔","verbs"],["kiss","😘","verbs"],["lift","🏋️","verbs"],["surf","🏄","verbs"],["ski","⛷️","verbs"],["skate","⛸️","verbs"],["juggle","🤹","verbs"],["motorbike","🏍️","vehicles"],["ufo","🛸","vehicles"],["parachute","🪂","vehicles"],["siren","🚨","vehicles"],["toilet","🚽","home"],["radio","📻","home"],["tv","📺","home"],["laptop","💻","home"],["watch","⌚","home"],["thread","🧵","home"],["yarn","🧶","home"],["chain","⛓️","home"],["knot","🪢","home"],["darts","🎯","play"],["yoyo","🪀","play"],["medal","🏅","play"],["mountain","⛰️","nature"],["maple","🍁","nature"],["burrito","🌯","food"],["bacon","🥓","food"],["pudding","🍮","food"],["flashlight","🔦","home"],["wheat","🌾","nature"],["wheelchair","🦽","vehicles"],["okay","👌","describe"],["birthday","🎂","play"],["oil","🛢️","home"],["cowboy","🤠","people"],["oyster","🦪","animals"],["joystick","🕹️","play"]];
 const CATS  = [{"key":"animals","label":"Animals","icon":"🐶","color":"#FF9F1C"},{"key":"food","label":"Food","icon":"🍎","color":"#FF6B57"},{"key":"colors","label":"Colors","icon":"🎨","color":"#A46BFF"},{"key":"numbers","label":"Numbers","icon":"🔢","color":"#3FBFEF"},{"key":"body","label":"My Body","icon":"✋","color":"#FF7BB0"},{"key":"home","label":"At Home","icon":"🏠","color":"#2EC4A6"},{"key":"nature","label":"Outside","icon":"🌳","color":"#57C64A"},{"key":"vehicles","label":"Things That Go","icon":"🚗","color":"#FFC93C"},{"key":"verbs","label":"Doing Words","icon":"🏃","color":"#FF6B57"},{"key":"describe","label":"Describing Words","icon":"🌈","color":"#3FBFEF"},{"key":"people","label":"People","icon":"👩‍🏫","color":"#A46BFF"},{"key":"clothes","label":"Clothes","icon":"👕","color":"#FF7BB0"},{"key":"play","label":"Play & School","icon":"🧸","color":"#57C64A"},{"key":"magic","label":"Make Believe","icon":"🦄","color":"#FF9F1C"}];
@@ -1827,7 +1829,7 @@ const XIN_PLAIN = "#21123F";
    He reads the front, flips, and HEARS the word confirm it — control of error
    with no grown-up needed. Off by default (RULE 5), one obvious toggle, and
    only ever spoken from inside a tap, which is what iOS requires. */
-let soundOn = false;
+let soundOn = false, made = 0; // (`made`: how many times this page has made a sound or said something)
 try { soundOn = localStorage.getItem("wc-sound") === "1"; } catch (e) {}
 function voiceFor(lang){
   // getVoices() is empty until the platform has loaded them, and a Linux CI box
@@ -1846,6 +1848,7 @@ function voiceFor(lang){
 function speakParts(parts){
   try {
     if (!soundOn || !window.speechSynthesis) return;
+    made += 1;
     speechSynthesis.cancel();
     for (const [text, lang] of parts){
       if (!text) continue;
@@ -1862,6 +1865,16 @@ function speakParts(parts){
   } catch (e) {}
 }
 function speak(text, lang){ speakParts([[text, lang]]); }
+/* What a thing SOUNDS like (scripts/sounds.js, the same toys' sounds as in his games): a card
+   turned over, a page, a brush, "yes!". One switch for both, the 🔊 on this page: `always`
+   because JoshAudio's own mute is the games' switch, not this one's. */
+function fx(name, opts){
+  made += 1;
+  try { if (soundOn && window.JoshAudio) JoshAudio.play(name, Object.assign({}, opts, { always: true })); } catch (e) {}
+}
+// A right answer, a note higher each time on the same board (k = how many before it).
+const yesNotes = [523.25, 659.25, 783.99, 1046.5];
+function yes(k){ fx("chime", { freq: yesNotes[Math.min(k || 0, yesNotes.length - 1)], gain: 0.8 }); }
 // ONE owner for "what does this card sound like, and in what language" — the
 // flip, the sound toggle's preview and anything later all ask it, so they
 // cannot come to disagree. A character is ONE syllable: the sentence is what
@@ -2147,6 +2160,8 @@ function fin(key, words, again, back){
   finEl.classList.remove("hidden");
   finEl.classList.remove("is-up"); void finEl.offsetWidth; finEl.classList.add("is-up");
   try { window.JoshEffects.confetti({ colors: COLORS }); } catch (e) {}
+  yesNotes.forEach((f, k) => setTimeout(() => { if (finUp()) yes(k); }, k * 120));
+  setTimeout(() => { if (finUp()) fx("twinkle", { gain: 0.6 }); }, 420);
   speakParts([["You did it! " + words, "en-US"]]);
   $("finagain").focus({ preventScroll: true });
 }
@@ -2406,11 +2421,11 @@ function go(step){
     fin(atKey(), howMany(deck.length, "card", "cards"), () => { i = 0; saveAt(); unflipInstantly(); render(true); }, () => backBtn.click());
     return;
   }
-  i = n; saveAt(); unflipInstantly(); render(true);
+  i = n; saveAt(); unflipInstantly(); render(true); fx("page");
 }
 
 card.addEventListener("click", () => {
-  card.classList.toggle("flipped");
+  card.classList.toggle("flipped"); fx("flick");
   paintCardLabel();
   if (card.classList.contains("flipped")) speak.apply(null, cardSpeech(deck[i]));
 });
@@ -2427,7 +2442,7 @@ nsayBtn.addEventListener("click", () => {
   const c = deck[i];
   if (!isHan(c)) return;
   unmute();
-  if (!card.classList.contains("flipped")){ card.classList.add("flipped"); paintCardLabel(); }
+  if (!card.classList.contains("flipped")){ card.classList.add("flipped"); fx("flick"); paintCardLabel(); }
   speakParts(xinEnglish(c));
 });
 
@@ -2453,6 +2468,13 @@ function unmute(){
   try { localStorage.setItem("wc-sound", "1"); } catch (e) {}
   paintSound();
 }
+// A button that made no sound and said nothing (a deck, a book, the way back) clicks as it goes down.
+let before = 0;
+window.addEventListener("click", () => { before = made; }, true);
+document.addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest("button");
+  if (b && made === before && b.getAttribute("aria-disabled") !== "true") fx("click", { gain: 0.4 });
+});
 soundBtn.addEventListener("click", () => toggleSound(
   () => speak.apply(null, deck.length ? cardSpeech(deck[i]) : ["hello", null])));
 // Every screen shows a sound toggle and there is ONE piece of state behind
@@ -2658,6 +2680,7 @@ function wInk(){
   wStep += 1; wMiss = 0; wPath = [];
   wRender();
   if (wStep >= d.s.length){
+    yes(2);
     if (wOpts.done){ wFinish(); return; }
     // Every stroke his own, no rescue: he can write this one now.
     if (!wHelped) hzPileDrop(wDeck[wi][0]);
@@ -2687,7 +2710,7 @@ function wShow(){
   // just met: the lesson's own rule (the FIND step is not a test either).
   wHelped = true;
   if (!wOpts.done) hzPileAdd(wDeck[wi][0]);
-  wdoneEl.appendChild(svgEl("path", { d: d.s[wStep], class: "winkin" }));
+  wdoneEl.appendChild(svgEl("path", { d: d.s[wStep], class: "winkin" })); fx("brush");
   whint.textContent = "";
   setTimeout(() => {
     wLock = false;
@@ -2706,7 +2729,7 @@ function wGo(step, past){
   wi = (wi + step + wDeck.length) % wDeck.length;
   wStep = 0; wMiss = 0; wPath = []; wPid = null; wLock = false; wHelped = false;
   if (wKey) try { localStorage.setItem(wKey, String(wi)); } catch (e) {}
-  wRender();
+  wRender(); fx("page");
   wSpeak();
 }
 
@@ -2746,8 +2769,8 @@ function wEnd(ev){
   const d = wData();
   const path = wPath; wPath = []; wPaint();
   if (!d || wStep >= d.s.length) return;
-  if (judgeStroke(path, d.m, wStep)){ wInk(); return; }
-  wMiss += 1;
+  if (judgeStroke(path, d.m, wStep)){ fx("brush"); wInk(); return; }
+  wMiss += 1; fx("boop");
   wpad.classList.remove("nudge");
   wpad.getBoundingClientRect();          // restart the nudge on a doubled miss
   wpad.classList.add("nudge");
@@ -2896,7 +2919,7 @@ function mRender(){
 function mPick(b){
   if (mHeld){ mHeld.classList.remove("held"); mHeld.setAttribute("aria-pressed", "false"); }
   mHeld = b; mMiss = 0;
-  b.classList.add("held"); b.setAttribute("aria-pressed", "true");
+  b.classList.add("held"); b.setAttribute("aria-pressed", "true"); fx("click", { gain: 0.6 });
   if (b.dataset.side === "char") mSay(b.dataset.ch);
 }
 function mPair(a, b){
@@ -2910,7 +2933,7 @@ function mPair(a, b){
   // so he knows this one.
   if (!mMissed.has(a.dataset.ch)) hzPileDrop(a.dataset.ch);
   mHeld = null; mMiss = 0; mDone += 1;
-  mSay(a.dataset.ch);
+  yes(mDone - 1); mSay(a.dataset.ch);
   if (mDone >= mRound().length) mFinish();
 }
 /* Three misses and the board shows him — the 写字 rescue, one screen over.
@@ -2930,7 +2953,7 @@ function mBump(b){
    classes (which the reduced-motion block switches off) cannot drift apart
    between the matching board and the listening one. */
 function nudge(el){
-  el.classList.remove("miss"); void el.offsetWidth; el.classList.add("miss");
+  el.classList.remove("miss"); void el.offsetWidth; el.classList.add("miss"); fx("boop");
   setTimeout(() => el.classList.remove("miss"), 420);
 }
 function glow(el){
@@ -3344,7 +3367,7 @@ function hSolve(b){
   for (const x of hchoices.children){ x.setAttribute("aria-disabled", "true"); delete x.dataset.correct; }
   hPaintCue();
   hcue.classList.remove("pop"); void hcue.offsetWidth; hcue.classList.add("pop");
-  hSpeak();
+  yes(1); hSpeak();
   // The NEXT word is saved now, not when the beat ends: leaving during the
   // beat must not bring him back to a word he has already found.
   hSaveAt((hi + 1) % hDeck.length);
@@ -4305,7 +4328,7 @@ function sRender(){
   sprev.setAttribute("aria-disabled", sPage === 0 ? "true" : "false");
   snext.innerHTML = end ? "&#128218;" : "&rsaquo;";
   snext.setAttribute("aria-label", end ? "Back to the bookshelf" : "Next page");
-  if (end){ sMarkDone(b.id); spicEl.classList.remove("pop"); void spicEl.offsetWidth; spicEl.classList.add("pop"); }
+  if (end){ sMarkDone(b.id); spicEl.classList.remove("pop"); void spicEl.offsetWidth; spicEl.classList.add("pop"); fx("twinkle"); } else fx("page");
   sFitWords();
   sFit();
 }
@@ -4500,6 +4523,7 @@ function jTap(b){
   const slot = jline.children[jNext];
   slot.classList.add("in");
   jNext += 1; jMiss = 0;
+  if (jNext < st.words.length) fx("click"); else yes(2);
   jFlag();
   if (jNext < st.words.length){ speak(b.dataset.w, jLang()); return; }
   // Built: the end mark comes back, the whole sentence is said, and after the
@@ -4667,6 +4691,7 @@ function lWrite(svg, c){
     const dur = Math.round(Math.min(900, Math.max(280, L * 0.85)));
     setTimeout(() => {
       if (tok !== lAnim || !lLive()) return;
+      fx("brush", { gain: 0.5 });
       line.style.transition = "stroke-dashoffset " + dur + "ms linear";
       line.style.strokeDashoffset = "0";
     }, t);
@@ -4812,6 +4837,7 @@ function lRestart(){
   lRender();
 }
 function lNext(){
+  fx("page");
   if (lPhase === "look") lShow("see");
   else if (lPhase === "see") lShow("find");
   else if (lPhase === "read" && xinWrites(lCard())) lWritePad();
@@ -4830,7 +4856,7 @@ function lWritePad(){
   speak("\u5199\u4e00\u5199\uff0c" + xinBare(c) + "\uff01", "zh-CN");
 }
 function lSolve(b){
-  b.classList.add("done");
+  b.classList.add("done"); yes(lPhase === "ask" ? lRound : 1);
   // Right first time in the REVIEW is the lesson's own clean answer, reported
   // like every other game's (the FIND step is a first look, not a test).
   if (lPhase === "ask" && lMiss === 0) hzPileDrop(lCard()[0]);
@@ -4843,7 +4869,7 @@ function lSolve(b){
     if (!lLive() || lPhase !== phase) return;
     if (phase === "find") lShow("read");
     else if (lRound + 1 < lRounds.length){ lRound += 1; lShow("ask"); }
-    else { xinMeet(lPage().cards); lShow("cheer"); }
+    else { xinMeet(lPage().cards); lShow("cheer"); fx("twinkle"); }
   }, LEARN_BEAT);
 }
 /* No-fail, the matching board's way: a wrong tap wiggles and asks again, and

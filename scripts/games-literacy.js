@@ -840,7 +840,7 @@
       }
       function flip(card) {
         if (lock || card.dataset.matched || card === first || card.classList.contains("flipped")) return;
-        card.classList.add("flipped"); api.fx("click", { gain: 0.6 }); card.textContent = card.__face;
+        card.classList.add("flipped"); api.fx("flick"); card.textContent = card.__face;
         if (!first) { first = card; syncFlags(); return; }
         if (card.dataset.key === first.dataset.key) {
           card.dataset.matched = "1"; first.dataset.matched = "1"; card.classList.add("matched"); first.classList.add("matched");
@@ -1083,7 +1083,7 @@
       }
       function flip(card) {
         if (lock || card.dataset.matched || card === first || card.classList.contains("flipped")) return;
-        card.classList.add("flipped"); card.textContent = card.__face; api.say(card.__face);
+        card.classList.add("flipped"); api.fx("flick"); card.textContent = card.__face; api.say(card.__face);
         if (!first) { first = card; syncFlags(); return; }
         if (card.dataset.key === first.dataset.key) {
           card.dataset.matched = "1"; first.dataset.matched = "1"; card.classList.add("matched"); first.classList.add("matched");
@@ -1132,7 +1132,7 @@
       }
       function flip(card) {
         if (lock || card.dataset.matched || card === first || card.classList.contains("flipped")) return;
-        card.classList.add("flipped"); card.textContent = card.__emoji; api.say(card.__word);
+        card.classList.add("flipped"); api.fx("flick"); card.textContent = card.__emoji; api.say(card.__word);
         if (!first) { first = card; syncFlags(); return; }
         if (card.dataset.group === first.dataset.group) {
           card.dataset.matched = "1"; first.dataset.matched = "1"; card.classList.add("matched"); first.classList.add("matched");

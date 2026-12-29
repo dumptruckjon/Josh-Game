@@ -398,8 +398,8 @@
       if (phase !== "mix") { api.bump(m.b, phase === "pour" ? "Tap the path to pour!" : "Look at the card first!"); return; }
       busy = true;
       api.next([]);
-      api.say("Mix, mix, mix!");
-      frames(api, 12, 110, (i) => { drum.show((i + 1) % 4); if (i % 3 === 0) api.fx("chug"); }, () => {
+      api.fx("chug"); api.say("Mix, mix, mix!");
+      frames(api, 12, 110, (i) => { drum.show((i + 1) % 4); if (i % 3 === 2) api.fx("chug"); }, () => {
         busy = false;
         phase = "pour";
         api.prompt("🛣️ 👇", "Now pour it! Tap the path.");

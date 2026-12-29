@@ -114,7 +114,9 @@
   // says so with `always`. Each caller used to ask for itself, and four forgot: every
   // note in New Worlds, the sticker's tune, the gold cup's and the book's all played
   // with the sound switched off (2026-12).
-  const hushed = (opts) => muted && !(opts && opts.always);
+  const hushed = (opts) => { asks += 1; return muted && !(opts && opts.always); };
+  let asks = 0; // how many sounds have been asked for, heard or not: "did that tap make one?"
+  const asked = () => asks;
   let actx = null;
   function audioCtx() {
     const AC = global.AudioContext || global.webkitAudioContext;
@@ -347,5 +349,5 @@
   // A soft, low knock of wood: "hmm, try another" (never a harsh buzzer).
   function bumpCue() { cue([{ name: "boop", opts: { gain: 0.8 } }]); }
 
-  global.JoshAudio = { isMuted, setMuted, toggle, say, lineKey, tone, noise, play, unlock, winCue, goodCue, bumpCue, KEY };
+  global.JoshAudio = { isMuted, setMuted, toggle, say, lineKey, tone, noise, play, asked, unlock, winCue, goodCue, bumpCue, KEY };
 })(typeof window !== "undefined" ? window : globalThis);

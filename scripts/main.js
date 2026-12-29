@@ -394,6 +394,18 @@
     }
     upd();
     btn.addEventListener("click", () => { A.toggle(); upd(); });
+    // A big button makes a small click as it goes down: every door, tile and round button, in
+    // every world. Not what lies on a game's board (each thing there has a sound of its own),
+    // not a button that has just made one, and not in Poopa, whose sounds are Josh's to choose,
+    // or the fort.
+    const BOARD = '.game__stage *, .screen[id$="-play"] :not(.btn-round), .screen[id^="screen-td"] *, .screen[id^="screen-poopa"] *, [data-adult]';
+    if (!A.asked) return;
+    let before = 0;
+    window.addEventListener("click", () => { before = A.asked(); }, true);
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest && e.target.closest("button, a");
+      if (b && b.isConnected && !b.matches(BOARD) && A.asked() === before) A.play("click", { gain: 0.4 });
+    });
   }
 
   // ---- Launcher: category tiles -> per-category game grids -> games ----

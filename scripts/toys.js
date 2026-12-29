@@ -171,6 +171,7 @@
     koipond: { w: 740, h: 470, n: 1, cols: 1 },
     pondlife: { w: 170, h: 150, n: 4, cols: 4 },
     guzheng: { w: 740, h: 170, n: 5, cols: 1 },
+    moons: { w: 280, h: 280, n: 5, cols: 5 }, // 月亮圆缺: HL.MOON, one moon filling with light (tools/moon-art.py)
     zodiac: { w: 230, h: 230, n: 12, cols: 6 },     // the next five are each in the order of a list in hl-content.js
     dishes: { w: 260, h: 210, n: 16, cols: 8 },
     hlsteps: { w: 260, h: 200, n: 12, cols: 6 },
@@ -712,7 +713,12 @@
     if (!found.every(thingOf)) return;
     if (up.namespaceURI === SVG) { if (!rest && found.length === 1 && up.tagName === "text" && up.getAttribute("text-anchor") === "middle") drawn(up, found[0]); return; }
     if (rest) small = true;
-    if (found.length === 1 && !rest) { node.replaceWith(thing(found[0], small)); return; }
+    if (found.length === 1 && !rest) {
+      const t1 = thing(found[0], small);
+      if (up.childNodes.length === 1 && up.classList.contains("choice")) t1.classList.add("thing--alone"); // the whole of an answer card: it fills it (main.css)
+      node.replaceWith(t1);
+      return;
+    }
     const row = span("things");
     let at = 0;
     t.replace(ONE, (e, i) => { if (i > at) row.append(t.slice(at, i)); row.append(thing(e, small)); at = i + e.length; });

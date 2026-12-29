@@ -333,7 +333,7 @@
       timer = setTimeout(() => {
         if (screen.hidden) { end(); return; }
         s.classList.remove("is-waiting"); s.classList.add("plop");
-        try { global.JoshAudio.tone(523.25 * Math.pow(2, [0, 2, 4, 5, 7, 9, 11, 12][k] / 12), { duration: 0.3, gain: 0.2 }); } catch (e) { /* no sound */ }
+        ring(523.25 * Math.pow(2, [0, 2, 4, 5, 7, 9, 11, 12][k] / 12));
         k += 1;
         timer = setTimeout(next, 650);
       }, 420);
@@ -409,7 +409,8 @@
   function drop(screen) { if (screen) screen.querySelectorAll(".win-sticker").forEach((n) => n.remove()); }
   // A PRIZE JUMPS IN over the party, waits, and flies into the button that leads to where it
   // is kept (`to`). It takes no tap and holds nothing up. The screen it is on hands in its
-  // own timers and voice (`live`, `later`, `say`, `tone`), so it ends with that screen.
+  // own timers and voice (`live`, `later`, `say`), so it ends with that screen.
+  const ring = (freq, gain) => { try { global.JoshAudio.play("bell", { freq, gain: gain || 0.5 }); } catch (e) { /* no sound */ } }; // little bells, for every prize
   function jumpIn(s, o) {
     const done = () => { if (o.then && o.live()) o.then(); };
     o.on.appendChild(s);
@@ -420,7 +421,7 @@
       if (!painted(s)) { if (waits--) o.later(up, 200); else { s.remove(); done(); } return; }
       s.classList.add("is-here");
       o.tune.forEach((f, k) => {
-        const play = () => o.tone(f, { duration: k === o.tune.length - 1 ? 0.4 : 0.18, gain: 0.18 });
+        const play = () => { if (o.live()) ring(f, k === o.tune.length - 1 ? 0.6 : 0.45); };
         if (k) o.later(play, k * 110); else play();
       });
       o.say(o.words);
@@ -468,7 +469,7 @@
         keepCup(key, 3);
         const n = late++;
         LANDS[key] = [now + 500 + n * 450, now + 1300 + n * 450];
-        setTimeout(() => { if (b.isConnected && !tile.closest(".screen[hidden]")) try { global.JoshAudio.tone(784 * Math.pow(2, n / 6), { duration: 0.5, gain: 0.2 }); } catch (e) { /* no sound */ } }, 700 + n * 450);
+        setTimeout(() => { if (b.isConnected && !tile.closest(".screen[hidden]")) ring(784 * Math.pow(2, n / 6)); }, 700 + n * 450);
       }
       const at = LANDS[key], lands = !!at && now < at[1];
       if (lands && !b.classList.contains("is-landing")) b.style.animationDelay = at[0] - now + "ms";

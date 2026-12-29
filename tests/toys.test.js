@@ -3495,8 +3495,8 @@ test("🍎 in EVERY game the emoji he taps on is a picture, no row mixes a pictu
     assert.deepEqual(signs, [], "the signs over the question are pictures too (a letter, a number or a flag is itself)");
     assert.ok(small > 700, "fixture: the signs were found (" + small + ")");
     assert.deepEqual(moved, [], "a picture lies over its emoji and takes no room of its own");
-    // a flag is a flag; the rest are signs (a plus between two piles, a ▶ on a button, a star not won yet), and his grandma's moons and teapot
-    const left = Object.entries(bare).filter(([e]) => !/^[\u{1F1E6}-\u{1F1FF}]{2}$/u.test(e) && !["▶️", "▶", "▫️", "🌒", "🌓", "🌔", "🫖"].includes(e));
+    // a flag is a flag; the rest are signs (a plus between two piles, a ▶ on a button, a star not won yet), and his grandma's teapot
+    const left = Object.entries(bare).filter(([e]) => !/^[\u{1F1E6}-\u{1F1FF}]{2}$/u.test(e) && !["▶️", "▶", "▫️", "🫖"].includes(e));
     assert.deepEqual(left, [], "a plain emoji he can see beside the pictures");
   } finally { await c.close(); }
 });
@@ -4963,6 +4963,57 @@ test("📏 Small to Big: the biggest fills its card, the smallest is easy to see
   await pause(page);
   await page.locator(M + '.choice[data-correct="1"]').tap();
   await settles(async () => (await mw()).words, "一" + pair.mw + pair.noun, "the words are finished, the picture stays");
+}));
+
+test("🖼️ a card that is one picture is FILLED by it, in every round of every game, and the picture never leaves its card", async () => {
+  const small = {}, out = {}, games = new Set(); let cards = 0;
+  await Promise.all([0, 1].map((k) => onNewPhone(async (page) => {
+    const ids = (await page.evaluate(() => window.JoshGames.map((g) => g.id))).filter((_, i) => i % 2 === k);
+    for (const id of ids) {
+      await page.evaluate((id) => { location.hash = "#" + id; }, id);
+      for (let turn = 0; turn < 4; turn++) {
+        await page.waitForFunction((id) => { const s = document.getElementById("screen-" + id); return s && !s.hidden && [...s.querySelectorAll(".game__stage .thing--alone, .game__stage .choice > .cover:not(.cover--fill)")].every((e) => !e.getClientRects().length || e.querySelector(".thing__new, .cover__new").getClientRects().length); }, id, { timeout: 8000 });
+        const r = await page.evaluate((id) => {
+          const s = document.getElementById("screen-" + id), v = [];
+          for (const c of s.querySelectorAll(".game__stage .choice")) {
+            const t = c.querySelector(":scope > .thing--alone > .thing__new, :scope > .cover:only-child:not(.cover--fill) > .cover__new"); if (!t || !t.getClientRects().length || c.style.fontSize) continue; // (its size IS the answer: the test below)
+            const b = c.getBoundingClientRect(), p = t.getBoundingClientRect(), room = Math.min(b.width, b.height);
+            v.push({ fills: +(p.width / room).toFixed(2), in: p.left >= b.left - 0.5 && p.right <= b.right + 0.5 && p.top >= b.top - 0.5 && p.bottom <= b.bottom + 0.5, big: Math.round(p.width) });
+          }
+          const e = s.querySelector('.game__stage [data-correct="1"], .game__stage [data-toy]'); if (e) e.click();
+          return v;
+        }, id);
+        cards += r.length; if (r.length) games.add(id);
+        for (const c of r) { if (!c.in) out[id] = c; if (c.fills < 0.6) small[id] = c; }
+        await page.waitForTimeout(20);
+      }
+    }
+  })()));
+  assert.ok(games.size >= 50 && cards >= 400, `fixture: such cards were seen (${cards} in ${games.size} games)`);
+  assert.deepEqual(out, {}, "a picture hangs over the edge of its card");
+  assert.deepEqual(small, {}, "a small picture in the middle of a big card");
+});
+
+test("🌙 月亮圆缺: every moon is the same moon with as much light on it as its name says, filling from the right; the one that was missing lands in the row", onNewPhone(async (page) => {
+  await go(page, "hl-moon");
+  const M = "#screen-hl-moon ";
+  await settles(() => page.evaluate((M) => { const v = [...document.querySelectorAll(M + ".hl-moonchip, " + M + ".hl-mooncell:not(.hl-runtile--blank)")]; return v.length === 6 && v.every((e) => { const q = e.querySelector(".cover--moons .cover__new"); return q && q.getClientRects().length > 0; }); }, M), true, "three in the row, three to choose from, all of them pictures");
+  const lit = await page.evaluate(async () => {
+    const s = window.JoshToys.SHEETS.moons, im = new Image(); im.src = "assets/toys/moons.webp"; await im.decode();
+    const c = document.createElement("canvas"); c.width = s.w * s.n; c.height = s.h; const g = c.getContext("2d"); g.drawImage(im, 0, 0);
+    return Array.from({ length: s.n }, (_, k) => {
+      const d = g.getImageData(k * s.w, 0, s.w, s.h).data; let all = 0, on = 0, right = 0;
+      for (let y = 0; y < s.h; y += 2) for (let x = 0; x < s.w; x += 2) { const i = (y * s.w + x) * 4; if (d[i + 3] < 200) continue; all += 1; if (d[i] > d[i + 2] + 25) { on += 1; if (x > s.w / 2) right += 1; } }
+      return { share: on / all, right: on ? right / on : 1, all };
+    });
+  });
+  const want = [[0, 0.02], [0.14, 0.34], [0.46, 0.54], [0.66, 0.86], [0.98, 1]];
+  lit.forEach((m, k) => assert.ok(m.share >= want[k][0] && m.share <= want[k][1], `moon ${k + 1} of 5: ${(m.share * 100).toFixed(0)}% of it is lit`));
+  assert.ok(lit.slice(1, 3).every((m) => m.right > 0.95) && lit[3].right > 0.55, "the light comes from the right: " + JSON.stringify(lit));
+  assert.ok(lit.every((m) => Math.abs(m.all - lit[0].all) < 30), "one moon, one size");
+  const name = await page.evaluate((M) => { const b = document.querySelector(M + '.choice[data-correct="1"]'), k = b.querySelector(".cover").dataset.cover; b.click(); return [k, window.HualiContent.MOON_NAMES[window.HualiContent.MOON[k]], b.getAttribute("aria-label")]; }, M);
+  assert.equal(name[1], name[2], "the picture on the card is the moon the card is called");
+  assert.equal(await page.evaluate((M) => { const row = [...document.querySelectorAll(M + ".hl-mooncell .cover")].map((c) => Number(c.dataset.cover)); return row.length === 4 && row.every((k, i) => !i || k === row[i - 1] + 1); }, M), true, "and the row goes from moon to moon with none left out");
 }));
 
 test("🥁 while the drums play for him they are darker, never see-through (there is a room behind them), and full bright when it is his turn", onNewPhone(async (page) => {

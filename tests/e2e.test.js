@@ -10127,3 +10127,29 @@ test("the buddy he picks on his home is the one who cheers in Word Cards", async
     for (const [pic] of all) assert.equal(await p.evaluate((id) => { localStorage.setItem("josh-buddy-pic", id); return finBuddy(); }, pic), pic, "Word Cards has a picture of every one of them");
   } finally { await c.close(); }
 });
+
+test("no script uses a name that is not there: a helper taken away while something still asks for it is found here, not by him at the end of a shelf", async () => {
+  // Gobble Hole's sounds were tidied and its `tone` went; the gold cup for the last place of a land still handed it in, so
+  // that one win in sixty threw in the middle of its party and brought no cup (2026-12). A name like that throws only
+  // when its line runs. So: every name each script uses and does not itself declare, asked of the page that loads it.
+  const fs = require("fs"), path = require("path"), { babelParse, traverse } = require("playwright/lib/transform/babelBundle");
+  const ROOT = path.join(__dirname, ".."), walk = typeof traverse === "function" ? traverse : traverse.default;
+  const uses = (src, name) => { const out = {}; walk(babelParse(src, name, false), { Program(p) { for (const [k, at] of Object.entries(p.scope.globals)) out[k] = name + ":" + at.loc.start.line; } }); return out; };
+  assert.deepEqual(Object.keys(uses("const a = 1; function f(b) { return a + b + gone(c2); }", "x")).sort(), ["c2", "gone"], "the check itself sees one");
+  const c = await browser.newContext({ serviceWorkers: "block" }), p = await c.newPage(); let scripts = 0, names = 0;
+  try {
+    for (const f of fs.readdirSync(ROOT).filter((x) => x.endsWith(".html"))) {
+      const html = fs.readFileSync(path.join(ROOT, f), "utf8"), all = {};
+      for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
+        const src = /\bsrc="([^"?]+)/.exec(m[1]);
+        Object.assign(all, src ? uses(fs.readFileSync(path.join(ROOT, src[1]), "utf8"), src[1]) : uses(m[2], f)); scripts += 1;
+      }
+      delete all.module; delete all.require; delete all.undefined; // (asked for with typeof: the scripts that node reads too)
+      await p.goto(baseURL + f, { waitUntil: "load" });
+      const gone = await p.evaluate((list) => list.filter((n) => (0, eval)("typeof " + n) === "undefined"), Object.keys(all));
+      names += Object.keys(all).length;
+      assert.deepEqual(gone.map((n) => `${n} (${all[n]})`), [], f + ": used, and nobody has it");
+    }
+  } finally { await c.close(); }
+  assert.ok(scripts >= 60 && names >= 60, `fixture: ${scripts} scripts and ${names} names were read`);
+});

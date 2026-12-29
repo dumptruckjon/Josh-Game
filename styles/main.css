@@ -748,6 +748,22 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
    unchanged. vh is a minimum here, so Safari 14's missing dvh does not matter. */
 @media (orientation: portrait) and (min-height: 800px) and (max-width: 599px) {
   .game__stage .choices .choice { min-height: clamp(96px, 15vh, 140px); } /* answer ROWS only: a 3x3 grid or a line of 5 would run off the bottom */
+  /* …and a card that is one picture and nothing else is filled by it: it took up half.
+     (Not where a card's own size IS the answer: Small to Big writes it on the card.) */
+  .game__stage .choices:not(.choices--world):not(.choices--stages) > .choice:not([style*="font-size"]) > .thing--alone { font-size: 1.45em; }
+  .game__stage .choices:not(.choices--world):not(.choices--stages) > .choice > .cover:only-child:not(.cover--fill) { font-size: 1.34em; } /* (a picture named outright: the same size as the ones beside it) */
+  .game__stage .choices--world > .choice > .thing--alone { font-size: 1.2em; }
+  .game__stage .choices--2:not(.choices--world):not(.choices--stages) > .choice:not([style*="font-size"]) > .thing--alone { font-size: 1.75em; } /* two wide cards */
+  .game__stage .choices--2:not(.choices--world):not(.choices--stages) > .choice > .cover:only-child:not(.cover--fill) { font-size: 1.62em; }
+  .game__stage .fix__glyph { font-size: 4.4rem; }
+  /* What the question is about is the biggest thing there is. */
+  .game__stage .opp__prompt, .game__stage .pick__big, .game__stage .eats__food, .game__stage .fit__box { font-size: 26vw; }
+  .game__stage .spot__cell { min-height: 100px; font-size: 4.2rem; }
+  .game__stage .gw__cell { width: 84px; height: 84px; font-size: 3.5rem; }
+  .game__stage .glue__word { font-size: 1.45em; }
+  .game__stage .clue__card { font-size: 3.4rem; }
+  .game__stage .cake__pile { font-size: 4.2rem; }
+  .game__stage .tub__guess { font-size: 12vw; }
   /* The games with the most on screen: everything he taps stays on ONE screen,
      with no scrolling (mobile.test.js plays every game and fails one that is
      taller than the phone). Nine ran off the bottom when the cards grew. */
@@ -757,6 +773,16 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
   .game__stage .house__tray .choice { min-height: 104px; }
   .game__stage .tidy__bins .choice, .game__stage .tidy__toys .choice, .game__stage .tp__tray .choice { min-height: 112px; }
   .game__stage .hello__grid { max-width: 288px; }
+}
+@media (min-width: 600px) and (min-height: 700px) { /* …and on a big screen, where the card is bigger still */
+  .game__stage .choices:not(.choices--stages) > .choice:not([style*="font-size"]) > .thing--alone { font-size: 1.5em; }
+  .game__stage .choices:not(.choices--stages) > .choice > .cover:only-child:not(.cover--fill) { font-size: 1.39em; }
+  .game__stage .choices--2:not(.choices--stages) > .choice:not([style*="font-size"]) > .thing--alone { font-size: 1.9em; }
+  .game__stage .fix__glyph, .game__stage .cake__pile { font-size: 4.4rem; }
+  .game__stage .spot__cell { min-height: 100px; font-size: 4.2rem; }
+  .game__stage .gw__cell { width: 84px; height: 84px; font-size: 3.5rem; }
+  .game__stage .glue__word { font-size: 1.45em; }
+  .game__stage .clue__card { font-size: 3.4rem; }
 }
 /* Four across needs 390px of phone to keep a 75px card. */
 @media (orientation: portrait) and (min-height: 800px) and (min-width: 390px) and (max-width: 599px) {
@@ -2243,13 +2269,14 @@ body.hl-mode .brand { color: #ffe9b0; }
 .hl-zocell { width: clamp(64px, 20vw, 120px); }
 .hl-zocell .hl-picname { font-size: 1.2rem; color: #5a2a12; font-weight: 800; }
 .hl-mooncell { font-size: 2.2rem; }
+.hl-mooncell:not(.hl-runtile--blank) { background: linear-gradient(180deg, #1c2340, #2c3560); border-color: #4a5a9a; } /* a moon is in the night, on her cards and in the row */
 /* `.game--hl .choice` (0,2,0) beats a bare `.hl-moonchip` (0,1,0) whatever the
    source order, so the night-sky background this rule has always declared was
    NEVER painted: the moons sat on the same cream card as everything else, and on
    the one screen whose question is "how full is the moon" the fullest moon was
    the faintest mark on the page (273 ink px against the crescent's 814). Scoped
    to match, and sized so the picture grows with her screen. */
-.game--hl .hl-moonchip { font-size: clamp(2.6rem, 7.5vw, 4rem); background: linear-gradient(180deg, #1c2340, #2c3560); border-color: #4a5a9a; color: #fff8ec; }
+.game--hl .hl-moonchip { font-size: clamp(2.6rem, 12vw, 4rem); background: linear-gradient(180deg, #1c2340, #2c3560); border-color: #4a5a9a; color: #fff8ec; }
 .game--hl .hl-mooncell { font-size: clamp(2.2rem, 6.5vw, 3.4rem); }
 
 /* ---- Big text lines (poems, idioms, math) ---- */

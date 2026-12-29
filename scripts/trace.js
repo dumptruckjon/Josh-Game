@@ -261,7 +261,9 @@
       const i = step;
       step += 1; lastHit = Date.now();
       if (step >= last) over = true;
-      if (byHand) drawTo(step, false);
+      // the sound of what is drawing: wax or a wet brush on paper (never the first dot, where it is only put down)
+      if (stops[i].line.length && o.sound !== null) { try { global.JoshAudio.play(o.sound || (o.brush ? "brush" : "crayon")); } catch (e) { /* no sound */ } }
+      if (byHand) { drawTo(step, false); el.dispatchEvent(new CustomEvent("josh-step", { bubbles: true })); }
       const ms = drawTo(over && o.shut ? stops.length : step, true);
       busy = !!(o.brush && raf);
       flag();

@@ -1158,7 +1158,7 @@
     win.hidden = false;
     win.__shownAt = now();
     const ld = DATA.landOf(run.def.id), mine = run;
-    if (ld && global.JoshStickers) global.JoshStickers.giveCup("hole:" + ld.id, { on: play, to: play.querySelector(".hole-back"), live: () => run === mine && playVisible(), later, say: sayPlay, tone, wait: 1300 });
+    if (ld && global.JoshStickers) global.JoshStickers.giveCup("hole:" + ld.id, { on: play, to: play.querySelector(".hole-back"), live: () => run === mine && playVisible(), later, say: sayPlay, wait: 1300 });
   }
   function hideWin() { if (win) win.hidden = true; }
 

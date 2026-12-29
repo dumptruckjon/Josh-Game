@@ -49,7 +49,7 @@
         star.classList.add("breathe--big");
         setTimeout(() => star.classList.remove("breathe--big"), 1600);
         label.textContent = "Breathe in… and out…  (" + n + ")";
-        api.say("Breathe");
+        api.fx("breath"); api.say("Breathe");
         if (n >= BREATHS) {
           delete star.dataset.correct;
           api.win({ say: "Nice and calm. Good job." });
@@ -126,7 +126,7 @@
         const home = api.el("div", { class: "tr__home", aria: { hidden: "true" } }, [TOY.toy("house", () => "🏠").el]);
         home.style.left = end[0] + "%"; home.style.top = end[1] + "%";
         const b = TR.board({
-          strokes: [road], look: "tr--road", tip: car.el,
+          strokes: [road], look: "tr--road", tip: car.el, sound: null, // (a car, not a crayon)
           label: (i) => (i === road.length - 1 ? "🏁" : String(i + 1)), quiet: (i) => i === road.length - 1, aria: (i) => (i === road.length - 1 ? "home" : "stop " + (i + 1)),
           // it is drawn facing right, so it turns round when the road goes left
           onMove(at, to) { if (to && Math.abs(to[0] - at[0]) > 0.05) car.el.style.setProperty("--way", to[0] < at[0] ? "-1" : "1"); },
@@ -470,7 +470,7 @@
       }
       function flip(card) {
         if (lock || card.dataset.matched || card === first || card.classList.contains("flipped")) return;
-        card.classList.add("flipped"); api.fx("click", { gain: 0.6 });
+        card.classList.add("flipped"); api.fx("flick");
         card.textContent = card.dataset.emoji;
         if (!first) { first = card; syncFlags(); return; }
         if (card.dataset.emoji === first.dataset.emoji) {

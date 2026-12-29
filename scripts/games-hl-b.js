@@ -744,7 +744,7 @@
         // on hide and on Again, which is what the guard was reaching for.
         api.later(() => { lotus.classList.remove("breathe--big"); if (n < BREATHS) flower.play([3, 2, 1, 0], 380); }, 1700); // the last breath leaves it open
         label.textContent = HL.BREATHE.in + " " + HL.BREATHE.out + "（" + n + "）";
-        api.say(HL.BREATHE.in);
+        api.fx("breath"); api.say(HL.BREATHE.in);
         api.later(() => api.say(HL.BREATHE.out), 1700);
         if (n >= BREATHS) {
           delete lotus.dataset.correct;
@@ -797,13 +797,15 @@
       const chips = api.el("div", { class: "choices choices--3 hl-choices" });
       api.stage.append(row, chips);
       api.mascot();
+      const moon = (node, m) => window.JoshToys.show(node, "moons:" + HL.MOON.indexOf(m) + "|" + m);
       function newRound() {
         r = api.fresh(() => L.makeOrderTrain(HL.MOON, undefined, { window: 4 }), (x) => x.answer);
         api.setPrompt("月亮慢慢变圆——缺的是哪个？", ["🌙", "🤔", "👉"]);
         api.speak();
         row.innerHTML = "";
         r.items.forEach((m, i) => {
-          row.appendChild(api.el("span", { class: "hl-runtile hl-mooncell" + (i === r.blankIdx ? " hl-runtile--blank" : "") }, [i === r.blankIdx ? "？" : m]));
+          const cell = row.appendChild(api.el("span", { class: "hl-runtile hl-mooncell" + (i === r.blankIdx ? " hl-runtile--blank" : "") }, ["？"]));
+          if (i !== r.blankIdx) moon(cell, m);
         });
         chips.innerHTML = "";
         r.choices.forEach((ch) => {
@@ -811,11 +813,12 @@
             class: "choice hl-moonchip tap", type: "button",
             dataset: ch.correct ? { correct: "1" } : {},
             aria: { label: HL.MOON_NAMES[ch.value] || "月相" },
-          }, [ch.value]);
+          });
+          moon(b, ch.value);
           b.addEventListener("click", () => {
             if (!ch.correct) { api.tryAgain(b); return; }
             const blank = row.querySelector(".hl-runtile--blank");
-            if (blank) { blank.textContent = r.answer; blank.classList.remove("hl-runtile--blank"); blank.classList.add("pop"); }
+            if (blank) { moon(blank, r.answer); blank.classList.remove("hl-runtile--blank"); blank.classList.add("pop"); }
             // NAME the phase — the whole point of the game, and the one quiz in
             // her world that never restated its own answer.
             api.say("对啦！缺的是" + (HL.MOON_NAMES[r.answer] || "这个") + "。月亮就是这样慢慢变圆的。");

@@ -109,6 +109,9 @@ test("🧸 the page's table and the tool that draws the sheets agree, frame for 
   // …and the scenes of How Do They Feel? and Kind Helpers
   const st = read("tools/story-art.py"), sm = /^@A\.toy\((\d+), (\d+), len\(STORIES\), (\d+)\)\ndef t_stories/m.exec(st);
   seen.stories = { w: +sm[1], h: +sm[2], n: /^STORIES = "([\w ]+)"/m.exec(st)[1].split(" ").length, cols: +sm[3] };
+  // …and Grandma's moons, put together out of two others (its own numbers are checked with her other pictures)
+  const mo = read("tools/moon-art.py"), ms = Number(/^COLS, CELL, SIZE = \d+, \d+, (\d+)/m.exec(mo)[1]), mn = /^EDGE = \[(.*)\]/m.exec(mo)[1].split(",").length;
+  seen.moons = { w: ms, h: ms, n: mn, cols: mn };
   assert.deepEqual(seen, drawn, "the same toys, the same frames");
   assert.deepEqual([...py.matchAll(/^@place\ndef p_(\w+)/gm)].map((m) => m[1]).sort(), T.PLACES.slice().sort(), "the same places");
 });
@@ -140,7 +143,7 @@ test("🧸 every toy and place is used by a game, every one a game asks for exis
   }
   assert.deepEqual(Object.keys(places_).sort(), ["dens", "grow", "stories"], "fixture: the pictures named outright were found");
   for (const id in places_) assert.equal(places_[id].size, T.SHEETS[id].n, "every picture of " + id + " is shown by a game");
-  for (const id of Object.keys(T.SHEETS).filter((s) => !/^(tl|sk)-/.test(s) && !T.THINGS[s] && s !== "th-small" && !places_[s])) assert.ok(new RegExp('"' + id + '"').test(wear) || css.includes("url(\"../" + T.srcOf(id) + "?v=__BUILD__\")"), "no game uses the toy " + id);
+  for (const id of Object.keys(T.SHEETS).filter((s) => !/^(tl|sk)-/.test(s) && !T.THINGS[s] && s !== "th-small" && !places_[s])) assert.ok(new RegExp('"' + id + '(?:"|:" \\+ )').test(wear) || css.includes("url(\"../" + T.srcOf(id) + "?v=__BUILD__\")"), "no game uses the toy " + id);
   for (const id of T.PLACES) assert.ok(places.includes(id), "no game stands in the place " + id);
   const list = Object.keys(require("../scripts/pics.js")).filter((u) => /\/toys\//.test(u));
   assert.deepEqual(list.sort(), Object.keys(T.SHEETS).concat(T.PLACES).map((id) => T.srcOf(id)).sort(), "the phone stores every one");
@@ -498,6 +501,10 @@ test("👵🏻 her words have pictures: every dish, animal, festival, stall and 
   assert.equal(n("hlstall"), HL.MARKET.length);
   assert.deepEqual(drawn("hlstall"), HL.MARKET.map((m) => m.name));
   assert.equal(n("hlthings"), HL.SPOT_POOL.length);
+  // the five moons are put together out of the two on the sky sheet, so the tool has to know where those are
+  const mo = read("tools/moon-art.py");
+  assert.equal(n("moons"), HL.MOON.length); assert.equal(/^EDGE = \[(.*)\]/m.exec(mo)[1].split(",").length, HL.MOON.length);
+  assert.equal(/^SKY = "(.+)"$/m.exec(mo)[1], T.THINGS["th-sky"], "the sky sheet's order"); assert.ok(mo.includes(`COLS, CELL, SIZE = ${T.SHEETS["th-sky"].cols}, ${T.SHEETS["th-sky"].w}, ${T.SHEETS.moons.w}`));
   assert.deepEqual(drawn("hlthings"), HL.SPOT_POOL.map((e) => HL.SPOT_NAMES[e]));
   const feasts = [].concat(...HL.FESTIVAL_SETS.map((s) => s.bins.map((b) => b.label)));
   assert.equal(n("festivals"), feasts.length);

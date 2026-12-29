@@ -157,6 +157,7 @@
     "assets/toys/mixbowl.webp": "b18f8d908390",
     "assets/toys/mixer.webp": "3f760eee8f8e",
     "assets/toys/mixstuff.webp": "8f97a06f93e7",
+    "assets/toys/moons.webp": "569d558a2ca7",
     "assets/toys/night.jpg": "b23f55bb3f81",
     "assets/toys/numpals.webp": "3e4e12809404",
     "assets/toys/orchard.webp": "cbc9089de8ab",

@@ -419,7 +419,7 @@
           play.querySelector(".town-next").setAttribute("aria-label", last ? "Back to the levels" : "Next");
           fitParty();
           try { p.scrollIntoView({ block: "nearest", behavior: reduce() ? "auto" : "smooth" }); } catch (e) { /* ignore */ }
-          if (global.JoshStickers) global.JoshStickers.giveCup("town:" + w.id, { on: play, to: play.querySelector(".town-back"), live: () => me === run && visible(play), later, say: sayLive, tone: (f, o) => { const v = A(); if (v) v.tone(f, o); }, wait: 1300 });
+          if (global.JoshStickers) global.JoshStickers.giveCup("town:" + w.id, { on: play, to: play.querySelector(".town-back"), live: () => me === run && visible(play), later, say: sayLive, wait: 1300 });
         }, 900);
       },
     };

@@ -835,6 +835,31 @@ Part 49, things sound like what they are (`scripts/sounds.js`):
   the thing happens. `tests/sounds.test.js` asks it the same questions as the others.
 - How Many Are Left? writes its sum bigger, and on paper: over the bookcase it was faint on some rounds.
 
+Part 51, a picture fills its card:
+
+- On his phone a card that is one picture and nothing else was half empty: the emoji's size had stayed when the cards grew. About
+  sixty games fill it now (a rule of size on `.thing--alone`, which toys.js puts on a thing that is the whole of an answer card),
+  and what a question is ABOUT (the opposite, who uses this?, who eats this?) is the biggest thing on the screen.
+- Not where a card's own size is the answer (Small to Big, Big or Tiny?).
+- A test plays every game for four turns and measures every such card: at least 60% of it, and never over its edge.
+- Grandma's 月亮圆缺 had two flat emoji moons (🌒 🌔) among three models, so how a card was drawn said which moon it was. All five are one moon now, with the edge of the light drawn across it (`tools/moon-art.py`), on a
+  piece of night sky. A test measures how much of each is lit: more and more, from none to all, and always from the right.
+
+Part 52, every right tap is heard:
+
+- Played with the sound on, 348 of 2,362 right taps made no sound: a hero found, a dot joined, a square lit, a cup picked up. Where
+  a game has a sound for a thing, that is what he hears; where it has none the framework plays a soft xylophone note, and each one
+  is a note higher than the last, so finding all six is a little tune that the round's "yes!" finishes. One place, all 260 games.
+- New sounds: a crayon on paper (letters, numbers, dots), a wet brush (描福字), a card turned over, a page, and a slow breath in and
+  out for the Breathing Star and the lotus.
+- **Word Cards had a voice and no sounds at all**, and it is the page he uses most. A card flips, a page turns, a right answer
+  rings (four pairs on a board are a tune), a stroke he writes is a brush, The End sparkles and the party is a party. One switch
+  for the voice and the sounds, its own 🔊.
+- Big buttons click as they go down, in every world but Poopa (Josh's own sounds) and the fort.
+- The full test run found a real bug on the way: a helper had been tidied away in Gobble Hole and the Color Book that the gold cup
+  still asked for, so the last place of a land brought no cup. A test now reads every script and asks the page whether every name
+  it uses is there.
+
 To add a game: write its line in `tools/tile-sheets.py`, put its id in the same place in
 `TILES` (toys.js), and run `python3 tools/tile-art.py bits --out /tmp/bits` (and
 `python3 tools/hole-art.py hbits --out /tmp/bits`), then

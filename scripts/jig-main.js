@@ -757,7 +757,7 @@
     }
     mineNow.p.tune.forEach((f, q) => later(() => tone(f, { type: "triangle", duration: 0.26, gain: 0.2 }), 900 + q * 190));
     say(mineNow.p.cheer);
-    if (global.JoshStickers) global.JoshStickers.giveCup("jig:all", { on: play, to: play.querySelector(".jig-back"), live: () => st === mineNow && up(play), later, say, tone, wait: 2600 });
+    if (global.JoshStickers) global.JoshStickers.giveCup("jig:all", { on: play, to: play.querySelector(".jig-back"), live: () => st === mineNow && up(play), later, say, wait: 2600 });
   }
 
   // ---- Help: the first time, and after a long quiet while ------------------------------

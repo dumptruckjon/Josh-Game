@@ -11271,6 +11271,7 @@ tooling.
 │   ├── hole-art.py             # 🧸 the small models only Gobble Hole's doors needed (a fire truck, the big top, a volcano…) and Word Cards' storybook and sun; tile-sheets.py calls them `hbits`
 │   ├── story-art.py            # 💛 what happened in How Do They Feel? and Kind Helpers: fourteen little scenes (`stories`), in the order `STORIES` gives, built from the other tools' friends and things; content.js names them ("stories:0|🧱⬇️"). `python3 tools/story-art.py stories --out assets/toys`, then `node tools/pic-stamp.js`
 │   ├── gob-art.py              # 🕳️ Gobble himself: `gobble` (his eyes, the 59 things he wears in the order `HoleRender.wardrobe()` gives them, the panda, the monkey and the dragon boat's head and tail) and `gobways` (the ways through a place, the button, bumpers, the cannon, the signs); `python3 tools/gob-art.py gobble gobways --out assets/toys`, then `node tools/pic-stamp.js`
+│   ├── moon-art.py             # 🌙 the five moons of 月亮圆缺: thing-art.py's dark moon and lit moon with the edge of the light between them (`python3 tools/moon-art.py --out assets/toys`, then `node tools/pic-stamp.js`)
 │   ├── thing-art.py            # 🍎 the things he taps on, 822 small models on seventeen sheets (ten for the games: animals, foods, cars, sky, toys, marks, faces, people, signs…; five more for Word Cards; two more for Gobble Hole), and the games' ten again small (`th-small`, with the books' covers) for the signs over a question: scripts/toys.js shows one wherever a game writes that emoji, and Gobble Hole paints them (`JoshToys.cut`) (`THINGS`, held equal to SHEETS here by a test). Its models come from this file and from tile-art.py and hole-art.py
 │   ├── tile-maps.js            # 🧸 the World maps as plain pictures for tile-sheets.py: `node tools/tile-maps.js DIR`
 │   ├── poopa-art.py            # 💩 cuts Josh's drawings out of photographs of his pages (hand-typed polygons) and draws the junk in the same pencil and crayon, into assets/poopa and scripts/poopa-art.js. The photographs are NOT in the repo and never go in it: `python3 -I tools/poopa-art.py <folder of page photos> --out assets/poopa`
@@ -17761,3 +17762,11 @@ off and a speaker that counts. (3) A sound can be tested without ears: does it c
 is it in tune, is it like another. A **voice** is a buzz heard through two or three hollows that move (what a throat and a mouth do), and one small
 model says moo, woof, meow, quack, a roar, a burp and a truck's engine: a new animal is one line. (4) **The check I wrote for the live site cried wolf on one test, and I had only run the three tests about
 it.** A change to a helper every test uses is run against every test, before it goes anywhere.
+
+**EVERY RIGHT TAP IS HEARD, AND A NAME THAT IS NOT THERE (2026-12; PLAN_TOYS.md, parts 51 and 52).** (1) **Ask a question of ALL the
+taps, not of the sounds.** Every sound there was had been tested; nobody had asked how many right taps make none (one in seven).
+The answer belongs in one place, `framework.js`: a game's own sound if it has one, else a note, each higher than the last. (2) **A
+page that is not an app screen gets forgotten again**: Word Cards had no sounds, as it had no pictures, no contrast check and no
+names before. When something is done everywhere, list the PAGES. (3) **Take a helper away and something may still ask for it**, on a
+line that runs once in sixty wins. `e2e.test.js` parses every script and asks the browser for every name it uses. (4) A CSS rule
+that loses to another one is not a rule: a deliberate break that changed nothing showed it (`.choices--2` was never bigger).

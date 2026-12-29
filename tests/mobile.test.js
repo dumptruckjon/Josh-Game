@@ -834,7 +834,8 @@ test("🎲 Game Night: the shelf, who's playing, both boards and the party fit, 
         return { sh: document.documentElement.scrollHeight, vh: innerHeight, l: b.left - fl.left, r: fl.right - b.right, t: b.top - fl.top, bt: fl.bottom - b.bottom };
       });
       let f = await measure();
-      for (let k = 0; k < 50 && !(f.sh <= f.vh + 1 && Math.abs(f.l - f.r) <= 2 && Math.abs(f.t - f.bt) <= 2); k++) {
+      // (…and up to 20 seconds of it: GitHub's Safari once still had the page at its old height after five, in a test that took two minutes there)
+      for (let k = 0; k < 200 && !(f.sh <= f.vh + 1 && Math.abs(f.l - f.r) <= 2 && Math.abs(f.t - f.bt) <= 2); k++) {
         await page.waitForTimeout(100);
         f = await measure();
       }
@@ -2014,6 +2015,9 @@ test("a card that grows must not keep a phone-sized picture (derived, no lists)"
           // or the card's own text, which is the common case. Seeding with the
           // card's own font-size measured the CARD rather than the picture;
           // seeding with 0 dropped every card that has no children at all.
+          // (where a picture lies over the emoji it is the picture that he sees, drawn or not yet: its room, whichever kind it is)
+          const pic = n.querySelector(":scope > .thing--alone, :scope > .cover:not(.cover--fill)");
+          if (pic) return parseFloat(getComputedStyle(pic).fontSize) * (pic.classList.contains("cover") ? 1.36 : 1.26) / 1.26;
           let best = 0;
           let kids = 0;
           for (const k of n.querySelectorAll("*")) {
@@ -2084,12 +2088,10 @@ test("a card that grows must not keep a phone-sized picture (derived, no lists)"
   // is left to measure here is every card that still WRITES: a number, a word, an emoji)
   assert.ok(ids.length >= 70,
     `the scan must actually find both worlds' picture cards (got ${ids.length}) — a vacuous pass is not a pass`);
-  for (const id of ids) {
-    const kept = (tablet[id].f / tablet[id].w) / (phone[id].f / phone[id].w);
-    assert.ok(kept >= 0.65,
-      `${id}: the card grew ${Math.round(phone[id].w)}->${Math.round(tablet[id].w)}px but its picture only ` +
-      `${Math.round(phone[id].f)}->${Math.round(tablet[id].f)}px, keeping ${kept.toFixed(2)} of its share of the card`);
-  }
+  const kept = (id) => (tablet[id].f / tablet[id].w) / (phone[id].f / phone[id].w);
+  const lost = ids.filter((id) => kept(id) < 0.65).map((id) => `${id}: the card grew ${Math.round(phone[id].w)}->${Math.round(tablet[id].w)}px but its picture only ` +
+    `${Math.round(phone[id].f)}->${Math.round(tablet[id].f)}px, keeping ${kept(id).toFixed(2)} of its share of the card`);
+  assert.equal(lost.length, 0, `${lost.length} games: ${lost.slice(0, 12).join("; ")}`);
 });
 
 test("Word Cards on the real engine: no card is clipped, at any width", async () => {
@@ -3940,8 +3942,13 @@ test("📱 iPhone 17 Pro: every game uses its play area — tall cards, the budd
           const w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
           for (let x; (x = w.nextNode());) {
             if (!x.textContent.trim()) continue;
-            const rg = document.createRange(); rg.selectNodeContents(x); const q = rg.getBoundingClientRect();
+            const rg = document.createRange(); rg.selectNodeContents(x); let q = rg.getBoundingClientRect();
             if (!q.width) continue;            // the old mark under a picture: it is not shown, so it has no box
+            for (let e = x.parentElement; e && e !== c; e = e.parentElement) { // half a toy (Fix the Toys): the half that is cut away is not there to run out
+              const cut = getComputedStyle(e).clipPath.match(/^inset\((.+)\)$/); if (!cut) continue;
+              const v = cut[1].split(" ").map(parseFloat), B = e.getBoundingClientRect(), r = v[1] === undefined ? v[0] : v[1], l = v[3] === undefined ? r : v[3];
+              q = { left: Math.max(q.left, B.left + B.width * l / 100), right: Math.min(q.right, B.right - B.width * r / 100) };
+            }
             if (q.left < C.left - 1 || q.right > C.right + 1) spill.push(x.textContent.trim().slice(0, 10));
           }
         }

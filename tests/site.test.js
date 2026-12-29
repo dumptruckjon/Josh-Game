@@ -2559,7 +2559,7 @@ test("guardrail: app-wide deep-audit fixes stay wired (speech gate, confetti cap
     assert.match(line, /cue\(/, `framework fires a celebration outside cue(): ${line.trim()}`);
   }
   for (const c of ["winCue", "goodCue", "bumpCue"]) {
-    assert.match(fw, new RegExp(`cue\\(\\(\\) => A\\.${c} && A\\.${c}\\(\\)\\)`), `${c} goes through cue()`);
+    assert.match(fw, new RegExp(`cue\\(\\(\\) => A\\.${c} && A\\.${c}\\([a-z]?\\)\\)`), `${c} goes through cue()`);
   }
   assert.match(fw, /later\(fn, ms\)/, "api.later exists (auto-cleared timers)");
   // the PROPERTY, not the line: __onHide also pauses a round's end now (see
@@ -8603,7 +8603,7 @@ test("guardrail: his class's units and the known rule have ONE owner, which Word
   assert.doesNotMatch(wc, /HZ_KNOWN\s*=\s*\d/, "Word Cards must not keep its own HZ_KNOWN");
   assert.doesNotMatch(wc, /function hzStateOf/, "Word Cards must not keep its own known rule");
   assert.match(wc, /=\s*window\.HzUnits;/, "Word Cards must read the shared file");
-  assert.match(wc, /<script src="scripts\/hz-units\.js\?v=__BUILD__"><\/script>\s*<script>/, "Word Cards must load hz-units.js before its script");
+  assert.match(wc, /<script src="scripts\/hz-units\.js\?v=__BUILD__"><\/script>\s*(?:<script src="[^"]+"><\/script>\s*)*<script>/, "Word Cards must load hz-units.js before its script");
   assert.match(read("index.html"), /<script src="scripts\/hz-units\.js\?v=__BUILD__" defer><\/script>[\s\S]*scripts\/main\.js/, "Josh's page must load hz-units.js before main.js");
   assert.match(main, /HU\.stateOf\(/, "the 📊 page must count through the shared rule");
   assert.match(main, /HU\.cleanEntry\(/, "the 📊 page must check a record through the shared checker");
