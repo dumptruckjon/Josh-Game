@@ -23,6 +23,16 @@ before(async () => {
   ({ server, baseURL } = await startServer());
   browser = await launchBrowser();
   context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  // THE GAME HEARS AN EVENT AT ITS NEXT FRAME, and a busy machine can be a second away from one
+  // (it was: "ice makes a sound" was red on GitHub after 450ms). So a test that hands it one waits
+  // until it has been heard, and only then for what comes of it.
+  await context.addInitScript(() => {
+    window.__drained = async (ms) => {
+      const nap = (t) => new Promise((r) => setTimeout(r, t));
+      for (let k = 0; k < 320 && window.__HOLE.state().events.length; k++) await nap(25);
+      await nap(ms);
+    };
+  });
   page = await context.newPage();
   page.on("pageerror", (e) => pageErrors.push(String(e)));
   await page.goto(baseURL, { waitUntil: "load" });
@@ -417,11 +427,11 @@ test("SUPER SLURP (§15.6): ten in a row and a SWIRL spins round him, as wide as
       A.play = (name, o) => { window.__tones.push((o && o.freq) || name); };
       A.setMuted(false);
       for (let c = 0; c <= 10; c++) { st.events.push({ type: "eat", id: 90000 + c, e, r: 2, tier: 1, combo: c }); await sleep(40); }
-      await sleep(400);
+      await window.__drained(350);
       const gulps = window.__tones.slice();
       window.__tones = [];
       st.events.push({ type: "slurp" });
-      await sleep(450);
+      await window.__drained(400);
       return { e, gulps, slurp: window.__tones.slice() };
     });
     assert.ok(heard.e, "fixture: a thing with no taste to gulp");
@@ -1089,7 +1099,7 @@ test("SOUNDS: every challenge makes its own sound and the lines are said once in
     const gate = await page.evaluate(() => window.__HOLE.state().objects.find((o) => o.lock).id);
     const fire = async (ev) => {
       await page.evaluate((e) => { window.__tones = []; window.__said = []; window.__HOLE.state().events.push(e); }, ev);
-      await page.waitForTimeout(450);
+      await page.evaluate(() => window.__drained(350));
       return page.evaluate(() => ({ tones: window.__tones.length, said: window.__said.slice() }));
     };
     const at = { x: 100, y: 100 };
@@ -1122,7 +1132,7 @@ test("SOUNDS: every challenge makes its own sound and the lines are said once in
       const out = {};
       for (const [k, e] of [["locked", { type: "bump", id: 0, solid: true, locked: true }], ["solid", { type: "bump", id: 0, solid: true, locked: false }], ["big", { type: "bump", id: 0, solid: false, locked: false }]]) {
         window.__tones = []; window.__HOLE.state().events.push(e);
-        await new Promise((r) => setTimeout(r, 450));
+        await window.__drained(350);
         out[k] = window.__tones.join(",");
       }
       return out;
@@ -1138,7 +1148,7 @@ test("SOUNDS: every challenge makes its own sound and the lines are said once in
       const st = window.__HOLE.state();
       window.__tones = [];
       for (let i = 0; i < n; i++) { st.events.push({ type: "eat", id: 1 + i, e: "🎵", r: 3, tier: 1, combo: 0 }); await new Promise((r) => setTimeout(r, 60)); }
-      await new Promise((r) => setTimeout(r, 300));
+      await window.__drained(300);
       return window.__tones.slice();
     }, tune.length + 2);
     assert.deepEqual(notes, [...tune, tune[0], tune[1]], "each gulp plays the next note of the tune, and round again");
@@ -2149,7 +2159,7 @@ test("§17: every NEW thing is DRAWN where he can see it — a button and its wi
     });
     const fire = async (ev, wait) => {
       await page.evaluate((e) => { window.__tones = []; window.__said = []; window.__HOLE.state().events.push(e); }, ev);
-      await page.waitForTimeout(wait || 450);
+      await page.evaluate((ms) => window.__drained(ms), wait || 350);
       return page.evaluate(() => ({ tones: window.__tones.slice(), said: window.__said.slice() }));
     };
     const CASES = [
@@ -2201,13 +2211,13 @@ test("§17: every NEW thing is DRAWN where he can see it — a button and its wi
       await pause(900);
       window.__said = [];
       st.events.push({ type: "count", k: 1, n: 2, of: 4, last: false }, { type: "count", k: 2, n: 4, of: 4, last: false });
-      await pause(450); out.push(window.__said.slice());
+      await window.__drained(350); out.push(window.__said.slice());
       await pause(500); window.__said = [];
       st.events.push({ type: "count", k: 3, n: 6, of: 4, last: false });
-      await pause(450); out.push(window.__said.slice());
+      await window.__drained(350); out.push(window.__said.slice());
       window.__said = [];
       st.events.push({ type: "count", k: 4, n: 8, of: 4, last: true });
-      await pause(450); out.push(window.__said.slice());
+      await window.__drained(350); out.push(window.__said.slice());
       return out;
     });
     assert.deepEqual(cnt[0], ["2"], "two at once: the first number is said, the second waits for the tally (" + JSON.stringify(cnt) + ")");
@@ -2234,7 +2244,7 @@ test("§17: every NEW thing is DRAWN where he can see it — a button and its wi
       for (const o of st.objects) if (o.key) o.st = L.GONE;
       window.__said = [];
       st.events.push({ type: "bump", id: st.objects.find((o) => o.lock).id, solid: true, locked: true });
-      await new Promise((r) => setTimeout(r, 450));
+      await window.__drained(350);
       return window.__said.slice();
     });
     assert.deepEqual(asked, [SAY.lockedButton], "keys found, button left: the gate asks for the button (" + JSON.stringify(asked) + ")");
@@ -2915,7 +2925,7 @@ test("LANTERN LAND speaks a little Chinese, through the real drain: the greeting
     assert.ok(ie >= 0 && ie < iz, "the greeting is said in English, then in Chinese (" + JSON.stringify(said) + ")");
     const fire = async (ev, wait) => {
       await page.evaluate((e) => { window.__said = []; window.__HOLE.state().events.push(e); }, ev);
-      await page.waitForTimeout(wait || 300);
+      await page.evaluate((ms) => window.__drained(ms), wait || 250);
       return page.evaluate(() => window.__said.slice());
     };
     // a Chinese line waits its turn (no two within ZH_GAP_MS) — so wait it out
@@ -3028,7 +3038,7 @@ test("LANTERN LAND batch B, through the real page: the Moon Garden COUNTS in Chi
     await page.waitForTimeout(3300);
     const fire = async (ev, wait) => {
       await page.evaluate((e) => { window.__said = []; window.__HOLE.state().events.push(e); }, ev);
-      await page.waitForTimeout(wait || 300);
+      await page.evaluate((ms) => window.__drained(ms), wait || 250);
       return page.evaluate(() => window.__said.slice());
     };
     let said = await fire({ type: "count", k: 1, n: 1, of: 10, last: false });
