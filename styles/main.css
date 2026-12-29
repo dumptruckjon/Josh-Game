@@ -1508,7 +1508,7 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
 
 /* ---------- Piggy Bank (coin value) ---------- */
 .piggy__tag { text-align: center; font-size: 1.5rem; font-weight: 900; color: #6a4bd6; }
-.piggy__worth { text-align: center; font-size: 1.9rem; font-weight: 900; color: #2b8a5b; margin: 2px 0 6px; }
+.piggy__worth { text-align: center; font-size: 1.9rem; font-weight: 900; color: #1f6b45; margin: 2px 0 6px; }
 .piggy__jar { margin: 0 auto 4px; width: 196px; }
 .piggy__got { display: flex; flex-wrap: wrap; justify-content: center; min-height: 32px; }
 .piggy__coin { margin: 0 2px; font-size: 0.5rem; }

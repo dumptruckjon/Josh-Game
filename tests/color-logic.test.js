@@ -276,12 +276,16 @@ test("every page has a sound when it comes alive, and every sound is one the pla
   const main = fs.readFileSync(path.join(__dirname, "..", "scripts", "color-main.js"), "utf8");
   const sfx = main.slice(main.indexOf("const SFX = {"), main.indexOf("function pageSound"));
   assert.ok(sfx.length > 200, "the SFX table must be found");
-  const known = [...sfx.matchAll(/^\s+([a-z]+): \{ notes:/gm)].map((m) => m[1]);
+  const known = [...sfx.matchAll(/^\s+([a-z]+): \[/gm)].map((m) => m[1]);
+  const { SOUNDS } = require("../scripts/sounds.js"), asked = [...sfx.matchAll(/\["([a-z]+)", /g)].map((m) => m[1]);
+  assert.ok(asked.length >= 25, "the sounds it asks for were read (" + asked.length + ")");
+  assert.deepEqual(asked.filter((n) => !SOUNDS[n]), [], "a sound that does not exist is a plain beep");
+  assert.deepEqual(known.filter((n) => !PAGES.some((p) => p.sound === n)), [], "a page's sound no page has");
   assert.ok(known.length >= 8, "the player knows its sounds (saw " + known.join(", ") + ")");
   for (const p of PAGES) assert.ok(known.includes(p.sound), p.id + " sounds like '" + p.sound + "', which the player does not know");
-  // and the page's sound plays through the mute-gated tone() only
+  // and the page's sound plays through the mute-gated fx() only
   const ps = main.slice(main.indexOf("function pageSound"), main.indexOf("function comeAlive"));
-  assert.ok(/\btone\(/.test(ps) && !/JoshAudio/.test(ps), "pageSound plays through tone(), which the mute silences");
+  assert.ok(/\bfx\(/.test(ps) && !/JoshAudio/.test(ps), "pageSound plays through fx(), which the mute silences");
 });
 
 test("his Chinese: a finished color is said in English, then in Chinese — each name restated, none missing", () => {

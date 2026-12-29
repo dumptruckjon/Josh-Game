@@ -179,7 +179,7 @@
         board[i] = marks[turn];
         cells[i].innerHTML = face(turn);
         cells[i].setAttribute("aria-label", names[turn]);
-        cells[i].classList.add("ttt__cell--set");
+        cells[i].classList.add("ttt__cell--set"); api.fx("knock", { gain: 0.6 });
         delete cells[i].dataset.correct;
         const w = L.tttWinner(board);
         if (w) { over = true; cells.forEach((c) => delete c.dataset.correct); L.tttLine(board).forEach((k) => cells[k].classList.add("ttt__cell--won")); turnEl.innerHTML = face(turn); turnEl.append(" 🎉"); api.win({ say: names[turn] + " got three in a row! Yay!" }); return; }
@@ -329,7 +329,7 @@
           b.append(web.el, inside);
           b.addEventListener("click", () => {
             if (b.dataset.done) return;
-            b.dataset.done = "1"; b.classList.add("web__cell--open"); web.show(1); // torn, and whoever was in it is out
+            b.dataset.done = "1"; b.classList.add("web__cell--open"); web.show(1); api.fx("thwip", { gain: 0.8 }); // torn, and whoever was in it is out
             if (cell.correct) {
               delete b.dataset.correct; inside.textContent = cell.friend; inside.classList.add("pop"); b.setAttribute("aria-label", "a friend");
               freed += 1; api.say("Rescued!");
@@ -529,7 +529,7 @@
             if (!cell.correct) { api.tryAgain(b); return; }
             if (b.dataset.done) return;
             b.dataset.done = "1"; delete b.dataset.correct;
-            b.classList.add("lh__balloon--pop"); balloon.pop();
+            b.classList.add("lh__balloon--pop"); balloon.pop(); api.fx("pop", { freq: 420 });
             api.say(cell.ch === cell.ch.toLowerCase() ? "Little " + r.target + "!" : r.target + "!");
             need -= 1;
             if (need <= 0) {
@@ -576,7 +576,7 @@
           b.addEventListener("click", () => {
             if (!cell.correct) { api.tryAgain(b); return; }
             if (b.dataset.done) return;
-            b.dataset.done = "1"; delete b.dataset.correct; b.classList.add("lh__balloon--pop"); balloon.pop();
+            b.dataset.done = "1"; delete b.dataset.correct; b.classList.add("lh__balloon--pop"); balloon.pop(); api.fx("pop", { freq: 420 });
             api.say(r.target + "!");
             need -= 1;
             if (need <= 0) { round += 1; if (round >= ROUNDS) api.win({ say: "You found every number!" }); else { api.roundWin(); api.nextRound(newRound); } }
@@ -627,7 +627,7 @@
           b.addEventListener("click", () => {
             if (!cell.correct) { api.tryAgain(b); return; }
             if (b.dataset.done) return;
-            b.dataset.done = "1"; delete b.dataset.correct; b.classList.add("star__cell--lit"); pic.show(1);
+            b.dataset.done = "1"; delete b.dataset.correct; b.classList.add("star__cell--lit"); pic.show(1); api.fx("twinkle");
             found.push([(k % 3 + 0.5) / 3 * 100, (Math.floor(k / 3) + 0.5) / 3 * 100]);
             join.setAttribute("points", found.concat(need === 1 ? [found[0]] : []).map((p) => p.map((v) => v.toFixed(1)).join(",")).join(" "));
             api.say("Star!");
@@ -840,7 +840,7 @@
               b.classList.add("match__card--gone"); held.classList.add("match__card--gone");
               b.classList.remove("held"); held.classList.remove("held");
               b.disabled = held.disabled = true;
-              held = null; matched += 1;
+              held = null; matched += 1; api.fx("click");
               api.say("Match!");
               if (matched >= picks.length) {
                 round += 1;
@@ -962,7 +962,7 @@
             if (!b.dataset.correct) return;
             delete b.dataset.correct; b.disabled = true; b.classList.add("sandwich__cell--got");
             tray.appendChild(api.el("span", { class: "sandwich__layer pop", aria: { hidden: "true" } }, [c.e]));
-            found += 1;
+            found += 1; api.fx("knock", { gain: 0.5 });
             if (found >= foods.length) { round += 1; if (round >= ROUNDS) api.win({ say: "Yum! You made it!" }); else { api.roundWin(); api.nextRound(newRound); } }
           });
           grid.appendChild(b);
@@ -994,7 +994,7 @@
           delete b.dataset.correct; b.classList.add("treasure__spot--dug");
           pic.show(i * 5 + 1 + PREP.indexOf(cur.preposition)); // there it is, just where the words said
           chest.children[shards].classList.add("treasure__shard--got", "pop");
-          used.push(i); shards += 1;
+          used.push(i); shards += 1; api.fx("scoop");
           api.say("You found a piece of the map!");
           if (shards >= 3) { const box = T.toy("chest", () => "🧰"); box.show(6); chest.replaceChildren(box.el); chest.classList.add("pop", "treasure__chest--open"); api.win({ say: "X marks the spot — you found the treasure!" }); }
           else nextClue();
@@ -1045,7 +1045,7 @@
               b.classList.add("fix__card--fixed"); held.classList.add("fix__card--fixed");
               b.classList.remove("held"); held.classList.remove("held");
               b.disabled = held.disabled = true;
-              held = null; joined += 1;
+              held = null; joined += 1; api.fx("click");
               api.say("You fixed it!");
               if (joined >= r.toys.length) {
                 round += 1;
@@ -1195,7 +1195,7 @@
           p.addEventListener("click", () => {
             if (p.dataset.done) return;
             p.dataset.done = "1"; delete p.dataset.correct; p.classList.add("dig__patch--clear");
-            brushed += 1;
+            brushed += 1; api.fx("scoop", { gain: 0.8 });
             if (brushed >= 9) reveal(r);
           });
           grid.appendChild(p);

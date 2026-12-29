@@ -107,9 +107,14 @@
   // where the hard-won iOS fix lives so it can never regress per-game: on iOS the
   // context starts SUSPENDED and resume() is async, so we resume FIRST and only
   // schedule the note in the resolved callback, a hair in the future so it's never
-  // played in the past (which is silent on iPhone/iPad). A deliberate instrument
-  // is gesture-triggered and plays independently of the voice mute (that only
-  // silences spoken prompts).
+  // played in the past (which is silent on iPhone/iPad).
+  // SOUND OFF MEANS OFF, and this is the one place that says so: a note, a puff of
+  // noise and a sound are silent while the 🔇 is on. The one exception is an
+  // INSTRUMENT he plays himself (the Music Pad's bells, his drums, the 古筝), which
+  // says so with `always`. Each caller used to ask for itself, and four forgot: every
+  // note in New Worlds, the sticker's tune, the gold cup's and the book's all played
+  // with the sound switched off (2026-12).
+  const hushed = (opts) => muted && !(opts && opts.always);
   let actx = null;
   function audioCtx() {
     const AC = global.AudioContext || global.webkitAudioContext;
@@ -232,6 +237,7 @@
     if (o2) { o2.start(t); o2.stop(end + 0.04); }
   }
   function tone(freq, opts) {
+    if (hushed(opts)) return;
     try {
       const c = audioCtx();
       if (!c) return;
@@ -244,6 +250,7 @@
   let hiss = null;
   function noise(opts) {
     opts = opts || {};
+    if (hushed(opts)) return;
     try {
       const c = audioCtx();
       if (!c || !c.createBuffer || !c.createBufferSource || !c.createBiquadFilter) return;
@@ -278,6 +285,43 @@
       else play();
     } catch (e) { /* ignore */ }
   }
+  // ---- What a THING sounds like (scripts/sounds.js): a drum, a bell, a splash ----
+  // Worked out once, the first time it is asked for, and kept; `freq` is the note, for
+  // one that has a note (the same sound, faster or slower). Through the same bus and the
+  // same voice cap as a tone, and one voice each however rich it is. Where a browser has
+  // no buffers it is a plain note, never silence.
+  const made = {};
+  function play(name, opts) {
+    opts = opts || {};
+    if (hushed(opts)) return;
+    try {
+      const lib = global.JoshSounds, one = lib && lib.SOUNDS[name];
+      const c = audioCtx();
+      if (!c) return;
+      if (!one || !c.createBuffer || !c.createBufferSource) { tone(opts.freq || (one && one.freq) || 440, { duration: 0.18, gain: 0.2, always: opts.always }); return; }
+      const go = () => {
+        if (voices >= MAX_VOICES) return;
+        if (!made[name]) {
+          const wave = lib.render(name);
+          made[name] = c.createBuffer(1, wave.length, lib.RATE);
+          made[name].getChannelData(0).set(wave);
+        }
+        const n = c.createBufferSource(), g = c.createGain(), rate = opts.freq && one.freq ? opts.freq / one.freq : 1, t = c.currentTime + 0.01;
+        n.buffer = made[name];
+        n.playbackRate.value = rate;
+        g.gain.value = 0.6 * (opts.gain === undefined ? 1 : opts.gain);
+        n.connect(g); g.connect(master(c) || c.destination);
+        voices++;
+        let freed = false;
+        const done = () => { if (freed) return; freed = true; voices = Math.max(0, voices - 1); };
+        n.onended = done;
+        setTimeout(done, (one.sec / rate + 0.5) * 1000);
+        n.start(t);
+      };
+      if (c.state === "suspended" && c.resume) c.resume().then(go).catch(() => {});
+      else go();
+    } catch (e) { /* ignore */ }
+  }
   // Warm the audio context on the first user gesture so the first note isn't the
   // one that "spends" the resume. Best-effort, safe to call repeatedly.
   function unlock() {
@@ -292,16 +336,16 @@
     if (muted) return; // celebration sound respects the mute (sound is OFF by default)
     unlock();          // warm the context on this gesture so the first note isn't lost
     for (const n of seq) {
-      if (!n.delay) tone(n.freq, n.opts);
-      else setTimeout(() => tone(n.freq, n.opts), n.delay);
+      if (!n.delay) play(n.name, n.opts);
+      else setTimeout(() => play(n.name, n.opts), n.delay);
     }
   }
-  // A rising 3-note "you did it!" jingle (C5–E5–G5).
-  function winCue() { cue([{ freq: 523.25 }, { freq: 659.25, delay: 120 }, { freq: 783.99, delay: 240, opts: { duration: 0.7 } }]); }
-  // A single bright confirming note for a correct round.
-  function goodCue() { cue([{ freq: 659.25, opts: { duration: 0.32, gain: 0.22 } }]); }
-  // A soft, low, NON-punishing "hmm, try another" note (never a harsh buzzer).
-  function bumpCue() { cue([{ freq: 246.94, opts: { type: "sine", duration: 0.22, gain: 0.16 } }]); }
+  // "You did it!": four xylophone notes going up (C E G C), the last with a sparkle.
+  function winCue() { cue([{ name: "chime", opts: { freq: 523.25 } }, { name: "chime", opts: { freq: 659.25 }, delay: 120 }, { name: "chime", opts: { freq: 783.99 }, delay: 240 }, { name: "chime", opts: { freq: 1046.5 }, delay: 380 }, { name: "twinkle", opts: { gain: 0.6 }, delay: 400 }]); }
+  // A single bright note for a correct round (the small worlds climb a scale: `freq`).
+  function goodCue(freq) { cue([{ name: "chime", opts: { gain: 0.8, freq: freq > 0 ? freq : undefined } }]); }
+  // A soft, low knock of wood: "hmm, try another" (never a harsh buzzer).
+  function bumpCue() { cue([{ name: "boop", opts: { gain: 0.8 } }]); }
 
-  global.JoshAudio = { isMuted, setMuted, toggle, say, lineKey, tone, noise, unlock, winCue, goodCue, bumpCue, KEY };
+  global.JoshAudio = { isMuted, setMuted, toggle, say, lineKey, tone, noise, play, unlock, winCue, goodCue, bumpCue, KEY };
 })(typeof window !== "undefined" ? window : globalThis);

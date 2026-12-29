@@ -183,7 +183,8 @@ test("🐾 Hi, Animals!: the one he taps is the one that waves and is named, the
   await tap(page, Q + ".animal-card");
   let b = await now_();
   assert.deepEqual([b.f, b.name], [a.f + 1, a.name], "THIS one waves: it is not swapped for another");
-  assert.ok((await said(page)).includes("Hi, " + a.name + "! " + HI[a.f / 2]), "and it says hi in its own way");
+  const lines = []; // (the animal itself first — tests/sounds.test.js — and then the words)
+  await settles(async () => { lines.push(...await said(page)); return lines.includes("Hi, " + a.name + "! " + HI[a.f / 2]); }, true, "and it says hi in its own way");
   await page.waitForFunction(([q, f]) => Number(document.querySelector(q + ".pic").dataset.frame) !== f, [Q, b.f], { timeout: 4000 });
   const c = await now_();
   assert.equal(c.f % 2, 0, "the next one comes and looks at him"); assert.notEqual(c.name, a.name, "and it is somebody else");

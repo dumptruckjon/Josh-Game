@@ -135,13 +135,14 @@
       if (busy) return;
       if (scoops >= SCOOPS) { api.bump(dig.b, "The truck is full! Tap the truck."); return; }
       busy = true;
+      api.fx("scoop");
       // reach out, dig in, lift a rock, drop it in the truck
       frames(api, 4, 120, (i) => digger.show(i + 1), () => {
         digger.show(0);
         scoops += 1;
         lorry.show(scoops);
-        api.tone(NOTES[scoops - 1], { duration: 0.2 });
-        api.good(truck.b, COUNT[scoops] + "!");
+        api.fx("knock");
+        api.good(truck.b, COUNT[scoops] + "!", NOTES[scoops - 1]);
         busy = false;
         if (scoops === SCOOPS) { api.say("The truck is full! Tap the truck."); api.next(truck.b); }
         else api.next(dig.b);
@@ -155,13 +156,14 @@
       const g = api.gap(truck.wrap, hole);
       api.move(truck.wrap, g.dx + truck.b.offsetWidth * 0.42, g.dy - truck.b.offsetHeight * 0.3, 600); // its back over the hole
       api.later(() => {
+        api.fx("rocks");
         frames(api, 3, 220, (i) => lorry.show(6 + i), () => {
           scoops = 0;
           loads += 1;
           lorry.show(0);
           pit.show(loads);
           pips.children[loads - 1].classList.add("dig-pip--full");
-          api.tone(NOTES[loads + 1], { duration: 0.3 });
+          api.fx("chime", { freq: NOTES[loads + 1] });
           api.move(truck.wrap, 0, 0, 600);
           if (loads === LOADS) {
             api.later(() => {
@@ -222,8 +224,8 @@
           s.setAttribute("aria-label", "Road part " + (i + 1));
           side.appendChild(api.pic("rocks", () => "🪨", pushed).el);
           pushed += 1;
-          api.tone(NOTES[pushed - 1], { duration: 0.2 });
-          api.good(s, COUNT[pushed] + "!");
+          api.fx("rocks", { gain: 0.6 });
+          api.good(s, COUNT[pushed] + "!", NOTES[pushed - 1]);
           api.move(mach.wrap, 0, 0, 450);
           api.later(() => {
             busy = false;
@@ -247,12 +249,13 @@
         s.classList.add("dig-seg--smooth");
         s.bit.show(2);
         smooth += 1;
-        api.tone(NOTES[smooth], { duration: 0.25 });
-        api.good(s, COUNT[smooth] + "!");
+        api.fx("scoop", { gain: 0.7 });
+        api.good(s, COUNT[smooth] + "!", NOTES[smooth]);
         busy = false;
         if (smooth < SEGS) { api.next(segs[smooth]); return; }
         api.move(mach.wrap, 0, 0, 450);
         road.classList.add("dig-road--cars");
+        api.later(() => api.fx("honk"), 400);
         ["car-red", "car-blue"].forEach((id, k) => {
           const c = el("span", "dig-car" + (k ? " dig-car--2" : ""));
           c.appendChild(api.pic(id, () => (k ? "🚌" : "🚗"), 4).el);
@@ -331,8 +334,8 @@
         x.t.b.setAttribute("aria-hidden", "true");
         card.querySelector('[data-block="' + x.b.id + '"]').classList.add("dig-plan__row--done");
         k += 1;
-        api.tone(NOTES[k], { duration: 0.25 });
-        api.good(slot, COUNT[k] + "!");
+        api.fx("knock");
+        api.good(slot, COUNT[k] + "!", NOTES[k]);
         busy = false;
         if (k < TALL) { api.say("Now the " + plan[k].say + " one."); api.next(target().t.b); return; }
         tower.prepend(el("span", "dig-flag", "🚩"));
@@ -378,16 +381,16 @@
       if (busy) return;
       if (phase !== "sand") { api.bump(s.b, phase === "water" ? "That's enough sand! Now the water." : "Tap the " + (phase === "mix" ? "mixer" : "path") + "!"); return; }
       ns += 1;
-      api.tone(NOTES[ns - 1], { duration: 0.2 });
-      api.good(m.b, COUNT[ns] + " sand!");
+      api.fx("scoop");
+      api.good(m.b, COUNT[ns] + " sand!", NOTES[ns - 1]);
       if (ns === sand) { phase = "water"; api.say("Now " + COUNT[water].toLowerCase() + " water."); api.next(w.b); } else api.next(s.b);
     });
     w.b.addEventListener("click", () => {
       if (busy) return;
       if (phase !== "water") { api.bump(w.b, phase === "sand" ? "Sand first! Look at the card." : "Tap the " + (phase === "mix" ? "mixer" : "path") + "!"); return; }
       nw += 1;
-      api.tone(NOTES[nw + 1], { duration: 0.2 });
-      api.good(m.b, COUNT[nw] + " water!");
+      api.fx("pour");
+      api.good(m.b, COUNT[nw] + " water!", NOTES[nw + 1]);
       if (nw === water) { phase = "mix"; api.say("Mix it up! Tap the mixer."); api.next(m.b); } else api.next(w.b);
     });
     m.b.addEventListener("click", () => {
@@ -396,7 +399,7 @@
       busy = true;
       api.next([]);
       api.say("Mix, mix, mix!");
-      frames(api, 12, 110, (i) => { drum.show((i + 1) % 4); api.tone(392 + 40 * (i % 2), { duration: 0.08, gain: 0.12 }); }, () => {
+      frames(api, 12, 110, (i) => { drum.show((i + 1) % 4); if (i % 3 === 0) api.fx("chug"); }, () => {
         busy = false;
         phase = "pour";
         api.prompt("🛣️ 👇", "Now pour it! Tap the path.");
@@ -408,7 +411,7 @@
       if (phase !== "pour") { api.bump(mold, "Make the cement first!"); return; }
       busy = true;
       api.next([]);
-      frames(api, 4, 260, (i) => { way.show(i + 1); api.tone(NOTES[i], { duration: 0.15 }); }, () => {
+      frames(api, 4, 260, (i) => { way.show(i + 1); if (i === 0) api.fx("pour"); }, () => {
         mold.classList.add("dig-mold--done");
         way.show(5); // somebody small could not wait
         mold.setAttribute("aria-label", "A new path with footprints");

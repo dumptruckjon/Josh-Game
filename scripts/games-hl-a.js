@@ -89,7 +89,7 @@
             if (!cell.correct) { api.tryAgain(b); return; }
             if (b.dataset.done) return;
             b.dataset.done = "1"; delete b.dataset.correct;
-            b.classList.add("hl-tilebtn--hit");
+            b.classList.add("hl-tilebtn--hit"); api.fx("click");
             found += 1;
             if (found >= 2) {
               api.say("找到了！是" + r.twin + "！");
@@ -138,7 +138,7 @@
         b.turn = (up) => { b.classList.toggle("hl-card--open", up); face.show(up ? TILES.indexOf(tile) : FACE_DOWN); };
         b.addEventListener("click", () => {
           if (lock || b.classList.contains("hl-card--open") || b.classList.contains("hl-card--done")) return;
-          b.turn(true);
+          b.turn(true); api.fx("click");
           if (!open) { open = b; syncFlags(); return; }
           const a = open; open = null;
           if (a.dataset.tile === b.dataset.tile) {
@@ -592,7 +592,7 @@
         b.append(back, face);
         b.addEventListener("click", () => {
           if (lock || b.classList.contains("hl-card--open") || b.classList.contains("hl-card--done")) return;
-          b.classList.add("hl-card--open");
+          b.classList.add("hl-card--open"); api.fx("click", { gain: 0.6 });
           if (!open) { open = b; syncFlags(); return; }
           const a = open; open = null;
           if (a.dataset.tile === b.dataset.tile) {

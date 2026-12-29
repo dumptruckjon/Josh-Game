@@ -413,9 +413,11 @@ test("sound: off by default and silent; on, it names the puzzle, climbs a note a
     await p.goto(baseURL, { waitUntil: "load" });
     await p.evaluate(() => {
       window.__said = []; window.__tones = [];
-      const A = window.JoshAudio, say = A.say, tone = A.tone;
+      const A = window.JoshAudio, say = A.say, tone = A.tone, play = A.play;
+      // (what is HEARD: with the sound off these two are asked and stay silent)
       A.say = (t, o) => { window.__said.push(t); return say(t, o); };
-      A.tone = (f, o) => { window.__tones.push(f); return tone(f, o); };
+      A.tone = (f, o) => { if (!A.isMuted()) window.__tones.push(f); return tone(f, o); };
+      A.play = (n, o) => { if (!A.isMuted()) window.__tones.push(o && o.freq ? o.freq : n); return play(n, o); };
     });
     const openIt = async (id) => {
       await p.evaluate((k) => { window.__said.length = 0; window.__tones.length = 0; location.hash = "#jig-play"; window.__JIG.start(k); }, id);
@@ -437,6 +439,7 @@ test("sound: off by default and silent; on, it names the puzzle, climbs a note a
     assert.ok(said.includes("One more piece!"), "it says one more: " + said.join(" | "));
     assert.equal(said.filter((s) => /You built the dump truck/.test(s)).length, 1, "one cheer");
     const tones = await p.evaluate(() => window.__tones);
+    assert.ok(tones.filter((f) => f === "click").length >= 8, "each piece snaps in: " + tones.join(" "));
     const climb = tones.filter((f) => [523.25, 587.33, 659.25, 783.99].includes(f)).slice(0, 4);
     assert.deepEqual(climb, [523.25, 587.33, 659.25, 783.99], "each piece a note higher");
     // he leaves in the middle of the tune

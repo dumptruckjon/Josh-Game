@@ -612,7 +612,7 @@
           const g = api.gap(tr.el, leg[j]);
           tr.el.dataset.dx = g.dx; tr.el.dataset.dy = g.dy;
           api.move(tr.el, g.dx, g.dy, 360);
-          api.tone(NOTES[j % NOTES.length], { duration: 0.12, gain: 0.12 });
+          api.fx("chug");
           puff(tr);
           const p = res.runs[ti].cells[j];
           if (p && coal) { const log = coal.children[j]; if (log) log.classList.add("trn-log--burnt"); }
@@ -627,8 +627,7 @@
           return;
         }
         if (!res.runs[ti].ok) { fail(res.runs[ti], ti); return; }
-        api.tone(784, { duration: 0.18, gain: 0.12 }); // toot
-        api.later(() => api.tone(659, { duration: 0.3, gain: 0.12 }), 160);
+        api.fx("toot");
         if (ti + 1 < trains.length) { ti += 1; j = 0; api.later(hop, api.reduce() ? 0 : 500); return; }
         if (!res.ok) { fail(res.runs[0], 0); return; }
         // GOLDEN TICKET: there on the very first ▶ — the route was worked out
@@ -650,7 +649,7 @@
       if (t.cell.r === 0) t.turns += 1; // keep turning the same way round
       paint(t);
       t.b.classList.remove("trn-tile--help");
-      api.tone(392, { duration: 0.08, gain: 0.1 });
+      api.fx("click");
       ask();
     }));
     go.addEventListener("click", () => { if (!rolling) run(); });

@@ -2154,9 +2154,18 @@ test("☄️ a comet on Comet Moon: he slides DOWN one row, glowing, lands with 
   await page.waitForTimeout(400);
   await page.locator(".bn-pad--0").click();
   await page.waitForFunction(() => window.__BOARD.state().phase === "hop" && !window.__BOARD.busy(), null, { timeout: 6000 });
+  // The glow and the cheer last a moment: written down as they happen, not looked for
+  // afterwards (a busy machine looked too late, one run in a few).
+  await page.evaluate(() => {
+    const seen = window.__seenRide = { ride: false, cheer: false }, look = () => {
+      if (document.querySelector(".bn-token--0").classList.contains("bn-token--ride")) seen.ride = true;
+      if (document.querySelector(".bn-pad--1").classList.contains("bn-pad--cheer")) seen.cheer = true;
+    };
+    new MutationObserver(look).observe(document.querySelector("#screen-board-play"), { subtree: true, attributes: true, attributeFilter: ["class"] });
+  });
   for (let k = 0; k < 2; k++) { await page.locator(".bn-pad--0").click(); await page.waitForTimeout(320); }
-  await page.waitForFunction(() => document.querySelector(".bn-token--0").classList.contains("bn-token--ride"), null, { timeout: 4000 });
-  assert.equal(await page.evaluate(() => document.querySelector(".bn-pad--1").classList.contains("bn-pad--cheer")), true, "Viraj cheers him on");
+  await page.waitForFunction(() => window.__seenRide.ride, null, { timeout: 4000 });
+  await page.waitForFunction(() => window.__seenRide.cheer, null, { timeout: 4000 }); // Viraj cheers him on
   await page.waitForFunction(() => document.querySelector(".bn-token--0").dataset.pos === "16", null, { timeout: 4000 });
   await page.waitForFunction(() => { const p = document.querySelector(".bn-pop"); return !p.hidden && p.textContent === "⭐"; }, null, { timeout: 4000 });
   const x = await st();

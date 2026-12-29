@@ -36,8 +36,8 @@ async function spy() {
     if (A.__spied) return;
     const say = A.say;
     A.say = function (t, o) { window.__said.push(String(t)); window.__saidLang.push((o && o.lang) || "en"); return say.call(this, t, o); };
-    const tone = A.tone;
-    A.tone = function (f, o) { window.__tones.push(f); return tone.call(this, f, o); };
+    const play = A.play;
+    A.play = function (name, o) { window.__tones.push(name); return play.call(this, name, o); };
     A.__spied = true;
   });
 }
@@ -244,8 +244,11 @@ async function paintAll() {
 
 test("EVERY page paints to the end by real taps: each number tapped paints its shape, the page comes alive with its OWN sound, and each finished color is said in Chinese too", async () => {
   await page.evaluate(() => window.__COLOR.reset());
-  const pages = await page.evaluate(() => window.ColorData.PAGES.map((p) => ({ id: p.id, colors: p.colors.map((c) => c.name) })));
+  const pages = await page.evaluate(() => window.ColorData.PAGES.map((p) => ({ id: p.id, sound: p.sound, colors: p.colors.map((c) => c.name) })));
   const zh = await page.evaluate(() => window.ColorData.COLOR_ZH);
+  // what each page's sound is made of, read off the player's own table
+  const main = require("fs").readFileSync(require("path").join(__dirname, "..", "scripts", "color-main.js"), "utf8"), table = main.slice(main.indexOf("const SFX = {"), main.indexOf("function pageSound"));
+  const madeOf = (name) => [...new Set([...table.match(new RegExp("^\\s+" + name + ": (\\[.*\\]),$", "m"))[1].matchAll(/\["([a-z]+)", /g)].map((m) => m[1]))];
   for (const pg of pages) {
     await openPage(pg.id);
     await page.evaluate(() => { window.__said.length = 0; window.__saidLang.length = 0; window.__tones.length = 0; });
@@ -260,25 +263,27 @@ test("EVERY page paints to the end by real taps: each number tapped paints its s
     assert.ok(cheered.length >= pg.colors.length - 1, pg.id + ": every finished color is cheered (" + cheered.join(", ") + ")");
     for (const n of cheered) if (zh[n]) assert.ok(said.includes("zh-CN:" + zh[n]), pg.id + ": " + n + " is said in Chinese too (" + zh[n] + ")");
     assert.ok(said.some((x) => /^en:You colored /.test(x)), pg.id + ": the finish is said");
+    const its = madeOf(pg.sound);
+    assert.ok(its.length >= 1, pg.id + ": it has a sound");
+    await page.waitForFunction((names) => names.every((n) => window.__tones.includes(n)), its, { timeout: 4000 }).catch(() => {});
+    assert.deepEqual(await page.evaluate((names) => names.filter((n) => !window.__tones.includes(n)), its), [], pg.id + ": comes alive with its own sound (" + pg.sound + "), and these were not heard");
   }
 });
 
 test("the page's own sound plays when it comes alive (and the mute silences it)", async () => {
   await page.evaluate(() => window.__COLOR.reset());
-  const sfx = await page.evaluate(() => window.ColorData.PAGES.map((p) => [p.id, p.sound]));
-  // the rocket's whoosh climbs: its notes rise
+  // the rocket BLASTS OFF, after the last of its shapes and once
   await openPage("rocket");
   await page.evaluate(() => { window.__tones.length = 0; });
   await paintAll();
   const tones = await page.evaluate(() => window.__tones.slice());
-  const tail = tones.slice(-11);
-  assert.ok(tail.length === 11 && tail.every((f, k) => k === 0 || f > tail[k - 1]), "the rocket goes WHOOSH: eleven rising notes (" + tail.join(" ") + ")");
-  assert.equal(sfx.find((x) => x[0] === "rocket")[1], "whoosh");
+  assert.deepEqual([tones[tones.length - 1], tones.filter((n) => n === "blastoff").length], ["blastoff", 1], "the rocket blasts off as it comes alive (" + tones.join(" ") + ")");
+  assert.ok(tones.filter((n) => n === "chime").length >= 5, "…and every shape he painted on the way had its note");
   // muted: nothing plays at all
   await page.evaluate(() => { window.JoshAudio.setMuted(true); window.__tones.length = 0; window.__COLOR.reset(); });
   await openPage("sun");
   await paintAll();
-  assert.equal(await page.evaluate(() => window.__tones.filter((f) => f > 0).length), 0, "with sound off, the page makes no sound");
+  assert.equal(await page.evaluate(() => window.__tones.length), 0, "with sound off, the page makes no sound");
   await page.evaluate(() => window.JoshAudio.setMuted(false));
 });
 

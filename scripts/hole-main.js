@@ -529,20 +529,19 @@
     return had;
   }
 
-  // ---- Sound: every note through JoshAudio (mute-gated, iOS-safe) ------------
-  // tone() itself ignores the mute on purpose (it is also the instrument path),
-  // so the gate is here. Nothing sounds while the play screen is hidden.
+  // ---- Sound: everything through JoshAudio (mute-gated, iOS-safe) ------------
+  // Nothing sounds while the play screen is hidden, and nothing while the sound is off.
   function audioOK() {
     const a = global.JoshAudio;
     return !!a && !a.isMuted() && playVisible();
   }
-  function tone(f, o) { if (audioOK()) global.JoshAudio.tone(f, o); }
-  function notes(seq) {
-    for (const n of seq) {
-      if (!n[1]) tone(n[0], n[2]);
-      else later(() => tone(n[0], n[2]), n[1]);
-    }
+  // Things sound like what they are (scripts/sounds.js): at once, or `ms` from now.
+  function fx(name, opts, ms) {
+    if (ms) { later(() => fx(name, opts), ms); return; }
+    if (audioOK()) global.JoshAudio.play(name, opts);
   }
+  // Little xylophone notes, [note, when]: every "well done" and every tune.
+  function chimes(seq, gain, name) { for (const n of seq) fx(name || "chime", { freq: n[0], gain: gain || 0.6 }, n[1]); }
   function sayNow(text) {
     const a = global.JoshAudio;
     if (a && text && !a.isMuted()) { a.say(text); if (run) run.lastSaid = now(); }
@@ -565,145 +564,108 @@
   // Word Cards voices it through a one-reading stand-in, which this uses too
   // (长 → 常: `as`, held to wordcards.html's XIN_SAY_AS by a test).
   const signLine = (g) => g.word + "的" + (g.as || g.ch);
-  // A gulp is pitched by SIZE — a tiny sweet is a high blip, a bus a low gulp —
-  // and gulps in quick succession climb like popping bubble wrap.
-  const GULP = [0, 988, 784, 622, 494, 392];
+  // A gulp is pitched by SIZE — a tiny sweet goes down with a little blip, a bus with a
+  // deep GLOMP — and gulps in quick succession climb like popping bubble wrap.
+  const GULP = [0, 784, 622, 494, 392, 311];
   function gulp(ev) {
-    if (ev.finale) {
-      notes([[196, 0, { type: "sine", duration: 0.26, gain: 0.3 }], [147, 130, { type: "sine", duration: 0.28, gain: 0.3 }],
-        [110, 270, { type: "sine", duration: 0.5, gain: 0.32 }]]);
-      return;
-    }
+    if (ev.finale) { fx("gulp", { freq: 330 }); fx("gulp", { freq: 262 }, 150); fx("gulp", { freq: 196 }, 320); return; }
     // Music Land: every gulp plays the NEXT note of the place's tune (a
     // scale up and round again) — a bell, not a gulp
     if (run && run.def.notes && run.def.tune) {
-      const tn = run.def.tune, f = tn[run.noteI++ % tn.length];
-      notes([[f, 0, { type: "sine", duration: 0.32, gain: 0.2 }]]);
+      const tn = run.def.tune;
+      fx("bell", { freq: tn[run.noteI++ % tn.length], gain: 0.8 });
       return;
     }
-    const f = (GULP[ev.tier] || 392) * Math.pow(2, Math.min(ev.combo || 0, 8) / 12);
+    const k = Math.pow(2, Math.min(ev.combo || 0, 8) / 12);
     // a thing with a TASTE sounds like itself (§15.3) — instead of the gulp,
     // never on top of it — and still climbs with a run of gulps
     const fam = ev.vortex ? null : DATA.tasteOf(ev.e);
-    if (fam && TASTE_SFX[fam]) { TASTE_SFX[fam](f / (GULP[ev.tier] || 392)); return; }
-    notes([[f, 0, { duration: 0.07, gain: 0.2 }], [f * 0.74, 55, { duration: 0.1, gain: 0.2 }]]);
+    if (fam && TASTE_SFX[fam]) { TASTE_SFX[fam](k); return; }
+    fx("gulp", { freq: (GULP[ev.tier] || 311) * k, gain: 0.9 });
   }
-  // Each family's sound, at a pitch climb `k` (1 for a single gulp). Square
-  // and sawtooth are `plain` (no filter): a horn or a beep wants its edge.
-  const sq = (d, g) => ({ type: "square", duration: d, gain: g || 0.07, plain: true });
-  const sn = (d, g) => ({ type: "sine", duration: d, gain: g || 0.14 });
-  const tr = (d, g) => ({ type: "triangle", duration: d, gain: g || 0.15 });
+  // Each family's sound; one that has a note climbs with `k` (1 for a single gulp).
   const TASTE_SFX = {
-    sweet: (k) => notes([[659.25 * k, 0, sn(0.12, 0.15)], [830.61 * k, 110, sn(0.24, 0.15)]]),            // "mmm-MM"
-    cold: (k) => notes([[1567.98 * k, 0, sn(0.08, 0.11)], [1975.53 * k, 60, sn(0.08, 0.11)], [2349.32 * k, 120, sn(0.2, 0.1)]]),
-    honk: (k) => notes([[466.16 * k, 0, sq(0.08)], [466.16 * k, 140, sq(0.13)]]),                         // beep beep
-    siren: (k) => notes([[880 * k, 0, sn(0.14, 0.12)], [659.25 * k, 160, sn(0.14, 0.12)], [880 * k, 320, sn(0.14, 0.12)], [659.25 * k, 480, sn(0.18, 0.12)]]),
-    choo: (k) => notes([[987.77 * k, 0, sn(0.12, 0.13)], [783.99 * k, 150, sn(0.22, 0.13)]]),              // toot-toot of a little train
-    horn: (k) => notes([[196 * k, 0, { type: "sawtooth", duration: 0.28, gain: 0.07, plain: true }], [196 * k, 360, { type: "sawtooth", duration: 0.4, gain: 0.07, plain: true }]]),
-    zoom: (k) => notes([[392 * k, 0, sn(0.06, 0.12)], [587.33 * k, 40, sn(0.06, 0.12)], [880 * k, 80, sn(0.06, 0.12)], [1318.5 * k, 120, sn(0.16, 0.12)]]),
-    boing: (k) => notes([[392 * k, 0, tr(0.06)], [783.99 * k, 50, tr(0.1)], [523.25 * k, 120, tr(0.12, 0.12)]]),
-    ding: (k) => notes([[1318.5 * k, 0, sn(0.5, 0.14)], [1975.53 * k, 0, sn(0.32, 0.05)]]),
-    ching: (k) => notes([[2093 * k, 0, sq(0.04, 0.06)], [2637 * k, 60, sn(0.32, 0.12)]]),
-    clank: (k) => notes([[523.25 * k, 0, sq(0.05, 0.08)], [415.3 * k, 45, sq(0.07, 0.08)]]),
-    beep: (k) => notes([[1046.5 * k, 0, sq(0.05, 0.06)], [783.99 * k, 70, sq(0.05, 0.06)], [1318.5 * k, 140, sq(0.07, 0.06)]]),
-    squeak: (k) => notes([[1760 * k, 0, sn(0.06, 0.12)], [2093 * k, 50, sn(0.09, 0.12)]]),
-    music: (k) => notes([[523.25 * k, 0, tr(0.09, 0.14)], [659.25 * k, 70, tr(0.09, 0.14)], [783.99 * k, 140, tr(0.09, 0.14)], [1046.5 * k, 210, tr(0.2, 0.14)]]),
-    pop: (k) => notes([[1046.5 * k, 0, sq(0.03, 0.1)], [1479.98 * k, 30, sn(0.1, 0.12)]]),
-    slurp: (k) => notes([[587.33 * k, 0, tr(0.05, 0.12)], [523.25 * k, 45, tr(0.05, 0.12)], [698.46 * k, 90, tr(0.05, 0.12)], [880 * k, 135, tr(0.18, 0.12)]]), // slu-urp
+    sweet: () => fx("hum"),                                                          // "mmm-MM"
+    cold: (k) => chimes([[1567.98 * k, 0], [1975.53 * k, 60], [2349.32 * k, 120]], 0.4),
+    honk: () => fx("honk"),                                                          // beep beep
+    siren: () => fx("siren"),                                                        // wee-woo
+    choo: () => fx("toot"),
+    horn: () => fx("horn"),
+    zoom: () => fx("vroom", { gain: 0.8 }),
+    boing: (k) => fx("boing", { freq: 230 * k }),
+    ding: (k) => fx("bell", { freq: 1046.5 * k }),
+    ching: () => fx("clink"),
+    clank: () => fx("clank"),
+    beep: (k) => { fx("robot", { freq: 1046.5 * k, gain: 0.6 }); fx("robot", { freq: 783.99 * k, gain: 0.6 }, 130); fx("robot", { freq: 1318.5 * k, gain: 0.6 }, 260); },
+    squeak: (k) => fx("squeak", { freq: 1318.5 * k }),
+    music: (k) => chimes([[523.25 * k, 0], [659.25 * k, 70], [783.99 * k, 140], [1046.5 * k, 210]]),
+    pop: (k) => { fx("pop", { freq: 480 * k }); fx("pop", { freq: 640 * k, gain: 0.8 }, 90); },
+    slurp: () => fx("slurp"),
   };
   // Every place has a TUNE of its own (PLAN §14.4): it plays as the place
   // opens, so two places never sound alike either.
-  function playTune(def) {
-    const tn = def.tune || [];
-    notes(tn.map((f, i) => [f, i * 150, { type: "sine", duration: i === tn.length - 1 ? 0.4 : 0.16, gain: 0.16 }]));
-  }
+  function playTune(def) { chimes((def.tune || []).map((f, i) => [f, i * 150])); }
+  // What carries him along: water splashes, a belt rattles, a slide goes whoosh.
+  const CARRIES = { river: "splash", current: "splash", whirl: "splash", choc: "splash", belt: "chug" };
   const SFX = {
-    grow: () => notes([[523.25, 0, { gain: 0.22, duration: 0.14 }], [659.25, 90, { gain: 0.22, duration: 0.14 }],
-      [783.99, 180, { gain: 0.22, duration: 0.14 }], [1046.5, 270, { gain: 0.24, duration: 0.45 }]]),
-    bump: () => notes([[330, 0, { type: "sine", duration: 0.12, gain: 0.13 }], [494, 90, { type: "sine", duration: 0.16, gain: 0.12 }]]),
-    burp: () => notes([[98, 0, { type: "sawtooth", duration: 0.28, gain: 0.12, plain: true }],
-      [78, 140, { type: "sawtooth", duration: 0.36, gain: 0.1, plain: true }]]),
+    grow: () => { chimes([[523.25, 0], [659.25, 90], [783.99, 180], [1046.5, 270]], 0.8); fx("twinkle", { gain: 0.5 }, 300); },
+    bump: () => { fx("boop", { freq: 294 }); fx("boop", { freq: 370 }, 110); },
+    burp: () => fx("burp"),
     // big enough for the finale: a longer fanfare than a grow
-    ready: () => notes([[523.25, 0, { gain: 0.22, duration: 0.13 }], [659.25, 100, { gain: 0.22, duration: 0.13 }],
-      [783.99, 200, { gain: 0.22, duration: 0.13 }], [1046.5, 300, { gain: 0.24, duration: 0.2 }],
-      [783.99, 460, { gain: 0.2, duration: 0.12 }], [1046.5, 560, { gain: 0.26, duration: 0.55 }]]),
-    // a treasure: a sparkle running up
-    treasure: () => notes([[1318.5, 0, { gain: 0.16, duration: 0.09 }], [1568, 70, { gain: 0.16, duration: 0.09 }],
-      [2093, 140, { gain: 0.16, duration: 0.1 }], [2637, 210, { gain: 0.15, duration: 0.3 }]]),
-    // a wall of things too big to eat: a soft, low thud (no buzzer — RULE 5)
-    wall: () => notes([[196, 0, { type: "sine", duration: 0.12, gain: 0.16 }], [147, 70, { type: "sine", duration: 0.18, gain: 0.14 }]]),
+    ready: () => { chimes([[523.25, 0], [659.25, 100], [783.99, 200], [1046.5, 300], [783.99, 460], [1046.5, 560]], 0.9); fx("twinkle", { gain: 0.7 }, 600); },
+    // a treasure: gold, and a sparkle running up
+    treasure: () => { fx("clink"); fx("twinkle", null, 80); },
+    // a wall of things too big to eat: a soft thud (no buzzer — RULE 5)
+    wall: () => fx("knock", { gain: 0.7 }),
     // a locked gate: its latch rattles
-    locked: () => notes([[392, 0, { type: "square", duration: 0.04, gain: 0.07, plain: true }],
-      [349.23, 70, { type: "square", duration: 0.04, gain: 0.07, plain: true }], [392, 140, { type: "square", duration: 0.05, gain: 0.07, plain: true }]]),
+    locked: () => { for (const at of [0, 70, 140]) fx("click", null, at); },
     // the key turns — click — and the way opens
-    unlock: () => notes([[1318.5, 0, { type: "square", duration: 0.03, gain: 0.07, plain: true }],
-      [987.77, 50, { type: "square", duration: 0.03, gain: 0.07, plain: true }], [523.25, 160, { gain: 0.2, duration: 0.12 }],
-      [659.25, 250, { gain: 0.2, duration: 0.12 }], [783.99, 340, { gain: 0.22, duration: 0.35 }]]),
+    unlock: () => { fx("click"); fx("click", null, 60); chimes([[523.25, 160], [659.25, 250], [783.99, 340]], 0.8); },
     // a box bursts and its surprises tumble out
-    pop: () => notes([[880, 0, { type: "square", duration: 0.05, gain: 0.09, plain: true }],
-      [1174.66, 60, { gain: 0.16, duration: 0.08 }], [1567.98, 120, { gain: 0.16, duration: 0.16 }]]),
-    // a tree shakes its fruit down: a rustle
-    shake: () => notes([[740, 0, { duration: 0.06, gain: 0.1 }], [622.25, 60, { duration: 0.06, gain: 0.1 }],
-      [740, 120, { duration: 0.06, gain: 0.1 }], [622.25, 180, { duration: 0.1, gain: 0.1 }]]),
+    pop: () => { fx("pop"); fx("twinkle", { gain: 0.6 }, 80); },
+    // a tree shakes its fruit down
+    shake: () => fx("rustle"),
     // a portal: whoosh, up and out
-    warp: () => notes([[392, 0, { type: "sine", duration: 0.07, gain: 0.14 }], [587.33, 45, { type: "sine", duration: 0.07, gain: 0.14 }],
-      [880, 90, { type: "sine", duration: 0.07, gain: 0.14 }], [1318.5, 135, { type: "sine", duration: 0.22, gain: 0.14 }]]),
+    warp: () => { fx("whoosh"); fx("twinkle", { gain: 0.5 }, 140); },
     // into a current (a river, a belt, a slide): wheee
-    flow: () => notes([[523.25, 0, { type: "sine", duration: 0.08, gain: 0.12 }], [659.25, 60, { type: "sine", duration: 0.08, gain: 0.12 }],
-      [783.99, 120, { type: "sine", duration: 0.2, gain: 0.12 }]]),
+    flow: (look) => { fx(CARRIES[look] || "whoosh", { gain: 0.8 }); },
     // onto the ice: a glassy shimmer
-    ice: () => notes([[1567.98, 0, { duration: 0.1, gain: 0.1 }], [2093, 60, { duration: 0.1, gain: 0.1 }], [1760, 120, { duration: 0.22, gain: 0.1 }]]),
+    ice: () => chimes([[1567.98, 0], [2093, 60], [1760, 120]], 0.4),
     // five gulps in a row: a little sparkle (ten is the super slurp's)
-    combo: () => notes([[1046.5, 0, { gain: 0.14, duration: 0.07 }], [1318.5, 50, { gain: 0.14, duration: 0.07 }],
-      [1567.98, 100, { gain: 0.14, duration: 0.14 }]]),
+    combo: () => chimes([[1046.5, 0], [1318.5, 50], [1567.98, 100]], 0.45),
     // ten in a row, the SUPER SLURP (§15.6): a power-up run all the way up,
     // and a sparkle on top
-    slurp: () => notes([[196, 0, tr(0.05, 0.16)], [261.63, 35, tr(0.05, 0.16)], [329.63, 70, tr(0.05, 0.16)],
-      [392, 105, tr(0.05, 0.16)], [523.25, 140, tr(0.05, 0.16)], [659.25, 175, tr(0.05, 0.16)],
-      [783.99, 210, tr(0.05, 0.16)], [1046.5, 245, tr(0.3, 0.16)], [2093, 300, sn(0.25, 0.08)]]),
-    // a firework bursting over the island (§15.5): a soft pop and a crackle
-    firework: () => notes([[1661.22, 0, { type: "square", duration: 0.04, gain: 0.05, plain: true }],
-      [2489.02, 40, { gain: 0.06, duration: 0.18 }], [3135.96, 110, { gain: 0.04, duration: 0.22 }]]),
+    slurp: () => { fx("slurp"); chimes([[261.63, 0], [329.63, 40], [392, 80], [523.25, 120], [659.25, 160], [783.99, 200], [1046.5, 240], [2093, 300]], 0.4); },
+    // a firework bursting over the island (§15.5)
+    firework: () => fx("firework", { gain: 0.5 }),
     // §17. A key or a button counted toward its gate: a latch click, then a
     // note that climbs with how far the gate has got (1 of 3 low, 3 of 3 high)
-    clink: (n) => {
-      const f = 659.25 * Math.pow(2, Math.min(Math.max(1, n) - 1, 6) * 4 / 12);
-      notes([[1567.98, 0, sq(0.03, 0.06)], [f, 60, sn(0.18, 0.16)]]);
-    },
-    // a big button pressed into the floor: a deep clunk
-    clunk: () => notes([[147, 0, { type: "sine", duration: 0.14, gain: 0.2 }], [110, 90, { type: "sine", duration: 0.22, gain: 0.18 }],
-      [880, 180, sq(0.03, 0.05)]]),
+    clink: (n) => { fx("click"); fx("chime", { freq: 659.25 * Math.pow(2, Math.min(Math.max(1, n) - 1, 6) * 4 / 12) }, 60); },
+    // a big button pressed into the floor
+    clunk: () => { fx("clank", { gain: 0.8 }); },
     // a bumper too big to eat knocks him back: a big rubbery boing (not the
     // "too big" bump, so it never sounds like a mistake)
-    boing: () => notes([[261.63, 0, tr(0.06, 0.18)], [523.25, 50, tr(0.08, 0.18)], [392, 120, tr(0.1, 0.16)], [659.25, 200, tr(0.14, 0.14)]]),
+    boing: () => fx("boing"),
     // a piñata bumped: a hollow bonk, and on the last bump a pop of prizes
-    bonk: (last) => notes(last
-      ? [[220, 0, sn(0.1, 0.18)], [880, 80, sq(0.05, 0.09)], [1174.66, 140, sn(0.1, 0.15)], [1567.98, 200, sn(0.2, 0.15)]]
-      : [[220, 0, sn(0.1, 0.18)], [174.61, 70, sn(0.14, 0.16)]]),
-    // a cannon: a low boom and a whoosh up into the sky
-    boom: () => notes([[82.41, 0, { type: "sawtooth", duration: 0.22, gain: 0.12, plain: true }],
-      [261.63, 120, sn(0.06, 0.12)], [392, 170, sn(0.06, 0.12)], [587.33, 220, sn(0.06, 0.12)], [880, 270, sn(0.2, 0.12)]]),
-    // a web swing (§19): THWIP — a quick zip of a web shot, then a swoosh
-    thwip: () => notes([[2093, 0, sq(0.025, 0.05)], [1568, 30, sq(0.025, 0.05)], [523.25, 90, sn(0.06, 0.12)],
-      [698.46, 140, sn(0.06, 0.12)], [987.77, 190, sn(0.2, 0.12)]]),
+    bonk: (last) => { fx("woodfish", { freq: 330 }); if (last) { fx("pop", null, 80); fx("twinkle", null, 150); } },
+    // a cannon: BOOM, and a whoosh up into the sky
+    boom: () => { fx("boom"); fx("whoosh", { gain: 0.8 }, 140); },
+    // a web swing (§19): THWIP, then a swoosh
+    thwip: () => { fx("thwip"); fx("whoosh", { gain: 0.8 }, 120); },
     // a cloud jump (Lantern Land): a soft rising puff, like a cloud lifting off
-    poof: () => notes([[392, 0, sn(0.08, 0.1)], [523.25, 60, sn(0.08, 0.1)], [659.25, 120, sn(0.08, 0.1)],
-      [783.99, 180, sn(0.1, 0.1)], [1046.5, 240, sn(0.25, 0.1)]]),
+    poof: () => { fx("puff"); chimes([[523.25, 60], [659.25, 130], [783.99, 200], [1046.5, 270]], 0.3); },
     // …and down again: a soft thump
-    land: () => notes([[196, 0, sn(0.08, 0.18)], [130.81, 60, sn(0.18, 0.16)]]),
-    // a runaway darts off: a quick giggle of notes (it is a game of tag)
-    giggle: () => notes([[1318.5, 0, sn(0.05, 0.11)], [1567.98, 55, sn(0.05, 0.11)], [1318.5, 110, sn(0.05, 0.11)],
-      [1760, 165, sn(0.1, 0.11)]]),
+    land: () => fx("knock", { gain: 0.8 }),
+    // a runaway darts off, hee-hee-hee (it is a game of tag)
+    giggle: () => fx("giggle"),
     // a power-up: a bright run up
-    powerup: () => notes([[523.25, 0, sq(0.05, 0.06)], [659.25, 50, sq(0.05, 0.06)], [783.99, 100, sq(0.05, 0.06)],
-      [1046.5, 150, sq(0.05, 0.06)], [1318.5, 200, sn(0.3, 0.14)]]),
-    // a seedling sprouting: a bloop that grows
-    sprout: () => notes([[392, 0, sn(0.08, 0.14)], [523.25, 70, sn(0.08, 0.14)], [783.99, 140, sn(0.2, 0.14)]]),
+    powerup: () => { chimes([[523.25, 0], [659.25, 50], [783.99, 100], [1046.5, 150], [1318.5, 200]], 0.6); fx("twinkle", null, 220); },
+    // a seedling sprouting: bloop, BLOOP
+    sprout: () => { fx("pop", { freq: 260 }); fx("pop", { freq: 390 }, 110); },
     // the first time he meets a new thing: a curious "ooh"
-    ooh: () => notes([[587.33, 0, sn(0.16, 0.13)], [880, 140, sn(0.3, 0.13)]]),
+    ooh: () => chimes([[587.33, 0], [880, 140]], 0.5),
     // count mode: a woodblock tock that climbs with the count
-    count: (k, last) => notes([[783.99 * Math.pow(2, Math.min(Math.max(0, k - 1), 12) / 12), 0, tr(0.06, 0.16)]]
-      .concat(last ? [[1567.98, 120, sn(0.3, 0.12)]] : [])),
+    count: (k, last) => { fx("woodfish", { freq: 560 * Math.pow(2, Math.min(Math.max(0, k - 1), 12) / 12) }); if (last) fx("bell", { freq: 1046.5 }, 120); },
   };
   // "Two of three!" — a number as the word it is said as
   const numWord = (n) => (SAY.num[n] !== undefined ? SAY.num[n] : String(n));
@@ -952,7 +914,7 @@
       } else if (ev.type === "warp") {
         SFX.warp(); sayEvery("warp", Infinity, SAY.warp, t);
       } else if (ev.type === "flow") {
-        SFX.flow(); sayEvery("flow", Infinity, SAY.flow, t);
+        SFX.flow(ev.look); sayEvery("flow", Infinity, SAY.flow, t);
       } else if (ev.type === "ice") {
         SFX.ice(); sayEvery("ice", Infinity, SAY.ice, t);
       } else if (ev.type === "slurp") {

@@ -229,7 +229,7 @@
       }
       function flip(card) {
         if (lock || card.dataset.matched || card === first || card.classList.contains("flipped")) return;
-        card.classList.add("flipped");
+        card.classList.add("flipped"); api.fx("click", { gain: 0.6 });
         card.textContent = card.dataset.emoji;
         if (!first) { first = card; syncFlags(); return; }
         if (card.dataset.emoji === first.dataset.emoji) {
@@ -509,7 +509,7 @@
           b.addEventListener("click", () => {
             if (tile.rank === step) {
               b.disabled = true; b.classList.add("choice--used"); delete b.dataset.correct;
-              window.JoshToys.show(track.children[step], tile.emoji);
+              window.JoshToys.show(track.children[step], tile.emoji); api.fx("knock", { gain: 0.6 });
               step += 1;
               if (step >= r.tiles.length) {
                 round += 1;
@@ -704,11 +704,10 @@
     title: "Copy My Beat",
     skill: "sequence memory / music [W]",
     start(api) {
-      const A = window.JoshAudio || { say() {}, isMuted: () => true };
       const DRUMS = [
-        { note: 262 }, // red
-        { note: 330 }, // yellow
-        { note: 392 }, // blue
+        { note: 196 }, // red, the big low one
+        { note: 262 }, // yellow
+        { note: 349 }, // blue
       ];
       const ROUNDS = 3;
       let round = 0, r = null, step = 0, demoing = false, lastGood = -1, lastGoodAt = 0;
@@ -726,7 +725,7 @@
         b.addEventListener("click", () => {
           if (demoing) return;
           // Drums are an instrument (like the Music Pad): they always sound.
-          try { if (A.tone) A.tone(d.note, { duration: 0.25 }); } catch (e) { /* ignore */ }
+          api.play("drum", { freq: d.note });
           b.hit();
           if (i !== r.seq[step]) {
             // Echo-forgiveness: a toddler double-tap re-hits the JUST-correct drum a
@@ -761,7 +760,7 @@
             if (!pad.isConnected) return;
             const b = drums[di];
             b.hit();
-            if (A.isMuted && !A.isMuted()) api.tone(DRUMS[di].note, { duration: 0.25 });
+            api.fx("drum", { freq: DRUMS[di].note });
           }, 500 + k * 650);
         });
         setTimeout(() => {
@@ -1305,7 +1304,7 @@
           const b = api.el("button", { class: "choice tap", type: "button", text: ch.emoji, dataset: ch.correct ? { correct: "1" } : {}, aria: { label: ch.name } });
           b.addEventListener("click", () => {
             if (!ch.correct) { api.tryAgain(b); return; }
-            up(3);
+            up(3); api.fx("whoosh");
             api.say((step <= 1 ? "You knew from just a peek! It's " : "Yes! It's ") + r.answer.name + "!");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "You're a great guesser!" }); else { api.roundWin(); api.nextRound(newRound, 500); }
@@ -1396,7 +1395,7 @@
             car.classList.remove("pop"); void car.offsetWidth; car.classList.add("pop");
             api.say("Good road!");
             if (forkI >= run.forks.length) {
-              car.style.left = "70%";
+              car.style.left = "70%"; api.fx("honk");
               round += 1;
               if (round >= ROUNDS) { api.win({ say: "You drove all the way home! Beep beep!", after: 300 }); return; }
               api.roundWin();

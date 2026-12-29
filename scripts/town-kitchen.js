@@ -38,6 +38,8 @@
     cherry: { pic: "🍒", label: "Cherries", one: "cherry", many: "cherries", add: "🍒" },
     oven: { pic: "🔥", label: "Oven", one: "oven", say1: "the oven", act: "bake", verb: "put it in" },
   };
+  // What each one sounds like (sounds.js); fruit and toppings just land in the bowl.
+  const SOUND = { egg: "crack", milk: "pour", flour: "scoop", spoon: "scrub", pan: "spray", dough: "flick", pot: "splash", sauce: "splat", cheese: "scoop", scoop: "splat" };
   // The pictures (toys.js, drawn by tools/town-art.py). FOODS is the sheet's own
   // order: everything on the counter, then the small things a dish is built from.
   const FOODS = ["straw", "banana", "grape", "egg", "milk", "flour", "spoon", "pan", "dough", "fill", "pot", "sauce", "cheese", "mush", "olive", "scoop", "choc", "cherry", "oven",
@@ -186,6 +188,7 @@
       api.later(() => {
         pot.classList.add("kit-pot--served");
         eater.classList.add("kit-eater--happy");
+        api.fx("munch");
         plate.show(DISHES.indexOf(r.id));
         eater.setAttribute("aria-label", r.eater + " is eating");
         if (r.zh) { api.sayZh("好吃！"); api.later(() => api.done("Grandma says hao chi! That means yummy!"), 900); }
@@ -213,8 +216,8 @@
       else if (tool.act === "boil") { const many = inPot.length; clear(); vessel.show(VESSEL.steam); for (let i = 0; i < many; i++) put("dumpling", "steam", i, many); }
       else if (tool.act === "sauce") vessel.show(VESSEL.sauce);
       else if (tool.act === "bake") vessel.show(VESSEL.baked); // the toppings stay: it is HIS pizza
-      api.tone(NOTES[Math.min(NOTES.length - 1, n - 1)], { duration: 0.2 });
-      api.good(pot);
+      api.fx(SOUND[id] || "knock");
+      api.good(pot, "", NOTES[Math.min(NOTES.length - 1, n - 1)]);
       if (r.zh && tool.act === "fill") api.sayZh(ZH[n]);
       else if (s.n > 1) api.say(cap(COUNT[n]) + "!");
       else if (tool.act === "stir") api.say("Stir, stir, stir!");

@@ -8713,9 +8713,9 @@ test("Robot Talk: the blend a correct tap replays never says the NEXT round's wo
     await pg.evaluate(() => {
       const A = window.JoshAudio;
       window.__heard = [];
-      const say = A.say, tone = A.tone;
+      const say = A.say, play = A.play;
       A.say = function (t) { window.__heard.push(["say", String(t)]); return say.apply(this, arguments); };
-      A.tone = function (f) { window.__heard.push(["tone", f]); return tone.apply(this, arguments); };
+      A.play = function (n) { window.__heard.push([n]); return play.apply(this, arguments); };
     });
     const word = () => pg.evaluate(() => [...document.querySelectorAll("#screen-robot-talk .choice")]
       .find((b) => b.dataset.correct === "1").getAttribute("aria-label"));
@@ -8751,8 +8751,8 @@ test("Robot Talk: the blend a correct tap replays never says the NEXT round's wo
     await pg.waitForSelector("#screen-robot-talk:not([hidden])");
     await pg.evaluate(() => { window.__heard.length = 0; document.querySelector("#screen-robot-talk .robot__play").click(); });
     await pg.waitForTimeout(1800);
-    const back = await pg.evaluate(() => window.__heard.filter((h) => h[0] === "tone").length);
-    assert.ok(back >= 3, `▶ must play the blend again after coming back (${back} tones)`);
+    const back = await pg.evaluate(() => window.__heard.filter((h) => h[0] === "robot").length);
+    assert.ok(back >= 3, `▶ must play the blend again after coming back (${back} beeps)`);
     assert.deepEqual(errs, [], "no uncaught page errors");
   } finally {
     await ctx.close();

@@ -293,8 +293,8 @@ test("ECHO_INSTRUMENTS: three distinct Chinese percussion voices", () => {
   assert.equal(HL.ECHO_INSTRUMENTS.length, 3, "the echo game's drums array maps 1:1 to makeBeat's 3 voices");
   const names = HL.ECHO_INSTRUMENTS.map((i) => i.name);
   assert.equal(new Set(names).size, 3);
-  const freqs = HL.ECHO_INSTRUMENTS.map((i) => i.freq);
-  assert.equal(new Set(freqs).size, 3, "each instrument needs its own pitch");
+  // …and each sounds like itself (scripts/sounds.js): 鼓 a drum, 锣 a gong, 木鱼 hollow wood
+  assert.deepEqual(HL.ECHO_INSTRUMENTS.map((i) => [i.name, i.sound]), [["鼓", "drum"], ["锣", "gong"], ["木鱼", "woodfish"]]);
 });
 
 test("BREATHE lines exist and are Chinese", () => {

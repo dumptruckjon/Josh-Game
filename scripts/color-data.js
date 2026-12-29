@@ -1740,17 +1740,17 @@
   PAGES.forEach((p, i) => { p.level = i + 1; });
 
   // What each page SOUNDS like when it comes alive (color-main.js plays these
-  // through JoshAudio.tone, so the mute silences them).
+  // through JoshAudio.play, so the mute silences them).
   const SOUNDS = {
-    sun: "chime", fish: "bloop", icecream: "yum", rocket: "whoosh", dino: "roar", dumptruck: "honk",
+    sun: "chime", fish: "bloop", icecream: "yum", rocket: "blastoff", dino: "roar", dumptruck: "rocks",
     firetruck: "siren", castle: "fanfare", pirate: "horn", robot: "beep", dragon: "roar", monster: "vroom",
-    ladybug: "chime", caterpillar: "bloop", flowerpot: "chime", panda: "yum", lantern: "chime", dragonboat: "drum",
+    ladybug: "chime", caterpillar: "munch", flowerpot: "birds", panda: "munch", lantern: "chime", dragonboat: "drum",
     snowman: "chime", balloon: "whoosh", sailboat: "horn", mysterycat: "meow", mysteryduck: "quack", mysterycar: "honk",
-    train: "choo", sea: "bloop", garden: "chime",
-    site: "honk", city: "honk", space: "whoosh", reef: "bloop", dcastle: "roar", dinovalley: "roar",
-    webteam: "whoosh", spiderfriend: "chime", webswing: "whoosh", rescuepups: "chime", puptruck: "siren", lookout: "fanfare",
-    dinoeggs: "chime", threehorns: "roar", longneck: "roar", monsterparty: "fanfare", monsterpals: "bloop", monstertower: "fanfare",
-    bestfriends: "chime", birthday: "fanfare", playground: "chime",
+    train: "choo", sea: "bloop", garden: "birds",
+    site: "rocks", city: "honk", space: "blastoff", reef: "bloop", dcastle: "roar", dinovalley: "roar",
+    webteam: "thwip", spiderfriend: "thwip", webswing: "thwip", rescuepups: "woof", puptruck: "siren", lookout: "woof",
+    dinoeggs: "hatch", threehorns: "roar", longneck: "roar", monsterparty: "fanfare", monsterpals: "burp", monstertower: "giggle",
+    bestfriends: "giggle", birthday: "fanfare", playground: "giggle",
   };
   PAGES.forEach((p) => { p.sound = p.sound || SOUNDS[p.id] || "chime"; });
 

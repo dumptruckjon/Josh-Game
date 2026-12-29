@@ -844,7 +844,7 @@ test("PWA: every icon is the size it says, and the launch picture is his iPhone 
 // RULE 7: when a bug reveals a pattern, wire a guardrail so it can't come back in
 // ANY existing game or ANY future one. These are those guardrails.
 
-test("guardrail: games make sound only through the shared iOS-safe JoshAudio.tone", () => {
+test("guardrail: games make sound only through the shared iOS-safe JoshAudio, and ask for it through their own api", () => {
   // The 'silent on iPad' bug came from a game constructing its own AudioContext
   // and scheduling a note before the async resume() resolved. The fix lives in
   // ONE place (audio.js JoshAudio.tone); no game may construct audio itself.
@@ -853,6 +853,9 @@ test("guardrail: games make sound only through the shared iOS-safe JoshAudio.ton
     const src = read(f);
     assert.ok(!/new\s+[\w.]*AudioContext|webkitAudioContext/.test(src),
       `${f} references an AudioContext constructor — route sound through JoshAudio.tone()/unlock() (iOS-safe) instead`);
+    // api.fx, api.play and api.tone are silent once he has left the game; JoshAudio's own are not
+    const own = (src.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/(^|[^:"'`\\])\/\/[^\n]*/g, "$1").match(/\b(A|JoshAudio)\.(tone|noise|play|winCue|goodCue|bumpCue)\s*\([^)]{0,40}/g) || []);
+    assert.deepEqual(own, [], `${f} plays a sound past its api — use api.fx (what a thing does), api.play (an instrument he plays) or api.tone`);
   }
 });
 
@@ -8198,7 +8201,7 @@ test("Word Cards 📚 读一读: every character is one of his 120, no tile is a
    api.tone, which are silent unless the game is the screen on show. Every
    game file is scanned (derived from the directory), and a timer's body is
    found by matching its parentheses, not by guessing a window of lines. */
-test("guardrail: no game's own timer calls JoshAudio say/tone directly", () => {
+test("guardrail: no game's own timer makes a sound with JoshAudio directly (say, tone, noise, play)", () => {
   const files = fs.readdirSync(path.join(root, "scripts")).filter((f) => /^games-.*\.js$/.test(f));
   assert.ok(files.length >= 10, `only ${files.length} game files found — the scan failed open`);
   const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "))
@@ -8220,13 +8223,13 @@ test("guardrail: no game's own timer calls JoshAudio say/tone directly", () => {
       }
       const body = src.slice(re.lastIndex, k);
       bodies += 1;
-      if (/\b(A|JoshAudio)\.(say|tone)\s*\(|speechSynthesis\.speak/.test(body)) {
+      if (/\b(A|JoshAudio)\.(say|tone|noise|play)\s*\(|speechSynthesis\.speak/.test(body)) {
         bad.push(`${f}:${src.slice(0, m.index).split("\n").length}`);
       }
     }
   }
   assert.ok(bodies >= 30, `only ${bodies} timers read — the scan failed open`);
-  assert.deepEqual(bad, [], "a game timer makes a sound directly — use api.say / api.tone, which are silent once he has left");
+  assert.deepEqual(bad, [], "a game timer makes a sound directly — use api.say / api.fx / api.tone, which are silent once he has left");
 });
 
 test("guardrail: no SVG arc in the app is too short for its own radius (it would retrace and draw nothing)", () => {

@@ -83,7 +83,7 @@
 
       addBtn.addEventListener("click", () => {
         if (placed >= NEED) return;
-        placed += 1;
+        placed += 1; api.fx("pop");
         stickers.appendChild(api.el("span", { class: "cert__sticker pop", text: api.randItem(C.STICKERS || ["⭐"]) }));
         api.say("Sticker!");
         if (placed >= NEED) {
@@ -132,7 +132,7 @@
           onMove(at, to) { if (to && Math.abs(to[0] - at[0]) > 0.05) car.el.style.setProperty("--way", to[0] < at[0] ? "-1" : "1"); },
           onDone(ms) {
             round += 1;
-            home.classList.add("tr__home--in");
+            home.classList.add("tr__home--in"); api.fx("honk");
             if (round >= roads.length) { api.win({ say: "You drove home every time!", after: ms + 500 }); return; }
             api.roundWin({ say: "Home!" });
             api.nextRound(newRound, ms + 1100);
@@ -203,7 +203,7 @@
       function hop(idx) {
         if (players[idx].done) return;
         if (idx !== turn) { api.tryAgain(laneEls[idx].btn); return; }
-        players[idx].pos += 1;
+        players[idx].pos += 1; api.fx("boing", { gain: 0.7 });
         place(idx);
         api.say("Hop!");
         if (players[idx].pos >= GOAL) { players[idx].done = true; laneEls[idx].token.textContent = "🎉"; }
@@ -251,7 +251,7 @@
       }
       function add(i) {
         if (i !== turn) { api.tryAgain(laneBtns[i]); return; }
-        const count = tower.add(); // numbered like a Numberblock — count aloud as it grows
+        const count = tower.add(); api.fx("click"); // numbered like a Numberblock — count aloud as it grows
         api.say(String(count));
         if (count >= GOAL) { tower.done(); api.win({ say: "You built a tower of ten together! Yay!" }); return; }
         turn = turn === 0 ? 1 : 0;
@@ -301,7 +301,7 @@
       function add(i) {
         if (i !== turn) { api.tryAgain(laneBtns[i]); return; }
         [count / 2, count / 2 + GOAL / 2].forEach((k) => { chips[k].show(i + 1); dots.children[k].classList.add("tenf__cell--on", "pop"); });
-        count += 2; // skip-count by 2s: 2, 4, 6, 8, 10
+        count += 2; api.fx("click"); // skip-count by 2s: 2, 4, 6, 8, 10
         countEl.textContent = String(count);
         api.say(String(count));
         if (count >= GOAL) { laneBtns.forEach((b) => delete b.dataset.correct); api.win({ say: "You counted by twos to ten! Yay!" }); return; }
@@ -356,6 +356,7 @@
       function add(i) {
         if (i !== turn) { api.tryAgain(laneBtns[i]); return; }
         remaining -= 1;
+        api.fx(remaining > 0 ? "chime" : "blastoff", { freq: 523.25 * Math.pow(2, remaining / 12) });
         if (lights[remaining]) lights[remaining].show(0);
         numEl.textContent = String(remaining); // …2, 1, 0: the rocket is a picture of its own
         api.say(remaining > 0 ? String(remaining) : "Blast off!");
@@ -469,7 +470,7 @@
       }
       function flip(card) {
         if (lock || card.dataset.matched || card === first || card.classList.contains("flipped")) return;
-        card.classList.add("flipped");
+        card.classList.add("flipped"); api.fx("click", { gain: 0.6 });
         card.textContent = card.dataset.emoji;
         if (!first) { first = card; syncFlags(); return; }
         if (card.dataset.emoji === first.dataset.emoji) {
@@ -545,7 +546,7 @@
           b.addEventListener("click", () => {
             if (!cell.correct) { api.tryAgain(b); return; }
             found += 1;
-            gems.show(found);
+            gems.show(found); api.fx("clink");
             api.say("Treasure! " + found);
             if (found >= GOAL) { field.innerHTML = ""; api.win({ say: "You filled the treasure chest together! Yay!" }); return; }
             turn = turn === 0 ? 1 : 0;
@@ -603,7 +604,7 @@
         if (placed >= GOAL) return; // bridge done — a doubled final tap must not index past the stones
         if (i !== turn) { api.tryAgain(laneBtns[i]); return; }
         // Stones fill strictly left→right so the bridge is always continuous.
-        placed += 1;
+        placed += 1; api.fx("knock");
         pic.show(placed);
         api.say(String(placed));
         if (placed >= GOAL) {
@@ -685,7 +686,7 @@
           b.addEventListener("click", () => {
             if (done) return;
             if (!ch.correct) { api.tryAgain(b); return; }
-            players[turn].step += 1;
+            players[turn].step += 1; api.fx("whoosh");
             place();
             if (players[turn].step >= GOAL) {
               done = true;
@@ -833,7 +834,7 @@
           b.addEventListener("click", () => {
             if (!ch.correct) { api.tryAgain(b); api.say("That's " + ch.name + ". Which one is missing?"); return; }
             cars[r.blankIdx].load(ch.color, ch.abbr).classList.add("pop");
-            engine.show(1);
+            engine.show(1); api.fx("toot");
             api.say(ch.name + "! " + C.DAYS.map((d) => d.name).join(", ") + "!");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "You know the whole week!" });
@@ -883,7 +884,7 @@
           b.addEventListener("click", () => {
             if (tile.rank !== step) { api.tryAgain(b); return; }
             b.disabled = true; b.classList.add("choice--used"); delete b.dataset.correct;
-            window.JoshToys.show(track.children[step], tile.emoji);
+            window.JoshToys.show(track.children[step], tile.emoji); api.fx("knock", { gain: 0.6 });
             step += 1;
             turn = turn === 0 ? 1 : 0;
             if (step >= r.tiles.length) {
@@ -928,7 +929,7 @@
           api.tickPlay();
           if (!open) {
             open = true; pot.show(i + 1); bud.classList.add("garden__bud--open");
-            if (A.tone) A.tone(NOTES[i], { duration: 0.5 });
+            api.fx("bell", { freq: NOTES[i], gain: 0.7 });
             bloomed += 1;
             if (bloomed >= 5 && !won) { won = true; api.win({ say: "What a peaceful garden." }); }
           } else { open = false; pot.show(0); bud.classList.remove("garden__bud--open"); }
@@ -966,7 +967,7 @@
           api.say("We added " + st.say + "!");
           step += 1;
           pic.show(step);
-          pic.el.classList.remove("house__drop"); void pic.el.offsetWidth; pic.el.classList.add("house__drop");
+          pic.el.classList.remove("house__drop"); void pic.el.offsetWidth; pic.el.classList.add("house__drop"); api.fx("knock");
           if (step >= steps.length) { api.win({ say: "You built a house together! Home sweet home!" }); return; }
           turn = turn === 0 ? 1 : 0;
           update();
@@ -1060,7 +1061,7 @@
           cuts[i].classList.add("pizza__layer--gone");
           got[turn] += 1; plateEls[turn].show(got[turn]);
           api.say(players[turn].name + " gets a slice!");
-          left -= 1;
+          left -= 1; api.fx("munch", { gain: 0.7 });
           if (left <= 0) { api.win({ say: "Three slices each — fair and square!" }); return; }
           turn = turn === 0 ? 1 : 0;
           update();
@@ -1160,7 +1161,7 @@
           b.addEventListener("click", () => {
             if (!ch.correct) { api.tryAgain(b); api.say("That's " + m.name + "."); return; }
             cars[r.blankIdx].load(m.tint, car(m)).classList.add("pop");
-            engine.show(1);
+            engine.show(1); api.fx("toot");
             api.say(m.name + "!");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "You know the months of the year!" }); else { api.roundWin(); api.nextRound(newRound); }
@@ -1184,7 +1185,6 @@
     title: "Set the Table",
     skill: "practical life [M]",
     start(api) {
-      const A = window.JoshAudio;
       const ALL = api.C.TABLE_ITEMS || [];
       const ROUNDS = 2;
       let round = 0;
@@ -1234,7 +1234,7 @@
               pics[slot.dataset.name].show(ALL.findIndex((x) => x.name === slot.dataset.name));
               held.dataset.placed = "1"; held.classList.remove("held"); held.classList.add("choice--used"); held.disabled = true;
               held = null; placed += 1;
-              try { if (A && A.tone && A.isMuted && !A.isMuted()) A.tone(660, { duration: 0.1 }); } catch (e) { /* ignore */ }
+              api.fx("knock", { gain: 0.7 });
               api.say("There!");
               if (placed >= items.length) {
                 round += 1;
@@ -1318,7 +1318,7 @@
           if (slot.dataset.key === held.dataset.key && slot.dataset.empty) {
             slot.classList.add("tp__slot--set", "pop"); slot.textContent = held.dataset.emoji; delete slot.dataset.empty;
             held.dataset.placed = "1"; held.classList.add("choice--used"); held.classList.remove("held"); held.disabled = true;
-            held = null; placed += 1;
+            held = null; placed += 1; api.fx("click");
             api.say("There!");
             if (placed >= QUADS.length) {
               board.classList.add("tp__board--done");
@@ -1378,14 +1378,14 @@
         }, [bell.el, api.el("span", { class: "song__num" }, [String(i + 1)])]);
         b.addEventListener("click", () => {
           if (i !== step) { api.tryAgain(b); return; }
-          try { if (A.tone) A.tone(note.freq, { duration: 0.4 }); } catch (e) { /* ignore */ }
+          api.play("bell", { freq: note.freq });
           b.classList.remove("song__note--play"); void b.offsetWidth; b.classList.add("song__note--play");
           bell.play([BELL[note.name] * 2 + 1, BELL[note.name] * 2], 420);
           delete b.dataset.correct;
           step += 1;
           if (step >= NOTES.length) {
             // play the whole tune back — staggered so the notes sound in sequence
-            NOTES.forEach((n, k) => { setTimeout(() => { api.tone(n.freq, { duration: 0.3 }); pads[k].__ring(); }, 500 + k * 340); });
+            NOTES.forEach((n, k) => { setTimeout(() => { api.play("bell", { freq: n.freq, gain: 0.8 }); pads[k].__ring(); }, 500 + k * 340); });
             api.win({ after: 500 + NOTES.length * 340, say: "You played the whole song together! Twinkle twinkle!" });
             return;
           }
@@ -1455,7 +1455,7 @@
       }
       addBtn.addEventListener("click", () => {
         if (right >= n) return;
-        right += 1;
+        right += 1; api.fx("knock");
         const add = block(); add.classList.add("pop"); rightPan.querySelector(".bal__load").appendChild(add);
         api.say(String(right));
         tilt();
@@ -1500,7 +1500,7 @@
         b.__light = (on) => { b.classList.toggle("copy__pad--lit", on); light.show(on ? 2 + i : 5 + i); };
         b.addEventListener("click", () => {
           if (i !== target) { api.tryAgain(b); return; }
-          light.play([5 + i, 2 + i, 5 + i], 180); b.classList.remove("copy__pad--lit");
+          light.play([5 + i, 2 + i, 5 + i], 180); api.fx("chime", { freq: [523.25, 659.25, 783.99, 392][i % 4] }); b.classList.remove("copy__pad--lit");
           delete b.dataset.correct;
           api.say(PADS[i].name + "!");
           round += 1;
@@ -1558,7 +1558,7 @@
             // disabled one — the "webbed baddie is consumed" pattern.
             b.dataset.tucked = "1"; delete b.dataset.toy; b.classList.add("worry__cloud--gone"); b.disabled = true;
             api.tickPlay();
-            try { if (A.tone) A.tone(300, { duration: 0.35, type: "sine" }); } catch (e) { /* ignore */ }
+            api.fx("knock", { gain: 0.6 });
             box.classList.remove("worry__box--tip"); void box.offsetWidth; box.classList.add("worry__box--tip");
             api.say("Put the worry in the box. It can wait there.");
             tucked += 1;
@@ -1603,7 +1603,7 @@
           setTimeout(() => heart.remove(), 1100);
           b.classList.remove("thanks__card--glow"); void b.offsetWidth; b.classList.add("thanks__card--glow");
           api.say("Thank you, " + c.name + "!");
-          given += 1;
+          given += 1; api.fx("twinkle", { gain: 0.7 });
           if (given >= NEED && !won) { won = true; api.win({ say: "So many thank-yous — that feels good!" }); }
         });
         grid.appendChild(b);
@@ -1621,7 +1621,6 @@
   F.register({
     id: "tidy-up", icon: "🧺", title: "Tidy Up Time", skill: "practical life / sorting [M/W]",
     start(api) {
-      const A = window.JoshAudio;
       const SETS = api.C.TIDY_SETS || [];
       const HOMES = ["box", "shelf", "art", "laundry"]; // as they come on the "homes" sheet: empty, then with the thing put away
       let round = 0;
@@ -1647,7 +1646,7 @@
               el.classList.add("tidy__bin--filled", "pop"); delete el.dataset.empty; pic.show(at + 1);
               held.dataset.placed = "1"; held.classList.remove("held"); held.classList.add("choice--used"); held.disabled = true;
               const goneName = held.dataset.name; held = null; placed += 1;
-              try { if (A && A.tone && A.isMuted && !A.isMuted()) A.tone(660, { duration: 0.1 }); } catch (e) { /* ignore */ }
+              api.fx("knock", { gain: 0.7 });
               api.say("The " + goneName + " goes " + el.dataset.put + "!");
               if (placed >= set.items.length) {
                 round += 1;
@@ -1731,7 +1730,7 @@
       api.speak();
       roll.addEventListener("click", () => {
         api.tickPlay();
-        const pick = {};
+        const pick = {}; api.fx("dice");
         KINDS.forEach(([k]) => {
           const list = D[k] || [];
           let i = api.randInt(0, list.length - 1);

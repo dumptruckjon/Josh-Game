@@ -176,6 +176,7 @@
   // ---- Sound: through JoshAudio only, and only while the picture is up ---------
   function audioOK() { const a = global.JoshAudio; return !!a && !a.isMuted(); }
   function say(text) { if (audioOK() && text) global.JoshAudio.say(text); }
+  function fx(name, opts) { if (audioOK() && playVisible() && global.JoshAudio.play) global.JoshAudio.play(name, opts); }
   function cue(name) { const a = global.JoshAudio; if (a && a[name] && playVisible()) a[name](); }
   function tone(f, o) { if (audioOK() && playVisible()) global.JoshAudio.tone(f, o); }
 
@@ -755,7 +756,7 @@
       mark(held, false, D.KINDS[it.kind].say);
       return;
     }
-    // any other scenery: it shakes, and a tree lets something fly out
+    // any other scenery: it shakes (and rustles), and a tree lets something fly out
     if (it.role === "prop") {
       bounce(run.els[i], "seek-it--shake");
       flyOut(i);
@@ -813,6 +814,7 @@
       flyToCard(el, run.cards[li]);
       bounce(run.cards[li], "seek-card--pop");
       cue("goodCue");
+      fx(it.role === "buddy" ? "twinkle" : "pop", { gain: 0.8 });
       if (it.role === "buddy") say(D.SAY.buddy(buddyName()));
       else if (e.n > 1) say(e.done ? D.SAY.foundAll(e.n, D.KINDS[e.kind].many) : NUM[e.got] || "");
       else if (from) say(D.SAY.popped(D.KINDS[e.kind].say, from));

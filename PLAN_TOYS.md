@@ -815,6 +815,26 @@ Part 48, a card is solid:
 - Small to Big: the biggest fills its card (it was three quarters of it) and every step is at least 11px.
 - Grandma's 量词搭配 shows what is being counted at 120px, over the words. It was 35px, behind them.
 
+Part 49, things sound like what they are (`scripts/sounds.js`):
+
+- Every toy he taps had a picture of its own, and nearly all of them made the same beep. Sixty-two sounds are worked out in code
+  now, nobody recorded anything: a drum is a skin whose note falls as it settles, a bell is six notes that do not quite agree, a
+  bubble is a note that jumps up, stones are a lot of little knocks. About seventy-five games, New Worlds, Game Night, Seek & Find,
+  Puzzles, the Color Book and Gobble Hole ask for them by name, and Grandma's drum, gong and 木鱼 sound like themselves.
+- The three sounds every game has are gentler: a right answer is one xylophone bar, a win is four going up and a sparkle, a tap
+  that was not the one is a soft knock on wood. New Worlds climbs a scale as he goes.
+- **Sound off means off.** The notes in New Worlds, the sticker's tune and the gold cup's played with the 🔇 on. Now only an
+  instrument he plays himself does (the Music Pad, the drums, the 古筝), as it always has.
+- **The animals speak for themselves** in Hi, Animals! and Who Says Moo?: a computer used to read "Woof woof!" aloud. Now the dog barks
+  first and the words come after, and in Who Says Moo? a wrong animal says what IT says. They share one small model of a throat and a mouth.
+- **Gobble Hole**: a gulp is a gulp (a sweet goes down with a blip, a bus with a GLOMP), noodles slurp, a fire engine goes wee-woo, a
+  runaway giggles, a cannon booms, and after the biggest bite he burps. Each place still opens with its own tune, on a xylophone.
+- **The Color Book**: each finished page has the sound of what is on it. Seven pages roar, the trucks honk and tip their rocks, the
+  rockets blast off, the pups bark.
+- To add one: a line in `SOUNDS`, with its loud part above 200Hz (a phone says nothing below that), and `api.fx("name")` where
+  the thing happens. `tests/sounds.test.js` asks it the same questions as the others.
+- How Many Are Left? writes its sum bigger, and on paper: over the bookcase it was faint on some rounds.
+
 To add a game: write its line in `tools/tile-sheets.py`, put its id in the same place in
 `TILES` (toys.js), and run `python3 tools/tile-art.py bits --out /tmp/bits` (and
 `python3 tools/hole-art.py hbits --out /tmp/bits`), then

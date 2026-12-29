@@ -72,7 +72,7 @@
             if (b.dataset.done) return;
             b.dataset.done = "1";
             delete b.dataset.correct;
-            b.classList.add("eaten");
+            b.classList.add("eaten"); api.fx("munch");
             fed += 1;
             countEl.textContent = fed + " / " + n;
             eaterEl.classList.remove("chomp");
@@ -129,7 +129,7 @@
 
       addBtn.addEventListener("click", () => {
         if (count >= target) return;
-        count = tower.add();
+        count = tower.add(); api.fx("click");
         api.say(String(count));
         if (count === target) {
           // The plain blocks morph into a friendly number-friend character.
@@ -374,7 +374,7 @@
             if (penny.dataset.done) return;
             penny.dataset.done = "1";
             delete penny.dataset.correct;
-            penny.classList.add("coin__penny--used");
+            penny.classList.add("coin__penny--used"); api.fx("clink");
             const slot = jar.children[paid];
             if (slot) slot.innerHTML = window.JoshArt.pic.cent(1);
             paid += 1;
@@ -596,8 +596,8 @@
         api.speak();
         refresh();
       }
-      tensBtn.addEventListener("click", () => { if (target - total >= 10) { total += 10; api.say(String(total)); refresh(); check(); } });
-      onesBtn.addEventListener("click", () => { if (target - total >= 1) { total += 1; api.say(String(total)); refresh(); check(); } });
+      tensBtn.addEventListener("click", () => { if (target - total >= 10) { total += 10; api.fx("knock"); api.say(String(total)); refresh(); check(); } });
+      onesBtn.addEventListener("click", () => { if (target - total >= 1) { total += 1; api.fx("click"); api.say(String(total)); refresh(); check(); } });
       nextBtn.addEventListener("click", () => { nextBtn.hidden = true; piles.hidden = false; delete nextBtn.dataset.correct; newRound(); });
       newRound();
       api.mascot(); // the buddy fills the empty phone below the play (iPhone 17 Pro pass)
@@ -635,7 +635,7 @@
       }
       addBtn.addEventListener("click", () => {
         if (filled >= target) return;
-        filled += 1;
+        filled += 1; api.fx("click");
         cells[filled - 1].classList.add("tenf__cell--on", "pop"); cells[filled - 1].__chip.show(filled <= 10 ? 1 : 2);
         api.say(String(filled));
         if (filled === target) {
@@ -685,7 +685,7 @@
         api.speak();
         draw(); updateBtns();
       }
-      advBtn.addEventListener("click", () => { hand = (hand % 12) + 1; draw(); api.say(hand + " o'clock"); updateBtns(); });
+      advBtn.addEventListener("click", () => { hand = (hand % 12) + 1; draw(); api.fx("click"); api.say(hand + " o'clock"); updateBtns(); });
       setBtn.addEventListener("click", () => {
         if (hand !== target) { api.tryAgain(setBtn); return; }
         round += 1;
@@ -852,7 +852,7 @@
         // is nothing (it said "try again" to a child who had just filled it).
         if (worth >= price) return;
         if (val > price - worth) { api.tryAgain(val === 1 ? penny : nickel); return; }
-        worth += val;
+        worth += val; api.fx("clink");
         // Always reflect the new total — including the coin that FILLS the piggy.
         // (Previously the display only updated in the not-yet-full branch, so a
         // finished round was left showing one coin short, e.g. "4¢ / 5¢".)
@@ -970,7 +970,7 @@
           plate.__name = f.name;
           plate.addEventListener("click", () => {
             if (plate.dataset.correct !== "1") { api.tryAgain(plate); api.say(plate.__name + " has one — someone else's turn!"); return; }
-            plate.__n += 1;
+            plate.__n += 1; api.fx("knock", { gain: 0.6 });
             dealt += 1;
             count.textContent = treat.repeat(plate.__n);
             plate.classList.remove("pop"); void plate.offsetWidth; plate.classList.add("pop");
@@ -1095,7 +1095,7 @@
             if (!ch.correct) { api.tryAgain(b); return; }
             const blank = line.querySelector(".line__tile--blank");
             if (blank) { blank.querySelector(".line__num").textContent = r.answer; blank.classList.remove("line__tile--blank"); blank.classList.add("line__tile--hop"); frog.play([4, 4, 3], 220); }
-            api.say(r.answer + "!");
+            api.say(r.answer + "!"); api.fx("boing", { gain: 0.7 });
             round += 1;
             if (round >= ROUNDS) api.win({ say: "You know the number line!" });
             else { api.roundWin(); api.nextRound(newRound); }
@@ -1130,7 +1130,7 @@
           pile.innerHTML = Array.from({ length: p.count }, () => '<span class="nickel__coin">' + window.JoshArt.pic.cent(1) + "</span>").join("");
           pile.addEventListener("click", () => {
             if (!p.correct) { api.tryAgain(pile); return; }
-            pile.classList.add("pop");
+            pile.classList.add("pop"); api.fx("clink");
             api.say("Five pennies make a nickel!");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "You know your coins!" });
@@ -1259,11 +1259,12 @@
             if (b.dataset.done) return;
             if (it.order !== step) { api.tryAgain(b); return; }
             b.dataset.done = "1"; b.classList.add("choice--used"); delete b.dataset.correct;
+            api.fx("chime", { freq: 1046.5 * Math.pow(2, -it.order / 12) }); // each number a little lower
             step += 1;
             if (step >= r.items.length) {
               numEl.textContent = "0"; // …3, 2, 1, and zero is when it goes
               rocket.show(2);
-              rocketEl.classList.add("cd__rocket--launch");
+              rocketEl.classList.add("cd__rocket--launch"); api.fx("blastoff");
               round += 1;
               if (round >= ROUNDS) api.win({ say: "Blast off! You counted down!" });
               else { api.roundWin(); api.nextRound(newRound); }
@@ -1305,7 +1306,7 @@
           });
           b.addEventListener("click", () => {
             if (i !== r.correctIdx) { api.tryAgain(b); return; }
-            api.say("The " + s.name + " is " + r.ask + "!");
+            api.say("The " + s.name + " is " + r.ask + "!"); api.fx("knock");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "You know heavy and light!" });
             else { api.roundWin(); api.nextRound(newRound); }
@@ -1378,7 +1379,7 @@
             if (!ch.correct) { api.tryAgain(b); return; }
             const nk = pile.querySelector(".coinmix__coin--nickel");
             if (nk) { nk.classList.remove("coinmix__coin--nickel"); nk.classList.add("coinmix__coin--penny", "pop"); nk.textContent = "1¢"; for (let i = 0; i < 4; i++) pile.insertBefore(api.el("span", { class: "coinmix__coin coinmix__coin--penny pop" }, ["1¢"]), nk.nextSibling); }
-            api.say(r.total + " cents!");
+            api.say(r.total + " cents!"); api.fx("clink");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "You counted the money!" }); else { api.roundWin(); api.nextRound(newRound); }
           });
@@ -1573,7 +1574,7 @@
             if (held === b) return; // a double-tap keeps holding — never toggles the pick away (hammer-tap safe)
             if (!held) { held = b; b.classList.add("held"); reflag(); return; }
             [held, b].forEach((d) => { d.dataset.paired = "1"; d.classList.remove("held"); d.classList.add("partner__duck--paired"); art.get(d).show(1); d.disabled = true; });
-            held = null; paired += 2;
+            held = null; paired += 2; api.fx("splash", { gain: 0.6 });
             api.say("A pair!");
             if (r.n - paired < 2) finish(); else reflag();
           });
@@ -1663,7 +1664,7 @@
           const b = api.el("button", { class: "choice choice--num tap", type: "button", text: String(ch.n), dataset: ch.correct ? { correct: "1" } : {}, aria: { label: String(ch.n) } });
           b.addEventListener("click", () => {
             if (!ch.correct) { api.tryAgain(b); return; }
-            arrive();
+            arrive(); api.fx("splash");
             const all = crew; // counted one by one, and the next story waits until the last of them has been
             all.forEach((t, i) => api.later(() => { const el = t.el.parentNode; el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); t.show(r.actor.pic[1]); api.say(String(i + 1)); }, i * 200));
             round += 1;
@@ -1717,7 +1718,7 @@
           slot.style.zIndex = stacked + 1; // a block sits on the bumps of the one below
           slot.classList.add("tall__slot--on", "pop");
         }
-        stacked += 1;
+        stacked += 1; api.fx("click");
         api.say(String(stacked));
         if (stacked >= n) {
           delete addBtn.dataset.correct; addBtn.disabled = true;

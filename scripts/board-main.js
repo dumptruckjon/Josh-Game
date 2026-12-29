@@ -186,21 +186,25 @@
   function sayPlay(text) { if (playVisible()) say(text); }
   function tone(f, o) { if (audioOK() && playVisible()) global.JoshAudio.tone(f, o); }
   function notes(seq) { for (const n of seq) { if (!n[1]) tone(n[0], n[2]); else later(() => tone(n[0], n[2]), n[1]); } }
+  // What a thing on the table sounds like (sounds.js), and a little tune on a xylophone.
+  function fx(name, opts) { if (audioOK() && playVisible() && global.JoshAudio.play) global.JoshAudio.play(name, opts); }
+  function chimes(seq) { for (const n of seq) { const o = { freq: n[0], gain: 0.7 }; if (!n[1]) fx("chime", o); else later(() => fx("chime", o), n[1]); } }
   const SFX = {
-    tick: () => tone(1320, { type: "square", duration: 0.03, gain: 0.05, plain: true }),
-    thunk: () => tone(330, { type: "triangle", duration: 0.12, gain: 0.16 }),
-    hop: (k) => tone(523.25 * Math.pow(2, (k % 8) / 12), { type: "triangle", duration: 0.12, gain: 0.15 }),
-    boost: () => notes([[523.25, 0], [659.25, 110], [783.99, 220], [1046.5, 330, { duration: 0.4 }]]),
-    comet: () => notes([[880, 0, { type: "sine" }], [740, 90, { type: "sine" }], [622, 180, { type: "sine" }], [523.25, 270, { type: "sine", duration: 0.35 }]]),
-    flip: () => notes([[784, 0, { duration: 0.1 }], [1175, 80, { duration: 0.2 }]]),
+    tick: () => fx("click", { gain: 0.4 }),
+    dice: () => fx("dice"),
+    thunk: () => fx("knock", { gain: 0.8 }),
+    hop: (k) => fx("chime", { freq: 523.25 * Math.pow(2, (k % 8) / 12), gain: 0.55 }),
+    boost: () => chimes([[523.25, 0], [659.25, 110], [783.99, 220], [1046.5, 330]]),
+    comet: () => { fx("whoosh"); chimes([[880, 0], [740, 90], [622, 180], [523.25, 270]]); },
+    flip: () => fx("flick"),
     glide: () => tone(988, { type: "sine", duration: 0.07, gain: 0.08 }),
-    whoosh: () => tone(392, { type: "sine", duration: 0.25, gain: 0.08 }),
-    home: () => notes([[523.25, 0], [659.25, 120], [783.99, 240], [1046.5, 360, { duration: 0.6 }]]),
-    wiggle: () => tone(246.94, { type: "sine", duration: 0.18, gain: 0.12 }),
-    plop: (k) => tone(392 * Math.pow(2, (k % 10) / 12), { type: "sine", duration: 0.14, gain: 0.16 }),
-    tweet: () => notes([[1568, 0, { type: "sine", duration: 0.08 }], [1976, 90, { type: "sine", duration: 0.08 }], [1568, 180, { type: "sine", duration: 0.1 }]]),
-    pie: () => notes([[659.25, 0], [880, 100, { duration: 0.25 }]]),
-    ten: () => notes([[392, 0, { type: "triangle" }], [523.25, 120, { type: "triangle", duration: 0.25 }]]),
+    whoosh: () => fx("whoosh", { gain: 0.7 }),
+    home: () => { chimes([[523.25, 0], [659.25, 120], [783.99, 240], [1046.5, 360]]); later(() => fx("twinkle", { gain: 0.7 }), 380); },
+    wiggle: () => fx("boop", { gain: 0.8 }),
+    plop: (k) => fx("pop", { freq: 392 * Math.pow(2, (k % 10) / 12), gain: 0.8 }),
+    tweet: () => fx("tweet"),
+    pie: () => { fx("knock", { gain: 0.7 }); chimes([[659.25, 0], [880, 100]]); },
+    ten: () => chimes([[392, 0], [523.25, 120]]),
     clap: () => notes([[1568, 0, { type: "square", duration: 0.04, gain: 0.07, plain: true }], [1976, 70, { type: "square", duration: 0.04, gain: 0.07, plain: true }], [1046.5, 160, { type: "triangle", duration: 0.3 }]]),
     idea: () => notes([[1318.5, 0, { type: "sine", duration: 0.08, gain: 0.1 }], [1760, 90, { type: "sine", duration: 0.16, gain: 0.1 }]]),
   };
@@ -3584,9 +3588,9 @@
     // the faces this board's die really has (a hundred chart's has ten-bars)
     const all = L.facesOf(game.board), faces = [];
     for (const f of [3, 6, 10, 2, 5, 1, 4]) if (all.indexOf(f) >= 0) faces.push(f);
+    SFX.dice(); // rolling over the table, for as long as it tumbles
     const spin = () => {
       game.tumbleFace = faces[k++ % faces.length];
-      SFX.tick();
       paintPads();
       if (k * 100 < T.tumble) later(spin, 100);
     };
@@ -3689,9 +3693,9 @@
     game.tumbling = true;
     let k = 0;
     paintPads();
+    SFX.dice();
     const go = () => {
       k++;
-      SFX.tick();
       if (k * 100 < T.tumble) later(go, 100);
     };
     go();
@@ -4262,7 +4266,7 @@
         at(T.look - T.ride, () => { game.zv.cheese = e.at; game.zv.eaten = false; SFX.whoosh(); sayPlay(SAY.mazeNew); paintMaze(); });
       } else if (e.type === "roll3") {
         // 🎯 the dice not kept tumble, then land: the faces are said
-        at(0, () => { game.mv.rolling = true; game.mv.glow = []; paintM3(); SFX.thunk(); });
+        at(0, () => { game.mv.rolling = true; game.mv.glow = []; paintM3(); SFX.dice(); });
         at(T.tumble, () => {
           const v = game.mv;
           v.rolling = false; v.dice = e.dice.slice(); v.left = game.st.phase === "keep" && game.st.turn === e.seat ? game.st.left : 0;

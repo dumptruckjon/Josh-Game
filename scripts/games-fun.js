@@ -28,7 +28,7 @@
         b.addEventListener("click", () => {
           if (b.dataset.done) return;
           b.dataset.done = "1"; delete b.dataset.correct;
-          b.classList.add("bub--pop"); pic.show(1);
+          b.classList.add("bub--pop"); pic.show(1); api.fx("pop", { freq: 440 + popped * 36 });
           popped += 1;
           api.say(String(popped));
           if (popped === N) api.win({ say: "You popped them all!" });
@@ -75,14 +75,14 @@
           cell.setAttribute("aria-label", open ? who.name : "a door");
           if (open) {
             if (who.art) inside.innerHTML = who.art; else inside.textContent = who.emoji;
-            cell.classList.add("peek--open");
+            cell.classList.add("peek--open"); api.fx("knock");
             api.tickPlay();
             opens += 1;
             // A few peekaboos (not a timer) earns the sticker — kept low for short bursts.
             if (opens === 4 && !won) { won = true; api.win({ say: "Peekaboo! You found everyone!" }); }
             else { api.roundWin(); api.say(who.name); }
           } else {
-            cell.classList.remove("peek--open");
+            cell.classList.remove("peek--open"); api.fx("knock", { gain: 0.5 });
           }
         });
         grid.appendChild(cell);
@@ -130,13 +130,13 @@
       }
       pumpBtn.addEventListener("click", () => {
         if (pumps >= FULL) return;
-        pumps += 1;
+        pumps += 1; api.fx("puff");
         draw();
         pump.play([1, 0], 150);
         api.say(String(pumps));
         if (pumps === FULL) {
           delete pumpBtn.dataset.correct; pumpBtn.hidden = true;
-          bal.classList.add("balloon--float");
+          bal.classList.add("balloon--float"); api.fx("whoosh");
           round += 1;
           if (round >= ROUNDS) api.win({ say: "Whee! Up it goes!" });
           else { api.roundWin(); nextBtn.hidden = false; nextBtn.dataset.correct = "1"; }
@@ -174,7 +174,7 @@
         bar.addEventListener("click", () => {
           api.tickPlay();
           bell.play([i * 2 + 1, i * 2], 420);
-          if (A && A.tone) A.tone(n);
+          api.play("bell", { freq: n });
           notes += 1;
           // A few notes (not a timer) earns the sticker — kept low for short bursts.
           if (notes === 5 && !won) { won = true; api.win({ say: "You made a song! Yay!" }); }
@@ -222,7 +222,7 @@
 
       stage.addEventListener("click", () => {
         if (n >= GOAL) return;
-        n += 1;
+        n += 1; api.fx("click");
         stage.classList.remove("grow--pop"); void stage.offsetWidth; stage.classList.add("grow--pop");
         draw();
         api.say(String(n));
@@ -283,7 +283,7 @@
           bug.show(kind + 1); b.classList.add("thwip__bug--webbed", "pop");
           drawStrand(b);
           // Sound is OFF by default — only thwip when the grown-up turned it on.
-          try { if (A && A.tone && A.isMuted && !A.isMuted()) A.tone(520 + webbed * 45, { duration: 0.22, type: "square", gain: 0.18 }); } catch (e) { /* ignore */ }
+          api.fx("thwip");
           webbed += 1; api.say("Thwip!");
           if (webbed >= NEED) api.win({ say: "You webbed them all! Go, web-warrior!" });
         });
@@ -327,7 +327,7 @@
         if (cell.dataset.done) return;
         if (selected && cell.dataset.num === selected) {
           cell.dataset.done = "1"; delete cell.dataset.correct;
-          cell.classList.add("cbn__cell--done");
+          cell.classList.add("cbn__cell--done"); api.fx("splat", { gain: 0.5 });
           cell.style.background = CC[selected] || "#ccc";
           cell.textContent = "";
           remaining[selected] -= 1;
@@ -407,7 +407,7 @@
         delete btn.dataset.toy; // consumed — the harness moves to the next baddie
         api.tickPlay();
         // A quick "thwip" — only when sound is on (off by default), iOS-safe path.
-        try { if (A && A.tone && A.isMuted && !A.isMuted()) A.tone(760, { duration: 0.1, type: "sawtooth" }); } catch (e) { /* ignore */ }
+        api.fx("thwip");
         webbed += 1;
         if (webbed >= field.children.length) {
           // Clearing the whole batch earns this game's sticker ONCE (api.win), then
@@ -571,7 +571,7 @@
         sky.appendChild(burst);
         setTimeout(() => burst.remove(), 950);
         api.tickPlay();
-        try { if (A && A.tone && A.isMuted && !A.isMuted()) A.tone(api.randInt(420, 720), { duration: 0.12, type: "triangle" }); } catch (e) { /* ignore */ }
+        api.fx("firework");
         bursts += 1;
         api.say(String(bursts));
         if (bursts >= 6) {
@@ -612,7 +612,7 @@
           ly.on.show(ly.idx); look.show(ly.idx);
           face.classList.remove("silly2__stage--boing"); void face.offsetWidth; face.classList.add("silly2__stage--boing");
           api.tickPlay();
-          api.tone(500 + ly.idx * 40, { duration: 0.08 });
+          api.fx("boing", { freq: 230 + ly.idx * 26, gain: 0.7 });
           taps += 1;
           if (taps >= 6) {
             if (!won) { won = true; api.win({ say: "What a fantastic silly face!" }); } else api.roundWin();
@@ -659,7 +659,7 @@
             if (b.__rank !== step) { api.tryAgain(b); return; }
             [...city.querySelectorAll(".swing__hero")].forEach((h) => (h.innerHTML = ""));
             b.querySelector(".swing__hero").innerHTML = heroSvg;
-            delete b.dataset.correct;
+            delete b.dataset.correct; api.fx("thwip");
             step += 1;
             if (step >= N) {
               round += 1; dir = -dir;
@@ -697,7 +697,7 @@
       api.speak();
       pile.addEventListener("click", () => {
         if (phase !== "add") return;
-        candles += 1;
+        candles += 1; api.fx("click");
         pic.show(candles);
         api.say(String(candles));
         if (candles >= NEED) {
@@ -713,7 +713,7 @@
         phase = "done";
         delete cake.dataset.correct;
         pic.show(OUT);
-        api.tone(240, { duration: 0.3, type: "triangle" });
+        api.fx("blow");
         api.win({ say: "Happy birthday, Josh! Hooray!" });
       });
     },
@@ -763,11 +763,11 @@
           api.say("A new egg!");
           return;
         }
-        taps += 1;
+        taps += 1; api.fx("crack");
         if (taps < 4) { api.say(String(taps)); pic.show(taps); return; }
         baby = next(); since = now();
         pic.show(4 + BABIES.indexOf(baby));
-        egg.classList.add("egg--hatched");
+        egg.classList.add("egg--hatched"); api.fx("pop");
         egg.setAttribute("aria-label", "a baby " + baby.name + " in its shell");
         api.setPrompt("Tap again for a new egg!", ["👋", "👆", "🥚"]);
         const hello = "It's " + L.article(baby.name) + " " + baby.name + "! Hello, little one!";
@@ -805,7 +805,7 @@
         tin(c.name, t.el, (b) => choose(b, c));
       });
       tin("surprise colors", "🌈", (b) => choose(b, null)).classList.add("splat__tin--on"); // a different one each time, until he picks
-      tin("wipe clean", "🧽", () => { [...canvas.children].forEach((b) => { b.classList.add("splat__blob--gone"); api.later(() => b.remove(), 320); }); api.say("All clean!"); });
+      tin("wipe clean", "🧽", () => { api.fx("scrub"); [...canvas.children].forEach((b) => { b.classList.add("splat__blob--gone"); api.later(() => b.remove(), 320); }); api.say("All clean!"); });
       canvas.addEventListener("click", (e) => {
         const c = pick || api.randItem(COLORS.filter((x) => x !== last));
         last = c;
@@ -815,7 +815,7 @@
         const at = e.detail && e.clientX ? [(e.clientX - box.left - rim) / canvas.clientWidth, (e.clientY - box.top - rim) / canvas.clientHeight] : [api.randInt(14, 86) / 100, api.randInt(14, 82) / 100];
         blob.style.left = (at[0] * 100).toFixed(1) + "%"; blob.style.top = (at[1] * 100).toFixed(1) + "%";
         blob.style.width = api.randInt(96, 150) + "px";
-        canvas.appendChild(blob);
+        canvas.appendChild(blob); api.fx("splat");
         if (canvas.children.length > 40) canvas.firstChild.remove(); // the oldest is under the rest by then
         api.tickPlay(); api.say(c.name);
         splats += 1;
@@ -856,13 +856,13 @@
           b.addEventListener("click", () => {
             if (i !== step) { api.tryAgain(b); return; }
             b.disabled = true; b.classList.add("choice--used"); delete b.dataset.correct;
-            carEl.classList.add(st.cls);
+            carEl.classList.add(st.cls); api.fx(["scrub", "scrub", "spray", "blow"][i]);
             api.say(st.say);
             step += 1;
             pic.show(step);
             if (step >= STATIONS.length) {
               carEl.classList.add("cw--clean"); carEl.classList.remove("cw--muddy");
-              try { if (A && A.tone && A.isMuted && !A.isMuted()) A.tone(520, { duration: 0.14, type: "square" }); } catch (e) { /* ignore */ }
+              api.later(() => api.fx("honk"), 500);
               round += 1;
               if (round >= ROUNDS) api.win({ say: "Sparkly clean! Beep beep — thank you!" });
               else { api.roundWin({ say: "All clean! Here comes another one." }); api.nextRound(newRound, 1600); }
@@ -927,7 +927,7 @@
             truck.dataset.loaded = String(loaded);
             rig.show(loaded);   // the rock lands IN the bed
             cue("truck__rig--bump");
-            try { if (A && A.tone && A.isMuted && !A.isMuted()) A.tone(300 + loaded * 40, { duration: 0.1 }); } catch (e) { /* ignore */ }
+            api.fx("knock");
             api.say(String(loaded));
             if (loaded >= n) { lever.hidden = false; lever.dataset.correct = "1"; api.say("Now pull the DUMP lever!"); }
           });
@@ -942,7 +942,7 @@
         const from = tipOf(loadedNow());
         truck.classList.add("truck__rig--dump");
         rig.play([from, from + 1, from + 2], 190);
-        [0, 190, 380].forEach((t, k) => api.later(() => api.tone(170 - k * 30, { duration: 0.16, type: "triangle" }), t));
+        api.fx("rocks");
         api.say("Dump!");
         // "Dump!" is the round's beat: the load is out, and the next one (or the
         // win) follows it — on a closed board, so the rig cannot be re-dumped.
@@ -989,7 +989,7 @@
           const heart = api.el("span", { class: "puppy__heart", aria: { hidden: "true" }, text: "💗" });
           pupEl.appendChild(heart); setTimeout(() => heart.remove(), 1000);
           api.say(c.say);
-          cared += 1;
+          cared += 1; api.fx({ pat: "woof", brush: "scrub", treat: "munch" }[c.name]);
           const mine = ++turn; // only the newest care decides when the puppy sits again
           if (cared >= NEED && !won) { won = true; pic.show(WAVE); api.win({ say: "The puppy loves you! Best friends!" }); return; }
           pic.play(c.act, 190);
@@ -1022,7 +1022,7 @@
       buddy.addEventListener("click", () => {
         api.tickPlay();
         height = height >= TOP ? 1 : height + 1;
-        bounces += 1;
+        bounces += 1; api.fx("boing", { freq: 180 + height * 28 });
         [...pole.children].forEach((n, i) => n.classList.toggle("bounce__notch--on", i < height));
         buddy.style.setProperty("--boing", String(height / TOP)); // of the room there is above him
         bed.play([1, 2, 0], 120);

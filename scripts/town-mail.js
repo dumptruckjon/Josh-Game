@@ -138,9 +138,9 @@
         h.setAttribute("aria-label", h.getAttribute("aria-label") + ", has its parcel");
         k += 1;
         if (pile.lastChild) pile.lastChild.remove();
-        api.tone(NOTES[k - 1], { duration: 0.25 });
+        api.fx("knock");
         const said = lv.kind === "word" ? "Yes! " + a.charAt(0).toUpperCase() + a.slice(1) + "! Thank you!" : lv.kind === "number" ? "Yes, " + COUNT[+a] + "! Thank you!" : "Thank you!";
-        api.good(h, said);
+        api.good(h, said, NOTES[k - 1]);
         busy = false;
         if (k === PARCELS) {
           parcel.innerHTML = "";

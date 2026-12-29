@@ -52,7 +52,7 @@
             btn.addEventListener("click", () => {
               if (i === r.correctIndex) {
                 btn.classList.add("sort__bin--hit");
-                crate.drop(itemEl);
+                crate.drop(itemEl); api.later(() => api.fx("knock"), 300); // as it lands
                 // B#1: say WHY it belongs here, so a correct-by-guess tap still
                 // teaches (turns a 50/50 into a little lesson).
                 const why = set.bins[r.correctIndex] && set.bins[r.correctIndex].why;
@@ -181,7 +181,7 @@
             if (cell.dataset.done) return;
             cell.dataset.done = "1"; delete cell.dataset.correct; cell.classList.remove("lf__cell--target");
             // The island comes up out of the sea (or the lake in the grass), and what is all around it lights up.
-            land.show(LFS.indexOf(current) * 2 + 1); wrap.classList.add("lf__wrap--made");
+            land.show(LFS.indexOf(current) * 2 + 1); api.fx("splash"); wrap.classList.add("lf__wrap--made");
             land.el.classList.remove("pop"); void land.el.offsetWidth; land.el.classList.add("pop");
             grid.querySelectorAll(".lf__cell").forEach((c, ci) => {
               if (ci === LF_CENTER) return;
@@ -376,7 +376,6 @@
     title: "Mix It!",
     skill: "color mixing [P]",
     start(api) {
-      const A = window.JoshAudio || { say() {}, isMuted: () => true };
       const ROUNDS = 4;
       let round = 0, asked = [], r = null, step = 0;
       const bench = api.el("div", { class: "mix__bench" });
@@ -388,8 +387,6 @@
       const bowl = api.el("div", { class: "mix__bowl", aria: { hidden: "true" } }, [inBowl.el]);
       const choices = api.el("div", { class: "choices choices--3 mix__choices", hidden: "" });
       api.stage.append(bench, bowl, choices);
-
-      const blip = (f, o) => { try { if (A.tone && A.isMuted && !A.isMuted()) A.tone(f, o); } catch (e) { /* ignore */ } };
 
       function newRound() {
         r = L.makeColorMix(C.MIXES, undefined, asked);
@@ -414,7 +411,7 @@
             if (b.dataset.done || step >= 2) return;
             b.dataset.done = "1"; delete b.dataset.correct;
             b.classList.add("mix__pot--poured");
-            blip(i === 0 ? 392 : 494, { duration: 0.25, gain: 0.2 });
+            api.fx("pour");
             if (step === 0) {
               step = 1;
               inBowl.show(PAINTS.indexOf(pot.name) + 1); // the first color fills the bowl
@@ -485,7 +482,7 @@
           b.addEventListener("click", () => {
             if (opt.key !== r.answer) { api.tryAgain(b); return; }
             // The experiment: drop it in and let the water show the answer.
-            floater.classList.add(r.answer === "sink" ? "tub__item--sink" : "tub__item--float");
+            floater.classList.add(r.answer === "sink" ? "tub__item--sink" : "tub__item--float"); api.later(() => api.fx("splash"), 200);
             api.say(r.why);
             round += 1;
             if (round >= ROUNDS) api.win({ say: "You tested them all, scientist!", after: 650 });
@@ -555,14 +552,17 @@
       const ROUNDS = 4;
       let round = 0, asked = [], r = null;
       const items = (C.ANIMAL_SOUNDS || []).map((s) => ({ q: s.sound, a: s.animal, name: s.name }));
+      const call = (it) => api.fx(it.q.toLowerCase()); // MOO is the word he reads, and what the cow really says
       const bubble = api.el("div", { class: "sound__bubble" });
       const chips = api.el("div", { class: "choices choices--3" });
       api.stage.append(bubble, chips);
       function newRound() {
         r = L.makePairPick(items, undefined, asked);
         asked.push(r.idx);
+        const mine = r;
         api.setPrompt("Who says " + r.item.q + "?", ["🔊", "🐾", "👉"]);
         api.speak();
+        api.later(() => { if (r === mine) call(mine.item); }, 1500); // the question, and then the animal itself
         bubble.textContent = r.item.q;
         chips.innerHTML = "";
         r.choices.forEach((ch) => {
@@ -571,11 +571,14 @@
             dataset: ch.correct ? { correct: "1" } : {}, aria: { label: "animal" },
           }, [ch.a]);
           b.addEventListener("click", () => {
-            if (!ch.correct) { api.tryAgain(b); return; }
-            api.say("The " + r.item.name + " says " + r.item.q + "!");
+            if (!ch.correct) { api.tryAgain(b); call(items.find((x) => x.a === ch.a)); return; } // …and that one says what IT says
+            // the animal first, then the words, then the next question
+            const it = r.item;
+            call(it); r = null;
+            api.later(() => api.say("The " + it.name + " says " + it.q + "!"), 900);
             round += 1;
-            if (round >= ROUNDS) api.win({ say: "You know all the animal sounds!" });
-            else { api.roundWin(); api.nextRound(newRound); }
+            if (round >= ROUNDS) api.win({ say: "You know all the animal sounds!", after: 2400 });
+            else { api.roundWin(); api.nextRound(newRound, 2400); }
           });
           chips.appendChild(b);
         });
@@ -821,7 +824,7 @@
         b.addEventListener("click", () => {
           if (s.key !== need) { api.tryAgain(b); api.say("It needs " + need + " first!"); return; }
           b.classList.remove("plant__supply--use"); void b.offsetWidth; b.classList.add("plant__supply--use");
-          api.say(s.say);
+          api.say(s.say); api.fx(s.key === "water" ? "pour" : "twinkle");
           if (need === "water") { pic.show(stage * 2 + 1); need = "sun"; flag(); return; }
           // completed a water→sun cycle: the plant grows
           stage += 1;
@@ -874,7 +877,7 @@
           b.addEventListener("click", () => {
             if (tile.rank === step) {
               b.disabled = true; b.classList.add("choice--used"); delete b.dataset.correct;
-              window.JoshToys.show(track.children[step], tile.emoji); step += 1;
+              window.JoshToys.show(track.children[step], tile.emoji); api.fx("knock", { gain: 0.6 }); step += 1;
               if (step >= r.tiles.length) {
                 round += 1;
                 if (round >= ROUNDS) api.win({ say: "You know how things grow!" }); else { api.roundWin(); api.nextRound(newRound); }

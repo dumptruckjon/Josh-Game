@@ -13,9 +13,9 @@
 (function (global) {
   "use strict";
   const BAND = [
-    { id: "frog", pic: "🐸", name: "the frog", plays: "drum", freq: 196 },
-    { id: "cat", pic: "🐱", name: "the cat", plays: "bell", freq: 523.25 },
-    { id: "bird", pic: "🐦", name: "the bird", plays: "whistle", freq: 880 },
+    { id: "frog", pic: "🐸", name: "the frog", plays: "drum", sound: "drum", freq: 196 },
+    { id: "cat", pic: "🐱", name: "the cat", plays: "bell", sound: "bell", freq: 523.25 },
+    { id: "bird", pic: "🐦", name: "the bird", plays: "whistle", sound: "tweet", freq: 1568 },
   ];
   // Three beats: three squares and their gaps are the widest row that keeps every
   // square at the 75px tap floor on a 320px phone (four need 348px of 288).
@@ -97,7 +97,7 @@
       if (c >= BEATS) { then(); return; }
       song.forEach((row, r) => {
         cells[r][c].classList.add("band-cell--now");
-        if (row[c]) { const b = cells[r][c]; api.tone(BAND[r].freq, { duration: 0.22, type: r === 0 ? "triangle" : "sine" }); b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); band.play(r); }
+        if (row[c]) { const b = cells[r][c]; api.fx(BAND[r].sound, { freq: BAND[r].freq }); b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); band.play(r); }
       });
       c += 1;
       api.later(step, api.reduce() ? 120 : 420);
@@ -128,7 +128,7 @@
       have[r][c] = true;
       setCell(b, true, r, c);
       band.play(r);
-      api.tone(BAND[r].freq, { duration: 0.2, type: r === 0 ? "triangle" : "sine" });
+      api.fx(BAND[r].sound, { freq: BAND[r].freq });
       api.good(b);
       next();
     });
@@ -188,7 +188,7 @@
         const b = bs[seq[i]];
         b.classList.add("band-animal--lit");
         b.__pic.show(seq[i] * 2 + 1);
-        api.tone(BAND[seq[i]].freq, { duration: 0.3, type: seq[i] === 0 ? "triangle" : "sine" });
+        api.fx(BAND[seq[i]].sound, { freq: BAND[seq[i]].freq });
         i += 1;
         api.later(step, api.reduce() ? 250 : 700);
       };
@@ -202,7 +202,7 @@
       if (k >= seq.length) return;
       if (showing) { api.bump(b, "Watch the band first! Then it's your turn."); return; }
       if (i !== seq[k]) { api.bump(b, "Not that one! Who played " + (k === 0 ? "first" : "next") + "? Tap the ear to hear it again."); return; }
-      api.tone(BAND[i].freq, { duration: 0.25, type: i === 0 ? "triangle" : "sine" });
+      api.fx(BAND[i].sound, { freq: BAND[i].freq });
       api.good(b, COUNT[k + 1] + "!");
       b.__pic.show(i * 2 + 1);
       api.later(() => b.__pic.show(i * 2), 450);
@@ -224,7 +224,7 @@
       if (playing || play.dataset.done === "1") return;
       have[r][c] = !have[r][c];
       setCell(b, have[r][c], r, c);
-      if (have[r][c]) { band.play(r); api.tone(BAND[r].freq, { duration: 0.2, type: r === 0 ? "triangle" : "sine" }); api.good(b); }
+      if (have[r][c]) { band.play(r); api.fx(BAND[r].sound, { freq: BAND[r].freq }); api.good(b); }
       ready();
     });
     // any square, in any order, on or off: a move, never a wrong tap (data-free)

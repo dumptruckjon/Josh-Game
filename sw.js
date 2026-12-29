@@ -15,6 +15,7 @@ const CORE = [
   "./scripts/logic.js",
   "./scripts/effects.js",
   "./scripts/audio.js",
+  "./scripts/sounds.js",
   "./scripts/art.js",
   "./scripts/pics.js",
   "./scripts/toys.js",

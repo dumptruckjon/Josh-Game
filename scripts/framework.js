@@ -364,6 +364,11 @@
       // after he has left — the framework hides a screen, it never stops a
       // game's own setTimeout. A guardrail scans for a timer that does not.
       tone: (freq, opts) => cue(() => { if (A.tone) A.tone(freq, opts); }),
+      // What a thing SOUNDS like (scripts/sounds.js). `fx` is what things in a game do (a
+      // pop, a splash, rocks), silent with the sound off like everything else. `play` is an
+      // INSTRUMENT he taps himself (a drum, a bell): that plays even then, as it always has.
+      fx: (name, opts) => cue(() => { if (A.play) A.play(name, opts); }),
+      play: (name, opts) => cue(() => { if (A.play) A.play(name, Object.assign({}, opts, { always: true })); }),
       speak,
       // a setTimeout that is auto-cleared when the screen hides or restarts —
       // use for stagger/animation timers so a hidden game can never mutate or

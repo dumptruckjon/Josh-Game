@@ -114,8 +114,8 @@
       api.next([]);
       placed[k] = true;
       k += 1;
-      api.tone(NOTES[Math.min(NOTES.length - 1, k - 1)], { duration: 0.2 });
-      api.good(board, "A " + pic.parts[k - 1].k + "! It fits!");
+      api.fx("knock");
+      api.good(board, "A " + pic.parts[k - 1].k + "! It fits!", NOTES[Math.min(NOTES.length - 1, k - 1)]);
       if (k === pic.parts.length) {
         draw(placed, -1);
         btns.forEach((x) => { x.disabled = true; x.classList.add("shp-piece--away"); });

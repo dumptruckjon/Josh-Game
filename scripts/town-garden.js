@@ -94,7 +94,8 @@
           x.b.classList.remove("gar-bed--now");
           x.b.classList.add("gar-bed--bloom");
           x.b.setAttribute("aria-label", "A flower");
-          api.good(x.b, "It bloomed!");
+          api.fx("pop");
+          api.good(x.b, "It bloomed!", NOTES[5]);
           p += 1;
           if (p === n) { api.later(() => api.done("Three flowers! Your garden is beautiful!"), api.reduce() ? 0 : 500); return; }
           phase = "dig";
@@ -102,12 +103,12 @@
           ask();
         }, api.reduce() ? 0 : 450);
         api.next([]);
-        api.tone(NOTES[5], { duration: 0.3 });
+        api.fx("twinkle");
         return;
       }
       paint(x);
-      api.tone(NOTES[["dig", "seed", "water"].indexOf(name) + x.wet], { duration: 0.2 });
-      api.good(x.b);
+      api.fx({ dig: "scoop", seed: "click", water: "pour" }[name]);
+      api.good(x.b, "", NOTES[["dig", "seed", "water"].indexOf(name) + x.wet]);
       if (name !== "water") api.say(say[phase]);
       else if (phase === "sun") api.say(say.sun);
       ask();
@@ -167,8 +168,8 @@
       b.setAttribute("aria-label", "A hole");
       b.disabled = true;
       into(basket, carrot(2).el, got - 1);
-      api.tone(NOTES[got - 1], { duration: 0.2 });
-      api.good(basket, COUNT[got] + "!");
+      api.fx("pop");
+      api.good(basket, COUNT[got] + "!", NOTES[got - 1]);
       if (got === want) {
         api.next([]);
         api.later(() => api.done(COUNT[want] + " carrots! Crunch crunch!"), api.reduce() ? 0 : 500);
@@ -215,8 +216,8 @@
       b.classList.add("gar-apple--picked");
       b.setAttribute("aria-label", "Picked");
       into(basket, apple(0).el, got - 1);
-      api.tone(NOTES[got - 1], { duration: 0.2 });
-      api.good(basket, COUNT[got] + "!");
+      api.fx("knock", { gain: 0.6 });
+      api.good(basket, COUNT[got] + "!", NOTES[got - 1]);
       if (got === red) { api.next([]); api.later(() => api.done("All " + COUNT[red].toLowerCase() + " red apples! Yum!"), api.reduce() ? 0 : 500); }
       else api.next(left());
     }));
@@ -279,8 +280,8 @@
         on.appendChild(flutter(now().c, 1).el);
         b.appendChild(on);
         k += 1;
-        api.tone(NOTES[k + 1], { duration: 0.25 });
-        api.good(b, "Yes! " + COUNT[k] + "!");
+        api.fx("twinkle", { gain: 0.7 });
+        api.good(b, "Yes! " + COUNT[k] + "!", NOTES[k + 1]);
         api.move(fly, 0, 0, 0);
         busy = false;
         if (k === order.length) { fly.hidden = true; api.later(() => api.done("Every butterfly found its flower!"), api.reduce() ? 0 : 400); return; }

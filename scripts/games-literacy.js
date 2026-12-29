@@ -119,7 +119,7 @@
             if (b.dataset.used) return;
             if (b.dataset.letter === word[filled]) {
               b.dataset.used = "1"; b.classList.add("choice--used"); delete b.dataset.correct;
-              slotEls[filled].textContent = word[filled].toUpperCase();
+              slotEls[filled].textContent = word[filled].toUpperCase(); api.fx("click");
               filled += 1;
               api.say(word[filled - 1]);
               if (filled === word.length) {
@@ -495,7 +495,7 @@
             if (b.dataset.done) return;
             if (b.dataset.letter === letters[step]) {
               b.dataset.done = "1"; b.classList.add("choice--used"); delete b.dataset.correct;
-              slots.children[step].textContent = letters[step];
+              slots.children[step].textContent = letters[step]; api.fx("click");
               api.say(letters[step]);
               step += 1;
               if (step >= letters.length) { round += 1; if (round >= ROUNDS) api.win({ say: "You spelled the names! Amazing!" }); else { api.roundWin(); api.nextRound(newRound, 900); } } // the finished name stays up to be read
@@ -690,7 +690,7 @@
           b.addEventListener("click", () => {
             if (!ch.correct) { api.tryAgain(b); return; }
             cars[r.blankIdx].load(GOLD, r.answer).classList.add("pop");
-            engine.show(1);
+            engine.show(1); api.fx("toot");
             api.say(r.letters.join(", ") + "!"); // the completed train chants its letters
             round += 1;
             if (round >= ROUNDS) api.win({ say: "You know your alphabet order!" });
@@ -840,7 +840,7 @@
       }
       function flip(card) {
         if (lock || card.dataset.matched || card === first || card.classList.contains("flipped")) return;
-        card.classList.add("flipped"); card.textContent = card.__face;
+        card.classList.add("flipped"); api.fx("click", { gain: 0.6 }); card.textContent = card.__face;
         if (!first) { first = card; syncFlags(); return; }
         if (card.dataset.key === first.dataset.key) {
           card.dataset.matched = "1"; first.dataset.matched = "1"; card.classList.add("matched"); first.classList.add("matched");
@@ -898,7 +898,7 @@
             if (t.rank !== step) { api.tryAgain(b); return; }
             b.disabled = true; b.classList.add("choice--used"); delete b.dataset.correct;
             line.children[step].textContent = t.word;
-            line.children[step].classList.add("sb__slot--filled");
+            line.children[step].classList.add("sb__slot--filled"); api.fx("click");
             step += 1;
             if (step >= r.tiles.length) {
               api.say(r.words.join(" ") + "!");
@@ -1037,7 +1037,7 @@
             if (b.dataset.done) return;
             if (b.dataset.letter === letters[step]) {
               b.dataset.done = "1"; b.classList.add("choice--used"); delete b.dataset.correct;
-              slots.children[step].textContent = letters[step]; api.say(letters[step]); step += 1;
+              slots.children[step].textContent = letters[step]; api.fx("click"); api.say(letters[step]); step += 1;
               if (step >= letters.length) {
                 api.say(entry.word + "!");
                 round += 1;
@@ -1191,7 +1191,7 @@
           b.addEventListener("click", () => {
             if (!cell.correct) { api.tryAgain(b); return; }
             if (b.dataset.done) return;
-            b.dataset.done = "1"; delete b.dataset.correct; b.classList.add("lh__balloon--pop"); balloon.pop();
+            b.dataset.done = "1"; delete b.dataset.correct; b.classList.add("lh__balloon--pop"); balloon.pop(); api.fx("pop", { freq: 420 });
             if (slots.children[cell.slot]) { slots.children[cell.slot].textContent = cell.ch; slots.children[cell.slot].classList.add("pop"); }
             api.say(cell.ch);
             need -= 1;
@@ -1239,7 +1239,7 @@
             if (dots.children[i]) dots.children[i].classList.add("drum__dot--on", "pop");
             pic.classList.remove("pop"); void pic.offsetWidth; pic.classList.add("pop");
             kit.play([1, 0], 200);
-            api.tone(300, { duration: 0.12, type: "square" });
+            api.play("drum", { freq: 247 });
             if (i === cur.count - 1) playing = false;
           }, i * 430);
         }
@@ -1291,7 +1291,7 @@
       // for a three-letter word — so the last steps used to read `cur` after it
       // had moved on, and the robot said the NEXT round's answer out loud. Each
       // step checks it is still this round's blend; the word is captured once.
-      // Sound goes through api.say/api.tone, which are silent once he has left.
+      // Sound goes through api.say/api.fx, which are silent once he has left.
       function play() {
         if (playing || !cur) return; playing = true;
         const mine = cur, word = cur.word.word;
@@ -1302,7 +1302,7 @@
             if (cur !== mine) return;   // a new round has been dealt: this blend is over
             if (tiles.children[i]) tiles.children[i].classList.add("robot__tile--on", "pop");
             bot.play([1, right && i === letters.length - 1 ? 2 : 0], 300);
-            api.tone(360 + i * 60, { duration: 0.24, type: "sine" });
+            api.fx("robot", { freq: 360 + i * 60 });
             api.say(ch);
             if (i === letters.length - 1) { playing = false; setTimeout(() => { if (cur === mine) api.say(word); }, 260); }
           }, i * 520);
@@ -1368,7 +1368,7 @@
           const b = api.el("button", { class: "choice tap", type: "button", text: ch.result, dataset: ch.correct ? { correct: "1" } : {}, aria: { label: ch.word } });
           b.addEventListener("click", () => {
             if (!ch.correct) { api.tryAgain(b); return; }
-            parts.classList.add("glue__parts--join");
+            parts.classList.add("glue__parts--join"); api.fx("click");
             api.say(Cap(r.a.word) + " and " + r.b.word + " make " + r.word + "!");
             round += 1;
             if (round >= ROUNDS) api.win({ say: "You made big words!" }); else { api.roundWin(); api.nextRound(newRound, 850); }

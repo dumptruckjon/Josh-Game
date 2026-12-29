@@ -290,15 +290,11 @@ test("the FINALE (§15.5): fireworks burst over the island in the place's own co
   // and hands the page the burst times, so the pops are counted against
   // HoleRender.FIREWORKS rather than a second list.
   const FW = await page.evaluate(() => window.HoleRender.FIREWORKS);
-  // the firework pop's first note (hole-main.js SFX.firework), matched on
-  // its whole signature: 1661.22Hz alone is also a cold thing's sound one
-  // gulp into a run (1567.98 a semitone up)
-  const POP = { f: 1661.22, type: "square", duration: 0.04 };
   const winAndWatch = (ms) => page.evaluate(async (a) => {
     const A = window.JoshAudio;
     window.__pops = 0; let counting = false;
-    A.__tone = A.__tone || A.tone;
-    A.tone = (f, o) => { if (counting && Math.abs(f - a.pop.f) < 0.01 && o && o.type === a.pop.type && o.duration === a.pop.duration) window.__pops++; };
+    A.__play = A.__play || A.play;
+    A.play = (name) => { if (counting && name === "firework") window.__pops++; };
     A.setMuted(false);
     window.__HOLE.autoplay(60 * 200, { until: "win" });
     counting = true;
@@ -313,8 +309,8 @@ test("the FINALE (§15.5): fireworks burst over the island in the place's own co
     seen.pops = window.__pops;
     seen.won = window.__HOLE.state().won;
     return seen;
-  }, { ms, pop: POP });
-  const restore = () => page.evaluate(() => { const A = window.JoshAudio; if (A.__tone) A.tone = A.__tone; A.setMuted(true); });
+  }, { ms });
+  const restore = () => page.evaluate(() => { const A = window.JoshAudio; if (A.__play) A.play = A.__play; A.setMuted(true); });
   const last = Math.max(...FW.at) + FW.rise;
   assert.ok(last <= 2, "fixture: every firework bursts within 2s of the win (" + last + "s)");
   try {
@@ -416,9 +412,9 @@ test("SUPER SLURP (§15.6): ten in a row and a SWIRL spins round him, as wide as
       // sounds are the events driven here (a real gulp or grow would sound too)
       for (const o of st.objects) if (o.st === L.IDLE) o.st = L.GONE;
       await sleep(600);
-      A.__tone = A.__tone || A.tone;
+      A.__play = A.__play || A.play;
       window.__tones = [];
-      A.tone = (f) => { window.__tones.push(f); };
+      A.play = (name, o) => { window.__tones.push((o && o.freq) || name); };
       A.setMuted(false);
       for (let c = 0; c <= 10; c++) { st.events.push({ type: "eat", id: 90000 + c, e, r: 2, tier: 1, combo: c }); await sleep(40); }
       await sleep(400);
@@ -431,10 +427,12 @@ test("SUPER SLURP (§15.6): ten in a row and a SWIRL spins round him, as wide as
     assert.ok(heard.e, "fixture: a thing with no taste to gulp");
     const sparkles = heard.gulps.filter((f) => Math.abs(f - 1318.5) < 0.01).length;
     assert.equal(sparkles, 1, "the run sparkles once, at five — not again at ten (" + JSON.stringify(heard.gulps) + ")");
-    assert.ok(heard.slurp.length >= 8, "the super slurp's whoosh is a run of notes (" + heard.slurp.length + ")");
-    assert.ok(heard.slurp.every((f, i) => i === 0 || f > heard.slurp[i - 1]), "…all the way up the scale: " + JSON.stringify(heard.slurp));
+    assert.equal(heard.slurp[0], "slurp", "the super slurp SLURPS: " + JSON.stringify(heard.slurp));
+    const run = heard.slurp.filter((f) => typeof f === "number");
+    assert.ok(run.length >= 8 && run.length === heard.slurp.length - 1, "…with a run of notes (" + run.length + ")");
+    assert.ok(run.every((f, i) => i === 0 || f > run[i - 1]), "…all the way up the scale: " + JSON.stringify(run));
   } finally {
-    await page.evaluate(() => { const A = window.JoshAudio; if (A.__tone) A.tone = A.__tone; A.setMuted(true); });
+    await page.evaluate(() => { const A = window.JoshAudio; if (A.__play) A.play = A.__play; A.setMuted(true); });
   }
 });
 
@@ -734,8 +732,8 @@ test("sound is OFF by default and every note is mute-gated; with sound on, a gul
   await page.evaluate(() => {
     const A = window.JoshAudio;
     window.__tones = 0; window.__said = [];
-    A.__tone = A.__tone || A.tone; A.__say = A.__say || A.say;
-    A.tone = () => { window.__tones++; };
+    A.__play = A.__play || A.play; A.__say = A.__say || A.say;
+    A.play = () => { window.__tones++; };
     A.say = (t) => { if (!A.isMuted()) window.__said.push(t); };
     A.setMuted(true);
   });
@@ -751,7 +749,7 @@ test("sound is OFF by default and every note is mute-gated; with sound on, a gul
   } finally {
     await page.evaluate(() => {
       const A = window.JoshAudio;
-      A.tone = A.__tone; A.say = A.__say; A.setMuted(true);
+      A.play = A.__play; A.say = A.__say; A.setMuted(true);
     });
   }
 });
@@ -1062,8 +1060,8 @@ test("SOUNDS: every challenge makes its own sound and the lines are said once in
   await page.evaluate(() => {
     const A = window.JoshAudio;
     window.__tones = []; window.__said = [];
-    A.__tone = A.__tone || A.tone; A.__say = A.__say || A.say;
-    A.tone = (f) => { window.__tones.push(f); };
+    A.__play = A.__play || A.play; A.__say = A.__say || A.say;
+    A.play = (name, o) => { window.__tones.push((o && o.freq) || name); };
     A.say = (t) => { if (!A.isMuted()) window.__said.push(t); };
     A.setMuted(false);
   });
@@ -1148,7 +1146,7 @@ test("SOUNDS: every challenge makes its own sound and the lines are said once in
   } finally {
     await page.evaluate(() => {
       const A = window.JoshAudio;
-      A.tone = A.__tone; A.say = A.__say; A.setMuted(true);
+      A.play = A.__play; A.say = A.__say; A.setMuted(true);
     });
   }
 });
@@ -1160,8 +1158,8 @@ test("TASTES (§15.3): a thing with a taste SOUNDS like itself instead of the gu
   await page.evaluate(() => {
     const A = window.JoshAudio;
     window.__tones = []; window.__said = [];
-    A.__tone = A.__tone || A.tone; A.__say = A.__say || A.say;
-    A.tone = (f, o) => { window.__tones.push(Math.round(f * 100) / 100 + ":" + ((o && o.type) || "sine")); };
+    A.__play = A.__play || A.play; A.__say = A.__say || A.say;
+    A.play = (name, o) => { window.__tones.push(name + (o && o.freq ? ":" + Math.round(o.freq * 100) / 100 : "")); };
     A.say = (t) => { if (!A.isMuted()) window.__said.push(t); };
     A.setMuted(false);
   });
@@ -1264,7 +1262,7 @@ test("TASTES (§15.3): a thing with a taste SOUNDS like itself instead of the gu
   } finally {
     await page.evaluate(() => {
       const A = window.JoshAudio;
-      A.tone = A.__tone; A.say = A.__say; A.setMuted(true);
+      A.play = A.__play; A.say = A.__say; A.setMuted(true);
     });
   }
 });
@@ -1274,8 +1272,8 @@ test("with sound on, Gobble NAMES the finale the moment he is big enough, and ch
   await page.evaluate(() => {
     const A = window.JoshAudio;
     window.__said = [];
-    A.__tone = A.__tone || A.tone; A.__say = A.__say || A.say;
-    A.tone = () => {};
+    A.__play = A.__play || A.play; A.__say = A.__say || A.say;
+    A.play = () => {};
     A.say = (t) => { if (!A.isMuted()) window.__said.push(t); };
     A.setMuted(false);
   });
@@ -1300,7 +1298,7 @@ test("with sound on, Gobble NAMES the finale the moment he is big enough, and ch
   } finally {
     await page.evaluate(() => {
       const A = window.JoshAudio;
-      A.tone = A.__tone; A.say = A.__say; A.setMuted(true);
+      A.play = A.__play; A.say = A.__say; A.setMuted(true);
     });
   }
 });
@@ -1310,8 +1308,8 @@ test("a finale behind a BUTTON (§17, a real place: the Fire Station): the ready
   await page.evaluate(() => {
     const A = window.JoshAudio;
     window.__said = [];
-    A.__tone = A.__tone || A.tone; A.__say = A.__say || A.say;
-    A.tone = () => {};
+    A.__play = A.__play || A.play; A.__say = A.__say || A.say;
+    A.play = () => {};
     A.say = (t) => { if (!A.isMuted()) window.__said.push(t); };
     A.setMuted(false);
   });
@@ -1350,7 +1348,7 @@ test("a finale behind a BUTTON (§17, a real place: the Fire Station): the ready
   } finally {
     await page.evaluate(() => {
       const A = window.JoshAudio;
-      A.tone = A.__tone; A.say = A.__say; A.setMuted(true);
+      A.play = A.__play; A.say = A.__say; A.setMuted(true);
     });
   }
 });
@@ -2139,8 +2137,8 @@ test("§17: every NEW thing is DRAWN where he can see it — a button and its wi
     await page.evaluate(() => {
       const A = window.JoshAudio;
       window.__tones = []; window.__said = [];
-      A.__tone = A.__tone || A.tone; A.__say = A.__say || A.say;
-      A.tone = (f) => { window.__tones.push(f); };
+      A.__play = A.__play || A.play; A.__say = A.__say || A.say;
+      A.play = (name, o) => { window.__tones.push((o && o.freq) || name); };
       A.say = (t) => { if (!A.isMuted()) window.__said.push(t); };
       A.setMuted(false);
     });
@@ -2243,7 +2241,7 @@ test("§17: every NEW thing is DRAWN where he can see it — a button and its wi
   } finally {
     await page.evaluate((sid) => {
       const A = window.JoshAudio;
-      if (A.__tone) { A.tone = A.__tone; A.say = A.__say; }
+      if (A.__play) { A.play = A.__play; A.say = A.__say; }
       A.setMuted(true);
       const S = window.HoleData.SCENES, i = S.findIndex((d) => d.id === sid);
       if (i >= 0) S.splice(i, 1);
@@ -2902,8 +2900,8 @@ test("LANTERN LAND speaks a little Chinese, through the real drain: the greeting
   await page.evaluate(() => {
     const A = window.JoshAudio;
     window.__said = [];
-    A.__say = A.__say || A.say; A.__tone = A.__tone || A.tone;
-    A.tone = () => {};
+    A.__say = A.__say || A.say; A.__play = A.__play || A.play;
+    A.play = () => {};
     A.say = (t, o) => { if (!A.isMuted()) window.__said.push([t, (o && o.lang) || "en"]); };
     A.setMuted(false);
   });
@@ -2966,7 +2964,7 @@ test("LANTERN LAND speaks a little Chinese, through the real drain: the greeting
     assert.ok(!said.some(([t, l]) => l === "zh-CN" && !t), "no empty Chinese line rides with it (" + JSON.stringify(said) + ")");
     assert.ok(said.every(([t]) => typeof t === "string" && t.length), "nothing undefined is said (" + JSON.stringify(said) + ")");
   } finally {
-    await page.evaluate(() => { const A = window.JoshAudio; A.say = A.__say; A.tone = A.__tone; A.setMuted(true); });
+    await page.evaluate(() => { const A = window.JoshAudio; A.say = A.__say; A.play = A.__play; A.setMuted(true); });
   }
 });
 
@@ -3017,8 +3015,8 @@ test("LANTERN LAND batch B, through the real page: the Moon Garden COUNTS in Chi
   await page.evaluate(() => {
     const A = window.JoshAudio;
     window.__said = [];
-    A.__say = A.__say || A.say; A.__tone = A.__tone || A.tone;
-    A.tone = () => {};
+    A.__say = A.__say || A.say; A.__play = A.__play || A.play;
+    A.play = () => {};
     A.say = (t, o) => { if (!A.isMuted()) window.__said.push([t, (o && o.lang) || "en"]); };
     A.setMuted(false);
   });
@@ -3079,6 +3077,6 @@ test("LANTERN LAND batch B, through the real page: the Moon Garden COUNTS in Chi
     r = await parkAt(0);
     assert.ok(r.feat.lit >= 1, "…and lit once that button is pressed (" + JSON.stringify(r.feat) + ")");
   } finally {
-    await page.evaluate(() => { const A = window.JoshAudio; A.say = A.__say; A.tone = A.__tone; A.setMuted(true); });
+    await page.evaluate(() => { const A = window.JoshAudio; A.say = A.__say; A.play = A.__play; A.setMuted(true); });
   }
 });

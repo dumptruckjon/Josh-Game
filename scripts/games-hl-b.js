@@ -99,7 +99,7 @@
         b.hit = () => { b.classList.remove("cb__drum--hit"); void b.offsetWidth; b.classList.add("cb__drum--hit"); kit.play([i * 2 + 1, i * 2], 280); };
         b.addEventListener("click", () => {
           if (demoing) return;
-          try { if (A.tone) A.tone(d.freq, { duration: 0.25 }); } catch (e) { /* ignore */ }
+          api.play(d.sound);
           b.hit();
           if (i !== r.seq[step]) {
             // 双击宽容：孩子/长辈快速连敲刚敲对的鼓，不该把整段节奏清零。
@@ -130,7 +130,7 @@
           setTimeout(() => {
             if (!pad.isConnected) return;
             drums[di].hit();
-            if (A.isMuted && !A.isMuted()) api.tone(INS[di].freq, { duration: 0.25 });
+            api.fx(INS[di].sound);
           }, 500 + k * 650);
         });
         setTimeout(() => {
@@ -517,7 +517,7 @@
             if (!cell.correct) { api.tryAgain(b); return; }
             if (b.dataset.done) return;
             b.dataset.done = "1"; delete b.dataset.correct;
-            b.classList.add("hl-spot--lit"); pic.show(1);
+            b.classList.add("hl-spot--lit"); pic.show(1); api.fx("twinkle", { gain: 0.8 });
             api.say("亮了！");
             need -= 1;
             if (need <= 0) {
@@ -777,7 +777,7 @@
         bar.addEventListener("click", () => {
           api.tickPlay();
           bar.classList.remove("music__hit"); void bar.offsetWidth; bar.classList.add("music__hit");
-          if (A && A.tone) A.tone(p.freq);
+          api.play("string", { freq: p.freq });
           notes += 1;
           if (notes === 6 && !won) { won = true; api.win({ say: "您弹了一支小曲，真好听！" }); }
         });
@@ -892,7 +892,7 @@
           if (Number(b.dataset.rank) !== step) { api.tryAgain(b); return; }
           b.dataset.done = "1"; delete b.dataset.correct;
           b.classList.add("is-found"); b.dataset.nth = String(step + 1);
-          table.show(step + 1);
+          table.show(step + 1); api.fx("pour");
           api.say(t.emoji);
           step += 1;
           if (step >= r.order.length) api.win({ say: "一杯好茶泡好了，请慢用！" });

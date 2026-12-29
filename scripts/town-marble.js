@@ -131,10 +131,10 @@
       cell.classList.add("mrb-cell--placed");
       i += 1;
       p += m.d;
-      api.tone(NOTES[Math.min(NOTES.length - 1, i - 1)], { duration: 0.18 });
+      api.fx("knock", { gain: 0.7 });
       api.later(() => {
         roll(cells[i][p], m.d, 420);
-        if (i < lv.gaps) { busy = false; api.good(marble); ask(); return; }
+        if (i < lv.gaps) { busy = false; api.good(marble, "", NOTES[Math.min(NOTES.length - 1, i - 1)]); ask(); return; }
         cells.forEach((row) => row.forEach((c) => c.classList.remove("mrb-cell--now")));
         api.later(() => {
           roll(cells[rows - 1][p], 0, 320);
@@ -142,7 +142,7 @@
             // in: the bucket's own picture has the marble in it from here on
             pail.show(PIC.home);
             marble.classList.add("mrb-marble--in");
-            api.tone(NOTES[4], { duration: 0.4 });
+            api.fx("clink");
             api.done("Plink! The marble is in the bucket!");
           }, api.reduce() ? 0 : 320);
         }, api.reduce() ? 0 : 460);

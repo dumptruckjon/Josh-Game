@@ -151,7 +151,9 @@
   function say(text) { if (audioOK() && text && visible()) global.JoshAudio.say(text); }
   function sayZh(text) { if (audioOK() && text && visible()) global.JoshAudio.say(text, { lang: "zh-CN" }); }
   function cue(name) { const a = global.JoshAudio; if (a && a[name] && visible()) a[name](); }
-  function tone(f, o) { if (audioOK() && visible()) global.JoshAudio.tone(f, o); }
+  // Things sound like what they are (scripts/sounds.js); `note` is one on his xylophone.
+  function fx(name, opts) { if (audioOK() && visible()) global.JoshAudio.play(name, opts); }
+  function note(f, gain) { fx("chime", { freq: f, gain }); }
 
   const timers = new Set();
   function later(fn, ms) {
@@ -606,7 +608,7 @@
     if (lab) lab.parentNode.removeChild(lab);
     hideGhost();
     if (!save.demo) { save.demo = true; }
-    tone(SCALE[(st.done.size - 1) % SCALE.length], { duration: 0.16, type: "triangle", gain: 0.14 });
+    note(SCALE[(st.done.size - 1) % SCALE.length], 0.6);
     save.runs[page.id] = [...st.done];
     persist(page.id);
     const left = L.remaining(page, st.done);
@@ -761,27 +763,36 @@
     else later(() => { if (st && st.free) say(D.SAY.paint); }, 1800);
   }
 
-  // Each page's own sound (D.PAGES[].sound), through the mute-gated tone().
+  // Each page's own sound as it comes alive (D.PAGES[].sound): [sound, when, options].
+  const tune = (list, step, gain) => list.map((f, k) => ["chime", k * step, { freq: f, gain: gain || 0.8 }]);
   const SFX = {
-    chime: { notes: [784, 988, 1175, 1568], step: 90, o: { duration: 0.3, type: "sine", gain: 0.14 } },
-    bloop: { notes: [620, 470, 360], step: 120, o: { duration: 0.18, type: "sine", gain: 0.16 } },
-    yum: { notes: [660, 880, 1046], step: 130, o: { duration: 0.22, type: "triangle", gain: 0.14 } },
-    whoosh: { notes: [220, 277, 330, 392, 466, 554, 659, 784, 932, 1109, 1319], step: 45, o: { duration: 0.12, type: "triangle", gain: 0.12 } },
-    roar: { notes: [130, 116, 98], step: 160, o: { duration: 0.34, type: "sawtooth", gain: 0.16 } },
-    honk: { notes: [392, 392], step: 280, o: { duration: 0.24, type: "square", gain: 0.12 } },
-    siren: { notes: [880, 660, 880, 660], step: 270, o: { duration: 0.26, type: "triangle", gain: 0.13 } },
-    fanfare: { notes: [523, 659, 784, 1047], step: 150, o: { duration: 0.28, type: "triangle", gain: 0.14 } },
-    horn: { notes: [196, 247], step: 520, o: { duration: 0.5, type: "sawtooth", gain: 0.13 } },
-    beep: { notes: [988, 1319, 988, 1568], step: 120, o: { duration: 0.09, type: "square", gain: 0.1, plain: true } },
-    vroom: { notes: [110, 131, 156, 185, 220], step: 90, o: { duration: 0.16, type: "sawtooth", gain: 0.14 } },
-    meow: { notes: [740, 932, 830, 622], step: 110, o: { duration: 0.18, type: "sine", gain: 0.14 } },
-    quack: { notes: [494, 440], step: 170, o: { duration: 0.14, type: "square", gain: 0.1, plain: true } },
-    choo: { notes: [392, 523, 392, 523], step: 230, o: { duration: 0.22, type: "triangle", gain: 0.14 } },
-    drum: { notes: [131, 131, 196, 131], step: 210, o: { duration: 0.16, type: "triangle", gain: 0.16 } },
+    chime: [...tune([784, 988, 1175, 1568], 90), ["twinkle", 360]],
+    bloop: [["pop", 0, { freq: 300 }], ["pop", 130, { freq: 430 }], ["pop", 250, { freq: 360 }], ["splash", 380, { gain: 0.7 }]],
+    yum: [["munch", 0], ["hum", 520]],
+    munch: [["munch", 0], ["munch", 480]],
+    birds: [["tweet", 0], ["tweet", 420, { freq: 1760 }], ["tweet", 760, { freq: 1396 }]],
+    whoosh: [["puff", 0], ["whoosh", 260], ["twinkle", 620, { gain: 0.7 }]],
+    blastoff: [["blastoff", 0]],
+    thwip: [["thwip", 0], ["thwip", 240], ["whoosh", 460], ["twinkle", 760, { gain: 0.7 }]],
+    roar: [["roar", 0]],
+    woof: [["woof", 0], ["woof", 620, { gain: 0.8 }]],
+    hatch: [["crack", 0], ["crack", 330], ["pop", 640], ["squeak", 760]],
+    burp: [["burp", 0], ["giggle", 1000]],
+    giggle: [["giggle", 0]],
+    honk: [["honk", 0]],
+    rocks: [["honk", 0], ["rocks", 600]],
+    siren: [["siren", 0]],
+    fanfare: [...tune([523, 659, 784, 1047], 150, 0.9), ["twinkle", 620, { gain: 0.7 }]],
+    horn: [["horn", 0], ["splash", 1000, { gain: 0.6 }]],
+    beep: [["robot", 0, { freq: 988 }], ["robot", 130, { freq: 1319 }], ["robot", 260, { freq: 784 }], ["robot", 390, { freq: 1568 }]],
+    vroom: [["vroom", 0]],
+    meow: [["meow", 0]],
+    quack: [["quack", 0]],
+    choo: [["toot", 0], ["chug", 800], ["chug", 1050], ["chug", 1300]],
+    drum: [["drum", 0], ["drum", 210], ["drum", 420, { freq: 330 }], ["drum", 630], ["gong", 860, { gain: 0.8 }]],
   };
   function pageSound(page) {
-    const fx = SFX[page.sound] || SFX.chime;
-    fx.notes.forEach((f, k) => { if (k === 0) tone(f, fx.o); else later(() => { if (st && st.page === page) tone(f, fx.o); }, k * fx.step); });
+    for (const [name, at, o] of SFX[page.sound] || SFX.chime) { if (!at) fx(name, o); else later(() => { if (st && st.page === page) fx(name, o); }, at); }
   }
   function comeAlive(withSound) {
     if (withSound) pageSound(st.page);
@@ -828,7 +839,7 @@
       c.classList.toggle("color-crayon--sel", on);
       c.setAttribute("aria-pressed", on ? "true" : "false");
     }
-    tone(660, { duration: 0.1, type: "sine", gain: 0.1 });
+    fx("click", { gain: 0.6 });
     const m = key.indexOf("fx:") === 0 && D.MAGIC.find((x) => "fx:" + x.fx === key);
     if (m && !st.saidMagic) { st.saidMagic = true; say(D.SAY.magic); } else if (m) say(m.say);
   }
@@ -853,8 +864,7 @@
     spread(i, paint, p);
     burst(p, L.paintOf(paint).hex);
     const magic = L.paintOf(paint).fx;
-    if (magic) [0, 1, 2].forEach((k) => later(() => tone(1319 + k * 330, { duration: 0.12, type: "sine", gain: 0.08 }), k * 70));
-    else tone(SCALE[i % SCALE.length], { duration: 0.14, type: "triangle", gain: 0.12 });
+    if (magic) fx("twinkle", { gain: 0.7 }); else note(SCALE[i % SCALE.length], 0.5);
   }
 
   // ---- 🎬 Watch it paint: the page paints itself again, in the order he did --
@@ -874,7 +884,7 @@
       if (!st || st.page !== page || !st.replaying) return;
       const lab = st.g.labels[i];
       spread(i, colorOf(page, page.regions[i].n).hex, { x: lab.x, y: lab.y });
-      tone(SCALE[k % SCALE.length], { duration: 0.12, type: "triangle", gain: 0.1 });
+      note(SCALE[k % SCALE.length], 0.4);
     }, 500 + k * REPLAY_STEP));
     later(() => {
       if (!st || st.page !== page || !st.replaying) return;
@@ -967,7 +977,7 @@
     pen = null;
     st.strokes.push(s);
     st.undo.push("s");
-    tone(SCALE[(st.strokes.length - 1) % SCALE.length], { duration: 0.12, type: "triangle", gain: 0.1 });
+    note(SCALE[(st.strokes.length - 1) % SCALE.length], 0.4);
     saveDraw();
   }
   function undoDraw() {

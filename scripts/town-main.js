@@ -342,16 +342,18 @@
       prompt(icons, line) { prompt.textContent = icons || ""; spoken = line || ""; sayLive(spoken); },
       say: (t, o) => { if (me === run) sayLive(t, o); },
       sayZh: (t) => { if (me === run) sayLive(t, { lang: "zh-CN" }); },
-      tone(freq, opts) { const a = A(); if (a && me === run && visible(play)) a.tone(freq, opts); },
+      // What a thing SOUNDS like (sounds.js), only while this level is on the screen.
+      fx(name, opts) { const a = A(); if (a && a.play && me === run && visible(play)) a.play(name, opts); },
       // The ONE writer of data-correct: these are what to tap next.
       next(els) {
         st.querySelectorAll("[data-correct]").forEach((e) => { delete e.dataset.correct; e.classList.remove("town-hint"); });
         for (const e of [].concat(els || [])) if (e) e.dataset.correct = "1";
         armHint();
       },
-      good(el, line) {
+      // `freq`: the note it says "yes" on, for a count that climbs
+      good(el, line, freq) {
         const a = A();
-        if (a && me === run) a.goodCue();
+        if (a && me === run) a.goodCue(freq);
         if (el) { el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); }
         if (line) this.say(line);
       },

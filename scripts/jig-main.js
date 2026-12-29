@@ -124,6 +124,7 @@
   function say(text) { if (text && audioOK()) global.JoshAudio.say(text); }
   function cue(name) { const a = global.JoshAudio; if (a && a[name] && visible()) a[name](); }
   function tone(f, o) { if (audioOK()) global.JoshAudio.tone(f, o); }
+  function fx(name, o) { if (audioOK() && global.JoshAudio.play) global.JoshAudio.play(name, o); }
 
   const timers = new Set();
   function later(fn, ms) {
@@ -681,8 +682,8 @@
       sparkle(i);
       if (won) { win(); return; }
       const left = n - g.placed.length;
-      tone(SCALE[st.streak % SCALE.length], { type: "triangle", duration: 0.22, gain: 0.2 });
-      later(() => tone(SCALE[mineNow.streak % SCALE.length] * 1.5, { duration: 0.16, gain: 0.1 }), 70);
+      fx("click"); // it snaps in, and the tune climbs
+      fx("chime", { freq: SCALE[st.streak % SCALE.length], gain: 0.7 });
       st.streak++;
       if (left === 1) say(SAY.last);
       else if (n >= 12 && g.placed.length === Math.ceil(n / 2)) say(SAY.half);
