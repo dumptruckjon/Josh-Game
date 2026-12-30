@@ -699,6 +699,10 @@
   let run = null;           // { st, def, ate: [emoji...], bigSaid }
   const counts = {};        // every engine event seen (the tests read it)
   let raf = 0, lastT = 0, acc = 0, redraw = true;
+  // The time of the picture. Between two games there is no last frame yet, and a picture drawn
+  // "at 0" then has every bounce and smile of the last game still to come: his mouth got a width
+  // below nothing, which a canvas refuses. (The same clock as the frames'.)
+  const stamp = () => lastT || now() / 1000;
 
   function playVisible() { return !!play && !play.hidden && !doc.hidden; }
 
@@ -1065,7 +1069,7 @@
     });
     global.addEventListener("resize", () => {
       if (!run || !playVisible()) return;
-      if (render.resize()) render.draw(lastT || 0);
+      if (render.resize()) render.draw(stamp());
     });
     doc.addEventListener("visibilitychange", () => {
       if (doc.hidden) stopLoop();
@@ -1316,22 +1320,22 @@
         if (until && typeof until === "object" && until.level != null && st.hole.level >= until.level) break;
         if (bot && !st.won) { const tg = L.botTarget(st); if (tg) L.setTarget(st, tg.x, tg.y); }
         L.step(st, L.DT);
-        drain(lastT || 0);
+        drain(stamp());
       }
       saveRun();
       // the camera eases once per FRAME and this ran many steps in one go, so
       // it jumps to where it was heading (else Gobble could be off screen) —
       // unless a test wants the REAL frames to carry what happens next
       if (!(opts && opts.snap === false)) render.snap();
-      render.draw(lastT || 0);
+      render.draw(stamp());
       paintMeter();
       return { eaten: run.st.eaten, level: run.st.hole.level, won: run.st.won, done: run.st.done };
     },
     info: () => (render ? render.info() : null),
     camera: () => (render ? render.camera() : null),
-    busy: () => (render ? render.busy(lastT || 0) : true),
+    busy: () => (render ? render.busy(stamp()) : true),
     arrow: () => (render ? render.info().arrow : null),
-    snap() { if (render && run) { render.snap(); render.draw(lastT || 0); } },
+    snap() { if (render && run) { render.snap(); render.draw(stamp()); } },
     // where a client (page) point lands in the world
     worldAt(x, y) { const c = canvasPt(x, y); return render.toWorld(c.x, c.y); },
     demo: () => !!demo,

@@ -1362,6 +1362,7 @@ test("🧸 a crowd: the hero he hunts, the pup he counts, the friend with that m
       assert.deepEqual(await ks("#screen-grow .grow__stage"), [k], k + 1 + " blocks");
       if (k < 9) await p.evaluate(() => document.querySelector("#screen-grow .grow__stage").click());
     }
+    await p.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect.getComputedTiming().iterations === Infinity)); // (he gives a little hop as he grows)
     const G = await p.evaluate(() => ["ghost", "stage"].map((x) => { const r = document.querySelector("#screen-grow .grow__" + x + " .cover").getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round); }));
     assert.ok(G[0].every((v, i) => Math.abs(v - G[1][i]) <= 1), "he stands exactly where the ten stood " + JSON.stringify(G));
     // What's Missing?: all twelve gaps, each its own picture, and whole again when he finds it
@@ -4053,7 +4054,8 @@ test("🧺 every sheet of pictures is held ONCE, however many games and buttons 
     const ids = await p.evaluate(() => window.JoshGames.map((g) => g.id).filter((id, k) => k % 4 === 0));
     for (const id of ids) await p.evaluate(async (h) => { location.hash = "#" + h; await new Promise((ok) => setTimeout(ok, 30)); }, id);
     await p.evaluate(() => window.__BOARD.start("hen", "river", true, 5, 0, true)); // the farm's animals are pictures inside a drawing
-    await p.waitForLoadState("networkidle"); await p.waitForTimeout(300);
+    // (they come a few at a time: until no more have come for a second)
+    for (let k = 0, was = -1, same = 0; k < 120 && same < 4; k++) { const n = await p.evaluate(() => document.documentElement.classList.length + document.querySelectorAll(".pic--old, .pic--wait").length * 1000); same = n === was ? same + 1 : 0; was = n; await p.waitForTimeout(250); }
     const r = await p.evaluate(() => {
       const bad = [], by = {}; let n = 0;
       const see = (what, url) => { n += 1; const id = window.JoshToys.sheetOf(url); if (!/^(?:url\("?)?blob:/.test(url) || !id) bad.push(what + ": " + String(url).slice(0, 70)); else (by[id] = by[id] || new Set()).add(String(url).replace(/^url\("?|"?\)$/g, "")); };

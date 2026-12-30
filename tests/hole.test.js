@@ -625,6 +625,32 @@ test("the WIN: the vortex slurps everything, Josh's buddy cheers, ⭐ is saved, 
   assert.ok(await page.locator('.hole-door[data-scene="picnic"] .hole-door__star').isHidden(), "an unfinished place does not");
 });
 
+test("back from another app, or the phone turned, before the next frame: he is drawn at the right time, never with a mouth narrower than nothing", async () => {
+  // Found in Safari's engine: while the game stands still there is no last frame, and a picture asked
+  // for just then was drawn "at time 0", when his last bounce was still far in the future. His mouth
+  // came out narrower than nothing: the canvas refused, and the picture stopped half way.
+  await openScene("sports");
+  const r = await page.evaluate(async () => {
+    const H = window.__HOLE, P = CanvasRenderingContext2D.prototype, was = P.ellipse, bad = [];
+    let away = false, bounced = 0, drawn = 0;
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => away });
+    P.ellipse = function (x, y, a, b) { drawn += 1; if (a < 0 || b < 0) bad.push([a, b].map(Math.round).join(" x ")); return was.apply(this, arguments); };
+    try {
+      for (let k = 0; k < 24; k++) {
+        H.autoplay(60, { snap: false });
+        await new Promise((ok) => setTimeout(ok, 23)); // (each time at another moment of the bounce)
+        for (const a of [true, false]) { away = a; document.dispatchEvent(new Event("visibilitychange")); }
+        try { H.snap(); } catch (e) { bad.push(e.name); }
+        if (H.state().done) H.start("sports", { fresh: true });
+        bounced = H.state().eaten;
+      }
+    } finally { P.ellipse = was; delete document.hidden; }
+    return { bad: bad.slice(0, 4), bounced, drawn };
+  });
+  assert.ok(r.bounced > 20 && r.drawn > 500, "fixture: he ate his way through a place full of balls " + JSON.stringify(r));
+  assert.deepEqual(r.bad, [], "his mouth is never narrower than nothing");
+});
+
 test("▶ after a win CARRIES ON a place he left half-eaten — winning one place never wipes another", async () => {
   // Half-eat the picnic and leave it: it is the place ▶ leads to after the
   // toy room. (openScene resets the save, so the toy room is opened by its

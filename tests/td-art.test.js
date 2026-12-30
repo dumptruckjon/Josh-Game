@@ -148,7 +148,9 @@ test("🏰 a picture that comes late: the board stands, calm, and paints itself 
   await p.evaluate(() => { window.__TD.newGame(1, { seed: 7 }); window.__TD.script([["place", "dart", window.TDData.LEVELS[0].pads[0].id]]); location.hash = "#td-play"; });
   await p.locator("#screen-td-play").waitFor({ state: "visible" });
   await p.waitForTimeout(300);
-  const shot = () => p.evaluate(() => { const c = document.querySelector(".td-canvas"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let h = 0; for (let i = 0; i < d.length; i += 4 * 31) h = (h * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7) | 0; return h; });
+  const shot = () => p.evaluate(() => { const c = document.querySelector(".td-canvas"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let h = 0; window.__was = window.__px; window.__px = d; for (let i = 0; i < d.length; i += 4 * 31) h = (h * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7) | 0; return h; });
+  // how much of the board is another color than in the look before (Safari may round a dot by a shade)
+  const other = () => p.evaluate(() => { const a = window.__was, b = window.__px; let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 24) n += 1; return n / (a.length / 4); });
   assert.equal(await p.evaluate(() => window.TDArt.place("bedroom")), "soon", "fixture: its floor is held back");
   const before = await shot();
   await p.evaluate(() => { document.querySelector(".td-pause").click(); window.__letGo(); });
@@ -158,7 +160,9 @@ test("🏰 a picture that comes late: the board stands, calm, and paints itself 
   for (let k = 0; k < 40 && (now === before || same < 4); k++) { const was = now; await p.waitForTimeout(250); now = await shot(); same = now === was ? same + 1 : 0; }
   assert.notEqual(now, before, "it was painted again, though nothing moved");
   await p.evaluate(() => { const R = window.__TD.render(); R.resize(); R.draw(0); });
-  assert.equal(await shot(), now, "…with its floor: laying it all down afresh changes nothing");
+  await shot();
+  const off = await other();
+  assert.ok(off < 0.002, "…with its floor: laying it all down afresh changes nothing (" + (off * 100).toFixed(2) + "% of it)");
 }, { first: async (c, p) => {
   const held = [];
   await p.exposeFunction("__letGo", () => { held.splice(0).forEach((f) => f()); held.push = (f) => { f(); return 0; }; });

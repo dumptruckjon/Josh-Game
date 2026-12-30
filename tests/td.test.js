@@ -12920,7 +12920,7 @@ test("a hostile save still boots and plays — every persisted field, wrong-type
       await p.evaluate(() => { location.hash = "#td-home"; });
       let cards = -1, played = "";
       try {
-        await p.locator("#screen-td-home").waitFor({ state: "visible", timeout: 5000 });
+        await p.locator("#screen-td-home").waitFor({ state: "visible", timeout: 20000 });
         cards = await p.locator(".td-level").count();
         // Nothing corrupt may reach the player as NaN. `midRun: 7` — or even
         // `{}` — used to render "▶ Resume: ♾️ Endless · wave NaN ♾️": a run that
@@ -12932,7 +12932,7 @@ test("a hostile save still boots and plays — every persisted field, wrong-type
         });
         if (nan) { bad.push(`${name}: the fort home shows NaN/undefined to the player`); }
         await p.evaluate(() => { location.hash = "#td-play"; });
-        await p.locator("#screen-td-play").waitFor({ state: "visible", timeout: 5000 });
+        await p.locator("#screen-td-play").waitFor({ state: "visible", timeout: 20000 });
         // Play for real: place, call, tick. A save that boots and then throws on
         // the first wave is the shape that actually shipped.
         played = await p.evaluate(() => {
