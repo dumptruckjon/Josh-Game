@@ -231,6 +231,10 @@
     gndie: { w: 260, h: 260, n: 1, cols: 1 },
     orchard: { w: 760, h: 760, n: 1, cols: 1 },
   });
+  // His little books: the people and what a page is set with (tools/cast-art.py), and the whole animals (tools/seek-people.py). scripts/story-scenes.js.
+  SHEETS.cast = { w: 360, h: 440, n: 45, cols: 8 };
+  SHEETS.props = { w: 480, h: 400, n: 26, cols: 5 };
+  SHEETS.beasts = { w: 400, h: 400, n: 25, cols: 5 };
   // Josh's buddies (tools/buddy-art.py), a sheet each, so only the one he picked
   // is fetched: 0 says hello, 1 cheers.
   // His friends have a third: their portrait.
@@ -287,6 +291,8 @@
   try { if (!sk && typeof module !== "undefined" && module.exports) sk = require("./seek-pics.js"); } catch (e) { /* being made */ }
   for (const id in (sk || {}).SHAPE) { const [w, cols, rows] = sk.SHAPE[id]; SHEETS["sk-" + id] = { w, h: w, n: cols * rows, cols }; }
   if (sk && sk.SIZE) SHEETS["sk-set"] = { w: sk.SIZE[0], h: sk.SIZE[1], n: 1, cols: 1 };
+  // The square places of his little books (tools/cast-art.py; scripts/story-scenes.js PLACES).
+  const SPREADS = ["st-snow", "st-bath", "st-farm", "st-autumn", "st-river", "st-hill", "st-under", "st-space", "st-rail", "st-day"];
   const PLACES = ["site", "garden", "glade", "wash", "party", "city", "kitchen", "street", "yard", "plot", "show", "playroom", "night",
     "count", "read", "puzzle", "woods", "lab", "fair", "sea", "lounge", "teahouse", "gametable", "bedroom", "fort"];
   // A game with no scene of its own stands in its shelf's room (framework.js).
@@ -314,7 +320,7 @@
   // The front door's (tools/cover-art.py `front`, in this order); only POOPA keeps its own: Josh drew it.
   const DOORS = ["josh", "hl", "td", "hole", "board", "seek", "color", "jig", "town"];
 
-  const api = { SHEETS, THINGS, COVERS, PLACES, ROOMS, TILES, DOORS, srcOf, dated, WAGONS, BOARDS, WAGON_INK };
+  const api = { SHEETS, THINGS, COVERS, PLACES, SPREADS, ROOMS, TILES, DOORS, srcOf, dated, WAGONS, BOARDS, WAGON_INK };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
   const doc = global.document;
 
@@ -810,8 +816,11 @@
   }
   if (!global.location.hash) doors(doc.getElementById("screen-start"));
 
+  // A whole picture that is already here (`load` it first), as an element of its own.
+  const picture_ = (id) => { const img = LOADED[id].img.cloneNode(false); img.alt = ""; img.draggable = false; return img; };
+
   // which sheet an address on the page is ("url(blob:…)" -> "th-animals")
   const sheetOf = (url) => Object.keys(LOADED).find((id) => LOADED[id].url && String(url).indexOf(LOADED[id].url) >= 0) || "";
 
-  global.JoshToys = Object.assign(api, { toy, crate, wagon, letterBalloon, units, numBlock, numTower, isoStack, place, load, cover, tiled, show, cutout, dress, wear, marks, things, thingOf, sheetOf, cut, frame, doors });
+  global.JoshToys = Object.assign(api, { toy, crate, wagon, letterBalloon, units, numBlock, numTower, isoStack, place, load, cover, tiled, show, cutout, dress, wear, marks, things, thingOf, sheetOf, picture: picture_, cut, frame, doors });
 })(typeof window !== "undefined" ? window : globalThis);

@@ -20,6 +20,8 @@ const CORE = [
   "./scripts/art.js",
   "./scripts/pics.js",
   "./scripts/toys.js",
+  "./scripts/story-ink.js",
+  "./scripts/story-scenes.js",
   "./scripts/trace.js",
   "./scripts/stickers.js",
   "./scripts/buddy.js",

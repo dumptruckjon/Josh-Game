@@ -8121,6 +8121,65 @@ const wcHzStories = () => {
   return new Function(src.slice(a, b) + "; return HZ_STORIES;")();
 };
 
+// Who and what a word on a page of his little books can be shown by (scripts/story-scenes.js):
+// a thing's name there, "dad-*" for Dad in any pose, or a place. A page that names one shows one.
+const SHOWN_EN = { dog: "dog dogrun 🐶", pup: "🐕", cat: "cat 🐱 🐈", hen: "hen 🐔", hens: "hen", fox: "fox", pig: "pig", frog: "frog", toad: "frog", duck: "🦆", sheep: "sheep", cow: "cow browncow browncalf", owl: "🦉",
+  goat: "goat coatgoat", mouse: "mouse", snail: "🐌", chick: "🐤", chicks: "🐤", fish: "🐟", moth: "🦋", bees: "🐝", bird: "🐦", shark: "🦈", bug: "🐞 🦗 🐛", mom: "mom-*", dad: "dad-*", josh: "josh-*", king: "king-*", girl: "girl-*",
+  boy: "boy-*", bus: "🚌", hat: "🎩", jet: "✈ 🛬", sun: "☀", tree: "🌳", moon: "🌕", star: "⭐", train: "🚂", boat: "+boat", ship: "🚢", tub: "+tub", mud: "+mud", log: "+log 🪵", logs: "🪵", quilt: "+quilt josh-bed", whisk: "+whisk", egg: "🥚",
+  eggs: "🥚", fern: "🌿", horn: "📯", corn: "🌽", ring: "💍", coin: "🪙", soap: "🧼", fort: "+fort", clock: "🕰", rail: "rail", car: "+opencar", spoon: "🥄", couch: "🛋", loaf: "🍞", box: "📦 +basket", clown: "🤡", herd: "cow", socks: "🧦" };
+const SHOWN_ZH = { "猫": "cat blackcat calico", "狗": "dog dogrun", "兔": "bunny bunnyrun", "鸟": "🐦 yellowbird", "鱼": "🐟 🐠", "太阳": "☀", "月亮": "🌙 🌕", "星": "⭐ 🌟", "爸爸": "dad-*", "妈妈": "mom-* 🐟 dog", "爷爷": "gpa-* ✉ +written",
+  "奶奶": "gma-* 🏠", "哥哥": "boy-*", "弟弟": "bro-*", "妹妹": "sis-*", "姐姐": "girl-* +paper", "羊": "sheep blacksheep goat", "狼": "wolf", "车": "🚗 🚌 🏎 +opencar", "河马": "hippo", "小马": "horse", "蜂": "🐝 🍯", "蝴蝶": "🦋", "雪人": "⛄",
+  "牛": "🥛 cow calf", "鸡": "🐤", "鸭": "🦆", "石头": "🪨 +stones", "西瓜": "🍉", "米饭": "🍚", "土豆": "🥔", "书": "📖 📘 📕 +openbook", "门": "🚪 +gate 🏠", "叶": "goldleaf", "灯": "💡 ✨", "肉": "🍖", "雨衣": "josh-rain bro-rain",
+  "种子": "⚫ 🌱", "学校": "🏫", "火": "+hearth", "红花": "🌹", "蓝的": "+blueflower sea" };
+const looking = /找 小狗|找 肉/;                         // what he is LOOKING for is not there yet
+test("Word Cards 📚 Stories and 读一读: every page is a scene that shows what its words say, as many as they say", () => {
+  const S = require("../scripts/story-scenes.js"), INK = require("../scripts/story-ink.js");
+  let pages = 0, named = 0; const wrong = [], used = new Set(), at = new Set();
+  const ground = new Set(["+stream", "+quilt", "+puddle", "+pen", "+soil", "+mound"]); // what lies along the ground may run on past the edge
+  for (const [L, books, shown] of [[S.EN, wcStories(), SHOWN_EN], [S.ZH, wcHzStories(), SHOWN_ZH]]) {
+    assert.deepEqual(Object.keys(L).sort(), books.map((b) => b.id).sort(), "a set of scenes for every book, and for no other");
+    for (const b of books) {
+      assert.equal(L[b.id].length, b.pages.length, b.id + ": a scene for every page");
+      b.pages.forEach(([, text], i) => {
+        const where = `${b.id} ${i + 1} "${text}"`, q = S.parse(L[b.id][i]), things = q.items.map((x) => x.what);
+        pages += 1; at.add(q.place);
+        assert.ok(S.PLACES[q.place], where + ": no such place, " + q.place);
+        assert.ok(!q.sky || S.SKIES.includes(q.sky), where + ": no such sky, " + q.sky);
+        assert.ok(things.length >= 1, where + ": nobody is there");
+        for (const it of q.items) {
+          used.add(it.what);
+          assert.ok(INK[it.what], `${where}: ${it.what} is not in story-ink.js; run tools/story-ink.py`);
+          const f = S.frameOf(it), wide = f.ink[2] - f.ink[0], seen = Math.min(100, f.ink[2]) - Math.max(0, f.ink[0]);
+          assert.ok(it.h >= 5 && it.h <= 100, `${where}: ${it.what} is ${it.h} tall`);
+          assert.ok(ground.has(it.what) || seen >= wide * 0.6, `${where}: ${it.what} is mostly off the side`);
+          assert.ok(f.ink[1] >= -4 && (it.what === "+stream" || it.y <= 100), `${where}: ${it.what} runs off the top or the bottom`);
+        }
+        const words = L === S.EN ? text.toLowerCase().match(/[a-z]+/g) : Object.keys(shown).filter((k) => text.includes(k));
+        for (const w of words) {
+          if (!shown[w] || looking.test(text)) continue;
+          named += 1;
+          if (!shown[w].split(" ").some((o) => o === q.place || (o.endsWith("*") ? things.some((x) => x.startsWith(o.slice(0, -1))) : things.includes(o)))) wrong.push(`${where} shows no ${w}: ${L[b.id][i]}`);
+        }
+        if (L === S.ZH && text.includes("我") && !/^爷爷，/.test(text) && !things.some((x) => x.startsWith("josh-"))) wrong.push(`${where}: he is not in it: ${L[b.id][i]}`);
+      });
+    }
+  }
+  assert.deepEqual(wrong, []);
+  assert.ok(pages >= 530 && named >= 450, `fixture: ${pages} pages and ${named} named things checked`);
+  // how many: the number on the page is the number in the picture
+  const n = (L, id, p, what) => S.parse(L[id][p - 1]).items.filter((x) => x.what === what).length;
+  for (const [id, p, what, k] of [["hens", 1, "hen", 10], ["hens", 2, "hen", 10], ["hens", 2, "🥚", 10], ["hens", 4, "🐤", 10], ["bees", 1, "🐝", 3], ["sheep", 2, "sheep", 10], ["chick", 4, "🍟", 6]]) assert.equal(n(S.EN, id, p, what), k, `${id} ${p}: ${k} ${what}`);
+  for (const [id, p, what, k] of [["zh-birds", 1, "🐦", 1], ["zh-birds", 2, "🐦", 2], ["zh-birds", 3, "🐦", 3], ["zh-birds", 4, "🐦", 3], ["zh-birds", 5, "🐦", 3], ["zh-sheep", 2, "sheep", 3], ["zh-five", 1, "🐦", 5], ["zh-five", 2, "🐦", 5], ["zh-five", 3, "🐦", 4], ["zh-five", 4, "🐦", 4], ["zh-five", 5, "🐦", 5], ["zh-u1", 1, "5⃣", 1], ["zh-r2", 2, "2⃣", 1], ["zh-r2b", 2, "3⃣", 1], ["zh-r2d", 1, "7⃣", 1], ["zh-r8", 5, "6⃣", 1]]) assert.equal(n(S.ZH, id, p, what), k, `${id} ${p}: ${k} ${what}`);
+  // what the words say about how it looks
+  const has = (L, id, p, what) => assert.ok(S.parse(L[id][p - 1]).items.some((x) => x.what === what), `${id} ${p}: ${what}`);
+  has(S.EN, "cow", 1, "browncow"); has(S.EN, "goat", 2, "coatgoat"); has(S.ZH, "zh-rabbit", 1, "bunny"); has(S.ZH, "zh-horse", 2, "horse"); has(S.ZH, "zh-r4", 1, "blackcat"); has(S.ZH, "zh-r4c", 3, "yellowbird");
+  has(S.ZH, "zh-r8c", 2, "goldleaf"); has(S.ZH, "zh-r4d", 1, "blacksheep"); has(S.ZH, "zh-flowers", 2, "🌹"); has(S.ZH, "zh-flowers", 2, "+blueflower"); has(S.ZH, "zh-r2d", 2, "🏎"); has(S.ZH, "zh-car", 2, "🚗"); has(S.ZH, "zh-kitten", 1, "calico");
+  // …and nothing is drawn for nobody
+  assert.deepEqual(S.CAST.concat(S.PROPS.map((x) => "+" + x), S.BEASTS).filter((x) => !used.has(x)), [], "every person, prop and animal is in a book");
+  assert.deepEqual(Object.keys(S.PLACES).filter((x) => !at.has(x)), [], "every place is in a book");
+  assert.deepEqual(Object.keys(INK).filter((x) => !used.has(x)), [], "story-ink.js holds nothing no page uses; run tools/story-ink.py");
+});
+
 test("Word Cards: 句子 — every sentence is a fair board: one right order, made of a page he can read", () => {
   // He HEARS a sentence from his 读一读 books and puts its word tiles in order.
   // A board is only fair if the order he heard is the ONLY right one, the tiles

@@ -8872,6 +8872,103 @@ test("Word Cards 📘 读一读 unit books: each unit has a book built on its ne
   }
 });
 
+test("Word Cards 📚 Stories: a page's picture is its scene, on his phone: the place fills it, everyone stands where the page puts them, and it is there before he turns to it", async () => {
+  const ctx = await browser.newContext({ viewport: { width: 402, height: 874 }, hasTouch: true, isMobile: true });
+  const pg = await ctx.newPage(), errs = [], asked = [];
+  pg.on("pageerror", (e) => errs.push(e.message));
+  pg.on("request", (r) => { const m = /assets\/toys\/([\w-]+)\./.exec(r.url()); if (m) asked.push(m[1]); });
+  const look = () => pg.evaluate(() => {
+    const box = document.getElementById("sscene"), st = document.getElementById("sstage"), r = (e) => { const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom]; };
+    const img = box.querySelector(".sc__place img"), set = box.querySelector(".sc__set");
+    return { on: st.classList.contains("sstage--scene"), place: box.dataset.place, sky: (box.querySelector(".sc__sky") || {}).className || "", what: [...box.querySelectorAll(".sc__it")].map((e) => e.dataset.what),
+      moves: [...box.querySelectorAll(".sc__it")].map((e) => getComputedStyle(e).animationName), box: r(box), img: img && r(img), set: set && r(set), emoji: document.getElementById("spic").textContent, bare: getComputedStyle(document.getElementById("spic")).display,
+      shown: [...box.querySelectorAll(".cover__new")].map((e) => getComputedStyle(e).backgroundImage !== "none" && e.getBoundingClientRect().width > 4) };
+  });
+  const arrived = () => pg.waitForFunction(() => { const b = document.getElementById("sscene"); return b.querySelector(".sc__place img") && [...b.querySelectorAll(".cover__new")].every((e) => getComputedStyle(e).backgroundImage !== "none"); }, null, { timeout: 15000 });
+  try {
+    await pg.goto(baseURL + "wordcards.html", { waitUntil: "load" });
+    assert.ok(!asked.some((x) => /^(cast|props|beasts|st-)/.test(x)), "no book's pictures are fetched until he opens one (" + asked.join(" ") + ")");
+    await pg.click("#storyBtn"); await pg.click('#books [data-book="chop"]');
+    await arrived();
+    const EN = await pg.evaluate(() => StoryScenes.EN.chop.map((l) => StoryScenes.parse(l)));
+    for (let p = 0; p < EN.length; p += 1) {
+      if (p) { await pg.waitForTimeout(400); await pg.click("#snext"); await arrived(); } // (a second tap inside 350ms is the hammer's echo)
+      const s = await look(), q = EN[p];
+      assert.ok(s.on && s.bare === "none", `page ${p + 1}: the scene, not the old picture`);
+      assert.equal(s.place, q.place); assert.deepEqual(s.what, q.items.map((x) => x.what), `page ${p + 1}: everyone is there, back to front`);
+      assert.equal(/--(\w+)$/.exec(s.sky) ? /--(\w+)$/.exec(s.sky)[1] : "", q.sky, `page ${p + 1}: its hour or weather`);
+      assert.ok(s.img[0] <= s.box[0] + 0.5 && s.img[1] <= s.box[1] + 0.5 && s.img[2] >= s.box[2] - 0.5 && s.img[3] >= s.box[3] - 0.5, `page ${p + 1}: the place reaches every edge (${s.img} in ${s.box})`);
+      assert.ok(s.set[0] >= s.box[0] - 0.5 && s.set[2] <= s.box[2] + 0.5 && s.set[1] >= s.box[1] - 0.5 && Math.abs(s.set[3] - s.box[3]) < 1, `page ${p + 1}: the square they stand in fits the picture, at its foot`);
+      assert.ok(s.shown.length === s.what.length && s.shown.every(Boolean), `page ${p + 1}: every one of them is painted`);
+    }
+    // The End is the party it always was
+    await pg.waitForTimeout(400); await pg.click("#snext"); let s = await look();
+    assert.ok(!s.on && s.emoji === "🎉" && !s.what.length, "The End has its own picture");
+    // …and the empty scene lies over nothing: a finger still reaches every button
+    assert.deepEqual(await pg.evaluate(() => [...document.querySelectorAll("#story button")].filter((b) => b.getClientRects().length).filter((b) => { const q = b.getBoundingClientRect(); return !b.contains(document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2)); }).map((b) => b.id || b.textContent)), [], "covered at The End");
+    // the page after this one is already on its way
+    await pg.evaluate(() => { sToShelf(); });
+    await pg.evaluate(() => sOpen("moon")); await arrived();       // page 1 is the garden at night, page 2 is space
+    for (let i = 0; i < 50 && !asked.includes("st-space"); i += 1) await pg.waitForTimeout(100);
+    assert.ok(asked.includes("st-space") && (await look()).place === "garden", "the next page's place is fetched while he reads this one");
+    // Something on the page moves; with less motion asked for, nothing does.
+    await pg.evaluate(() => sOpen("pup")); await arrived(); s = await look();
+    assert.ok(s.moves.includes("scHop"), "the pup hops");
+    await pg.emulateMedia({ reducedMotion: "reduce" }); s = await look();
+    assert.ok(s.moves.every((m) => m === "none"), "nothing moves when less motion is asked for: " + s.moves);
+    assert.deepEqual(errs, []);
+  } finally { await ctx.close(); }
+});
+
+test("Word Cards 📚 Stories: where the page thinks everyone's feet are is where they are drawn", async () => {
+  // scripts/story-ink.js is worked out from the sheets by a tool. A sheet drawn again and the
+  // tool forgotten would float everybody off the ground, so the ink is measured here again.
+  const ctx = await browser.newContext({ viewport: { width: 402, height: 874 } }), pg = await ctx.newPage();
+  try {
+    await pg.goto(baseURL + "wordcards.html", { waitUntil: "load" });
+    const r = await pg.evaluate(async () => {
+      const by = {}, bad = []; let n = 0;
+      for (const k in StoryInk) (by[StoryInk[k][0]] = by[StoryInk[k][0]] || []).push(k);
+      for (const id in by) {
+        await new Promise((ok, no) => JoshToys.load(id, (x) => (x ? ok() : no(new Error(id + " never came")))));
+        const S = JoshToys.SHEETS[id], c = document.createElement("canvas"); c.width = S.w; c.height = S.h;
+        const g = c.getContext("2d", { willReadFrequently: true }), img = JoshToys.picture(id);
+        await img.decode();
+        for (const k of by[id]) {
+          const f = StoryInk[k][1]; g.clearRect(0, 0, S.w, S.h); g.drawImage(img, -(f % S.cols) * S.w, -Math.floor(f / S.cols) * S.h);
+          const d = g.getImageData(0, 0, S.w, S.h).data; let l = S.w, t = S.h, rr = 0, b = 0;
+          for (let bar = 200; bar >= 60 && !rr; bar -= 140) for (let y = 0; y < S.h; y += 1) for (let x = 0; x < S.w; x += 1) if (d[(y * S.w + x) * 4 + 3] > bar) { if (x < l) l = x; if (x > rr) rr = x; if (y < t) t = y; if (y > b) b = y; }
+          const got = [l / S.w, t / S.h, (rr + 1) / S.w, (b + 1) / S.h].map((v) => Math.round(v * 100)); n += 1;
+          if (got.some((v, i) => Math.abs(v - StoryInk[k][2 + i]) > 1)) bad.push(k + ": " + got + " but the page says " + StoryInk[k].slice(2));
+        }
+      }
+      return { n, bad };
+    });
+    assert.ok(r.n >= 250, "fixture: " + r.n + " things measured"); assert.deepEqual(r.bad, [], "run tools/story-ink.py");
+  } finally { await ctx.close(); }
+});
+
+test("Word Cards 📚 Stories: a picture that never comes leaves the page its old one, and the next page tries again", async () => {
+  const ctx = await browser.newContext({ viewport: { width: 402, height: 874 }, hasTouch: true, isMobile: true, serviceWorkers: "block" }), pg = await ctx.newPage(), errs = [];
+  pg.on("pageerror", (e) => errs.push(e.message));
+  let shut = true;
+  await pg.route(/toys\/cast\.webp/, (r) => (shut ? r.abort() : r.continue()));
+  const now = () => pg.evaluate(() => ({ on: document.getElementById("sstage").classList.contains("sstage--scene"), pic: document.getElementById("spic").textContent, size: parseFloat(getComputedStyle(document.getElementById("spic")).fontSize), left: document.querySelectorAll("#sscene *").length }));
+  try {
+    await pg.goto(baseURL + "wordcards.html", { waitUntil: "load" });
+    await pg.click("#storyBtn"); await pg.click('#books [data-book="chop"]');
+    const old = await pg.evaluate(() => STORIES.find((b) => b.id === "chop").pages.map((p) => p[0]));
+    await pg.waitForFunction(() => !document.getElementById("sstage").classList.contains("sstage--scene"), null, { timeout: 30000 });
+    const s = await now();
+    assert.equal(s.pic, old[0], "the picture the page always had"); assert.ok(s.size > 100 && s.left === 0, "big, and nothing half drawn behind it (" + s.size + "px, " + s.left + ")");
+    shut = false;
+    await pg.click("#snext");
+    await pg.waitForFunction(() => document.querySelectorAll("#sscene .sc__it").length && document.querySelector("#sscene .sc__place img"));
+    assert.ok((await now()).on, "with the picture there, the page is a scene again");
+    assert.deepEqual(errs, []);
+  } finally { await ctx.close(); }
+});
+
 test("Word Cards 📚 Stories, the letter-team shelf: each book underlines its team exactly where the page's sound splitter makes it one sound", async () => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
   const pg = await ctx.newPage();

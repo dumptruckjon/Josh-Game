@@ -37,7 +37,7 @@ function jpeg(file) {
 test("🧸 the pictures that ship are exactly the ones the page knows, and each sheet has the shape the page thinks it has", () => {
   const ids = Object.keys(T.SHEETS);
   assert.ok(ids.length >= 6 && T.PLACES.length >= 3, "fixture: there are toys and places");
-  assert.deepEqual(fs.readdirSync(DIR).sort(), ids.map((i) => i + ".webp").concat(T.PLACES.map((p) => p + ".jpg")).sort(), "nothing missing, nothing left over");
+  assert.deepEqual(fs.readdirSync(DIR).sort(), ids.map((i) => i + ".webp").concat(T.PLACES.concat(T.SPREADS).map((p) => p + ".jpg")).sort(), "nothing missing, nothing left over");
   // tiles that meet edge to edge fill their frames: the tools mark those True
   const SOLID = [...(read("tools/toy-art.py") + read("tools/town-art.py")).matchAll(/^@toy\(\d+, \d+, \d+, \d+, True\)\ndef t_(\w+)/gm)].map((m) => m[1]);
   assert.deepEqual(SOLID, ["sand", "cardback", "gntiles", "homeway", "prints", "landform", "orchard", "track"]);
@@ -65,7 +65,14 @@ test("🧸 the pictures that ship are exactly the ones the page knows, and each 
   // (28 with Seek & Find's: a sheet for each of its eighteen pictures, the people, the
   //  furniture and the album — and 2MB of drawn emoji gone from its scripts)
   // (30 with Fort Josh in 3D: 35 kinds of toy and their cousins, bosses, towers, ten floors, 1.5MB)
-  assert.ok(total < 30e6, "all of them together stay light (" + Math.round(total / 1e5) / 10 + "MB)");
+  // (32 with his little books: everybody in them, whole animals, ten places)
+  for (const p of T.SPREADS) {
+    const f = jpeg(path.join(DIR, p + ".jpg"));
+    assert.deepEqual([f.w, f.h], [900, 900], p + " is square, like a page's picture");
+    assert.ok(f.bytes < 160e3, p + " is light (" + Math.round(f.bytes / 1000) + "KB)");
+    total += f.bytes;
+  }
+  assert.ok(total < 32e6, "all of them together stay light (" + Math.round(total / 1e5) / 10 + "MB)");
 });
 
 test("🧸 the page's table and the tool that draws the sheets agree, frame for frame", () => {
@@ -111,6 +118,17 @@ test("🧸 the page's table and the tool that draws the sheets agree, frame for 
   // …and the scenes of How Do They Feel? and Kind Helpers
   const st = read("tools/story-art.py"), sm = /^@A\.toy\((\d+), (\d+), len\(STORIES\), (\d+)\)\ndef t_stories/m.exec(st);
   seen.stories = { w: +sm[1], h: +sm[2], n: /^STORIES = "([\w ]+)"/m.exec(st)[1].split(" ").length, cols: +sm[3] };
+  // …and his little books: the people, what a page is set with, the whole animals
+  const SS = require("../scripts/story-scenes.js"), ca = read("tools/cast-art.py"), sp = read("tools/seek-people.py");
+  for (const [id, src, list, names] of [["cast", ca, "CAST", SS.CAST], ["props", ca, "PROPS", SS.PROPS], ["beasts", sp, "BEASTS", SS.BEASTS]]) {
+    const m = new RegExp("^@A\\.toy\\((\\d+), (\\d+), len\\(" + list + "\\), (\\d+)\\)\\ndef t_" + id, "m").exec(src);
+    seen[id] = { w: +m[1], h: +m[2], n: names.length, cols: +m[3] };
+  }
+  const poses = [...ca.slice(ca.indexOf("POSES = {"), ca.indexOf("CAST = [")).matchAll(/"(\w+)": "([\w ]+)"\.split\(\)/g)].flatMap((m) => m[2].split(" ").map((p) => m[1] + "-" + p));
+  assert.deepEqual(poses.concat([.../^CAST = .* \+ \[(.*)\]$/m.exec(ca)[1].matchAll(/"([\w-]+)"/g)].map((m) => m[1])), SS.CAST, "the people and their poses, in the order they are drawn");
+  assert.deepEqual(/^PROPS = "([\w ]+)"\.split\(\)$/m.exec(ca)[1].split(" "), SS.PROPS, "what a page is set with, in the order it is drawn");
+  assert.deepEqual([...sp.slice(sp.indexOf("\nBEASTS = ["), sp.indexOf("def t_beasts")).matchAll(/\("(\w+)", /g)].map((m) => m[1]), SS.BEASTS, "the animals, in the order they are drawn");
+  assert.deepEqual([...ca.matchAll(/^@place\ndef p_(\w+)/gm)].map((m) => m[1].replace("_", "-")), T.SPREADS, "the books' own places");
   // …and Grandma's moons, put together out of two others (its own numbers are checked with her other pictures)
   const mo = read("tools/moon-art.py"), ms = Number(/^COLS, CELL, SIZE = \d+, \d+, (\d+)/m.exec(mo)[1]), mn = /^EDGE = \[(.*)\]/m.exec(mo)[1].split(",").length;
   seen.moons = { w: ms, h: ms, n: mn, cols: mn };
@@ -134,6 +152,7 @@ test("🧸 every toy and place is used by a game, every one a game asks for exis
   const css = strip(read("styles/main.css")); // the back of a memory card is worn by the stylesheet
   // …named by a file that really asks for pictures (Gobble Hole has a "cottage" of its own)
   const wear = fs.readdirSync(path.join(ROOT, "scripts")).filter((f) => f.endsWith(".js") && f !== "toys.js").map((f) => strip(read("scripts/" + f))).filter((t) => /JoshToys|api\.pic|\bcover\(|\bpic: "bud-/.test(t)).join("\n") +
+    ["cast", "props", "beasts"].filter((id) => new RegExp('\\["' + id + '", ').test(read("scripts/story-ink.js"))).map((id) => '"' + id + '"').join("\n") + // …or by his little books
     [...strip(read("scripts/toys.js")).matchAll(/\btoy\("([\w-]+)"/g)].map((m) => m[0].slice(4)).join("\n"); // …or built there, for several games (a crate, a balloon with a letter)
   // …or named outright in what a game deals ("grow:3|🐟"): a real place on a real sheet, an
   // emoji we have a picture of behind it, and no picture drawn that nobody names
@@ -148,7 +167,7 @@ test("🧸 every toy and place is used by a game, every one a game asks for exis
   for (const id of Object.keys(T.SHEETS).filter((s) => !/^(tl|sk|td)-/.test(s) && !T.THINGS[s] && s !== "th-small" && !places_[s])) assert.ok(new RegExp('"' + id + '(?:"|:" \\+ )').test(wear) || css.includes("url(\"../" + T.srcOf(id) + "?v=__BUILD__\")"), "no game uses the toy " + id);
   for (const id of T.PLACES) assert.ok(places.includes(id), "no game stands in the place " + id);
   const list = Object.keys(require("../scripts/pics.js")).filter((u) => /\/toys\//.test(u));
-  assert.deepEqual(list.sort(), Object.keys(T.SHEETS).concat(T.PLACES).map((id) => T.srcOf(id)).sort(), "the phone stores every one");
+  assert.deepEqual(list.sort(), Object.keys(T.SHEETS).concat(T.PLACES, T.SPREADS).map((id) => T.srcOf(id)).sort(), "the phone stores every one");
 });
 
 test("🧸 every game has a picture of its own on its shelf: drawn in the page's own order, no two alike on a shelf, and each made of things that are there", () => {

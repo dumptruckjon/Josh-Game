@@ -415,5 +415,69 @@ def t_sk_big(i):
     MADE[s]["fn"](k)
 
 
+# ---- the animals in his little books (scripts/story-scenes.js), whole and big: the same ones, and a few more
+def curl(c, tip=None):
+    return lambda: (tube([(.5, .3, .3), (1.2, .3, .26), (1.6, .24, .7), (1.44, .2, 1.3)], .17, c, taper=[1.2, 1.1, 1, .8]), sph((1.42, .2, 1.4), (.16, .16, .2), tip or c, seg=20))
+
+
+def dyed(fn, swap):
+    """The same animal in another coat."""
+    def draw():
+        was, use = {}, {T, T.A, sys.modules[__name__]} | {m for x in T.SHOPS for m in x}
+
+        def dip(c):
+            return swap.get(c, c) if isinstance(c, str) else c
+        for m in use:
+            for n in ("sph", "cyl", "tube", "box", "tor", "poly", "lathe"):
+                if hasattr(m, n):
+                    was[(m, n)] = getattr(m, n)
+        for (m, n), f in was.items():
+            setattr(m, n, (lambda f: lambda *a, **k: f(*[dip(x) for x in a], **k))(f))
+        try:
+            fn()
+        finally:
+            for (m, n), f in was.items():
+                setattr(m, n, f)
+    return draw
+
+
+def patches():
+    for x, z, r, c in ((.5, 1.3, .3, "#4a4552"), (-.62, .9, .32, "#ff9f3c"), (-.3, 1.44, .2, "#4a4552")):
+        sph((x, -.36, z), (r, .34, r), c, seg=24)
+
+
+def coat():
+    """The goat's red coat and scarf."""
+    sph((-.14, 0, 1.24), (.98, .72, .66), "#e5383b"); tor((.74, 0, 1.6), .42, .13, "#2f6fe0", (0, 34, 0)); box((.8, -.46, 1.2), (.2, .1, .62), "#2f6fe0", .04)
+    for x in (-.5, 0, .4):
+        sph((x, -.72, 1.2), (.08, .05, .08), "#ffd23e", seg=16)
+
+
+def yellowbird():                                # 羽毛是彩色的，头是黄色的
+    T.MORE["parrot"](); y = "#ffd23e"
+    sph((0, .06, 2.4), (.8, .66, .74), y); sph((0, -.3, 2.72), (.6, .42, .36), y)
+    for t in (-1, 1):
+        sph((t * .52, -.4, 2.12), (.26, .3, .3), y)
+
+
+BROWN = {"#fbf6f0": "#b9784a", "#4a4552": "#8a5230", "#c97a88": "#c97a88"}
+KIT, CREAM = "#ffb14a", "#fff6ea"
+BEASTS = [("fox", dict(WHOLE)["fox"]), ("hen", hen_), ("frog", frog_), ("pig", lambda: sitting(lambda: T.zodiac(11), "#ff9fb4", "#ffd3dc", paw="#f07f9a")),
+          ("cat", lambda: sitting(T.cat, KIT, CREAM, curl(KIT, "#e0832a"))), ("dog", lambda: sitting(lambda: T.zodiac(10), "#e6b273", "#fff3df", curl("#e6b273"))),
+          ("mouse", lambda: sitting(lambda: T.zodiac(0), "#a9b0c4", "#e9ecf5", curl("#ffb3c4"))), ("bunny", lambda: sitting(dyed(T.bunny, {"#e8d3c6": "#f7f4f0"}), "#f7f4f0", "#ffffff")),
+          ("wolf", lambda: sitting(T.wolf, "#7f8aa0", "#e6eaf2", bushy("#7f8aa0", "#e6eaf2"))), ("cow", T.cow_), ("calf", lambda: sitting(T.cow, "#fbf6f0", "#ffffff", paw="#5a4a48")),
+          ("sheep", sheep_), ("blacksheep", dyed(sheep_, {"#f1ece3": "#4b4754"})), ("hippo", dict(WHOLE)["hippo"]), ("goat", T.goat), ("coatgoat", lambda: (T.goat(), coat())),
+          ("horse", dyed(horse, {"#c98548": "#f6f2ec", "#5d3a24": "#c9b7a4", "#e8b98a": "#ffe1d6"})), ("blackcat", lambda: sitting(dyed(T.cat, {KIT: "#3d3a4a", "#e0832a": "#54506a"}), "#3d3a4a", "#54506a", curl("#3d3a4a"))),
+          ("calico", lambda: (sitting(dyed(T.cat, {KIT: "#fdf5ea", "#e0832a": "#ff9f3c"}), "#fdf5ea", "#ffffff", curl("#ff9f3c", "#4a4552")), patches())),
+          ("dogrun", dyed(T.dog_, {"#d9995a": "#f0c284", "#8a5530": "#9a5f38"})), ("bunnyrun", dyed(T.hare, {"#c9a072": "#f7f4f0", "#d6b083": "#ece7e0", "#f6e8d3": "#ffffff"})),
+          ("browncow", dyed(T.cow_, BROWN)), ("browncalf", lambda: sitting(dyed(T.cow, {WHT: "#b9784a", "#3d3a48": "#8a5230"}), "#b9784a", "#f3dcc0", paw="#5a4a48")),
+          ("yellowbird", lambda: yellowbird()), ("goldleaf", lambda: dyed(T.MORE["leaf"], {T.RED: "#ffc42e", "#b8301f": "#c98a1a", "#ff9c86": "#fff0a8"})())]
+
+
+@A.toy(400, 400, len(BEASTS), 5)
+def t_beasts(i):
+    T.more(); look(z=1.4, lens=96, floor=False, y=2.6); BEASTS[i][1](); fit(.03)
+
+
 if __name__ == "__main__":
     A.main()

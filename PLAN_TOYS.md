@@ -917,3 +917,15 @@ Part 53, animals answer:
   battle opens, and are on the phone for the car like every picture. A sheet that is lost leaves the old drawing.
 - **To add a bad guy**: draw it in `tools/fort-art.py`, put its name in the same place in `FOES` (td-art.js), render `td-foes`,
   `node tools/pic-stamp.js`. A test fails until every enemy in td-data.js has its picture.
+
+## Part 56: his little books are picture books (2026-12)
+
+- **Every page of all 102 books is a scene** (33 English, 69 Chinese, 530 pages) that shows what its words say: Dad beside his bus, the
+  black cat looking up at the bird, Grandma, Josh and his sister by the fire. Before, 527 of them showed one thing.
+- **Who is in them**: Josh, his mom, dad, grandma and grandpa, a boy (哥哥), a girl (姐姐), his little sister and brother, a king; whole animals
+  where the games' own pictures are only a face; things to sit in and stand on; ten new places and eleven from the games. The hour and the weather
+  are laid over a place, and the clouds, hearts and animals move a little (not when less motion is asked for).
+- **How a page is written**: one line in `scripts/story-scenes.js` (its header says how). `node tools/pic-stamp.js` and `python3
+  tools/story-ink.py` after drawing anything again.
+- **A new book needs a scene for every page.** The test in site.test.js names the page that has none, or that does not show what it says.
+- The next page's pictures are fetched while he reads this one; if one can never come, the page shows the single picture it always had.

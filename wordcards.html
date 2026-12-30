@@ -598,6 +598,28 @@
   .sstage{min-height:0;border-radius:34px;background:#fff;border:clamp(4px,1.4vh,12px) solid var(--card);display:grid;place-items:center;
           overflow:hidden;box-shadow:0 9px 0 var(--lip);}
   .spic{font-size:96px;line-height:1;}
+  /* A page's picture is a little scene (scripts/story-scenes.js): its place behind, the hour or the
+     weather over that, and who and what it is about standing in a square at its foot. */
+  .sstage--scene{position:relative;display:block;}
+  .sstage--scene > .spic{display:none;}
+  .sstage:not(.sstage--scene) > .sc{display:none;}   /* or, with no scene, it would lie over the whole page and take every tap */
+  .sc{position:absolute;top:0;left:0;width:100%;height:100%;overflow:hidden;border-radius:24px;}
+  .sc__place{position:absolute;left:50%;bottom:0;width:var(--sc-out);height:var(--sc-out);margin-left:calc(var(--sc-out) / -2);overflow:hidden;background:#dff1fb;}
+  .sc__place img{position:absolute;left:0;top:0;width:100%;height:auto;display:block;}
+  .sc__sky{position:absolute;top:0;left:0;width:100%;height:100%;}
+  .sc__sky--night,.sc__sky--dark{background:linear-gradient(rgba(12,16,74,.86),rgba(20,30,96,.6));}
+  .sc__sky--dusk{background:linear-gradient(rgba(76,48,128,.42),rgba(255,140,70,.24));}
+  .sc__sky--rain{background:repeating-linear-gradient(105deg,rgba(255,255,255,0) 0 13px,rgba(214,236,255,.5) 13px 15px,rgba(255,255,255,0) 15px 31px),rgba(70,96,140,.34);}
+  .sc__sky--snowing{background-image:radial-gradient(circle,#fff 0 2.5px,rgba(255,255,255,0) 3px),radial-gradient(circle,#fff 0 1.5px,rgba(255,255,255,0) 2px);background-size:46px 58px,31px 37px;background-position:0 0,13px 19px;}
+  .sc__set{position:absolute;left:50%;bottom:0;width:var(--sc-in);height:var(--sc-in);margin-left:calc(var(--sc-in) / -2);}
+  .sc__it,.sc__pic{display:block;} .sc__it{position:absolute;}
+  .sc__it .cover--fill{height:0;padding-top:100%;}
+  .sc__it .cover__new{position:absolute;top:0;left:0;}
+  .sc__it--h{animation:scHop 1.5s ease-in-out infinite;} .sc__it--s{animation:scSway 2.6s ease-in-out infinite alternate;} .sc__it--f{animation:scFloat 3s ease-in-out infinite alternate;}
+  @keyframes scHop{0%,54%,100%{transform:none;}70%{transform:translateY(-7%);}84%{transform:none;}91%{transform:translateY(-2%);}}
+  @keyframes scSway{from{transform:rotate(-3deg);}to{transform:rotate(3deg);}}
+  @keyframes scFloat{from{transform:translateY(4%);}to{transform:translateY(-5%);}}
+  @media (prefers-reduced-motion:reduce){.sc__it--h,.sc__it--s,.sc__it--f{animation:none;}}
   /* Each word is its own tap target, at the 76px floor, 16px apart. The words
      wrap, so the spacing is CHILD MARGINS: flex gap is dropped on Josh's iOS
      14.2 iPad, and a wrapping row of tiles is exactly where that bites. The
@@ -911,7 +933,7 @@
     <div class="track"><div class="fill" id="sfill"></div></div>
     <span class="count" id="scount"></span>
   </div>
-  <div class="sstage" id="sstage" aria-hidden="true"><span class="spic" id="spic"></span></div>
+  <div class="sstage" id="sstage" aria-hidden="true"><span class="sc" id="sscene"></span><span class="spic" id="spic"></span></div>
   <div class="swords" id="swords"></div>
   <div class="snav">
     <button class="sgo" id="sprev" type="button" aria-label="Page back">&lsaquo;</button>
@@ -1033,6 +1055,8 @@
 <script src="scripts/effects.js?v=__BUILD__"></script>
 <script src="scripts/pics.js?v=__BUILD__"></script>
 <script src="scripts/toys.js?v=__BUILD__"></script>
+<script src="scripts/story-ink.js?v=__BUILD__"></script>
+<script src="scripts/story-scenes.js?v=__BUILD__"></script>
 <script src="scripts/hanzi-strokes.js?v=__BUILD__"></script>
 <script src="scripts/hz-units.js?v=__BUILD__"></script>
 <script src="scripts/sounds.js?v=__BUILD__"></script>
@@ -4315,6 +4339,11 @@ function paintShelf(){
     booksEl.appendChild(el);
   });
 }
+/* The scene for a page (scripts/story-scenes.js), if its book has them. */
+function sScene(b, n){
+  const all = window.StoryScenes && (StoryScenes.EN[b.id] || StoryScenes.ZH && StoryScenes.ZH[b.id]);
+  return all && all[n] || "";
+}
 /* Page N of the book, or — one past the last page — The End. */
 function sRender(){
   sStop();
@@ -4322,7 +4351,14 @@ function sRender(){
   // The Chinese end page is 好了！ ("all done!") — both characters his own.
   const [pic, line] = end ? [b.cover, sZh() ? "好了！" : "The End!"] : b.pages[sPage];
   hue(sBooks().indexOf(b));
-  spicEl.textContent = end ? "🎉" : pic;
+  const scene = !end && sScene(b, sPage);
+  sstage.classList.toggle("sstage--scene", !!scene);
+  spicEl.textContent = end ? "🎉" : scene ? "" : pic;
+  if (!scene) $("sscene").textContent = "";
+  else {
+    StoryScenes.draw($("sscene"), scene, () => { sstage.classList.remove("sstage--scene"); $("sscene").textContent = ""; spicEl.textContent = pic; sFit(); });
+    StoryScenes.ready(sScene(b, sPage + 1));
+  }
   swordsEl.textContent = "";
   for (const w of storyWords(line)){
     const el = document.createElement("button");
@@ -4365,6 +4401,7 @@ function sFitWords(){
 function sFit(){
   if (storyEl.classList.contains("hidden")) return;
   const box = Math.min(sstage.clientWidth, sstage.clientHeight) - 16;
+  if (window.StoryScenes) StoryScenes.fit($("sscene"));
   if (box > 0) spicEl.style.fontSize = Math.round(Math.max(28, Math.min(box * 0.78, 300))) + "px";
 }
 /* Read the page to him: each word is lit and said in turn, at a reader's pace,
