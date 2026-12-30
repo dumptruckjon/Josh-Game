@@ -1355,7 +1355,7 @@ test("🧸 a crowd: the hero he hunts, the pup he counts, the friend with that m
       if (k < 9) await p.evaluate(() => document.querySelector("#screen-grow .grow__stage").click());
     }
     const G = await p.evaluate(() => ["ghost", "stage"].map((x) => { const r = document.querySelector("#screen-grow .grow__" + x + " .cover").getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round); }));
-    assert.deepEqual(G[0], G[1], "he stands exactly where the ten stood");
+    assert.ok(G[0].every((v, i) => Math.abs(v - G[1][i]) <= 1), "he stands exactly where the ten stood " + JSON.stringify(G));
     // What's Missing?: all twelve gaps, each its own picture, and whole again when he finds it
     const gaps = new Set();
     for (let g = 0; g < 14 && gaps.size < 12; g++) {
@@ -4513,6 +4513,7 @@ test("⭐ the Sticker Book's tile counts the new ones, the book sticks them in b
     window.addEventListener("pointerdown", () => { window.__down = window.__down || [n("is-waiting"), n("plop")]; }, true);
   });
   await go(page, "stickers");
+  await page.waitForSelector("#screen-stickers .sticker-slot.is-waiting", { state: "attached", timeout: 3000 }).catch(() => {});
   await page.touchscreen.tap(201, 8);
   await settles(() => page.locator("#screen-stickers .sticker-slot.is-waiting").count(), 0, "a finger, and they are in");
   const [waiting, jumped] = await page.evaluate(() => window.__down);

@@ -683,6 +683,7 @@ test("📮 Delivery Day: every parcel's house is the ONE that matches it (pet, l
       await page.evaluate(([l, sd]) => window.__TOWN.start("mail", l, { seed: sd }), [id, seed]);
       await page.waitForFunction((l) => { const s = window.__TOWN.state(); return s && s.level === l && !s.done; }, id);
       for (let k = 0; k < 4; k++) {
+        await page.waitForFunction(() => document.querySelector("#screen-town-play .mail-parcel__tag") && document.querySelector("#screen-town-play .mail-house[data-correct]"), null, { timeout: 10000 });
         const r = await page.evaluate(() => {
           const tag = document.querySelector("#screen-town-play .mail-parcel__tag");
           const pic = tag.querySelector(".mail-pic"), letter = tag.querySelector(".mail-letter"), dots = tag.querySelectorAll(".mail-dots i");

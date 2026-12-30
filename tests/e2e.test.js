@@ -10390,7 +10390,10 @@ test("nothing piles up: every game opened twice, and every world's places, leave
   // Forty-five minutes of play from world to world (2026-12-30): the page grew all the way, because
   // a game's screen is built the first time he opens it and stays. The second time it must cost nothing.
   const WORLDS = {
-    games: [260, (k) => { location.hash = "#" + window.JoshGames[k].id; }, 40],
+    games: [260, async (k) => { // (open, and dealt: a slow machine is given the time)
+      const id = window.JoshGames[k].id; location.hash = "#" + id;
+      for (let i = 0; i < 100; i++) { const s = document.getElementById("screen-" + id); if (s && !s.hidden && s.querySelector(".game__stage").children.length) return; await new Promise((ok) => setTimeout(ok, 10)); }
+    }, 40],
     town: [47, (k) => { const l = window.__TOWN.worlds().flatMap((w) => w.levels.map((x) => [w.id, x])); window.__TOWN.start(l[k][0], l[k][1], { seed: 3 }); }, 110],
     board: [44, (k) => { window.__BOARD.start(window.BoardData.BOXES[k].id, "river", false, k); }, 110],
     seek: [18, (k) => { location.hash = "#seek-play"; setTimeout(() => window.__SEEK.start(window.SeekData.PLACES[k].id, { fresh: true, seed: 5 }), 20); }, 260],

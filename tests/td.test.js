@@ -7474,6 +7474,7 @@ test("QoL: the guide's sections LOOK like sections", async () => {
   // section inherits this rather than needing the test edited.
   await page.evaluate(() => { location.hash = "#td-home"; });
   await page.locator("#screen-td-home").waitFor({ state: "visible" });
+  await page.waitForTimeout(150); // (the route that is still on its way closes what is open)
   await page.click("#screen-td-home .td-guide-open");
   await page.locator(".td-overlay--guide").waitFor({ state: "visible" });
   try {

@@ -3357,9 +3357,11 @@ test("🪜 a whole Dice Run (§18 D, Dice Match's level two): his first game lig
     await page.locator("#screen-board-play").waitFor({ state: "visible" });
     await page.waitForFunction(() => !window.__BOARD.busy(), null, { timeout: 5000 });
     await page.waitForTimeout(400);
+    // (watched from before the tap: the glow is gone again in a moment)
+    await page.evaluate(() => { window.__glow = 0; const see = () => { window.__glow = Math.max(window.__glow, document.querySelectorAll(".bn-m3__dice .bn-m3d--win").length); }; new MutationObserver(see).observe(document.querySelector(".bn-m3__dice"), { subtree: true, childList: true, attributes: true, attributeFilter: ["class"] }); });
     await page.locator(".bn-m3__roll button.bn-m3roll").click();
-    await page.waitForFunction(() => document.querySelectorAll(".bn-m3__dice .bn-m3d--win").length === 3, null, { timeout: 5000 }).catch(() => {});
-    assert.equal(await page.locator(".bn-m3__dice .bn-m3d--win").count(), 3, "a run glows whole");
+    await page.waitForFunction(() => window.__glow === 3, null, { timeout: 5000 }).catch(() => {});
+    assert.equal(await page.evaluate(() => window.__glow), 3, "a run glows whole");
     assert.equal((await st()).seats[0].stars, 2, "a run is two stars");
   } finally { await slow(); }
 });

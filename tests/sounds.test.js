@@ -481,6 +481,7 @@ test("📖 Read & Zap: HE reads the word — the voice never says it first; it d
         await miss(); await p.clock.runFor(500); assert.ok(!has(await said(), word), "one miss: he looks again");
         await miss(); await p.clock.runFor(500); assert.ok(has(await said(), word), "two: the word is said");
       }
+      for (let k = 0; k < 12 && !(await p.evaluate((at) => !!document.querySelector(at + "[data-correct]"), at)); k++) await p.clock.runFor(200);
       await p.evaluate((at) => document.querySelector(at + "[data-correct]").click(), at);
       await p.clock.runFor(1050);
       assert.equal((await said())[0], word + "!", "right: now the voice says it");

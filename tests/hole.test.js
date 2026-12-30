@@ -65,6 +65,8 @@ async function openScene(id, opts) {
   await goLand(id);
   await page.waitForTimeout(400);
   await page.locator(`.hole-door[data-scene="${id}"]`).click();
+  // (a very slow machine takes the door's tap for the echo of the land's: then he taps again)
+  await page.locator("#screen-hole-play").waitFor({ state: "visible", timeout: 6000 }).catch(() => page.locator(`.hole-door[data-scene="${id}"]`).click());
   await page.locator("#screen-hole-play").waitFor({ state: "visible" });
   await page.waitForFunction((sid) => window.__HOLE.scene() === sid, id);
   await page.waitForTimeout(400);

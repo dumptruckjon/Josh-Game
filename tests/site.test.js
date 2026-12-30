@@ -5484,6 +5484,9 @@ test("on the live site a test window has no service worker unless its test asks 
   } finally { if (was === undefined) delete process.env.JOSH_BASE_URL; else process.env.JOSH_BASE_URL = was; }
   assert.deepEqual(got, [{ serviceWorkers: "block" }, { isMobile: true, serviceWorkers: "block" }, { serviceWorkers: "block" }, { serviceWorkers: "allow" }, { isMobile: true }],
     "blocked by default on the live site, allowed where a test asks, and untouched everywhere else (the local run plays with the worker on)");
+  // …and in the tests' Safari, which trips over a page its worker answers for
+  const saf = []; await H.withNavRetries({ browserType: () => ({ name: () => "webkit" }), newPage: async () => page, newContext: async (o) => { saf.push(o); return { newPage: async () => page }; } }).newContext({ isMobile: true });
+  assert.deepEqual(saf, [{ isMobile: true, serviceWorkers: "block" }]);
   const off = fs.readFileSync(path.join(__dirname, "offline.test.js"), "utf8");
   assert.match(off, /serviceWorkers: "allow"/, "one test must still let the live site's own worker run");
 });

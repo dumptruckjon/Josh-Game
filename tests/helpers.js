@@ -110,7 +110,7 @@ const NAV_ATTEMPTS = 3;
 // Only transport-level failures are retried. An assertion, a page error, a 404
 // or a timeout waiting for content is a REAL failure and must not be masked —
 // retrying those would turn this from a flake filter into a bug filter.
-const TRANSIENT = /TLS handshake|Connection reset|ECONNRESET|ECONNREFUSED|EPIPE|socket hang up|net::ERR_(CONNECTION|NETWORK|SOCKET|EMPTY_RESPONSE)/i;
+const TRANSIENT = /TLS handshake|Connection reset|ECONNRESET|ECONNREFUSED|EPIPE|socket hang up|net::ERR_(CONNECTION|NETWORK|SOCKET|EMPTY_RESPONSE)|WebKit encountered an internal error/i;
 
 // A navigation can SUCCEED and still leave the page half-built: `goto` resolves
 // on `load`, and a `<script defer>` whose fetch failed fires no error anybody is
@@ -318,7 +318,10 @@ function withNavRetries(browser) {
   // that is not ours, while the next page is asking it for its scripts. So on the live
   // site a window has no worker unless its test asks for one; offline.test.js proves the
   // live worker (every picture stored, a second visit opened by it) in a window of its own.
-  const asked = (o) => (process.env.JOSH_BASE_URL && !(o && "serviceWorkers" in o) ? { ...o, serviceWorkers: "block" } : o);
+  // In the tests' Safari too: opening a page again that a worker answers for ends, now and then, in
+  // "WebKit encountered an internal error" or in nothing at all (two practice runs of 2026-12-30).
+  const noWorker = () => process.env.JOSH_BASE_URL || (browser.browserType && browser.browserType().name() === "webkit");
+  const asked = (o) => (noWorker() && !(o && "serviceWorkers" in o) ? { ...o, serviceWorkers: "block" } : o);
   const newPage = browser.newPage.bind(browser);
   browser.newPage = async (o) => retryNavigation(await newPage(asked(o)));
   const newContext = browser.newContext.bind(browser);
