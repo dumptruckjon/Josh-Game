@@ -113,10 +113,12 @@
     card.setAttribute("aria-label", "The song card");
     card.style.setProperty("--beats", BEATS);
     want.forEach((row, r) => {
-      const who = el("span", "band-card__who");
-      who.appendChild(pic(api, r, false).el);
-      card.appendChild(who);
-      row.forEach((on) => card.appendChild(el("span", "band-card__dot" + (on ? " band-card__dot--on" : ""), "")));
+      // the song, small, just as it will look on his squares: who plays, and when it is quiet
+      row.forEach((on) => {
+        const dot = el("span", "band-card__dot" + (on ? " band-card__dot--on" : ""));
+        if (on) { const p = pic(api, r, false); p.show(r * 2 + 1); dot.appendChild(p.el); }
+        card.appendChild(dot);
+      });
     });
     const have = want.map((row) => row.map(() => false));
     const band = performers(api, rows);

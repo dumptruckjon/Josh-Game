@@ -43,6 +43,7 @@ test("🧸 the pictures that ship are exactly the ones the page knows, and each 
   assert.deepEqual(SOLID, ["sand", "cardback", "gntiles", "homeway", "prints", "landform", "orchard", "track"]);
   SOLID.push("td-road", ...ids.filter((i) => /^td-floor-/.test(i))); // the fort's floors and road (its own test, below, reads its tool)
   SOLID.push(...ids.filter((i) => /^gg-/.test(i))); // Gobble Hole's floors and materials (the same)
+  SOLID.push(...ids.filter((i) => /^sg-/.test(i))); // Seek & Find's grounds (seek-logic.test.js reads their tool)
   let total = 0;
   for (const id of ids) {
     const s = T.SHEETS[id], f = webp(path.join(DIR, id + ".webp"));
@@ -100,7 +101,7 @@ test("🧸 the page's table and the tool that draws the sheets agree, frame for 
   for (const k of keys("HEROES").concat(keys("PUPS"), keys("NUMS").map((n) => "num" + n), [...bud.matchAll(/^_reg\("(\w+)", \w+\)$/gm)].map((m) => m[1]))) add(k, 3); // (the star, 华丽's panda)
   for (const m of bud.matchAll(/^@A\.toy\((\d+), (\d+), (\d+), (\d+)\)\ndef t_(\w+)/gm)) seen[m[5]] = { w: +m[1], h: +m[2], n: +m[3], cols: +m[4] };
   // (the shelves' own pictures are put together by tools/tile-sheets.py; the next test is theirs)
-  const drawn = Object.fromEntries(Object.entries(T.SHEETS).filter(([id]) => !/^(tl|sk|td|gg)-/.test(id) && !T.THINGS[id] && id !== "th-small")); // …and so are the things he taps on, Seek & Find's (seek-logic.test.js) the fort's and Gobble Hole's ground (below)
+  const drawn = Object.fromEntries(Object.entries(T.SHEETS).filter(([id]) => !/^(tl|sk|sg|td|gg)-/.test(id) && !T.THINGS[id] && id !== "th-small")); // …and so are the things he taps on, Seek & Find's (seek-logic.test.js) the fort's and Gobble Hole's ground (below)
   // Gobble's face and wardrobe: as many as he has faces and things to wear, in that order
   const gob = read("tools/gob-art.py"), gs = /^@A\.toy\((\d+), (\d+), len\(FIRST\) \+ len\(LIST\) \+ len\(LAST\), (\d+)\)\ndef t_gobble/m.exec(gob);
   require("../scripts/hole-data.js"); require("../scripts/hole-logic.js");
@@ -166,7 +167,7 @@ test("🧸 every toy and place is used by a game, every one a game asks for exis
   }
   assert.deepEqual(Object.keys(places_).sort(), ["dens", "grow", "stories"], "fixture: the pictures named outright were found");
   for (const id in places_) assert.equal(places_[id].size, T.SHEETS[id].n, "every picture of " + id + " is shown by a game");
-  for (const id of Object.keys(T.SHEETS).filter((s) => !/^(tl|sk|td|gg)-/.test(s) && !T.THINGS[s] && s !== "th-small" && !places_[s])) assert.ok(new RegExp('"' + id + '(?:"|:" \\+ )').test(wear) || css.includes("url(\"../" + T.srcOf(id) + "?v=__BUILD__\")"), "no game uses the toy " + id);
+  for (const id of Object.keys(T.SHEETS).filter((s) => !/^(tl|sk|sg|td|gg)-/.test(s) && !T.THINGS[s] && s !== "th-small" && !places_[s])) assert.ok(new RegExp('"' + id + '(?:"|:" \\+ )').test(wear) || css.includes("url(\"../" + T.srcOf(id) + "?v=__BUILD__\")"), "no game uses the toy " + id);
   for (const id of T.PLACES) assert.ok(places.includes(id), "no game stands in the place " + id);
   const list = Object.keys(require("../scripts/pics.js")).filter((u) => /\/toys\//.test(u));
   assert.deepEqual(list.sort(), Object.keys(T.SHEETS).concat(T.PLACES, T.SPREADS).map((id) => T.srcOf(id)).sort(), "the phone stores every one");

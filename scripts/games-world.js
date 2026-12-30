@@ -121,7 +121,7 @@
         });
         const art = api.el("div", { class: "map__art", aria: { hidden: "true" } });
         art.innerHTML = raised(shape.svg, scene.box);
-        built.stage.classList.add("map__stage");
+        built.stage.classList.add("map__stage"); if (!cfg.items) built.stage.classList.add("map__stage--pins");
         // Its shape, for the tablet size (styles/main.css): a map that stays
         // 340px on an iPad is a phone picture in a ten-inch column.
         built.stage.style.setProperty("--map-r", String(scene.box.h / scene.box.w));

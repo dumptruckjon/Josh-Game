@@ -4994,6 +4994,69 @@ test("🃏 no card in any game is see-through, not when it is done and not when 
   assert.deepEqual(bad, {}, "the room shows through these");
 });
 
+test("🃏 nor in any level of New Worlds: a piece that will not fit, a beat that is quiet, a tool that must wait", async () => {
+  const bad = {}; let levels = 0;
+  await Promise.all([0, 1].map((k) => onNewPhone(async (page) => {
+    const L = (await page.evaluate(() => window.__TOWN.worlds().flatMap((w) => w.levels.map((l) => [w.id, l])))).filter((_, i) => i % 2 === k);
+    for (const [w, l] of L) {
+      const seen = await page.evaluate(async ([w, l, THIN]) => {
+        const nap = (t) => new Promise((r) => setTimeout(r, t)), thin = eval(THIN), all = new Set();
+        window.__TOWN.start(w, l, { seed: 5 }); await nap(120);
+        const s = document.querySelector("#screen-town-play"), st = s.querySelector(".town-stage");
+        for (let t = 0; t < 4; t++) {
+          thin(st, ".pop, .dig-mix").forEach((x) => all.add(x));
+          const e = s.querySelector('[data-correct="1"], [data-correct]'); if (!e) break;
+          e.click(); await nap(90);
+        }
+        return [...all];
+      }, [w, l, THIN]);
+      levels += 1; if (seen.length) bad[w + "/" + l] = seen;
+    }
+  })()));
+  assert.ok(levels >= 45, "fixture: every level was opened (" + levels + ")");
+  assert.deepEqual(bad, {}, "the room shows through these");
+});
+
+test("🎲 every die, and every bingo tile, is one piece of ivory: thick at the bottom, no drawn frame, and its dots big enough to count", onNewPhone(async (page) => {
+  const ivory = [];
+  for (const [box, q] of [["dicematch", ".bn-m3d"], ["dicerun", ".bn-m3d"], ["bingo", ".bn-bsq"], ["sums", ".bn-bsq"], ["shapes", ".bn-bsq"]]) {
+    await page.evaluate((b) => { location.hash = "#board-home"; window.__BOARD.reset({ introSeen: true }); window.__BOARD.start(b, "river", false, 7); }, box);
+    await page.waitForFunction((s) => document.querySelectorAll("#screen-board-play " + s).length >= 3, q);
+    await page.waitForTimeout(200);
+    const r = await page.evaluate((s) => [...document.querySelectorAll("#screen-board-play " + s)].map((e) => { const c = getComputedStyle(e), b = e.getBoundingClientRect(); return { bg: c.backgroundImage, border: parseFloat(c.borderTopWidth), edge: /0px 5px 0px 0px/.test(c.boxShadow), w: b.width, h: b.height, dot: Math.min(...[...e.querySelectorAll(".bn-dot")].filter((d) => d.getBoundingClientRect().width > 0).map((d) => d.getBoundingClientRect().width)) }; }), q);
+    for (const t of r) {
+      assert.ok(/gradient/.test(t.bg) && t.border === 0 && t.edge, box + ": a flat square with a frame drawn round it: " + JSON.stringify(t));
+      assert.ok(t.w >= 75 && t.h >= 75 && Math.abs(t.w - t.h) < 1, box + ": big enough for his finger, and square");
+      if (Number.isFinite(t.dot)) assert.ok(t.dot >= (q === ".bn-m3d" ? 12 : 6), box + ": a dot is " + t.dot + "px");
+      ivory.push(t.bg);
+    }
+  }
+  assert.equal(new Set(ivory).size, 1, "all cut from the same ivory");
+}));
+
+test("🗺️ every place on every map wears a round picture button he can see from across the room, clear of its neighbours, and still a big place to tap", onNewPhone(async (page) => {
+  const ids = await page.evaluate(() => window.JoshGames.filter((g) => g.map).map((g) => g.id));
+  assert.ok(ids.length >= 13, "fixture: " + ids.length + " maps");
+  let pins = 0, bare = 0;
+  for (const id of ids) {
+    await page.evaluate((x) => { location.hash = "#" + x; }, id);
+    await page.waitForFunction((x) => { const s = document.getElementById("screen-" + x); return s && !s.hidden && s.querySelectorAll(".scene__zone").length > 3; }, id);
+    const m = await page.evaluate((x) => [...document.querySelectorAll("#screen-" + x + " .scene__zone")].map((z) => {
+      const p = z.querySelector(".map__pin"), b = z.getBoundingClientRect(), r = p && p.getBoundingClientRect(), t = p && (p.querySelector(".thing") || p).getBoundingClientRect(), c = p && getComputedStyle(p);
+      return { say: z.getAttribute("aria-label"), tap: Math.min(b.width, b.height), pin: r && { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, round: c.borderRadius === "50%", solid: /gradient/.test(c.backgroundImage), pic: Math.max(t.width, t.height) } };
+    }), id);
+    for (const z of m) {
+      assert.ok(z.tap >= 75, id + ": " + z.say + " can be tapped");
+      if (!z.pin) { bare += 1; continue; }
+      pins += 1;
+      assert.ok(z.pin.round && z.pin.solid && Math.abs(z.pin.w - z.pin.h) < 1 && z.pin.w >= 74, id + ": " + z.say + " stands on a round button (" + JSON.stringify(z.pin) + ")");
+      assert.ok(z.pin.pic >= 50, id + ": the picture of " + z.say + " is only " + Math.round(z.pin.pic) + "px");
+      for (const o of m) if (o !== z && o.pin) assert.ok(Math.hypot(o.pin.x - z.pin.x, o.pin.y - z.pin.y) >= z.pin.w + 8, id + ": " + z.say + " runs into " + o.say);
+    }
+  }
+  assert.ok(pins > 60 && bare >= 6, "fixture: " + pins + " pins with a picture, " + bare + " without (Animal Safari: a picture there would be the answer)");
+}));
+
 test("🎲 Game Night: what is not his to tap just now is duller, never see-through, and what his friend picked is bright", onNewPhone(async (page) => {
   await page.evaluate(() => { location.hash = "#board-home"; });
   const boxes = await page.evaluate(() => window.BoardData.BOXES.map((b) => b.id)), kinds = new Set(); let with_ = 0;

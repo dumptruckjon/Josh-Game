@@ -73,7 +73,7 @@ def stone(p, r, c, seed, squash=.86, rot=0):
     for _ in range(15):
         v = Vector((q.gauss(0, 1), q.gauss(0, 1), q.gauss(0, 1))).normalized()
         ns.append((v, q.uniform(.74, .97)))
-    vs, fs = J._sphere(56)
+    vs, fs = J._sphere(168)                              # fine enough that an edge is a line, not a staircase
     out = []
     for x, y, z in vs:
         d = Vector((x, y, z))

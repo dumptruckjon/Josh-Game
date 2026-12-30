@@ -14,13 +14,13 @@
   "use strict";
   const KINDS = ["circle", "square", "triangle", "rectangle"];
   const PICS = [
-    { id: "house", art: "shp-house", name: "House", icon: "🏠", alive: "lights", cheer: "A house! The lights are on!",
+    { id: "house", art: "shp-house", room: "st-hill", name: "House", icon: "🏠", alive: "lights", cheer: "A house! The lights are on!",
       parts: [{ k: "square", x: 50, y: 92, w: 100, h: 92, fill: "#ffb703" }, { k: "triangle", x: 38, y: 24, w: 124, h: 70, fill: "#e63946" }, { k: "rectangle", x: 88, y: 130, w: 28, h: 54, fill: "#8b5a2b" }] },
-    { id: "car", art: "shp-car", name: "Car", icon: "🚗", alive: "drive", cheer: "A car! Vroom vroom!",
+    { id: "car", art: "shp-car", room: "st-autumn", name: "Car", icon: "🚗", alive: "drive", cheer: "A car! Vroom vroom!",
       parts: [{ k: "rectangle", x: 22, y: 92, w: 156, h: 52, fill: "#2f6fe0" }, { k: "square", x: 64, y: 50, w: 46, h: 44, fill: "#7fb3ff" }, { k: "circle", x: 38, y: 128, w: 44, h: 44, fill: "#2b2b3a" }, { k: "circle", x: 118, y: 128, w: 44, h: 44, fill: "#2b2b3a" }] },
-    { id: "rocket", art: "shp-rocket", name: "Rocket", icon: "🚀", alive: "launch", cheer: "Three, two, one, blast off!",
+    { id: "rocket", art: "shp-rocket", room: "st-space", name: "Rocket", icon: "🚀", alive: "launch", cheer: "Three, two, one, blast off!",
       parts: [{ k: "rectangle", x: 74, y: 60, w: 52, h: 100, fill: "#e9eef5" }, { k: "triangle", x: 74, y: 14, w: 52, h: 48, fill: "#e63946" }, { k: "circle", x: 86, y: 80, w: 28, h: 28, fill: "#5ec8ff" }, { k: "triangle", x: 46, y: 124, w: 30, h: 40, fill: "#e63946" }, { k: "triangle", x: 124, y: 124, w: 30, h: 40, fill: "#e63946" }] },
-    { id: "robot", art: "shp-robot", name: "Robot", icon: "🤖", alive: "wave", cheer: "Beep boop! Your robot says hello!",
+    { id: "robot", art: "shp-robot", room: "st-day", name: "Robot", icon: "🤖", alive: "wave", cheer: "Beep boop! Your robot says hello!",
       parts: [{ k: "rectangle", x: 66, y: 86, w: 68, h: 104, fill: "#9aa0a8" }, { k: "square", x: 70, y: 22, w: 60, h: 60, fill: "#c8ccd2" }, { k: "circle", x: 80, y: 36, w: 16, h: 16, fill: "#2b2b3a" }, { k: "circle", x: 104, y: 36, w: 16, h: 16, fill: "#2b2b3a" }, { k: "rectangle", x: 40, y: 92, w: 26, h: 56, fill: "#ffb703" }, { k: "rectangle", x: 134, y: 92, w: 26, h: 56, fill: "#ffb703" }] },
   ];
   // The tray for a part: its kind and two other kinds, in a seeded order.
@@ -76,6 +76,7 @@
       page.appendChild(b);
       return b;
     });
+    if (global.JoshToys) global.JoshToys.backdrop(pic.room, board); // where it stands; the page moves over it
     board.appendChild(page);
     const draw = (placed, now) => {
       let s = '<svg viewBox="0 0 200 200" aria-hidden="true" focusable="false">';

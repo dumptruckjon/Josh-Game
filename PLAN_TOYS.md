@@ -947,3 +947,23 @@ Part 53, animals answer:
 Beside it, two checks that were missing: every word on every New Worlds level (as it opens, half way, at the party), on
 Seek & Find's page and on POOPA's front page is read as painted, cards and buttons too; and every line those worlds can
 say was read through once more. Nothing was wrong with either.
+
+## Part 58: Seek & Find's worlds, and the last flat things (2026-12)
+
+- **Every place in Seek & Find is one long 3D landscape** (`sg-<place>`, `tools/seek-ground.py`): hills with a city behind them, a pond with
+  stones, reeds and lily pads, paths edged with pebbles, a road with a kerb and a crossing, a castle wall and its moat, a field in furrows,
+  ice with skate marks, craters, a starry camp. It is built from the page's own list of what is where (`ground` in `seek-data.js`), so what
+  swims is in the water and what drives is on the road, and moving something there and drawing the place again keeps them together.
+- What the tool leaves to the page: the furniture (pictures of its own, `sk-set`) and what hangs in the air (a string, light rays, bubbles).
+  The old drawing is there for the day a ground never comes, and is not seen while one is on its way.
+- **To add a place**: its entry in `KIT` in the tool and in `GROUNDS` (toys.js); draw it, `node tools/pic-stamp.js`. Tests name what is missing.
+- The farm's pond is the pigs' mud now: a sheep and a tree had always stood in the middle of the water, and in 3D it showed.
+- **Game Night**: every die and every bingo tile is cut from one piece of ivory (`--ivory` in main.css), and the roll button is a thick one.
+- **Maps**: a place's picture is a round button standing on the map, nearly twice as big. The place to tap is as big as it was.
+- **New Worlds**: the song card shows the song as it will look on his squares; what he builds in Shape Builder stands in a place of its own
+  (`JoshToys.backdrop`); Josh's Garden is a bed of soil in rows of ten, a sprout wherever the next flower will stand; the boulders have clean edges.
+- **Bugs found by looking at every frame, not only the first**: a butterfly, the digger, the bulldozer and an egg pushed the page a few pixels
+  sideways for a moment (`inside` in town-main.js holds a move on the screen); Marble Run's ramp and Little Kitchen's finished steps were
+  see-through; and on his very phone each battle of Fort Josh was 11px taller than the screen, so the field could slide under a thumb.
+- **New standing checks** (mobile.test.js): nothing that moves pushes the page sideways, in any game or level, on any frame; Fort Josh between
+  the island and the home bar, all forty battlefields; and a robot toddler that taps, double taps and scrolls about in all ten worlds.

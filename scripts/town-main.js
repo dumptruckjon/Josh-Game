@@ -307,6 +307,20 @@
     s.style.marginBottom = -Math.ceil(h * (1 - k)) + "px";
   }
 
+  // How far a thing stands from its home right now, and the furthest it may go
+  // sideways (dx, from home) with everything of it that shows still on the screen:
+  // it, its picture (a little wider than it is) and whatever hangs beside it.
+  const shiftOf = (el) => { const at = /matrix\(([^)]+)\)/.exec(global.getComputedStyle(el).transform); return at ? at[1].split(",").slice(4).map(Number) : [0, 0]; };
+  function inside(el, dx) {
+    const tx = shiftOf(el)[0], W = doc.documentElement.clientWidth;
+    let left = Infinity, right = -Infinity;
+    for (const e of [el, ...el.children, ...el.querySelectorAll(":scope > .tap > .pic")]) {
+      const q = e.getBoundingClientRect();
+      if (q.width) { left = Math.min(left, q.left - tx); right = Math.max(right, q.right - tx); }
+    }
+    return Math.max(Math.min(0, 4 - left), Math.min(Math.max(0, W - 4 - right), dx));
+  }
+
   function start(w, l) {
     clearLater();
     autoHint = !w.noAutoHint;
@@ -366,22 +380,19 @@
       },
       // Move a thing (a wrapper, never the button: .bump and .pop own the
       // button's transform) by dx/dy px; instant under reduced motion.
+      // Never past the side of the screen: that pushed the whole page sideways.
       move(el, dx, dy, ms) {
-        el.style.transition = reduce() ? "none" : "transform " + (ms || 500) + "ms ease-in-out";
+        if (dx) dx = inside(el, dx);
+        el.style.transition = reduce() ? "none" : "transform " + (ms == null ? 500 : ms) + "ms ease-in-out";
         el.style.transform = dx || dy ? "translate(" + Math.round(dx) + "px, " + Math.round(dy) + "px)" : "";
       },
       // The move() that puts a's centre on b's (to send a truck to a hole). It is
       // measured from a's HOME, wherever a is now, because that is what move()
       // counts from: the road roller, already out on the road, was sent back to
-      // the top of the screen instead of on to the next piece. And it never
-      // leaves the side of the screen, which would push the whole page sideways.
+      // the top of the screen instead of on to the next piece.
       gap(a, b) {
-        const s = b.getBoundingClientRect(), at = /matrix\(([^)]+)\)/.exec(global.getComputedStyle(a).transform);
-        const [tx, ty] = at ? at[1].split(",").slice(4).map(Number) : [0, 0];
-        const home = (e) => { const q = e.getBoundingClientRect(); return { left: q.left - tx, right: q.right - tx, top: q.top - ty, width: q.width, height: q.height }; };
-        const r = home(a), ink = home(a.querySelector(".pic") || a); // its picture is a little wider than it is
-        const W = doc.documentElement.clientWidth, dx = (s.left + s.width / 2) - (r.left + r.width / 2);
-        return { dx: Math.max(Math.min(0, 4 - ink.left), Math.min(Math.max(0, W - 4 - ink.right), dx)), dy: (s.top + s.height / 2) - (r.top + r.height / 2) };
+        const s = b.getBoundingClientRect(), r = a.getBoundingClientRect(), [tx, ty] = shiftOf(a);
+        return { dx: inside(a, (s.left + s.width / 2) - (r.left - tx + r.width / 2)), dy: (s.top + s.height / 2) - (r.top - ty + r.height / 2) };
       },
       // The level is finished: the board closes (nothing on it answers), the
       // ⭐ is recorded at once, and the party comes after a beat.

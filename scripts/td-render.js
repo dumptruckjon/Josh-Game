@@ -108,7 +108,10 @@
         if (cs && (cs.position === "absolute" || cs.position === "fixed")) continue;
         if (n.offsetHeight) below += n.offsetHeight + 8;
       }
-      const vh = Math.max(240, (global.innerHeight || 700) - chromeTop - 18 - below);
+      // …and the room the screen keeps at its foot (the phone's home bar)
+      const screenEl = parent && parent.parentElement;
+      const foot = screenEl && global.getComputedStyle ? parseFloat(global.getComputedStyle(screenEl).paddingBottom) || 0 : 0;
+      const vh = Math.max(240, (global.innerHeight || 700) - chromeTop - Math.max(18, foot) - below);
       rotated = (global.innerHeight || 700) > (global.innerWidth || 360);
       if (rotated) cell = Math.max(10, Math.min(Math.floor(vw / GRID.h), Math.floor(vh / GRID.w)));
       else cell = Math.max(10, Math.min(Math.floor(vw / GRID.w), Math.floor(vh / GRID.h)));

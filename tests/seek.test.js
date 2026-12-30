@@ -295,7 +295,7 @@ test("every place opens on its own ground, and every thing in it wears ITS pictu
   const bad = [];
   for (const id of places) {
     await page.evaluate((p) => window.__SEEK.start(p, { fresh: true }), id);
-    await page.waitForFunction((p) => { const c = document.documentElement.classList; return c.contains("covers-sk-" + p) && c.contains("covers-sk-set") && !document.querySelector(".seek-wait") && [...document.querySelectorAll(".seek-it .cover__new")].every((e) => getComputedStyle(e).display === "block"); }, id);
+    await page.waitForFunction((p) => { const c = document.documentElement.classList; return c.contains("covers-sk-" + p) && c.contains("covers-sg-" + p) && c.contains("covers-sk-set") && !document.querySelector(".seek-wait") && [...document.querySelectorAll(".seek-it .cover__new")].every((e) => getComputedStyle(e).display === "block"); }, id);
     const m = await page.evaluate(async (place) => {
       const T = window.JoshToys, P = window.SeekPics, L = window.SeekLogic, out = [], ink = {};
       const items = window.__SEEK.items();
@@ -343,15 +343,86 @@ test("every place opens on its own ground, and every thing in it wears ITS pictu
         const [px, py] = cs.backgroundPosition.split(" ").map(parseFloat);
         if (Math.abs(px / 100 * (P.SIZE[0] - at[2]) - at[0]) > 1.5 || Math.abs(py / 100 * (P.SIZE[1] - at[3]) - at[1]) > 1.5) out.push(name + ": shows another piece");
       });
-      return { out: [...new Set(out)], ground: !!document.querySelector(".seek-ground svg"), n: document.querySelectorAll(".seek-it").length, kinds: names.length, shape: box.height / box.width, want: L.placeOf(place).h / window.SeekData.W };
+      return { out: [...new Set(out)], ground: !!document.querySelector(".seek-ground--pic svg") && T.sheetOf(getComputedStyle(document.querySelector(".seek-ground > .cover > .cover__new")).backgroundImage) === "sg-" + place && ![...document.querySelectorAll(".seek-ground > svg > *")].some((e) => !e.dataset.air && getComputedStyle(e).display !== "none"), n: document.querySelectorAll(".seek-it").length, kinds: names.length, shape: box.height / box.width, want: L.placeOf(place).h / window.SeekData.W };
     }, id);
-    assert.ok(m.ground, id + ": the ground is drawn");
+    assert.ok(m.ground, id + ": it stands on its own picture, and the old drawing is gone");
     assert.ok(m.n > 50 && m.kinds > 8, id + ": a busy picture (" + m.n + " things, " + m.kinds + " kinds)");
     assert.ok(Math.abs(m.shape - m.want) < 0.01, id + ": the picture keeps its shape");
     bad.push(...m.out.map((o) => id + ": " + o));
   }
   assert.deepEqual(bad, []);
   assert.equal(pageErrors.length, 0, pageErrors.join(" | "));
+});
+
+test("🏞️ every ground picture has its water, paths, blankets and roads exactly where the page's list says: what floats is on water and what drives is on the road", async () => {
+  await freshPlace("park");
+  const bad = await page.evaluate(async () => {
+    const D = window.SeekData, T = window.JoshToys, out = []; let looked = 0;
+    for (const p of D.PLACES) {
+      const im = new Image(); await new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(new Error("no ground of " + p.id)); im.src = T.srcOf("sg-" + p.id); });
+      const cv = document.createElement("canvas"), c = cv.getContext("2d", { willReadFrequently: true }); cv.width = D.W; cv.height = p.h; c.drawImage(im, 0, 0, D.W, p.h);
+      const mean = (x, y, r = 7) => { const d = c.getImageData(Math.round(x - r), Math.round(y - r), r * 2, r * 2).data, m = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) m[k] += d[i + k]; return m.map((v) => v / (d.length / 4)); };
+      const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+      // the picture is a picture: many colours in it, not one flat one
+      const seen = new Set(); for (let i = 0; i < 400; i++) seen.add(mean((i * 137) % 520 + 10, (i * 911) % (p.h - 20) + 10, 1).map((v) => v >> 3).join()); if (seen.size < 40) out.push(p.id + ": only " + seen.size + " colours");
+      const covered = (x, y, me) => p.ground.some((g) => g !== me && ["bridge", "rug", "blanket", "road", "walk", "pond"].includes(g[0]) && (g[0] === "bridge" || g[0] === "blanket") && x > g[1] - 20 && x < g[1] + g[3] + 20 && y > g[2] - 20 && y < g[2] + g[4] + 20);
+      for (const g of p.ground) {
+        const [k, x, y, w, h] = g;
+        if (k === "pond") for (const [a, b] of [[0, 0], [0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]]) {
+          if (covered(x + a * w, y + b * h, g)) continue;
+          const m = mean(x + a * w, y + b * h, 12); looked += 1; if (!(m[2] > m[0] + 8)) out.push(p.id + ": no water in its pond at " + [a, b] + " (" + m.map(Math.round) + ")");
+        }
+        if (k === "water") for (const a of [0.2, 0.5, 0.8]) { if (covered(x + a * w, y + h / 2, g)) continue; const m = mean(x + a * w, y + h * 0.4, 12); looked += 1; if (!(m[2] > m[0] + 12)) out.push(p.id + ": no water at " + a + " (" + m.map(Math.round) + ")"); }
+        if (k === "blanket") { // its own colour is in it, squares of it
+          let best = 1e9; const want = rgb(g[5]); for (let i = 0; i < 40; i++) best = Math.min(best, far(mean(x + 8 + (i % 8) * (w - 16) / 7, y + 8 + Math.floor(i / 8) * (h - 16) / 4, 2), want)); looked += 1; if (best > 75) out.push(p.id + ": its blanket is another colour (" + Math.round(best) + " away)");
+        }
+        if (k === "road" || k === "rails") { looked += 1; const on = mean(30, x + y / 2, 8); if (Math.max(...[4, 9, 14, 20, 26].map((d) => far(on, mean(30, x - d, 3)))) < 14) /* its kerb, or what lies beyond it */ out.push(p.id + ": no " + k + " at " + x); }
+        if (k === "walk") { // a path is told from what is beside it, all along
+          const path = document.createElementNS("http://www.w3.org/2000/svg", "path"); path.setAttribute("d", x); const L = path.getTotalLength(); let told = 0, n = 0;
+          for (let i = 1; i < 12; i++) {
+            const a = path.getPointAtLength(L * i / 12), b = path.getPointAtLength(L * i / 12 + 2), t = Math.atan2(b.y - a.y, b.x - a.x), s = y / 2 + 24, side = [a.x - Math.sin(t) * s, a.y + Math.cos(t) * s];
+            if (a.x < 14 || a.x > 526 || side[0] < 10 || side[0] > 530 || covered(a.x, a.y, g) || covered(...side, g)) continue;
+            n += 1; const out = mean(...side, 8), kerb = [a.x - Math.sin(t) * y / 2, a.y + Math.cos(t) * y / 2]; if (Math.max(far(mean(a.x, a.y, 8), out), far(mean(...kerb, 5), out)) > 14) told += 1; /* (trodden snow: its edge of pebbles) */
+          }
+          looked += n; if (n < 3 || told < n * 0.8) out.push(p.id + ": its path is seen in " + told + " of " + n + " spots");
+        }
+      }
+    }
+    if (looked < 120) out.push("only " + looked + " spots were looked at");
+    return out;
+  });
+  assert.deepEqual(bad, []);
+});
+
+test("🏞️ the ground never flashes its old drawing: while its picture is on the way there is a calm empty place, then the picture alone; only one that is lost brings the drawing back", async () => {
+  const look = (pg) => pg.evaluate(() => {
+    const g = document.querySelector(".seek-ground"), svg = g.querySelector("svg"), pic = g.querySelector(".cover__new"), shown = (e) => { for (let q = e; q && q !== g.parentElement; q = q.parentElement) { const c = getComputedStyle(q); if (c.display === "none" || c.opacity === "0") return false; } return true; };
+    const parts = [...svg.children], n = (f) => parts.filter((e) => f(e) && shown(e)).length, r = pic.getBoundingClientRect(), b = g.getBoundingClientRect();
+    return { sky: getComputedStyle(document.querySelector(".seek-view")).backgroundColor, wait: !!document.querySelector(".seek-wait"), old: n((e) => !e.dataset.air && !e.dataset.set), air: n((e) => e.dataset.air), airAll: parts.filter((e) => e.dataset.air).length, pic: getComputedStyle(pic).display === "block" && window.JoshToys.sheetOf(getComputedStyle(pic).backgroundImage), whole: Math.abs(r.width - b.width) < 1 && Math.abs(r.height - b.height) < 1 && r.height > 1000 };
+  });
+  for (const lost of [false, true]) {
+    const ctx = await browser.newContext({ viewport: { width: 402, height: 874 }, serviceWorkers: "block" }), pg = await ctx.newPage();
+    let letGo; const held = new Promise((r) => { letGo = r; });
+    await pg.route(/toys\/sg-/, async (r) => { await held; if (lost) await r.abort(); else await r.continue(); });
+    await pg.goto(baseURL, { waitUntil: "load" });
+    if (lost) await pg.evaluate(() => { window.JoshToys.PATIENCE_MS = 1500; });
+    await pg.evaluate(() => { location.hash = "#seek-home"; });
+    await pg.locator("#screen-seek-home").waitFor({ state: "visible" });
+    await pg.evaluate(() => { location.hash = "#seek-play"; });
+    await pg.evaluate(() => window.__SEEK.start("park", { fresh: true }));
+    await pg.locator(".seek-ground svg").waitFor({ state: "attached" });
+    await pg.waitForTimeout(300);
+    const w = await look(pg);
+    assert.deepEqual([w.wait, w.old, w.pic], [true, 0, false], "while it is on its way, nothing old is seen");
+    letGo();
+    await pg.waitForFunction(() => !document.querySelector(".seek-wait"));
+    const o = await look(pg);
+    assert.ok(o.airAll >= 1, "fixture: the park has a fishing line");
+    if (lost) assert.ok(o.old > 5 && !o.pic, "a lost picture: the drawing plays instead (" + o.old + ")");
+    else assert.deepEqual([o.old, o.air, o.pic, o.whole], [0, o.airAll, "sg-park", true], "the picture alone, all of the place, and the fishing line still over it");
+    if (!lost) { const c = o.sky.match(/\d+/g).map(Number); assert.ok(c.length === 3 && c[2] > c[0] + 30, "behind a story's friend the sky goes on (" + o.sky + ")"); }
+    await ctx.close();
+  }
 });
 
 test("leaving the world stops it: no timer outlives the screen, and the page never scrolls behind the picture", async () => {

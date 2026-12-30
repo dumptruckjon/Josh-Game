@@ -412,6 +412,28 @@ test("the furniture: every bench, house and stall of the ground has a picture of
   for (const c of stalls) assert.ok(awnings.includes(c), "a stall's awning is " + c);
 });
 
+test("🏞️ the ground is ONE picture a place, built from the page's own list: as tall as the place, and every piece of a place is either drawn by the tool, a picture of its own, or hangs in the air", () => {
+  const S = require("../scripts/seek-scenery.js"), T = require("../scripts/toys.js"), py = fs.readFileSync(path.join(__dirname, "..", "tools", "seek-ground.py"), "utf8");
+  assert.deepEqual(Object.keys(T.SHEETS).filter((i) => /^sg-/.test(i)).sort(), D.PLACES.map((p) => "sg-" + p.id).sort(), "a ground for every place, and for nobody else");
+  for (const p of D.PLACES) assert.deepEqual([T.SHEETS["sg-" + p.id].w, T.SHEETS["sg-" + p.id].h], [D.W * 1.5, p.h * 1.5], p.id + ": a dot and a half to a unit, the whole place");
+  assert.equal(+/^U, EL, SCALE = 30, G\.EL, ([\d.]+)/m.exec(py)[1], 1.5);
+  assert.deepEqual([.../^KIT = \{([\s\S]*?)^\}/m.exec(py)[1].matchAll(/^    "(\w+)": dict\(/gm)].map((m) => m[1]).sort(), D.PLACES.map((p) => p.id).sort(), "the tool knows every place");
+  assert.ok(/seek-data\.js/.test(py), "…and reads what is where from the page's own list");
+  // what the tool leaves to the page is exactly what the page still draws over the picture
+  const left = /^SKIP = set\("([^"]+)"/m.exec(py)[1].split(" ");
+  assert.deepEqual([...left].sort(), S.PIECES.concat(S.AIR).sort(), "nothing is drawn twice, and nothing by nobody");
+  const drawn = /^HANDLE = .* in "([^"]+)"\.split/m.exec(py)[1].split(" ").concat([...py.matchAll(/^HANDLE\["(\w+)"\]/gm)].map((m) => m[1]));
+  for (const p of D.PLACES) {
+    assert.deepEqual(p.marks || [], [], p.id + ": a scattered mark would only be in the old drawing");
+    for (const g of p.ground) {
+      const svg = S.draw(g, L.rng(1)), by = left.includes(g[0]);
+      if (by) assert.ok(/^(<g data-(set|air)="[^"]*"[^>]*>[\s\S]*<\/g>)+$/.test(svg), p.id + ": the " + g[0] + " says it stands over the picture");
+      else assert.ok(!/data-(set|air)=/.test(svg), p.id + ": the " + g[0] + " is the ground itself, and steps aside");
+      if (!by && !["rect", "ellipse", "path", "glow"].includes(g[0])) assert.ok(drawn.includes(g[0]), p.id + ": the tool draws a " + g[0]);
+    }
+  }
+});
+
 test("the ground: one flat svg per picture — no ids, no filters, no gradients (nothing to collide with another svg on the page) — and every mark kind a place uses is drawn", () => {
   for (const p of D.PLACES) {
     const g = L.groundSvg(p.id, 5);

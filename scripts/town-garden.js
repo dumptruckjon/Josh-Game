@@ -37,11 +37,12 @@
   const FLOWERS = ["🌷", "🌻", "🌼", "🌸", "🌹", "🌺"];
   function banner() {
     const n = bloom();
-    const shown = Math.min(n, 30);
+    // rows of ten: his flowers, then a sprout wherever the next ones will stand
+    const shown = Math.min(n, 30), room = Math.min(30, Math.ceil((n + 1) / 10) * 10);
     let f = "";
-    for (let i = 0; i < shown; i++) f += FLOWERS[i % FLOWERS.length];
+    for (let i = 0; i < room; i++) f += i < shown ? "<span>" + FLOWERS[i % FLOWERS.length] + "</span>" : '<span class="gar-plot__next">🌱</span>';
     return '<div class="gar-plot" role="img" aria-label="Josh\'s garden has ' + n + (n === 1 ? " flower" : " flowers") + '">' +
-      (f || '<span class="gar-plot__empty">🌱</span>') + (n > 30 ? '<span class="gar-plot__more">+' + (n - 30) + "</span>" : "") + "</div>";
+      (global.JoshToys ? global.JoshToys.tiled("gg-patch", 0.5) : "") + f + (n > 30 ? '<span class="gar-plot__more">+' + (n - 30) + "</span>" : "") + "</div>";
   }
 
   // ---- 1. Plant Flowers -------------------------------------------------------------
@@ -272,6 +273,7 @@
       if (b.dataset.c !== now().c) { api.bump(b, "That flower is " + BLOOMS.find((x) => x.c === b.dataset.c).say + ". The butterfly is " + now().say + "!"); return; }
       busy = true;
       api.next([]);
+      dot.hidden = true; // off it goes: its thought has come true (and the bubble would hang past the screen's edge)
       const g = api.gap(fly, b);
       api.move(fly, g.dx, g.dy - 30, 600);
       api.later(() => {
@@ -285,6 +287,7 @@
         api.move(fly, 0, 0, 0);
         busy = false;
         if (k === order.length) { fly.hidden = true; api.later(() => api.done("Every butterfly found its flower!"), api.reduce() ? 0 : 400); return; }
+        dot.hidden = false;
         show();
         api.say("Here comes a " + now().say + " butterfly!");
       }, api.reduce() ? 0 : 620);

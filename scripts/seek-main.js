@@ -153,7 +153,7 @@
     let n = ids.length;
     screen.classList.add("seek-wait");
     global.setTimeout(done, T.PATIENCE_MS);
-    ids.forEach((id) => T.load("sk-" + id, () => { n -= 1; if (!n) done(); }));
+    ids.forEach((id) => T.load(id, () => { n -= 1; if (!n) done(); }));
   }
   // …on the sheet of the place he is in
   const here = (kind, name, cls) => thing(kind, name, cls, run.place.id);
@@ -499,7 +499,7 @@
     };
     save.last = place.id;
     titleEl.textContent = place.name;
-    awaitPics(play, [place.id, "set"].concat(run.items.some((it) => it.kind in P.FOLK) ? "folk" : [])); // (dinosaurs have no people)
+    awaitPics(play, ["sk-" + place.id, "sg-" + place.id, "sk-set"].concat(run.items.some((it) => it.kind in P.FOLK) ? "sk-folk" : [])); // (dinosaurs have no people)
     drawScene();
     drawTray();
     for (const i of found) if (run.items[i] && (run.items[i].role === "find" || run.items[i].role === "buddy")) mark(i, true);
@@ -520,12 +520,26 @@
 
   function drawScene() {
     scene.textContent = "";
+    view.style.backgroundColor = "";
     scene.style.paddingBottom = (run.H / D.W) * 100 + "%";
     scene.classList.toggle("seek-scene--dark", !!run.place.dark);
     const g = doc.createElement("div");
     g.className = "seek-ground";
     const svg = L.groundSvg(run.place.id, run.seed);
     g.innerHTML = svg;
+    // the ground as one picture, under what is drawn in the air over it (a string, bubbles);
+    // the rest of the drawing stands in only if it never comes (main.css)
+    const T = global.JoshToys, sg = "sg-" + run.place.id;
+    if (T && T.SHEETS[sg]) {
+      const { w, h } = T.SHEETS[sg];
+      g.insertAdjacentHTML("afterbegin", T.cutout(sg, [0, 0, w, h], [w, h], ""));
+      T.load(sg, (ok) => {
+        if (!ok) return;
+        g.classList.add("seek-ground--pic");
+        // a story picture starts below its friend's bubble: the sky goes on up behind it
+        if (g.isConnected) view.style.backgroundColor = skyTop(T.picture(sg));
+      });
+    }
     scene.appendChild(g);
     furnish(svg);
     const pct = (v, of) => (v / of) * 100 + "%";
@@ -558,6 +572,13 @@
       scene.appendChild(el);
       run.els[i] = el;
     });
+  }
+
+  // The colour along the top edge of a picture.
+  function skyTop(img) {
+    const cv = doc.createElement("canvas"); cv.width = cv.height = 1;
+    const c = cv.getContext("2d"); c.drawImage(img, 0, 0, img.naturalWidth, 6, 0, 0, 1, 1);
+    return "rgb(" + [...c.getImageData(0, 0, 1, 1).data].slice(0, 3).join(",") + ")";
   }
 
   // The furniture of the ground (a bench, a house, a stall) has pictures: each stands where
@@ -1004,7 +1025,7 @@
         doc.body.classList.add("seek-mode");
         doc.body.classList.remove("in-game");
         if (syncSave()) run = null;
-        awaitPics(album, ["album"]);
+        awaitPics(album, ["sk-album"]);
         paintAlbum();
         stand(album);
         album.hidden = false;

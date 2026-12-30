@@ -12,6 +12,9 @@
      re-declare it (box-shadow REPLACES, it does not add), so a literal here
      would be the same value written in two places that must agree. */
   --card-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+  /* a piece of ivory (a die, a bingo tile): lit from above, thick at the bottom */
+  --ivory: linear-gradient(150deg, #ffffff 30%, #e6ebf6);
+  --ivory-lift: inset 0 -4px 6px rgba(50, 65, 120, 0.22), inset 0 2px 2px #ffffff, 0 5px 0 #c3cbdd, 0 0 0 1.5px #8e97b0, 0 9px 12px rgba(40, 30, 10, 0.28);
   --well: inset 0 5px 9px rgba(100, 55, 10, 0.34), 0 2px 0 rgba(255, 255, 255, 0.5); /* a hole cut in a wooden tray */
   --tile-gloss: inset 0 5px 0 rgba(255, 255, 255, 0.38), inset 0 -7px 0 rgba(0, 0, 0, 0.16); /* a thick shiny tile */
 }
@@ -2064,7 +2067,9 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
 @keyframes pop { 0% { transform: var(--center, translate(0, 0)) scale(0.7); } 60% { transform: var(--center, translate(0, 0)) scale(1.08); } 100% { transform: var(--center, translate(0, 0)) scale(1); } }
 .pop { animation: pop 320ms ease-out; }
 
-@keyframes bump { 0%,100% { transform: var(--center, translate(0, 0)) translateX(0); } 25% { transform: var(--center, translate(0, 0)) translateX(-8px); } 75% { transform: var(--center, translate(0, 0)) translateX(8px); } }
+@keyframes bump { 0%,100% { transform: var(--center, translate(0, 0)) translateX(0); } 25% { transform: var(--center, translate(0, 0)) translateX(var(--bump-l, -8px)); } 75% { transform: var(--center, translate(0, 0)) translateX(var(--bump-r, 8px)); } }
+/* a picture that already reaches the edge of his screen shakes its head the other way, or the page slides with it */
+.dig-thing, .gar-bed { --bump-l: -13px; --bump-r: 1px; }
 .bump { animation: bump 300ms ease-in-out; }
 
 @keyframes chomp { 0%,100% { transform: var(--center, translate(0, 0)) scale(1); } 50% { transform: var(--center, translate(0, 0)) scale(1.18) rotate(-4deg); } }
@@ -2901,13 +2906,16 @@ body.hl-mode .brand { color: #ffe9b0; }
 
 /* Hatch the Egg — one giant egg that wobbles, cracks, then hatches a baby. */
 .egg { display: block; margin: 0 auto; padding: 0; width: min(96vw, 420px, 52vh); max-width: 100%; min-height: 180px; border: none; background: transparent; font-size: 8rem; line-height: 1; }
-.egg--wobble { animation: eggWobble 400ms ease-in-out; }
+/* the picture rocks INSIDE the button, whose edges are empty: the button itself
+   rocking swept its corners past the side of the screen */
+.egg--wobble { overflow: hidden; }
+.egg--wobble > * { animation: eggWobble 400ms ease-in-out; }
 .egg--hatched { animation: pop 400ms ease-out; }
 @keyframes eggWobble { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
 
 @media (prefers-reduced-motion: reduce) {
   .match__card--gone { transition: none !important; }
-  .egg--wobble, .egg--hatched { animation: none !important; }
+  .egg--wobble > *, .egg--hatched { animation: none !important; }
   .held { transform: none !important; }
 }
 
@@ -4518,11 +4526,12 @@ button.bn-snowman { cursor: pointer; }
 .bn-bingo__face { display: block; width: 40px; height: 40px; }
 .bn-bingo__grid {
   display: grid; grid-template-columns: repeat(3, var(--bingo, 80px)); grid-auto-rows: var(--bingo, 80px);
-  gap: 16px; padding: 8px; border: 6px solid #0369a1; border-radius: 22px; background: #e0f2fe;   /* the owner's colour, set inline */
+  gap: 16px; padding: 8px; border: 6px solid #0369a1; border-radius: 26px; background: #cfe3f4;   /* the owner's colour, set inline */
+  box-shadow: inset 0 5px 10px rgba(20, 40, 80, 0.28), 0 10px 14px rgba(40, 30, 10, 0.3);
 }
 .bn-bsq {
   position: relative; width: var(--bingo, 80px); height: var(--bingo, 80px); min-height: 75px;
-  border: 4px solid #0c4a6e; border-radius: 16px; background: #ffffff; box-shadow: var(--card-shadow);
+  border: 0; border-radius: 20%; background: var(--ivory); box-shadow: var(--ivory-lift);
   display: grid; grid-template-columns: minmax(0, 100%); grid-template-rows: 55% 34%;
   align-content: center; justify-items: center; row-gap: 2%; padding: 0; font: inherit; color: #0c1f33; box-sizing: border-box;
 }
@@ -4541,8 +4550,8 @@ button.bn-bsq { cursor: pointer; }
 }
 .bn-bsq__chip > * { width: 86%; height: 86%; }
 @keyframes bnBingoChip { from { transform: translate(-50%, -50%) scale(1.5); opacity: 0; } }
-.bn-bsq--line { box-shadow: 0 0 0 6px #ffd24d, 0 0 0 10px #7a5200, var(--card-shadow); }
-.bn-bsq--hint { box-shadow: 0 0 0 5px #16a34a, 0 0 0 9px #0b4f24, var(--card-shadow); }
+.bn-bsq--line { box-shadow: 0 0 0 6px #ffd24d, 0 0 0 10px #7a5200, var(--ivory-lift); }
+.bn-bsq--hint { box-shadow: 0 0 0 5px #16a34a, 0 0 0 9px #0b4f24, var(--ivory-lift); }
 /* 🌈 Colour Match: the pile's top card beside the deck, over the hand. A
    card is white with a border in its colour and that many of its colour's
    shape (three red hearts), its number in the corner. */
@@ -4635,16 +4644,16 @@ button.bn-ask { cursor: pointer; }
 .bn-m3__dice { display: grid; grid-template-columns: repeat(3, var(--m3-die, 100px)); column-gap: 16px; }
 .bn-m3d {
   position: relative; width: var(--m3-die, 100px); height: var(--m3-die, 100px); min-height: 75px;
-  border: 4px solid #7f1d1d; border-radius: 22%; background: #ffffff; box-shadow: var(--card-shadow);
+  border: 0; border-radius: 24%; background: var(--ivory); box-shadow: var(--ivory-lift);
   display: grid; grid-template-columns: minmax(0, 100%); grid-template-rows: minmax(0, 100%); place-items: center;
   padding: 0; font: inherit; color: inherit;
 }
 button.bn-m3d { cursor: pointer; }
 .bn-m3d .bn-die { display: grid; width: 82%; height: 82%; padding: 9%; gap: 6%; box-shadow: none; background: none; }
 .bn-m3d .bn-die__cue { font-size: calc(var(--m3-die, 100px) * 0.48); }
-.bn-m3d--held { box-shadow: 0 0 0 6px #ffd24d, 0 0 0 10px #7a5200, var(--card-shadow); transform: translateY(-6px); }
-.bn-m3d--win { background: #fff3b0; border-color: #a16207; box-shadow: 0 0 0 6px #16a34a, 0 0 0 10px #0b4f24, var(--card-shadow); }
-.bn-m3d--hint { box-shadow: 0 0 0 5px #16a34a, 0 0 0 9px #0b4f24, var(--card-shadow); }
+.bn-m3d--held { box-shadow: 0 0 0 6px #ffd24d, 0 0 0 10px #7a5200, var(--ivory-lift); transform: translateY(-6px); }
+.bn-m3d--win { background: #fff3b0; box-shadow: 0 0 0 6px #16a34a, 0 0 0 10px #0b4f24, var(--ivory-lift); }
+.bn-m3d--hint { box-shadow: 0 0 0 5px #16a34a, 0 0 0 9px #0b4f24, var(--ivory-lift); }
 .bn-m3d--go .bn-die { animation: bnM3Go 0.35s linear infinite; }
 @keyframes bnM3Go { 50% { transform: rotate(18deg) scale(0.9); } }
 .bn-m3d__keep {
@@ -4653,13 +4662,14 @@ button.bn-m3d { cursor: pointer; }
 }
 .bn-m3__roll { width: 100%; height: var(--m3-roll, 96px); display: grid; grid-template-columns: minmax(0, 100%); }
 .bn-m3roll {
-  min-height: 75px; height: 100%; border: 4px solid #7f1d1d; border-radius: 22px;
-  background: #b91c1c; color: #ffffff; box-shadow: var(--card-shadow);
+  min-height: 75px; height: calc(100% - 7px); border: 0; border-radius: 24px;
+  background: linear-gradient(#dc2f2f, #b91c1c); color: #ffffff; box-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.45), 0 7px 0 #7f1d1d, 0 14px 16px rgba(40, 20, 10, 0.3);
   display: grid; grid-template-columns: auto auto; column-gap: 14px; place-content: center; align-items: center;
   padding: 4px 12px; font: inherit; line-height: 1;
 }
 button.bn-m3roll { cursor: pointer; }
-.bn-m3roll__pic { font-size: 2.6rem; }
+button.bn-m3roll:active { transform: translateY(5px); box-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.45), 0 2px 0 #7f1d1d, 0 6px 8px rgba(40, 20, 10, 0.3); }
+.bn-m3roll__pic { font-size: 4rem; }
 .bn-m3roll__left { font-size: 1.6rem; letter-spacing: 0.15em; color: #ffd24d; }
 /* 🁢 Dot Dominoes: the ends row (two big ends, the line between them) over
    the mover's hand of upright tiles */
@@ -4752,7 +4762,7 @@ button.bn-domt { cursor: pointer; }
 .bn-doors[data-short="1"] .bn-doors__grid { border-bottom-width: 0; }
 .bn-doors__other { display: grid; grid-auto-flow: column; grid-auto-columns: auto; column-gap: 8px; align-items: center; height: 40px; }
 .bn-doors__face { display: block; width: 40px; height: 40px; }
-.bn-goal__die { display: block; width: 40px; height: 40px; padding: 4px; border: 3px solid #2b2b3a; border-radius: 10px; background: #ffffff; }
+.bn-goal__die { display: block; width: 40px; height: 40px; padding: 6px; border-radius: 11px; background: var(--ivory); box-shadow: inset 0 2px 2px #ffffff, 0 3px 0 #c3cbdd, 0 0 0 1.5px #8e97b0, 0 6px 8px rgba(40, 30, 10, 0.25); }
 .bn-goal__n { font-size: 1.9rem; font-weight: 900; color: #3b1d02; line-height: 1; }
 .bn-goal__op { font-size: 1.5rem; font-weight: 900; color: #3b1d02; line-height: 1; }
 .bn-goal__q { display: grid; place-items: center; width: 40px; height: 40px; border: 3px dashed #7a5200; border-radius: 10px; font-size: 1.5rem; font-weight: 900; color: #3b1d02; }
@@ -4871,8 +4881,8 @@ button.bn-pickd { cursor: pointer; }
   height: 64px;
   padding: 9px;
   border-radius: 15px;
-  background: linear-gradient(150deg, #ffffff 30%, #e6ebf6);
-  box-shadow: inset 0 -4px 6px rgba(50, 65, 120, 0.22), inset 0 2px 2px #ffffff, 0 5px 0 #c3cbdd, 0 0 0 1.5px #8e97b0, 0 9px 12px rgba(40, 30, 10, 0.28);
+  background: var(--ivory);
+  box-shadow: var(--ivory-lift);
 }
 .bn-dot { display: block; border-radius: 50%; background: radial-gradient(circle at 50% 75%, #474a78, #1d1d3b 60%); }
 .bn-dot--none { background: none; }
@@ -5300,7 +5310,7 @@ button.bn-pickd { cursor: pointer; }
 .sdice__face { position: absolute; left: 24%; top: 25%; width: 50%; height: 50%; display: flex; align-items: center; justify-content: center; font-size: clamp(2.2rem, 12.5vw, 4.4rem); line-height: 1; }
 .sdice__label { margin-top: 6px; font-size: 0.95rem; font-weight: 800; color: #3d4a5c; text-transform: uppercase; letter-spacing: 0.04em; }
 .sdice__die--roll { animation: sdiceRoll 420ms ease-out; }
-@keyframes sdiceRoll { 0% { transform: rotate(-10deg) scale(0.9); } 60% { transform: rotate(6deg) scale(1.04); } 100% { transform: none; } }
+@keyframes sdiceRoll { 0% { transform: rotate(-10deg) scale(0.9); } 60% { transform: rotate(6deg) scale(1.01); } 100% { transform: none; } }
 .sdice__btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; width: 100%; max-width: 520px; margin: 0 auto; }
 .sdice__btns .btn-big { min-width: 0; width: 100%; padding: 0 8px; white-space: nowrap; font-size: clamp(1.15rem, 5.4vw, 1.5rem); }
 .sdice__roll { order: 1; }
@@ -5325,14 +5335,21 @@ button.bn-pickd { cursor: pointer; }
 .map__stage { width: min(370px, calc(100vw - 32px)) !important; max-width: 100% !important; height: max(var(--map-h, 360px), calc(min(370px, 100vw - 32px) * var(--map-r, 1.06))) !important; border-radius: 24px; overflow: hidden; box-shadow: var(--card-shadow, 0 6px 16px rgba(30,40,80,0.16)); }
 .map__art { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
 .map__art svg { display: block; width: 100%; height: 100%; }
-.map__stage .scene__zone { background: rgba(255,255,255,0.22); border: 3px solid rgba(255,255,255,0.95); }
+.map__stage .scene__zone { border-radius: 50%; background: rgba(255,255,255,0.3); border: 3px solid rgba(255,255,255,0.95); }
 .map__stage .scene__zone--found { background: #eafbe8; border-color: #2c7a3f; box-shadow: 0 0 0 3px #2c7a3f; }
 /* On a tall phone (the iPhone 17 Pro) the pins sit 130px apart, so they grow
    78 -> 96px and keep 34px between them; a smaller phone keeps 78. */
 @media (orientation: portrait) and (min-height: 800px) and (max-width: 599px) {
   .map__stage .scene__zone { width: 96px; height: 96px; font-size: 2.6rem; }
 }
-.map__pin { font-size: 2.3rem; line-height: 1; pointer-events: none; }
+/* A place's picture is a round button standing on the map; the place he can tap round it
+   is bigger, and unseen. (Animal Safari has no pictures, so there the places are drawn.) */
+.map__stage--pins .scene__zone, .map__stage--pins .scene__zone--found { background: none; border-color: transparent; box-shadow: none; }
+.map__pin { display: grid; place-items: center; width: 66px; height: 66px; border-radius: 50%; background: linear-gradient(#ffffff, #eef3fb); box-shadow: 0 5px 0 #a9b9d0, 0 9px 10px rgba(20, 40, 80, 0.32); font-size: 2.75rem; line-height: 1; pointer-events: none; }
+.scene__zone--found > .map__pin { background: #eafbe8; box-shadow: 0 0 0 5px #2c7a3f, 0 9px 10px rgba(20, 40, 80, 0.32); }
+@media (orientation: portrait) and (min-height: 800px) and (max-width: 599px) {
+  .map__pin { width: 78px; height: 78px; font-size: 3.35rem; }
+}
 /* Animal Safari's question picture, big above the map — only where there is
    room (a tall screen); a short phone keeps it in the prompt strip, so the map
    never pushes off the screen. */
@@ -5465,7 +5482,12 @@ body.in-game .screen.seek-play { flex: 1 1 auto; display: flex; flex-direction: 
 /* a thing: its square off a sheet (JoshToys.cutout), and the emoji it is until that comes */
 .seek-pic > .cover:not(.cover--fill) { width: 100%; height: 100%; }
 .seek-pic .cover__old > svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.seek-wait .seek-pic .cover__old, .seek-wait .seek-ground [data-set] { opacity: 0; }
+.seek-wait .seek-pic .cover__old, .seek-wait .seek-ground > svg { opacity: 0; }
+/* the ground, one long picture; its old drawing steps aside for it, all but what hangs in
+   the air (a string, light rays, bubbles) and the furniture, which has a rule of its own */
+.seek-ground > .cover { position: absolute; left: 0; top: 0; width: 100%; height: 100%; padding-top: 0 !important; }
+.seek-ground > .cover::after { display: none; }
+.seek-ground--pic > svg > :not([data-air]):not([data-set]) { display: none; }
 /* the furniture of the ground: a picture each, where its drawing stands */
 .seek-set { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
 .seek-set__it { position: absolute; }
@@ -6280,7 +6302,10 @@ body.in-game .screen.town-play { flex: 1 1 auto; display: flex; flex-direction: 
 .dig-side { min-height: 80px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: end; font-size: 2rem; }
 .dig-road { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .dig-seg { position: relative; min-height: 96px; padding: 0; border: none; border-radius: 18px; background: none; font-size: 3rem; line-height: 1; }
-.dig-seg .pic { width: 117%; margin: -5% -8.5%; } /* no wider than the page's own margin: 124% ran 5px off the screen */
+/* a "yes!" grows from the side of the screen inward, so nothing it holds is pushed past the edge */
+.dig-seg:nth-child(odd), .dig-digger .dig-thing, .dig-machine .dig-thing { transform-origin: 0 50%; }
+.dig-seg:nth-child(even), .dig-truck .dig-thing, .dig-mixer .dig-thing { transform-origin: 100% 50%; }
+.dig-seg .pic { width: 116%; margin: -5% -8%; } /* no wider than the page's own margin: 124% ran 5px off the screen */
 .dig-seg__num { display: none; position: absolute; left: 6px; top: 2px; font-size: 1.6rem; font-weight: 900; color: #1d1d2b; background: #ffe38a; border-radius: 50%; width: 40px; height: 40px; line-height: 40px; text-align: center; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); }
 .dig-road--numbers .dig-seg__num { display: block; }
 .dig-car { position: absolute; left: 0; top: 0; width: 132px; font-size: 2.4rem; z-index: 4; animation: digCar 2.4s ease-in-out forwards; }
@@ -6333,7 +6358,8 @@ body.in-game .screen.town-play { flex: 1 1 auto; display: flex; flex-direction: 
 .kit-step__n { font-size: 1.15rem; font-weight: 900; color: #2b2b3a; }
 .kit-step__tick { display: none; position: absolute; right: 2px; top: 0; font-size: 1.1rem; font-weight: 900; color: #1f6b34; }
 .kit-step--now { box-shadow: 0 0 0 4px #b85500; } /* dark orange: 3:1 against the card, so the step he is on is SEEN */
-.kit-step--done { opacity: 0.55; }
+.kit-step--done { background: #e4ddd2; } /* used: the card stays solid, what is on it steps back */
+.kit-step--done .pic, .kit-step--done .kit-step__n { opacity: 0.5; }
 .kit-step--done .kit-step__tick { display: block; }
 .kit-bench { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: center; }
 /* The dish: a bowl, a pan, a pizza or a board, and what he has put in it so far
@@ -6444,9 +6470,12 @@ body.in-game .screen.town-play { flex: 1 1 auto; display: flex; flex-direction: 
 
 /* ---------- 🌱 Josh's Garden (town-garden.js) ---------- */
 .town-banner { margin: 0 0 16px; }
-.gar-plot { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 2px; min-height: 52px; padding: 10px; border-radius: 18px; background: linear-gradient(180deg, #a5d98a, #6fb85a); font-size: 1.5rem; line-height: 1.25; text-align: center; }
-.gar-plot__empty { grid-column: 1 / -1; font-size: 2rem; }
-.gar-plot__more { grid-column: 1 / -1; font-size: 1.1rem; font-weight: 900; color: #1d3d12; }
+.gar-plot { position: relative; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 2px; min-height: 52px; padding: 8px 6px; border: 6px solid #c98f52; border-radius: 18px; background: #8a5a30; box-shadow: inset 0 4px 8px rgba(40, 20, 5, 0.5), 0 5px 0 #8f5f2e, 0 10px 14px rgba(40, 30, 10, 0.25); font-size: 1.6rem; line-height: 1.25; text-align: center; }
+.gar-plot > .cover { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 12px; overflow: hidden; }
+.gar-plot > .cover::after { display: none; }
+.gar-plot > span:not(.cover) { position: relative; }
+.gar-plot__next { font-size: 1.05rem; line-height: 1.9; }
+.gar-plot__more { grid-column: 1 / -1; font-size: 1.1rem; font-weight: 900; color: #ffffff; }
 .gar-scene { display: grid; grid-template-columns: minmax(0, 100%); gap: 16px; }
 .gar-beds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .gar-bed { min-height: 100px; padding: 0; border: none; border-radius: 18px; background: none; font-size: 3rem; line-height: 1; }
@@ -6482,9 +6511,8 @@ body.in-game .screen.town-play { flex: 1 1 auto; display: flex; flex-direction: 
 
 /* ---------- 🧩 Shape Builder (town-shapes.js) ---------- */
 .shp-scene { display: grid; grid-template-columns: minmax(0, 100%); gap: 16px; }
-.shp-board { position: relative; justify-self: center; width: min(100%, 360px, 46vh); overflow: hidden; border: 5px solid #ffffff; border-radius: 24px; background: linear-gradient(#cdeaff, #eaf6ff 68%, #a5dc86 68%, #8fcf70); box-shadow: 0 8px 18px rgba(0, 0, 0, 0.16); } /* the picture moves INSIDE its page: a car driving the whole board pushed a 320px phone sideways */
-.shp-board--rocket { background: linear-gradient(#b9c6ff, #dfe6ff 60%, #fbe9ff); }
-.shp-board--robot { background: linear-gradient(#ffe9c9, #fff6e6 80%, #f2c48c 80%, #e9b375); }
+.shp-board { position: relative; justify-self: center; width: min(100%, 360px, 46vh); overflow: hidden; border: 7px solid #ffffff; border-radius: 26px; background: #dcecfb; box-shadow: 0 6px 0 #c6ccdb, 0 14px 18px rgba(0, 0, 0, 0.2); } /* the picture moves INSIDE its page: a car driving the whole board pushed a 320px phone sideways */
+.backdrop { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .shp-page { position: relative; }
 .shp-lines { position: relative; z-index: 1; } /* a door still to come is drawn ON the wall it goes in, not behind it */
 .shp-page svg { display: block; width: 100%; height: auto; }
@@ -6514,19 +6542,18 @@ body.in-game .screen.town-play { flex: 1 1 auto; display: flex; flex-direction: 
 
 /* ---------- 🎸 Band Room (town-band.js) ---------- */
 .band-scene { display: grid; grid-template-columns: minmax(0, 100%); gap: 16px; }
-.band-card { display: grid; grid-template-columns: 40px repeat(var(--beats), minmax(0, 1fr)); gap: 8px; align-items: center; padding: 10px; border-radius: 18px; background: #ffffff; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12); }
-.band-card__who { font-size: 1.8rem; line-height: 1; }
-.band-card__who .pic { width: 52px; margin: -4px -6px -8px; }
-.band-card__dot { height: 28px; border-radius: 8px; border: 3px solid #8a8a96; }
-.band-card__dot--on { background: #6a4bd6; border-color: #4a30a8; }
+.band-card { display: grid; grid-template-columns: repeat(var(--beats), minmax(0, 1fr)); gap: 8px; align-items: center; width: 74%; justify-self: center; padding: 10px; border: 5px solid #ffffff; border-radius: 20px; background: #fff1c9; box-shadow: 0 6px 0 #c99b3f, 0 12px 16px rgba(0, 0, 0, 0.22); }
+.band-card__dot { height: 44px; border-radius: 12px; background: #ffffff; border: 3px solid #8a8a96; box-shadow: inset 0 3px 5px rgba(30, 30, 60, 0.3); overflow: hidden; }
+.band-card__dot--on { background: #6a4bd6; border-color: #4a30a8; box-shadow: inset 0 2px 1px rgba(255, 255, 255, 0.5); }
+.band-card__dot .pic { width: 46px; margin: -3px auto 0; }
 .band-grid { display: grid; grid-template-columns: repeat(var(--beats), minmax(0, 1fr)); gap: 16px; }
-.band-cell { min-height: 80px; padding: 0; overflow: hidden; border: 3px solid #8a8a96; border-radius: 16px; background: #ffffff; font-size: 2.2rem; line-height: 1; }
+.band-cell { min-height: 80px; padding: 0; overflow: hidden; border: 3px solid #8a8a96; border-radius: 16px; background: #ffffff; box-shadow: 0 5px 0 #6d6d7c, 0 10px 12px rgba(0, 0, 0, 0.2); font-size: 2.2rem; line-height: 1; }
 .band-cell__pic { display: block; width: 78px; margin: 0 auto -6px; opacity: 0.4; }
 /* the band, up on the stage: one big frog, or two or three side by side */
 .band-show { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 150px)); justify-content: center; gap: 4px; }
 .band-star { display: block; font-size: 3.4rem; line-height: 1; }
 .band-cell--on .band-cell__pic { opacity: 1; }
-.band-cell--on { background: #6a4bd6; border-color: #4a30a8; } /* dark enough that ON reads without its hue (3:1 against the white OFF) */
+.band-cell--on { background: #6a4bd6; border-color: #4a30a8; box-shadow: 0 5px 0 #33207a, 0 10px 12px rgba(0, 0, 0, 0.2); } /* dark enough that ON reads without its hue (3:1 against the white OFF) */
 .band-cell--now { box-shadow: 0 0 0 4px #ffffff, 0 0 0 8px #b85500; }
 .band-play, .band-again { justify-self: center; }
 .band-stagerow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
@@ -6567,7 +6594,8 @@ body.in-game .screen.town-play { flex: 1 1 auto; display: flex; flex-direction: 
 .mrb-tray { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .mrb-piece { min-height: clamp(90px, 13vh, 120px); padding: 8px; border: none; border-radius: 20px; background: #fffdf6; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.14); }
 .mrb-piece .pic, .mrb-piece svg { display: block; width: 100%; max-width: 100px; height: auto; margin: 0 auto; }
-.mrb-piece--off { opacity: 0.3; }
+.mrb-piece--off { background: #dcd8cf; box-shadow: none; } /* solid, with only the ramp on it faded: there is a room behind it */
+.mrb-piece--off > * { opacity: 0.35; }
 /* a short screen (a phone on its side): the whole run and its ▶ on one screen */
 @media (max-height: 520px) {
   .mrb-scene { display: grid; gap: 10px; }

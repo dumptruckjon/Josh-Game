@@ -484,6 +484,10 @@
   // …and the airport's long front, which is three pictures side by side
   const thirds = ([x, y, w, h], svg) => [0, 1, 2].map((i) => model("terminal", x + (w / 3) * (i + 0.5), y + h + 2, w / 3, h + 12, i < 2 ? "" : svg)).join("");
 
+  // Drawn over the picture of the ground (tools/seek-ground.py), because it hangs in the air:
+  // everything else without a picture of its own IS the ground, and steps aside for it.
+  const AIR = ["string", "rays", "bubbles"];
+
   // The old flat shapes still work (rect, ellipse, path), so a place can mix.
   function draw(g, r) {
     const k = g[0], a = g.slice(1);
@@ -492,10 +496,10 @@
     if (k === "path") return stroke(a[0], a[1], a[2]);
     if (!P[k]) return "";
     const svg = P[k](a, r), at = SET[k] && SET[k](...a);
-    return at ? model(...at, svg) : k === "building" ? thirds(a, svg) : svg;
+    return at ? model(...at, svg) : k === "building" ? thirds(a, svg) : AIR.indexOf(k) >= 0 ? '<g data-air="' + k + '">' + svg + "</g>" : svg;
   }
 
-  const SeekScenery = { draw, kinds: Object.keys(P).concat(["rect", "ellipse", "path"]) };
+  const SeekScenery = { draw, AIR, PIECES: Object.keys(SET).concat(["rocks", "seaweed", "kelp", "fence"]), kinds: Object.keys(P).concat(["rect", "ellipse", "path"]) };
   if (typeof module !== "undefined" && module.exports) module.exports = SeekScenery;
   global.SeekScenery = SeekScenery;
 })(typeof window !== "undefined" ? window : globalThis);

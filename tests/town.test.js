@@ -762,6 +762,20 @@ test("🌱 Josh's Garden: the garden GROWS with everything he finishes, a flower
   assert.ok(g, "the garden's home shows his garden above the jobs");
   assert.equal(g.label, "Josh's garden has 2 flowers", "two of his games beaten (her world's, and a stale id, never count)");
   assert.equal(g.flowers, 2, "and it draws two flowers");
+  // a real bed: his flowers first, a sprout in every place the next will stand, whole rows of ten, on real soil
+  for (const [n, row] of [[0, 10], [2, 10], [10, 20], [13, 20], [30, 30]]) {
+    const bed = await page.evaluate((k) => {
+      window.__TOWN.reset(); for (const x of Object.keys(localStorage)) if (x.indexOf("josh-won-") === 0) localStorage.removeItem(x);
+      window.JoshGames.filter((d) => !d.hl).slice(0, k).forEach((d) => window.JoshProgress.markWon(d.id));
+      location.hash = "#town-home"; return new Promise((ok) => setTimeout(() => { location.hash = "#town-garden"; setTimeout(() => {
+        const p = document.querySelector("#screen-town-garden .gar-plot"), all = [...p.querySelectorAll(":scope > span:not(.cover)")];
+        ok({ kinds: all.map((e) => (e.classList.contains("gar-plot__next") ? "." : "F")).join(""), soil: !!p.querySelector(".cover--gg-patch"), wide: p.scrollWidth <= p.clientWidth + 1 });
+      }, 120); }, 60));
+    }, n);
+    assert.equal(bed.kinds, "F".repeat(n) + ".".repeat(row - n), n + " flowers in a bed of " + row);
+    assert.ok(bed.soil && bed.wide, "on soil, and inside its frame");
+  }
+  await page.evaluate(() => { window.__TOWN.reset(); for (const x of Object.keys(localStorage)) if (x.indexOf("josh-won-") === 0) localStorage.removeItem(x); ["count-feed", "number-builder"].forEach((x) => window.JoshProgress.markWon(x)); });
 
   // 1. Plant Flowers: the tools work only in their order, water is counted.
   await page.evaluate(() => window.__TOWN.start("garden", "plant", { seed: 5 }));
@@ -874,9 +888,14 @@ test("🧩 Shape Builder: every picture is built from its OWN parts in order, th
   const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   const lum = (c) => c.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
   const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+  assert.equal(new Set(SL.PICS.map((p) => p.room)).size, SL.PICS.length, "every picture stands in a place of its own");
   for (const pic of SL.PICS) {
     await page.evaluate((id) => window.__TOWN.start("shapes", id, { seed: 4 }), pic.id);
     await page.waitForFunction((id) => { const s = window.__TOWN.state(); return s && s.level === id && !s.done; }, pic.id);
+    await page.waitForFunction(() => document.querySelector("#screen-town-play .shp-board > .backdrop"));
+    const back = await page.evaluate(() => { const b = document.querySelector("#screen-town-play .shp-board"), i = b.querySelector(":scope > .backdrop"), r = i.getBoundingClientRect(), q = b.getBoundingClientRect();
+      return { on: window.JoshToys.sheetOf(i.src), fills: r.width >= b.clientWidth - 1 && r.height >= b.clientHeight - 1, under: i === b.firstElementChild, square: Math.abs(q.width - q.height) < 2, taps: getComputedStyle(i).pointerEvents }; });
+    assert.deepEqual(back, { on: pic.room, fills: true, under: true, square: true, taps: "none" }, pic.id + ": it is built where it belongs");
     for (let k = 0; k < pic.parts.length; k++) {
       const r = await page.evaluate(() => {
         const now = document.querySelector("#screen-town-play .shp-board .shp-now");
@@ -952,6 +971,9 @@ test("🎸 Band Room: the card asks a real song (every row has a quiet beat, pro
     }, BL.BEATS);
     assert.equal(r.n, rows * BL.BEATS, lv + ": a square per animal per beat");
     assert.equal(r.dots.length, r.n, lv + ": the card has a dot per square");
+    // the card is the song as it will LOOK: the row's own animal playing on every beat, an empty square where it is quiet
+    const small = await page.evaluate(() => [...document.querySelectorAll("#screen-town-play .band-card__dot")].map((d) => { const p = d.querySelector(".pic"); return p ? +p.dataset.frame : null; }));
+    assert.deepEqual(small, r.dots.map((on, i) => (on ? Math.floor(i / BL.BEATS) * 2 + 1 : null)), lv + ": who plays, and when");
     // every square wears its own animal, so a row needs no label
     r.pics.forEach((p, i) => assert.equal(p, Math.floor(i / BL.BEATS) * 2, lv + ": square " + i + " wears its row's animal, waiting"));
     // the squares to light are EXACTLY the card's lit dots, in any order

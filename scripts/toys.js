@@ -296,6 +296,11 @@
   let sk = global.SeekPics;
   try { if (!sk && typeof module !== "undefined" && module.exports) sk = require("./seek-pics.js"); } catch (e) { /* being made */ }
   for (const id in (sk || {}).SHAPE) { const [w, cols, rows] = sk.SHAPE[id]; SHEETS["sk-" + id] = { w, h: w, n: cols * rows, cols }; }
+  // …and the ground each of them stands on, one long picture (tools/seek-ground.py), as tall as
+  // its place is: a place's units, one and a half dots each.
+  const GROUNDS = { town: 2500, zoo: 2400, sea: 2400, dino: 2400, camp: 2400, castle: 2400, airport: 2400, trains: 2400,
+    park: 2300, beach: 2300, farm: 2300, space: 2300, snow: 2300, party: 2300, market: 2300, toys: 2300, bugs: 2300, building: 2300 };
+  for (const id in GROUNDS) SHEETS["sg-" + id] = { w: 810, h: GROUNDS[id] * 1.5, n: 1, cols: 1 };
   if (sk && sk.SIZE) SHEETS["sk-set"] = { w: sk.SIZE[0], h: sk.SIZE[1], n: 1, cols: 1 };
   // The square places of his little books (tools/cast-art.py; scripts/story-scenes.js PLACES).
   const SPREADS = ["st-snow", "st-bath", "st-farm", "st-autumn", "st-river", "st-hill", "st-under", "st-space", "st-rail", "st-day"];
@@ -624,6 +629,17 @@
     });
   }
 
+  // …and one behind a single board on the page (a page of the story books' places, square).
+  // Until it comes, or if it never does, the board is plain.
+  function backdrop(id, box) {
+    load(id, (ok) => {
+      if (!ok || box.querySelector(":scope > .backdrop")) return;
+      const img = LOADED[id].img.cloneNode(false);
+      img.className = "backdrop"; img.alt = ""; img.draggable = false; img.setAttribute("aria-hidden", "true");
+      box.insertBefore(img, box.firstChild);
+    });
+  }
+
   // A COVER: one picture off a sheet of many, worn by a door or a game's box. It
   // is a string, because most doors are built from strings. The old mark is
   // inside it and shows only if the sheet never comes (`shows`, above).
@@ -828,5 +844,5 @@
   // which sheet an address on the page is ("url(blob:…)" -> "th-animals")
   const sheetOf = (url) => Object.keys(LOADED).find((id) => LOADED[id].url && String(url).indexOf(LOADED[id].url) >= 0) || "";
 
-  global.JoshToys = Object.assign(api, { toy, crate, wagon, letterBalloon, units, numBlock, numTower, isoStack, place, load, cover, tiled, show, cutout, dress, wear, marks, things, thingOf, sheetOf, picture: picture_, cut, frame, doors });
+  global.JoshToys = Object.assign(api, { toy, crate, wagon, letterBalloon, units, numBlock, numTower, isoStack, place, backdrop, load, cover, tiled, show, cutout, dress, wear, marks, things, thingOf, sheetOf, picture: picture_, cut, frame, doors });
 })(typeof window !== "undefined" ? window : globalThis);

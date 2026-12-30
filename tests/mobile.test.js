@@ -4018,6 +4018,201 @@ test("📱 iPhone 17 Pro: every New Worlds level fits on ONE screen as it opens 
   } finally { await ctx.close(); }
 });
 
+test("📱 iPhone 17 Pro: FORT JOSH fits too — its home, every dialog, and all forty battlefields with every place to build, the powers, the pause menu and the end, between the Dynamic Island and the home bar", async () => {
+  const { ctx, p } = await ip17Page(), errs = [], bad = [], seen = { levels: 0, pads: 0, dialogs: 0, ends: 0 };
+  p.on("pageerror", (e) => errs.push(e.message));
+  // everything he can press on what is on top just now: clear of the island and the home bar, 44px or more
+  // (it is Dad's world), and on the page. What scrolls is judged where it stands once it is scrolled to.
+  const check = async (label, still) => {
+    const out = await p.evaluate(([T, B, W, Hh, still]) => {
+      const out = [], d = document.documentElement, scr = [...document.querySelectorAll("section.screen")].find((s) => !s.hidden), top = [...document.querySelectorAll(".td-overlay")].filter((e) => e.getClientRects().length).pop() || scr;
+      if (d.scrollWidth - d.clientWidth > 0) out.push("slides sideways " + (d.scrollWidth - d.clientWidth) + "px");
+      if (still && d.scrollHeight > Hh + 1) out.push("the page scrolls " + (d.scrollHeight - Hh) + "px");
+      for (const e of top.querySelectorAll("button, a[href], input, textarea")) {
+        const c = getComputedStyle(e); if (!e.getClientRects().length || c.visibility === "hidden") continue;
+        if (!still) e.scrollIntoView({ block: "center" });
+        const q = e.getBoundingClientRect(), k = (e.getAttribute("aria-label") || e.textContent.trim() || e.className).slice(0, 26);
+        if (q.top < T - 1) out.push(k + " is under the island (" + Math.round(q.top) + ")");
+        if ((q.top + q.bottom) / 2 > Hh - B) out.push(k + " is in the home bar (" + Math.round((q.top + q.bottom) / 2) + ")");
+        if (q.left < -1 || q.right > W + 1) out.push(k + " hangs off the side");
+        if (Math.min(q.width, q.height) < 43.5) out.push(k + " is only " + Math.round(q.width) + "x" + Math.round(q.height));
+      }
+      if (!still) scrollTo(0, 0);
+      return out;
+    }, [IP17.top, IP17.bottom, IP17.w, IP17.h, !!still]);
+    if (out.length) bad.push(label + ": " + [...new Set(out)].slice(0, 4).join("; "));
+  };
+  try {
+    await p.goto(baseURL, { waitUntil: "load" });
+    await p.evaluate(() => { location.hash = "#td-home"; });
+    await p.locator("#screen-td-home").waitFor({ state: "visible" });
+    await check("the fort's home");
+    // every button on its home that opens a dialog, read off the page
+    const n = await p.evaluate(() => document.querySelectorAll("#screen-td-home .td-metabtn, #screen-td-home .td-adminrow button").length);
+    for (let i = 0; i < n; i++) {
+      const name = await p.evaluate((k) => { const b = document.querySelectorAll("#screen-td-home .td-metabtn, #screen-td-home .td-adminrow button")[k]; b.click(); return b.textContent.trim(); }, i);
+      if (!(await p.evaluate(() => document.querySelectorAll(".td-overlay").length))) continue;
+      seen.dialogs += 1; await check("dialog " + name);
+      await p.evaluate(() => { document.querySelectorAll(".td-overlay").forEach((e) => e.remove()); });
+    }
+    // the battlefields
+    await p.evaluate(() => { location.hash = "#td-play"; });
+    for (const l of await p.evaluate(() => TDData.LEVELS.map((x) => x.id))) {
+      const r = await p.evaluate(async ([l, T, B, W, Hh]) => {
+        window.__TD.newGame(l, { seed: 3 }); if (location.hash !== "#td-play") location.hash = "#td-play";
+        await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+        const c = document.querySelector(".td-canvas"), q = c.getBoundingClientRect(), R = window.__TD.render(), out = []; let pads = 0;
+        if (q.top < T || q.bottom > Hh - B || q.left < -1 || q.right > W + 1) out.push("the field is " + [q.left, q.top, q.right, q.bottom].map(Math.round));
+        for (const pad of TDData.LEVELS.find((x) => x.id === l).pads) {
+          const s = R.worldToScreen(pad.cx + 0.5, pad.cy + 0.5), x = q.left + s.x, y = q.top + s.y; pads += 1;
+          const on = document.elementFromPoint(x, y);
+          if (on !== c) out.push("the place to build at " + Math.round(x) + "," + Math.round(y) + " is under " + (on ? on.className || on.tagName : "nothing"));
+        }
+        return { out, pads };
+      }, [l, IP17.top, IP17.bottom, IP17.w, IP17.h]);
+      seen.levels += 1; seen.pads += r.pads; if (r.out.length) bad.push("level " + l + ": " + r.out.slice(0, 3).join("; "));
+      await check("level " + l, true);
+    }
+    // the pause menu, and both endings
+    await p.evaluate(() => { window.__TD.newGame(1, { seed: 3 }); });
+    for (let i = 0; i < 2 && !(await p.evaluate(() => document.querySelectorAll(".td-overlay").length)); i++) { await p.evaluate(() => document.querySelector(".td-pause").click()); await p.waitForTimeout(60); }
+    seen.ends += await p.evaluate(() => document.querySelectorAll(".td-overlay").length); await check("the pause menu");
+    await p.evaluate(() => { window.__TD.newGame(1, { seed: 3 }); window.__TD.winL1(); });
+    await p.locator(".td-overlay").waitFor(); seen.ends += 1; await check("he won");
+    await p.evaluate(() => { window.__TD.newGame(2, { seed: 3 }); window.__TD.script(Array.from({ length: 60 }, () => [["call"], ["tick", 900]]).flat()); });
+    await p.waitForFunction(() => document.querySelector(".td-overlay")); seen.ends += 1; await check("he lost");
+    assert.ok(seen.levels >= 40 && seen.pads >= 450 && seen.dialogs >= 8 && seen.ends === 3, "fixture: too little was measured " + JSON.stringify(seen));
+    assert.deepEqual(bad, [], "Fort Josh on an iPhone 17 Pro:\n" + bad.join("\n"));
+    assert.deepEqual(errs, []);
+  } finally { await ctx.close(); }
+});
+
+test("📱 iPhone 17 Pro: a toddler with the phone — a robot taps, double taps and scrolls anywhere in every world, in its menus and in its games, and nothing breaks, gets stuck or slides sideways", async () => {
+  // where each starts, and what puts a game of it on the screen (so the taps land in play, not only on its doors)
+  const WORLDS = [["josh", "#home", "#odd-one-out #count-feed #sort-count #memory #bubbles #dump-truck #name-spell"], ["huali", "#hl-home", "#hl-tile-pair #hl-guzheng #hl-koi"],
+    ["town", "#town-home", '__TOWN.start("garden",__TOWN.worlds().find((w)=>w.id==="garden").levels[k%4],{seed:k});'], ["seek", "#seek-home", 'location.hash="#seek-play";setTimeout(()=>__SEEK.start(SeekData.PLACES[k%18].id,{fresh:true,night:k%3===2}),60);'],
+    ["color", "#color-home", 'location.hash="#color-play";setTimeout(()=>__COLOR.start(ColorData.PAGES[(k*7)%ColorData.PAGES.length].id),60);'], ["jig", "#jig-home", 'location.hash="#jig-play";setTimeout(()=>__JIG.start(JigData.PUZZLES[k%10].id),60);'],
+    ["fort", "#td-home", '__TD.newGame(1+(k*3)%40,{seed:k});location.hash="#td-play";'], ["hole", "#hole-home", 'location.hash="#hole-play";setTimeout(()=>__HOLE.start(HoleData.SCENES[(k*11)%72].id),60);'],
+    ["board", "#board-home", '__BOARD.start(BoardData.BOXES[(k*5)%BoardData.BOXES.length].id,"river",false,k);'], ["poopa", "#poopa-home", 'location.hash="#poopa-play";setTimeout(()=>__POOPA.open(k%8,0),60);']];
+  const TURNS = 4, TAPS = 22, all = {};
+  let next = 0;
+  const robot = async () => {
+    while (next < WORLDS.length) {
+      const mine = next++, [name, home, play] = WORLDS[mine], { ctx, p } = await ip17Page(), errs = [], bad = new Set(), screens = new Set();
+      let seed = 8 + mine, taps = 0, games = 0;
+      const R = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+      p.on("pageerror", (e) => errs.push(e.message));
+      p.on("dialog", (d) => { errs.push("a browser dialog: " + d.message()); d.dismiss().catch(() => {}); });
+      try {
+        await p.goto(baseURL + home, { waitUntil: "load" });
+        for (let turn = 0; turn < TURNS; turn++) {
+          const start = turn === 0 ? "location.hash=" + JSON.stringify(home) : /^#/.test(play) ? "location.hash=" + JSON.stringify(play.split(" ")[(turn - 1) % play.split(" ").length]) : "{const k=" + (turn + mine) + ";" + play + "}";
+          await p.evaluate(start); await p.waitForTimeout(500);
+          if (turn) { await p.waitForFunction(() => /play|^#(?!.*home)/.test(location.hash), null, { timeout: 8000 }).catch(() => {}); if (await p.evaluate(() => /play|^#(?!.*home)/.test(location.hash))) games += 1; }
+          for (let i = 0; i < TAPS; i++) {
+            if (/wordcards/.test(p.url())) break; // he opened Word Cards: another page
+            const s = await p.evaluate((H) => {
+              const v = [...document.querySelectorAll("section.screen")].filter((x) => !x.hidden), d = document.documentElement;
+              const bs = [...document.querySelectorAll("button, a, [data-toy], canvas, .seek-scene, svg [data-r]")].filter((x) => { const q = x.getBoundingClientRect(); return q.width > 8 && q.bottom > 62 && q.top < H - 34 && !x.disabled && !/grown|reset|restore/i.test(x.className + " " + x.textContent + " " + (x.getAttribute("aria-label") || "")); })
+                .map((x) => { const q = x.getBoundingClientRect(); return [q.left + q.width * 0.5, Math.min(H - 36, Math.max(64, q.top + q.height * 0.5))]; });
+              return { h: location.hash, n: v.length, bs, over: d.scrollWidth - d.clientWidth };
+            }, IP17.h);
+            screens.add(s.h);
+            if (s.n !== 1) bad.add(s.h + ": " + s.n + " screens at once");
+            if (s.over > 0) bad.add(s.h + ": slides sideways " + s.over + "px");
+            if (!s.bs.length) bad.add(s.h + ": nothing to press");
+            const [x, y] = s.bs.length && R() < 0.75 ? s.bs[Math.floor(R() * s.bs.length)] : [8 + R() * (IP17.w - 16), 70 + R() * (IP17.h - 120)];
+            await p.touchscreen.tap(x, y); taps += 1;
+            if (R() < 0.25) await p.touchscreen.tap(x, y);
+            if (R() < 0.08) await p.mouse.wheel(0, (R() - 0.4) * 700);
+            await p.waitForTimeout(20 + R() * 90);
+          }
+          // whatever he did, the way home still works (Word Cards is another page)
+          if (await p.evaluate(() => !window.JoshGames)) await p.goto(baseURL + home, { waitUntil: "load" });
+          else await p.evaluate((h) => { location.hash = "#__renav"; setTimeout(() => { location.hash = h; }, 30); }, home);
+          await p.waitForFunction((h) => { const e = document.getElementById("screen-" + h.slice(1)); return e && !e.hidden; }, home);
+        }
+        all[name] = { taps, games, screens: screens.size, bad: [...bad], errs: [...new Set(errs)] };
+      } finally { await ctx.close(); }
+    }
+  };
+  await Promise.all([robot(), robot(), robot(), robot()]);
+  assert.equal(Object.keys(all).length, WORLDS.length);
+  assert.deepEqual(Object.fromEntries(Object.entries(all).filter(([, r]) => r.errs.length || r.bad.length).map(([k, r]) => [k, r.errs.concat(r.bad)])), {}, "what he could do to it");
+  const thin = Object.entries(all).filter(([, r]) => !(r.taps >= 50 && r.games >= 2 && r.screens >= 2));
+  assert.deepEqual(thin, [], "fixture: the robot hardly played these: " + JSON.stringify(thin));
+});
+
+test("📱 iPhone 17 Pro: nothing that MOVES pushes the page sideways — every game and every New Worlds level, looked at on every frame while it is played", async () => {
+  // Every other check here looks when things stand still. A butterfly on its way to
+  // the far flower took its thought bubble 48px past the edge, and for that half
+  // second the whole page could slide; the truck at the hole, the "yes!" of a piece
+  // of road and the egg's wobble did the same by 4 to 7px (2026-12-30).
+  const watch = () => {
+    window.__wide = {};
+    const D = document.documentElement;
+    const look = () => {
+      window.__looks = (window.__looks || 0) + 1;
+      const o = D.scrollWidth - D.clientWidth;
+      if (o > 0) {
+        let far = null, x = D.clientWidth;
+        for (const e of document.querySelectorAll("section.screen:not([hidden]) *")) {
+          const r = e.getBoundingClientRect();
+          if (r.right <= x) continue;
+          let q = e.parentElement;
+          while (q && getComputedStyle(q).overflowX === "visible") q = q.parentElement;
+          if (!q || q === document.body) { x = r.right; far = e; }
+        }
+        const was = window.__wide[window.__at];
+        if (!was || was.o < o) window.__wide[window.__at] = { o, by: far && String(far.parentElement.className + " > " + far.className) };
+      }
+      requestAnimationFrame(look);
+    };
+    look();
+  };
+  const jobs = [];
+  const bad = [];
+  let played = 0, looks = 0;
+  const helper = async () => {
+    const { ctx, p } = await ip17Page();
+    try {
+      await p.goto(baseURL, { waitUntil: "load" });
+      if (!jobs.length && !played) {
+        const all = await p.evaluate(() => ({ games: window.JoshGames.map((g) => g.id), levels: window.__TOWN.worlds().flatMap((w) => w.levels.map((l) => [w.id, l])) }));
+        assert.ok(all.games.length >= 260 && all.levels.length >= 45, "fixture: " + all.games.length + " games, " + all.levels.length + " levels");
+        jobs.push(...all.levels.map((l) => ({ level: l })), ...all.games.map((id) => ({ id })));
+        go();
+      } else await ready;
+      await p.evaluate(watch);
+      for (let j; (j = jobs.shift());) {
+        played += 1;
+        await p.evaluate(async (j) => {
+          const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+          window.__at = j.id || j.level.join("/");
+          if (j.id) location.hash = "#" + j.id; else window.__TOWN.start(j.level[0], j.level[1], { seed: 3 });
+          await wait(150);
+          const s = document.getElementById(j.id ? "screen-" + j.id : "screen-town-play"), t0 = performance.now();
+          const over = () => (j.id ? performance.now() - t0 > 800 : s.dataset.done === "1" || performance.now() - t0 > 4500);
+          // first what is NOT right, at the right-hand edge: its "no" is a wiggle, and it pushed the page by 6px
+          if (!j.id) for (const b of [...s.querySelectorAll(".town-stage button:not([data-correct])")].filter((e) => e.getClientRects().length).sort((a, c) => c.getBoundingClientRect().right - a.getBoundingClientRect().right).slice(0, 2)) { b.click(); await wait(320); }
+          while (!over()) { const t = s.querySelector("[data-correct]") || s.querySelector("[data-toy]"); if (t) t.click(); await wait(230); } // (tapped faster, a wobble is begun again before it has gone anywhere)
+        }, j);
+      }
+      const r = await p.evaluate(() => ({ wide: window.__wide, looks: window.__looks }));
+      looks += r.looks;
+      for (const [k, v] of Object.entries(r.wide)) bad.push(k + ": " + v.o + "px too wide, by " + v.by);
+    } finally { await ctx.close(); }
+  };
+  let go;
+  const ready = new Promise((ok) => { go = ok; });
+  const first = helper();
+  await Promise.race([ready, first]);
+  await Promise.all([first, helper(), helper(), helper()]);
+  assert.ok(played >= 305, "fixture: played " + played);
+  assert.ok(looks > played * 8, "fixture: looked " + looks + " times at " + played + " games and levels");
+  assert.deepEqual(bad.sort(), []);
+});
+
 // Every World game, read off the category table in main.js (a map game is one
 // whose def names its `map`; the rest are pick games) — not a list typed here,
 // or a new World game is never measured.
