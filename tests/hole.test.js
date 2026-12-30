@@ -209,10 +209,14 @@ test("EVERY place opens and draws: its floor, ALL its ground features in the ope
   const errs = pageErrors.length;
   const ids = await page.evaluate(() => window.HoleData.SCENES.map((d) => d.id));
   for (const id of ids) {
+   let r;
+   // (the look rests on the whole island for little more than half a second: a very slow machine may
+   // show none of it, and then the place is opened again. One that never shows it all is still red)
+   for (let go = 0; go < 4 && !(r && r.drawn.ok && r.drawn.objects === r.standing && r.drawn.decals === r.decals); go++) {
     await page.evaluate(() => window.__HOLE.reset({ demoSeen: true }));
     await goLand(id);
     await page.waitForTimeout(400);
-    const r = await page.evaluate(async (sid) => {
+    r = await page.evaluate(async (sid) => {
       document.querySelector('.hole-door[data-scene="' + sid + '"]').click();
       for (let i = 0; i < 50 && window.__HOLE.scene() !== sid; i++) await new Promise((res) => setTimeout(res, 20));
       // (the look is of the whole island only for its first moments: a slow machine's second frame may already be flying in, so: the frame that showed the most)
@@ -222,6 +226,7 @@ test("EVERY place opens and draws: its floor, ALL its ground features in the ope
       return { scene: window.__HOLE.scene(), intro: c.intro, drawn: i.drawn, decals: def.decals.length, inkless: i.inkless,
         standing, air: i.air, wantAir: def.air[0] };
     }, id);
+   }
     assert.equal(r.scene, id, "fixture: " + id + " opened");
     assert.ok(r.intro, id + ": a fresh place opens with the look at the whole island");
     assert.ok(r.drawn.ok && r.drawn.ground, id + ": the island and its floor are drawn");

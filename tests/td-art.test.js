@@ -153,8 +153,9 @@ test("🏰 a picture that comes late: the board stands, calm, and paints itself 
   const before = await shot();
   await p.evaluate(() => { document.querySelector(".td-pause").click(); window.__letGo(); });
   await p.waitForFunction(() => window.TDArt.place("bedroom") === "here");
-  let now = await shot(), was;
-  for (let k = 0; k < 20 && (now === before || now !== was); k++) { was = now; await p.waitForTimeout(250); now = await shot(); }
+  let now = await shot(), same = 0;
+  // (its road, props and doorways may come one by one: until it has been still for a whole second)
+  for (let k = 0; k < 40 && (now === before || same < 4); k++) { const was = now; await p.waitForTimeout(250); now = await shot(); same = now === was ? same + 1 : 0; }
   assert.notEqual(now, before, "it was painted again, though nothing moved");
   await p.evaluate(() => { const R = window.__TD.render(); R.resize(); R.draw(0); });
   assert.equal(await shot(), now, "…with its floor: laying it all down afresh changes nothing");

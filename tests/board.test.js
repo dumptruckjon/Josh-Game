@@ -2432,8 +2432,8 @@ test("🧺 his friend's turn shows the worked example: the computer takes a food
   await quick();
   try {
   await startGame("lotto", "raegar", true, 9, 1);
-  assert.equal((await st()).turn, 1, "fixture: the friend starts");
   await page.waitForFunction(() => { const s = window.__BOARD.state(); return s.placed[0].length + s.placed[1].length === 1; }, null, { timeout: 8000 });
+  assert.equal((await st()).turn, 0, "fixture: the friend started, so now it is his turn");
   const s = await st();
   const placed = s.placed[0].concat(s.placed[1])[0];
   const owner = s.blankets[0].indexOf(placed) >= 0 ? 0 : 1;

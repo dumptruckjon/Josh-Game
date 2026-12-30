@@ -1133,6 +1133,10 @@ test("the victory screen counts stickers out of the run's OWN total, not a liter
   // Two runs, because a single one is satisfied by any constant: the total must
   // MOVE with the loadout. That is the clause a literal cannot pass.
   const read = async (meta) => {
+    // (stand on the battlefield first: the test before this one may still be on its way to the fort's home)
+    await page.evaluate(() => { location.hash = "#__renav"; }); await page.waitForTimeout(40);
+    await page.evaluate(() => { window.__TD.resetSave(); location.hash = "#td-play"; });
+    await page.locator("#screen-td-play").waitFor({ state: "visible" }); await page.waitForTimeout(100);
     await page.evaluate((m) => {
       window.__TD.resetSave();
       return window.__TD.winL1(7, { meta: m });
@@ -3322,6 +3326,7 @@ test("QoL: a field dialog is clamped to the BOARD, not to its wrapper", async ()
       await p2.evaluate(() => { location.hash = "#__renav"; });
       await p2.waitForTimeout(50);
       await p2.evaluate(() => { location.hash = "#td-play"; });
+      await p2.locator("#screen-td-play").waitFor({ state: "visible" });
       await p2.waitForTimeout(300);
       // A TIER-3 panel on the pad furthest RIGHT on screen: the widest dialog at
       // the position that can actually overhang.
@@ -10119,7 +10124,10 @@ test("QoL: a new tower opens on the aim you LAST chose for that line", async () 
   };
   const build = async (i, line) => {
     await tapPad(i);
-    await page.locator('#screen-td-play .td-bubble .td-buy[data-line="' + line + '"]').click();
+    const buy = page.locator('#screen-td-play .td-bubble .td-buy[data-line="' + line + '"]');
+    // (a slow machine hears the tap late, or takes it for the last one's echo: then he taps again)
+    await buy.waitFor({ state: "visible", timeout: 3000 }).catch(() => tapPad(i));
+    await buy.click();
     await page.waitForTimeout(220);
   };
   const aimOf = (padId) => page.evaluate((pid) => {

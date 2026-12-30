@@ -363,8 +363,9 @@ test("played to the end with the sound OFF: every sound written in a game or a l
   assert.deepEqual([...got.names].filter((n) => !L.SOUNDS[n]), [], "asked for a sound that does not exist");
   const excused = PLACES.filter((x) => Object.values(NOT_ON_THE_WAY).some(([re]) => re.test(x.line)));
   assert.equal(excused.length, Object.keys(NOT_ON_THE_WAY).length, "every excuse still has its line");
+  // (…and it forgets a function whose last act is the call, so `() => api.fx("honk")` leaves no line there)
   const heard = new Set([...got.places].map(line));
-  assert.deepEqual(PLACES.filter((x) => !heard.has(line(x.at)) && !excused.includes(x)).map((x) => x.at + "  " + x.line), [], "written in a game, and never heard in it");
+  assert.deepEqual(PLACES.filter((x) => !heard.has(line(x.at)) && !excused.includes(x) && !(SAFARI && /=> api\.(fx|play)\(/.test(x.line))).map((x) => x.at + "  " + x.line), [], "written in a game, and never heard in it");
 });
 
 test("🐮 animals speak for themselves: each in Hi, Animals! and Who Says Moo? has its own real voice, heard before the words about it", async () => {
