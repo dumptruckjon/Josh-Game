@@ -17829,4 +17829,5 @@ pattern" was an old iPad's; measure again on the way he plays now, and copy the 
 and none of them was the game**: his eyes had started to look about between two draws of one floor, the computer had taken its quick turn before the test
 looked, and one dot of rounding was most of a limit. A test compares only the thing it is about, looks at what HE did (his star, not the round),
 and measures small things on a page as sharp as his phone. (5) A gap between two squares shows what was painted before them, and that was the same floor: wipe
-the canvas before looking for one.
+the canvas before looking for one. (6) A test that deals itself RANDOM rounds and then says "one of them must be big" is red one run in 47: deal the big one. A timing is judged
+on the best of a few windows; what is really slow is slow in every one.
