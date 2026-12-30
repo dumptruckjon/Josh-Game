@@ -405,7 +405,7 @@ test("🏞️ the ground never flashes its old drawing: while its picture is on 
     let letGo; const held = new Promise((r) => { letGo = r; });
     await pg.route(/toys\/sg-/, async (r) => { await held; if (lost) await r.abort(); else await r.continue(); });
     await pg.goto(baseURL, { waitUntil: "load" });
-    if (lost) await pg.evaluate(() => { window.JoshToys.PATIENCE_MS = 1500; });
+    await pg.evaluate(() => { window.JoshToys.PATIENCE_MS = 60000; }); // (what ends the wait is the picture coming, or being lost: never a slow machine)
     await pg.evaluate(() => { location.hash = "#seek-home"; });
     await pg.locator("#screen-seek-home").waitFor({ state: "visible" });
     await pg.evaluate(() => { location.hash = "#seek-play"; });

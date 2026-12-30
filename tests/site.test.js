@@ -4708,11 +4708,18 @@ test("CI: a change is REHEARSED on GitHub's machine: the pipeline's own steps, n
   const TESTS = "Run tests (unit + browser e2e + mobile WebKit)", GET = "Install browsers (Chromium + WebKit/Safari engine)";
   const mine = step(y, TESTS);
   assert.ok(step(dep, TESTS).includes("npm test"), "fixture: the pipeline's test step was found");
-  assert.equal(mine.replace(/^ *(id|continue-on-error): .*\n/gm, ""), step(dep, TESTS), "it runs the tests exactly as the pipeline does");
+  assert.equal(mine.replace(/^ *(id|if|continue-on-error): .*\n/gm, ""), step(dep, TESTS), "it runs the tests exactly as the pipeline does");
   assert.equal(step(y, GET).trim(), step(dep, GET).trim(), "…in the same browsers");
   assert.deepEqual([...new Set((y + dep).match(/node-version: "\d+"/g))].length, 1, "…on the same Node");
   assert.match(mine, /continue-on-error: true/, "a red test does not fail the run (the verdict line says it)");
-  assert.match(y, /where: \["as built", "as live"\]/);
+  assert.match(y, /where: \["as built", "as live", "in Safari"\]/);
+  // …and every world's own suite in the engine his phone has: derived, so a new world's joins by itself
+  const saf = step(y, "Run every world's own suite in Safari's engine"), H = read("tests/helpers.js");
+  assert.match(saf, /if: matrix\.where == 'in Safari'[\s\S]*JOSH_ENGINE: webkit[\s\S]*grep -l "launchBrowser" tests\/\*\.test\.js/);
+  assert.match(mine, /if: matrix\.where != 'in Safari'/, "(once, not twice)");
+  assert.match(H, /SAFARI = process\.env\.JOSH_ENGINE === "webkit"[\s\S]*async function launchBrowser\(\) \{\s*if \(SAFARI\) return withNavRetries\(await webkit\.launch\(\)\)/, "and JOSH_ENGINE really is Safari's engine");
+  const own = fs.readdirSync(__dirname).filter((f) => /\.test\.js$/.test(f) && f !== "site.test.js" && /newCDPSession\(/.test(read("tests/" + f)));
+  assert.deepEqual(own, [], "a finger that only Chromium has: use fingers() from helpers.js");
   assert.match(step(y, "Serve it like the live site"), /if: matrix\.where == 'as live'[\s\S]*tools\/like-live\.js[\s\S]*JOSH_BASE_URL=/, "the live half goes through the stand-in for the live server");
   // …and that stand-in writes the build's name into the files the deploy does
   const { STAMPED } = require("../tools/like-live.js");
@@ -4721,7 +4728,7 @@ test("CI: a change is REHEARSED on GitHub's machine: the pipeline's own steps, n
   const line = step(y, "Verdict"), { execFileSync } = require("node:child_process"), dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "verdict-"));
   const say = (log) => {
     fs.writeFileSync(path.join(dir, "test-output.log"), log);
-    const sh = line.slice(line.indexOf("run: |") + 6).replace("${{ matrix.where }}", "as built").replace("${{ steps.tests.outcome }}", "OUT");
+    const sh = line.slice(line.indexOf("run: |") + 6).replace("${{ matrix.where }}", "as built").replace("${{ steps.tests.outcome }}", "OUT").replace("${{ steps.safari.outcome }}", "");
     return execFileSync("bash", ["-c", sh], { cwd: dir, env: { ...process.env, GITHUB_STEP_SUMMARY: path.join(dir, "sum") }, encoding: "utf8" });
   };
   try {

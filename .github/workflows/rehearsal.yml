@@ -10,7 +10,9 @@ name: Rehearsal
 #   git push -f origin <commit>:refs/heads/rehearse      (nothing else ever lives on that branch)
 #
 # "as built" is the pipeline's test job; "as live" is its live check, against tools/like-live.js,
-# which answers the way the real server does. This CANNOT publish: it may only read, and it
+# which answers the way the real server does; "in Safari" plays every world's own suite in
+# Safari's engine, the one on Josh's phone (the pipeline itself plays only mobile.test.js in
+# it). This CANNOT publish: it may only read, and it
 # never runs on main. It does not go red (nobody is meant to be emailed about a rehearsal):
 # the verdict is each job's last line, "REHEARSAL as built: 1770 tests, 0 red", and its log.
 on:
@@ -28,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        where: ["as built", "as live"]
+        where: ["as built", "as live", "in Safari"]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -55,10 +57,21 @@ jobs:
 
       - name: Run tests (unit + browser e2e + mobile WebKit)
         id: tests
+        if: matrix.where != 'in Safari'
         continue-on-error: true
         run: |
           set -o pipefail
           npm test 2>&1 | tee test-output.log
+
+      - name: Run every world's own suite in Safari's engine
+        id: safari
+        if: matrix.where == 'in Safari'
+        continue-on-error: true
+        env:
+          JOSH_ENGINE: webkit
+        run: |
+          set -o pipefail
+          node --test $(grep -l "launchBrowser" tests/*.test.js) 2>&1 | tee test-output.log
 
       - name: Name every failure, and the slowest tests
         if: always()
@@ -79,5 +92,5 @@ jobs:
         run: |
           n=$(awk '/^# tests /{s+=$3} END{print s}' test-output.log); bad=$(awk '/^# (fail|cancelled) /{s+=$3; k=1} END{if(k)print s}' test-output.log)
           grep -E '^ *not ok ' test-output.log || true
-          line="REHEARSAL ${{ matrix.where }}: ${n:-no} tests, ${bad:-?} red, npm test ended in ${{ steps.tests.outcome }}"
+          line="REHEARSAL ${{ matrix.where }}: ${n:-no} tests, ${bad:-?} red, npm test ended in ${{ steps.tests.outcome }} ${{ steps.safari.outcome }}"
           echo "$line"; echo "### $line" >> "$GITHUB_STEP_SUMMARY"

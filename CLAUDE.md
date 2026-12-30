@@ -11327,7 +11327,8 @@ tooling.
 │   │   ├── rehearsal.yml       # a change is tried on GitHub's own machine BEFORE main (push it to the
 │   │   │                       #   `rehearse` branch): the pipeline's test job, and its live check against
 │   │   │                       #   tools/like-live.js. Cannot publish, never goes red (no emails): the
-│   │   │                       #   verdict is each job's last line, "REHEARSAL as built: N tests, 0 red"
+│   │   │                       #   verdict is each job's last line, "REHEARSAL as built: N tests, 0 red". Its third job, "in Safari", plays every
+│   │   │                       #   world's own suite in WebKit (JOSH_ENGINE=webkit; tests drive a finger with fingers() in helpers.js)
 │   │   ├── deploy-watchdog.yml # every 30 min: does the LIVE SITE serve main's head? Covers both
 │   │   │                       #   silences — a push that fires no run, and a run that exists and
 │   │   │                       #   never publishes. Four brakes stop it looping (active run / any

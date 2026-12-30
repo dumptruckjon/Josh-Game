@@ -6,7 +6,7 @@
 
 const { test, before, after } = require("node:test");
 const assert = require("node:assert");
-const { startServer, launchBrowser, decodePng, BOARD_MIDTURN, rewriteServed } = require("./helpers");
+const { startServer, launchBrowser, decodePng, BOARD_MIDTURN, rewriteServed, fingers } = require("./helpers");
 
 let server, browser, context, page, baseURL;
 const pageErrors = [];
@@ -2738,7 +2738,7 @@ test("👆 a real finger writes: the line follows it, wobbles and all; a scribbl
   const { c, p } = await open();
   await p.goto(baseURL + "#letter-maker", { waitUntil: "load" });
   await drawn(p, "letter-maker");
-  const L = "#screen-letter-maker ", cdp = await c.newCDPSession(p);
+  const L = "#screen-letter-maker ", cdp = await fingers(c, p);
   const touch = (type, pts) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
   const line = await p.evaluate(() => window.JoshTrace.stopsOf(window.JoshContent.STROKES.J).flatMap((s) => (s.line.length ? s.line : [[s.x, s.y]])));
   let v = await paper(p, L);
@@ -2820,7 +2820,7 @@ test("🖌️ 描福字: one tap writes one whole stroke of a real 福 with the 
     // …and a finger: down the middle of the first stroke, wobbling
     await p.locator(L + ".game__again").tap();
     await p.waitForFunction((q) => document.querySelector(q + ".tr").dataset.step === undefined, L);
-    const cdp = await c.newCDPSession(p), touch = (type, pts) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
+    const cdp = await fingers(c, p), touch = (type, pts) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
     const way = await p.evaluate((q) => {
       const HL = window.HualiContent, el = document.querySelector(q + ".tr"), r = el.getBoundingClientRect(), g = el.querySelectorAll(".tr__ghost")[1], m = g.getScreenCTM();
       return HL.FU_STROKES[0].mid.concat(HL.FU_STROKES[1].mid).map(([x, y]) => { const t = new DOMPoint(x, y).matrixTransform(m); return [t.x, t.y]; });
@@ -3782,7 +3782,7 @@ test("🐢 pictures that come late move nothing: in every game and every New Wor
     return { pics: s.querySelectorAll(".pic").length, old: s.querySelectorAll(".pic--old").length,
       bare: [...s.querySelectorAll(".pic--old")].filter((e) => e.getClientRects().length && !e.querySelector(".pic__old").innerHTML && getComputedStyle(e).backgroundImage === "none").map((e) => e.dataset.pic),
       small: [...s.querySelectorAll(".pic--flat")].filter((e) => { const a = e.getBoundingClientRect(), b = e.querySelector("svg"), g = b && b.getBoundingClientRect(); return b && a.height && (Math.abs(g.height - a.height) > 2 || g.bottom > a.bottom + 2); }).map((e) => e.dataset.pic),
-      els: [...s.querySelectorAll("*")].filter((e) => !e.closest(".pic, .thing, .cover, .place, svg")).map((e) => { const r = e.getBoundingClientRect(); return [e.tagName + "." + String(e.className).slice(0, 40), Math.round(r.top), Math.round(r.height), e.matches("button, .tap") ? Math.round(r.left) : 0, e.matches("button, .tap") ? Math.round(r.width) : 0]; }) };
+      els: [...s.querySelectorAll("*")].filter((e) => !e.closest(".pic, .thing, .cover, .place, .backdrop, svg")).map((e) => { const r = e.getBoundingClientRect(); return [e.tagName + "." + String(e.className).slice(0, 40), Math.round(r.top), Math.round(r.height), e.matches("button, .tap") ? Math.round(r.left) : 0, e.matches("button, .tap") ? Math.round(r.width) : 0]; }) };
   }, root);
   const moved = (a, b) => {
     if (a.els.length !== b.els.length) return "a different board (" + a.els.length + " / " + b.els.length + ")";

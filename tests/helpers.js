@@ -331,12 +331,56 @@ function withNavRetries(browser) {
   return browser;
 }
 
+// JOSH_ENGINE=webkit runs every world's own suite in Safari's engine, the one on his phone
+// (rehearsal.yml, "in Safari"): until 2026-12 only mobile.test.js had ever used it.
+const SAFARI = process.env.JOSH_ENGINE === "webkit";
 async function launchBrowser() {
+  if (SAFARI) return withNavRetries(await webkit.launch());
   const executablePath = findChromium();
   return withNavRetries(await chromium.launch({
     args: ["--no-sandbox", "--use-gl=swiftshader"],
     ...(executablePath ? { executablePath } : {}),
   }));
+}
+
+// A finger that goes down, moves and comes up. Chromium has a door for it (CDP); Safari's
+// engine has none, so there the first finger is the mouse, which the page hears as a real
+// pointer, and a second one is told to the page.
+async function fingers(context, page) {
+  if (!SAFARI && process.env.JOSH_FINGERS !== "mouse") return context.newCDPSession(page);
+  const touch = () => Object.defineProperty(PointerEvent.prototype, "pointerType", { configurable: true, get: () => "touch" });
+  await page.addInitScript(touch); await page.evaluate(touch);
+  let down = null;
+  const second = new Map(); // id -> where it is
+  const tell = (type, p) => page.evaluate(([type, p]) => {
+    const at = document.elementFromPoint(p.x, p.y) || document.body;
+    const e = (window.__second = window.__second || {}), on = type === "pointerdown" ? (e[p.id] = at) : e[p.id] || at;
+    on.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, pointerId: 100 + p.id, pointerType: "touch", isPrimary: false, clientX: p.x, clientY: p.y, buttons: type === "pointerup" ? 0 : 1 }));
+  }, [type, p]);
+  return {
+    async send(name, { type, touchPoints } = {}) {
+      if (name !== "Input.dispatchTouchEvent") return; // (only Chromium can be slowed down)
+      const pts = (touchPoints || []).map((p, k) => ({ x: p.x, y: p.y, id: p.id == null ? k : p.id }));
+      for (const [id, p] of second) if (!pts.some((q) => q.id === id)) { second.delete(id); await tell("pointerup", p); }
+      if (down != null && !pts.some((q) => q.id === down)) {
+        down = null;
+        if (type === "touchCancel") await page.evaluate(() => window.__first.dispatchEvent(new PointerEvent("pointercancel", { bubbles: true, isPrimary: true, pointerId: window.__firstId })));
+        await page.mouse.up();
+      }
+      for (const p of pts) {
+        if (p.id === down) await page.mouse.move(p.x, p.y);
+        else if (second.has(p.id)) { second.set(p.id, p); await tell("pointermove", p); }
+        else if (down == null) {
+          down = p.id;
+          await page.mouse.move(p.x, p.y);
+          await page.evaluate(() => window.addEventListener("pointerdown", (e) => { window.__first = e.target; window.__firstId = e.pointerId; }, { capture: true, once: true }));
+          await page.mouse.down();
+        }
+        else { second.set(p.id, p); await tell("pointerdown", p); }
+      }
+    },
+    async detach() {},
+  };
 }
 
 // For mobile tests: real WebKit (Safari engine) when installed, else Chromium.
@@ -440,7 +484,7 @@ const fastRounds = (context, pace = 0.03) => context.addInitScript((k) => {
 
 module.exports = {
   fastRounds,
-  findChromium, webkitAvailable, startServer, launchBrowser, launchMobileBrowser, ROOT,
+  findChromium, webkitAvailable, startServer, launchBrowser, launchMobileBrowser, SAFARI, fingers, ROOT,
   missingScripts, refusedFiles,
   withNavRetries, NAV_ATTEMPTS, TRANSIENT, busy, crash,
   decodePng, rewriteServed,

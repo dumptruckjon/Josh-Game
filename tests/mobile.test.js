@@ -4087,35 +4087,51 @@ test("📱 iPhone 17 Pro: FORT JOSH fits too — its home, every dialog, and all
   } finally { await ctx.close(); }
 });
 
-test("📱 iPhone 17 Pro: a toddler with the phone — a robot taps, double taps and scrolls anywhere in every world, in its menus and in its games, and nothing breaks, gets stuck or slides sideways", async () => {
+test("📱 iPhone 17 Pro: a toddler with the phone — a robot taps, double taps and scrolls anywhere in every world and in Word Cards, in the menus and in the games, with the sound ON, and nothing breaks, gets stuck, slides sideways or talks on and on", async () => {
   // where each starts, and what puts a game of it on the screen (so the taps land in play, not only on its doors)
   const WORLDS = [["josh", "#home", "#odd-one-out #count-feed #sort-count #memory #bubbles #dump-truck #name-spell"], ["huali", "#hl-home", "#hl-tile-pair #hl-guzheng #hl-koi"],
     ["town", "#town-home", '__TOWN.start("garden",__TOWN.worlds().find((w)=>w.id==="garden").levels[k%4],{seed:k});'], ["seek", "#seek-home", 'location.hash="#seek-play";setTimeout(()=>__SEEK.start(SeekData.PLACES[k%18].id,{fresh:true,night:k%3===2}),60);'],
     ["color", "#color-home", 'location.hash="#color-play";setTimeout(()=>__COLOR.start(ColorData.PAGES[(k*7)%ColorData.PAGES.length].id),60);'], ["jig", "#jig-home", 'location.hash="#jig-play";setTimeout(()=>__JIG.start(JigData.PUZZLES[k%10].id),60);'],
     ["fort", "#td-home", '__TD.newGame(1+(k*3)%40,{seed:k});location.hash="#td-play";'], ["hole", "#hole-home", 'location.hash="#hole-play";setTimeout(()=>__HOLE.start(HoleData.SCENES[(k*11)%72].id),60);'],
-    ["board", "#board-home", '__BOARD.start(BoardData.BOXES[(k*5)%BoardData.BOXES.length].id,"river",false,k);'], ["poopa", "#poopa-home", 'location.hash="#poopa-play";setTimeout(()=>__POOPA.open(k%8,0),60);']];
+    ["board", "#board-home", '__BOARD.start(BoardData.BOXES[(k*5)%BoardData.BOXES.length].id,"river",false,k);'], ["poopa", "#poopa-home", 'location.hash="#poopa-play";setTimeout(()=>__POOPA.open(k%8,0),60);'],
+    ["words", "wordcards.html", '{const b=[...document.querySelectorAll("#menu button")].filter((x)=>x.getClientRects().length&&!x.disabled);b[(k*13)%b.length].click();}']];
+  // a voice that takes its time, as his phone's does (there is none here): what is waiting to be said, and since when
+  const voice = () => {
+    try { if (!localStorage.getItem("josh-muted")) localStorage.setItem("josh-muted", "0"); if (!localStorage.getItem("wc-sound")) localStorage.setItem("wc-sound", "1"); } catch (e) { /* fine */ }
+    const q = window.__voice = [], said = window.__said = { n: 0, most: 0, by: "" };
+    let t = 0;
+    const next = () => { clearTimeout(t); if (q.length) t = setTimeout(() => { const u = q.shift(); if (u.onend) u.onend({}); next(); }, 250 + q[0].text.length * 55); };
+    window.SpeechSynthesisUtterance = function (text) { this.text = String(text); };
+    Object.defineProperty(window, "speechSynthesis", { configurable: true, value: {
+      speak(u) { u.at = performance.now(); q.push(u); said.n += 1; if (q.length > said.most) { said.most = q.length; said.by = q.map((x) => x.text).join(" / ").slice(0, 300); } if (q.length === 1) next(); },
+      cancel() { q.length = 0; clearTimeout(t); }, getVoices: () => [], pause() {}, resume() {}, addEventListener() {}, get speaking() { return q.length > 0; }, get pending() { return q.length > 1; } } });
+  };
   const TURNS = 4, TAPS = 22, all = {};
   let next = 0;
   const robot = async () => {
     while (next < WORLDS.length) {
-      const mine = next++, [name, home, play] = WORLDS[mine], { ctx, p } = await ip17Page(), errs = [], bad = new Set(), screens = new Set();
-      let seed = 8 + mine, taps = 0, games = 0;
+      const mine = next++, [name, home, play] = WORLDS[mine], { ctx, p } = await ip17Page(), errs = [], bad = new Set(), screens = new Set(), words = name === "words";
+      let seed = 8 + mine, taps = 0, games = 0, said = 0, most = [0, ""];
       const R = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
       p.on("pageerror", (e) => errs.push(e.message));
       p.on("dialog", (d) => { errs.push("a browser dialog: " + d.message()); d.dismiss().catch(() => {}); });
+      await p.addInitScript(voice);
+      // his tap may have opened another page (Word Cards, or the way back): then ask that one
+      const ask = async (fn, a) => { for (let k = 0; ; k++) try { return await p.evaluate(fn, a); } catch (e) { if (k > 2 || !/context was destroyed|navigat/i.test(e.message)) throw e; await p.waitForLoadState("load"); } };
       try {
         await p.goto(baseURL + home, { waitUntil: "load" });
         for (let turn = 0; turn < TURNS; turn++) {
-          const start = turn === 0 ? "location.hash=" + JSON.stringify(home) : /^#/.test(play) ? "location.hash=" + JSON.stringify(play.split(" ")[(turn - 1) % play.split(" ").length]) : "{const k=" + (turn + mine) + ";" + play + "}";
-          await p.evaluate(start); await p.waitForTimeout(500);
-          if (turn) { await p.waitForFunction(() => /play|^#(?!.*home)/.test(location.hash), null, { timeout: 8000 }).catch(() => {}); if (await p.evaluate(() => /play|^#(?!.*home)/.test(location.hash))) games += 1; }
+          const start = turn === 0 ? (words ? "0" : "location.hash=" + JSON.stringify(home)) : /^#/.test(play) ? "location.hash=" + JSON.stringify(play.split(" ")[(turn - 1) % play.split(" ").length]) : "{const k=" + (turn + mine) + ";" + play + "}";
+          await ask(start); await p.waitForTimeout(500);
+          const inPlay = () => (window.JoshGames ? /play|^#(?!.*home)/.test(location.hash) : !!document.querySelector(".wrap:not(.hidden):not(#menu)"));
+          if (turn) { await p.waitForFunction(inPlay, null, { timeout: 8000 }).catch(() => {}); if (await ask(inPlay)) games += 1; }
           for (let i = 0; i < TAPS; i++) {
-            if (/wordcards/.test(p.url())) break; // he opened Word Cards: another page
-            const s = await p.evaluate((H) => {
-              const v = [...document.querySelectorAll("section.screen")].filter((x) => !x.hidden), d = document.documentElement;
-              const bs = [...document.querySelectorAll("button, a, [data-toy], canvas, .seek-scene, svg [data-r]")].filter((x) => { const q = x.getBoundingClientRect(); return q.width > 8 && q.bottom > 62 && q.top < H - 34 && !x.disabled && !/grown|reset|restore/i.test(x.className + " " + x.textContent + " " + (x.getAttribute("aria-label") || "")); })
+            if (/wordcards/.test(p.url()) !== words) break; // he opened Word Cards, or left it: another page
+            const s = await ask((H) => {
+              const v = window.JoshGames ? [...document.querySelectorAll("section.screen")].filter((x) => !x.hidden) : [...document.querySelectorAll(".wrap:not(.hidden)")], d = document.documentElement;
+              const bs = [...document.querySelectorAll("button, a, [data-toy], canvas, .seek-scene, svg [data-r]")].filter((x) => { const q = x.getBoundingClientRect(); return q.width > 8 && q.bottom > 62 && q.top < H - 34 && !x.disabled && !/grown|reset|restore|sound/i.test(x.className + " " + x.textContent + " " + (x.getAttribute("aria-label") || "")); })
                 .map((x) => { const q = x.getBoundingClientRect(); return [q.left + q.width * 0.5, Math.min(H - 36, Math.max(64, q.top + q.height * 0.5))]; });
-              return { h: location.hash, n: v.length, bs, over: d.scrollWidth - d.clientWidth };
+              return { h: window.JoshGames ? location.hash : "Word Cards " + (v[0] && v[0].id), n: v.length, bs, over: d.scrollWidth - d.clientWidth };
             }, IP17.h);
             screens.add(s.h);
             if (s.n !== 1) bad.add(s.h + ": " + s.n + " screens at once");
@@ -4127,19 +4143,25 @@ test("📱 iPhone 17 Pro: a toddler with the phone — a robot taps, double taps
             if (R() < 0.08) await p.mouse.wheel(0, (R() - 0.4) * 700);
             await p.waitForTimeout(20 + R() * 90);
           }
-          // whatever he did, the way home still works (Word Cards is another page)
-          if (await p.evaluate(() => !window.JoshGames)) await p.goto(baseURL + home, { waitUntil: "load" });
-          else await p.evaluate((h) => { location.hash = "#__renav"; setTimeout(() => { location.hash = h; }, 30); }, home);
+          const v = await ask(() => [window.__said.n, window.__said.most, window.__said.by]); said = Math.max(said, v[0]); if (v[1] > most[0]) most = [v[1], v[2]];
+          // whatever he did, the way home still works (Word Cards is another page), and what was being said there is not said on
+          if (words) { await p.goto(baseURL + home, { waitUntil: "load" }); continue; }
+          if (await ask(() => !window.JoshGames)) await p.goto(baseURL + home, { waitUntil: "load" });
+          else await ask((h) => { location.hash = "#__renav"; setTimeout(() => { location.hash = h; }, 30); }, home);
           await p.waitForFunction((h) => { const e = document.getElementById("screen-" + h.slice(1)); return e && !e.hidden; }, home);
+          const on = await ask(() => new Promise((ok) => { const was = performance.now() - 5; setTimeout(() => ok(window.__voice.filter((u) => u.at < was).map((u) => u.text)), 60); }));
+          if (on.length > 1) bad.add("home again, and still saying " + on.join(" / "));
         }
-        all[name] = { taps, games, screens: screens.size, bad: [...bad], errs: [...new Set(errs)] };
+        if (most[0] > 6) bad.add(most[0] + " things waiting to be said: " + most[1]);
+        all[name] = { said, most: most[0], taps, games, screens: screens.size, bad: [...bad], errs: [...new Set(errs)] };
       } finally { await ctx.close(); }
     }
   };
   await Promise.all([robot(), robot(), robot(), robot()]);
   assert.equal(Object.keys(all).length, WORLDS.length);
   assert.deepEqual(Object.fromEntries(Object.entries(all).filter(([, r]) => r.errs.length || r.bad.length).map(([k, r]) => [k, r.errs.concat(r.bad)])), {}, "what he could do to it");
-  const thin = Object.entries(all).filter(([, r]) => !(r.taps >= 50 && r.games >= 2 && r.screens >= 2));
+  if (process.env.SHOW) console.log("ALL " + JSON.stringify(all));
+  const thin = Object.entries(all).filter(([name, r]) => !(r.taps >= 50 && r.games >= 2 && r.screens >= 2 && (r.said > 3 || name === "fort"))); // (nobody talks in the fort)
   assert.deepEqual(thin, [], "fixture: the robot hardly played these: " + JSON.stringify(thin));
 });
 

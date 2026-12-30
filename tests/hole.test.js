@@ -14,7 +14,7 @@
 
 const { test, before, after } = require("node:test");
 const assert = require("node:assert");
-const { startServer, launchBrowser } = require("./helpers");
+const { startServer, launchBrowser, fingers } = require("./helpers");
 
 let server, browser, context, page, baseURL;
 const pageErrors = [];
@@ -2283,7 +2283,7 @@ test("§20: a DOUBLE-TAP on a place's door is ONE tap — its echo lands on the 
   // The CPU is slowed 4x (a slower iPad) so "handled late" is certain: judged
   // by when it was HANDLED the echo is ~1s late and gets through, judged by
   // when the finger LANDED it is the door's own echo.
-  const cdp = await context.newCDPSession(page);
+  const cdp = await fingers(context, page);
   const fingerTaps = async (x, y, gaps) => {
     const t0 = Date.now();
     for (const g of gaps) {
@@ -2356,7 +2356,7 @@ test("§20: the FIRST-time ghost hand never fights his finger — a child who st
   await page.locator('.hole-door[data-scene="picnic"]').click();
   await page.waitForFunction(() => window.__HOLE.scene() === "picnic");
   await page.waitForTimeout(400);
-  const cdp = await context.newCDPSession(page);
+  const cdp = await fingers(context, page);
   const cv = await page.evaluate(() => document.querySelector(".hole-canvas").getBoundingClientRect().toJSON());
   const f = { x: cv.left + cv.width * 0.2, y: cv.top + cv.height * 0.25 };
   const samples = [];

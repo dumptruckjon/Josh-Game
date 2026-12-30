@@ -5,7 +5,7 @@
 
 const { test, before, after } = require("node:test");
 const assert = require("node:assert");
-const { startServer, launchBrowser, decodePng } = require("./helpers");
+const { startServer, launchBrowser, decodePng, fingers } = require("./helpers");
 
 let server, browser, context, page, cdp, baseURL;
 const pageErrors = [];
@@ -18,7 +18,7 @@ before(async () => {
   page.on("pageerror", (e) => pageErrors.push(String(e)));
   await page.addInitScript(() => { window.__said = []; window.__tones = []; });
   await page.goto(baseURL, { waitUntil: "load" });
-  cdp = await context.newCDPSession(page);
+  cdp = await fingers(context, page);
 });
 after(async () => {
   if (browser) await browser.close();
