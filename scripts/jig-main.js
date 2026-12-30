@@ -521,7 +521,8 @@
     if (i != null) { tone(440, { type: "triangle", duration: 0.09, gain: 0.14 }); if ((st.miss[i] || 0) >= MISSES) glow(i); }
   }
   function onDown(e) {
-    if (!st || st.won || drag || !e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
+    if (!st || st.won || !e.isPrimary || (e.pointerType === "mouse" && e.button !== 0)) return;
+    dropBack(); // (a new first finger while a piece is still in the air: the phone lost the "up". That piece goes home)
     // the tap that opened this screen is not a pick. (The echo of the tap that
     // put a piece home lands on the BOARD, never here, so the next piece can be
     // picked up as fast as he likes.)

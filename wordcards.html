@@ -2780,7 +2780,9 @@ function wPaint(){
 wpad.addEventListener("pointerdown", (ev) => {
   const d = wData();
   if (!d || wLock || wStep >= d.s.length) return;
-  if (wPid !== null) return;   // multi-touch forgiveness: the first finger decides
+  // multi-touch forgiveness: the first finger decides (and a NEW first finger means
+  // the old one is gone, even if the phone never said it was lifted)
+  if (wPid !== null && !ev.isPrimary) return;
   const pt = wPt(ev); if (!pt) return;
   wPid = ev.pointerId;
   try { wpad.setPointerCapture(wPid); } catch (e) {}

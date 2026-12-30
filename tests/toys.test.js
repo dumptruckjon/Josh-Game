@@ -515,7 +515,7 @@ test("🧸 the words over a scene are easy to read, as painted", async () => {
 // and reads what is behind it. A word on a plain card is the card's; a number in a
 // drawing (a clock, a board's squares) is the drawing's; a word on a card that is
 // itself one of these pictures (a door, a pot) is read like one on the scene.
-const wordsOnScene = async (p, id, cards) => { // `cards`: the words on plain cards and buttons too
+const wordsOnScene = async (p, id, cards, tries = 3) => { // `cards`: the words on plain cards and buttons too
   const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
   const lum = (q) => 0.2126 * lin(q[0]) + 0.7152 * lin(q[1]) + 0.0722 * lin(q[2]);
   const seen = await p.evaluate(async ([id, cards]) => {
@@ -535,13 +535,20 @@ const wordsOnScene = async (p, id, cards) => { // `cards`: the words on plain ca
       for (let q = e; q; q = q.parentElement) fades *= +getComputedStyle(q).opacity;
       for (let q = e; q && q !== s; q = q.parentElement) { const k = getComputedStyle(q); if (/assets\/toys\/|blob:/.test(k.backgroundImage)) break; if (alpha(k.backgroundColor) > 0.95 || k.backgroundImage !== "none") { solid = true; break; } }
       const onPic = e.closest(".game__stage") && pics.some((q) => q.left <= b.left + b.width / 2 && q.right >= b.left + b.width / 2 && q.top <= b.top + b.height / 2 && q.bottom >= b.top + b.height / 2);
-      if (fades > 0.9 && (cards || !solid) && !onPic) out.push({ w: t.data.trim().slice(0, 24), cls: e.getAttribute("class"), lines: [...r.getClientRects()].filter((q) => q.width > 1).map((q) => ({ x: q.left, y: q.top, r: q.right, b: q.bottom })), ink: c.color.match(/[\d.]+/g).slice(0, 3).map(Number), px: parseFloat(c.fontSize), fat: +c.fontWeight >= 700 });
+      if (fades > 0.9 && (cards || !solid) && !onPic) out.push({ at: [b.left, b.top], w: t.data.trim().slice(0, 24), cls: e.getAttribute("class"), lines: [...r.getClientRects()].filter((q) => q.width > 1).map((q) => ({ x: q.left, y: q.top, r: q.right, b: q.bottom })), ink: c.color.match(/[\d.]+/g).slice(0, 3).map(Number), px: parseFloat(c.fontSize), fat: +c.fontWeight >= 700 });
     }
     const st = document.createElement("style"); st.id = "noink"; st.textContent = root + " * { color: transparent !important; text-shadow: none !important; }"; document.head.append(st);
     return { words: out, places: [...s.querySelectorAll(".place")].map((e) => e.dataset.place) };
   }, [id, !!cards]);
   const png = decodePng(await p.screenshot());
-  await p.evaluate(() => document.getElementById("noink").remove());
+  // (a finished board makes room for the party a moment later: read again what moved between the two looks)
+  const still = await p.evaluate((root) => {
+    document.getElementById("noink").remove();
+    const s = document.querySelector(root), w = document.createTreeWalker(s, NodeFilter.SHOW_TEXT), at = [];
+    while (w.nextNode()) { const e = w.currentNode.parentElement; if (e.getClientRects().length) { const r = document.createRange(); r.selectNodeContents(w.currentNode); const b = r.getBoundingClientRect(); at.push(Math.round(b.left) + "," + Math.round(b.top)); } }
+    return at;
+  }, id[0] === "#" ? id : "#screen-" + id);
+  if (tries > 0 && seen.words.some((t) => !still.includes(Math.round(t.at[0]) + "," + Math.round(t.at[1])))) { await p.waitForTimeout(400); return wordsOnScene(p, id, cards, tries - 1); }
   const bad = [];
   for (const t of seen.words) {
     const ink = lum(t.ink);
@@ -3797,8 +3804,9 @@ test("🐢 pictures that come late move nothing: in every game and every New Wor
     await p.evaluate(() => { window.JoshToys.PATIENCE_MS = 700; }); // (five seconds, for him)
     const ids = await p.evaluate(() => window.JoshGames.map((g) => g.id));
     const levels = (await p.evaluate(() => window.__TOWN.worlds())).flatMap((w) => w.levels.map((l) => [w.id, l]));
-    const game = (id, ms) => p.evaluate(async ([id, ms]) => { location.hash = "#" + id; await new Promise((ok) => setTimeout(ok, ms)); }, [id, ms]);
-    const level = async (w, l) => { await p.evaluate(([a, b]) => window.__TOWN.start(a, b, { seed: 3 }), [w, l]); await p.waitForFunction(([a, b]) => { const s = window.__TOWN.state(); return s && s.world === a && s.level === b; }, [w, l]); };
+    // (Safari lets a page go to 200 places in ten seconds, and then stays where it is: ask again until it went)
+    const game = (id, ms) => p.evaluate(async ([id, ms]) => { while (location.hash !== "#" + id) { location.hash = "#" + id; if (location.hash !== "#" + id) await new Promise((ok) => setTimeout(ok, 500)); } await new Promise((ok) => setTimeout(ok, ms)); }, [id, ms]);
+    const level = async (w, l) => { await p.evaluate(async ([a, b]) => { do { window.__TOWN.start(a, b, { seed: 3 }); if (location.hash !== "#town-play") await new Promise((ok) => setTimeout(ok, 500)); } while (location.hash !== "#town-play"); }, [w, l]); await p.waitForFunction(([a, b]) => { const s = window.__TOWN.state(); return s && s.world === a && s.level === b; }, [w, l]); };
     for (const id of ids) await game(id, 4); // started, every one, so they wait together
     await p.waitForTimeout(1100);
     const before = {}, bad = [], bare = [], small = []; let late = 0;
@@ -4493,6 +4501,8 @@ test("⭐ the Sticker Book's tile counts the new ones, the book sticks them in b
   await page.locator("#screen-home .tile--stickers").tap();
   await page.waitForSelector("#screen-stickers:not([hidden])");
   assert.ok(await page.locator("#screen-stickers .sticker-slot.is-waiting").count() >= 1, "they are not in it yet");
+  // (a slow phone hears of two changes of address one after the other: told twice that the book is open, the show goes on)
+  await page.evaluate(() => window.dispatchEvent(new HashChangeEvent("hashchange")));
   assert.deepEqual((await fresh(page)).map((x) => x[0]), ["", "1"], "seen: his are not new any more, and hers still are");
   await page.waitForFunction(() => window.__stuck.length === 3, null, { timeout: 8000 });
   const stuck = await page.evaluate(() => window.__stuck);

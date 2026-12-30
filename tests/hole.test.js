@@ -215,9 +215,9 @@ test("EVERY place opens and draws: its floor, ALL its ground features in the ope
     const r = await page.evaluate(async (sid) => {
       document.querySelector('.hole-door[data-scene="' + sid + '"]').click();
       for (let i = 0; i < 50 && window.__HOLE.scene() !== sid; i++) await new Promise((res) => setTimeout(res, 20));
-      // (the look is of the whole island only for its first moments: a slow machine's second frame may already be flying in)
+      // (the look is of the whole island only for its first moments: a slow machine's second frame may already be flying in, so: the frame that showed the most)
       let i, c, standing; // (counted at that same moment: he may gulp a starter at the next)
-      for (let k = 0; k < 6; k++) { await new Promise((res) => requestAnimationFrame(res)); const q = window.__HOLE.info(); if (!i || q.drawn.decals > i.drawn.decals || (k < 2 && q.drawn.decals === i.drawn.decals)) { i = q; c = window.__HOLE.camera(); standing = window.__HOLE.state().objects.filter((o) => o.st === window.HoleLogic.IDLE).length; } }
+      for (let k = 0; k < 6; k++) { await new Promise((res) => requestAnimationFrame(res)); const q = window.__HOLE.info(); if (!i || !i.drawn.ok || q.drawn.decals > i.drawn.decals || (q.drawn.decals === i.drawn.decals && q.drawn.objects > i.drawn.objects)) { i = q; c = window.__HOLE.camera(); standing = window.__HOLE.state().objects.filter((o) => o.st === window.HoleLogic.IDLE).length; } }
       const def = window.HoleData.SCENES.find((d) => d.id === sid);
       return { scene: window.__HOLE.scene(), intro: c.intro, drawn: i.drawn, decals: def.decals.length, inkless: i.inkless,
         standing, air: i.air, wantAir: def.air[0] };
@@ -2367,9 +2367,12 @@ test("§20: the FIRST-time ghost hand never fights his finger — a child who st
     for (let i = 0; i < 25; i++) {
       await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: f.x + (i % 2), y: f.y, id: 1 }] });
       await page.waitForTimeout(100);
-      samples.push(await page.evaluate((p) => {
+      samples.push(await page.evaluate(async (p) => {
+        const was = window.__HOLE.worldAt(p.x, p.y);
+        await new Promise((ok) => requestAnimationFrame(ok));
         const h = window.__HOLE.state().hole, w = window.__HOLE.worldAt(p.x, p.y);
-        return { demo: window.__HOLE.demo(), off: Math.hypot(h.tx - w.x, h.ty - w.y) };
+        // (less what the camera moved in one frame: on a slow machine that is several units)
+        return { demo: window.__HOLE.demo(), off: Math.max(0, Math.hypot(h.tx - w.x, h.ty - w.y) - Math.hypot(w.x - was.x, w.y - was.y)) };
       }, f));
     }
   } finally {

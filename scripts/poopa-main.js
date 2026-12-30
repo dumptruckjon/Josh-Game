@@ -386,8 +386,11 @@
   function spot(e) { const r = canvas.getBoundingClientRect(); return stage.world(e.clientX - r.left, e.clientY - r.top); }
   let finger = null, at = null, downAt = 0;   // which finger steers, where it is, since when
   function down(e) {
-    if (!st || finger != null || (e.pointerType === "mouse" && e.button !== 0)) return;
+    // (a new FIRST finger means the old one is gone, even if the phone never said so:
+    // without this, one lost "up" and Poopa would never follow a finger again)
+    if (!st || (finger != null && !e.isPrimary) || (e.pointerType === "mouse" && e.button !== 0)) return;
     e.preventDefault();
+    rubbing = null;
     finger = e.pointerId;
     downAt = now();
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }

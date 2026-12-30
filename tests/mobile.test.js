@@ -4087,6 +4087,69 @@ test("📱 iPhone 17 Pro: FORT JOSH fits too — its home, every dialog, and all
   } finally { await ctx.close(); }
 });
 
+test("👆 a finger the phone forgot: when a lifted finger is never reported, his next one still steers Gobble and Poopa, picks up a piece, draws and writes", async () => {
+  // Each of these follows ONE finger and leaves the others alone. If the "up" of that one is
+  // ever lost (a call comes in, the phone turns), it used to wait for it for good: nothing
+  // answered him any more. A new first finger means the old one is gone.
+  const ctx = await browser.newContext({ viewport: { width: 402, height: 778 }, hasTouch: true, isMobile: true, serviceWorkers: "block" }), p = await ctx.newPage(), errors = [];
+  p.on("pageerror", (e) => errors.push(String(e)));
+  // `lost` goes down and is never lifted; then the next one, down at the first point, along the others and up
+  const play = (sel, lost, way) => p.evaluate(([sel, lost, way]) => {
+    const on = (q) => (sel === "at" ? document.elementFromPoint(q[0], q[1]).closest(".jig-slot") : document.querySelector(sel));
+    const el = [on(lost), on(way[0])], ev = (e, type, id, q, first) => e.dispatchEvent(new PointerEvent(type, { pointerId: id, isPrimary: first, pointerType: "touch", clientX: q[0], clientY: q[1], bubbles: true, cancelable: true, button: 0, buttons: 1 }));
+    ev(el[0], "pointerdown", 41, lost, true);
+    ev(el[1], "pointerdown", 42, way[0], true);
+    for (const q of way.slice(1)) ev(el[1], "pointermove", 42, q, true);
+    window.__seen = window.__look && window.__look();
+    ev(el[1], "pointerup", 42, way[way.length - 1], true);
+  }, [sel, lost, way]);
+  try {
+    await p.goto(baseURL, { waitUntil: "load" });
+    // Gobble
+    const open = async (hash, go) => { await p.evaluate((h) => { location.hash = h; }, hash); await p.locator("#screen-" + hash.slice(1)).waitFor({ state: "visible" }); await p.evaluate(go); await p.waitForTimeout(600); };
+    await p.evaluate(() => { window.__HOLE.reset({ demoSeen: true }); });
+    await open("#hole-play", () => { window.__HOLE.start("picnic"); });
+    await p.waitForFunction(() => window.__HOLE.scene() === "picnic");
+    await p.evaluate(() => { window.__HOLE.snap(); window.__look = () => { const h = window.__HOLE.state().hole; return window.__HOLE.toScreen(h.tx, h.ty); }; });
+    const cv = await p.evaluate(() => { const r = document.querySelector(".hole-canvas").getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });
+    const on = (x, y) => [cv[0] + cv[2] * x, cv[1] + cv[3] * y];
+    await play(".hole-canvas", on(0.3, 0.3), [on(0.5, 0.6), on(0.6, 0.6), on(0.7, 0.62)]);
+    const g = await p.evaluate(() => window.__seen), to = on(0.7, 0.62);
+    assert.ok(Math.hypot(g.x - to[0], g.y - to[1]) < 12, "Gobble heads for the new finger: " + JSON.stringify([g, to]));
+    // Poopa
+    await p.evaluate(() => { localStorage.setItem("josh-poopa-v1", JSON.stringify({ v: 1, done: {}, at: null, seen: { drag: true, spit: true, can: true, brush: true }, gen: Date.now() + 3000 })); location.hash = "#poopa-home"; });
+    await p.locator("#screen-poopa-home").waitFor({ state: "visible" });
+    await p.evaluate(() => { location.hash = "#poopa-play"; });
+    await p.waitForFunction(() => window.__POOPA.state());
+    await p.waitForTimeout(600);
+    const pg = await p.evaluate(() => { window.__look = () => JSON.parse(JSON.stringify(window.__POOPA.target())); const v = window.__POOPA.stage().view, r = document.querySelector(".poopa-page").getBoundingClientRect(); return [[30, 60], [60, 70], [70, 90]].map(([x, y]) => [r.left + v.ox + x * v.k, r.top + v.oy + y * v.k]); });
+    await play(".poopa-page", pg[0], [pg[1], pg[2]]);
+    const t = await p.evaluate(() => window.__seen);
+    assert.ok(t && t.held && Math.abs(t.x - 70) < 1.5 && Math.abs(t.y - 90) < 1.5, "Poopa follows the new finger: " + JSON.stringify(t));
+    // a puzzle: the forgotten piece is back in the tray, and the new one is in his hand
+    await open("#jig-play", () => { window.__JIG.start(window.JigData.PUZZLES[0].id); });
+    await p.waitForFunction(() => window.__JIG.state());
+    const [a, b] = await p.evaluate(() => { window.__look = () => ({ sel: window.__JIG.state().sel, air: document.querySelectorAll(".jig-fly").length }); return [...document.querySelectorAll(".jig-slot[data-piece]")].slice(0, 2).map((e) => { const r = e.getBoundingClientRect(); return { i: +e.dataset.piece, at: [r.left + r.width / 2, r.top + r.height / 2] }; }); });
+    await play("at", a.at, [b.at, [b.at[0], b.at[1] - 40], [b.at[0], b.at[1] - 120]]);
+    assert.deepEqual(await p.evaluate(() => window.__seen), { sel: b.i, air: 1 }, "the second piece is the one in the air");
+    // his own drawing: the line he had begun is kept, and the new one is drawn
+    await open("#color-play", () => { window.__COLOR.start("draw"); window.__look = null; });
+    await p.waitForFunction(() => window.__COLOR.state() && window.__COLOR.state().draw);
+    const h = await p.evaluate(() => { const r = document.querySelector(".color-holder").getBoundingClientRect(); return [r.left, r.top, r.width]; });
+    await play(".color-holder", [h[0] + h[2] * 0.3, h[1] + 80], [[h[0] + h[2] * 0.5, h[1] + 90], [h[0] + h[2] * 0.6, h[1] + 120], [h[0] + h[2] * 0.7, h[1] + 160]]);
+    assert.equal(await p.evaluate(() => window.__COLOR.save().draw.length), 2, "both lines are on the page");
+    // the writing pad: a stroke written after it still counts
+    await p.goto(baseURL + "wordcards.html", { waitUntil: "load" });
+    await p.locator("#writeBtn").click();
+    const way = await p.evaluate(() => { const r = wpad.getBoundingClientRect(); return { m: wData().m[0], r: [r.left, r.top, r.width, r.height], step: wStep }; });
+    assert.equal(way.step, 0);
+    const pt = await p.evaluate((m) => m.map(([x, y]) => { const r = wpad.getBoundingClientRect(); let best = null; for (let i = 0; i <= 60; i++) for (let j = 0; j <= 60; j++) { const c = { clientX: r.left + r.width * i / 60, clientY: r.top + r.height * j / 60 }, q = wPt(c); if (!q) continue; const d = Math.hypot(q[0] - x, q[1] - y); if (!best || d < best[0]) best = [d, [c.clientX, c.clientY]]; } return best[1]; }), way.m);
+    await play("#wpad", [way.r[0] + 10, way.r[1] + 10], pt);
+    assert.equal(await p.evaluate(() => wStep), 1, "the stroke he wrote is inked");
+    assert.deepEqual(errors, []);
+  } finally { await ctx.close(); }
+});
+
 test("📱 iPhone 17 Pro: a toddler with the phone — a robot taps, double taps and scrolls anywhere in every world and in Word Cards, in the menus and in the games, with the sound ON, and nothing breaks, gets stuck, slides sideways or talks on and on", async () => {
   // where each starts, and what puts a game of it on the screen (so the taps land in play, not only on its doors)
   const WORLDS = [["josh", "#home", "#odd-one-out #count-feed #sort-count #memory #bubbles #dump-truck #name-spell"], ["huali", "#hl-home", "#hl-tile-pair #hl-guzheng #hl-koi"],

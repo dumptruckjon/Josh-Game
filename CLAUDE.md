@@ -17844,4 +17844,8 @@ are one thing, not two**: added together they made each battle in Fort Josh 11px
 fort had never been in the test that knows about the island and the home bar; when a test walks "every screen", ask which it
 leaves out and why. (5) A robot that taps about from a menu stays in the menus: open the game first, then let it loose. And count
 what it really played: for two worlds it had been tapping behind a page that never opened, and only that count said so. (6) **A wrong tap
-moves things too**: its wiggle pushed the page by up to 6px, and every check had only ever tapped what was right.
+moves things too**: its wiggle pushed the page by up to 6px, and every check had only ever tapped what was right. (7) **A finger is followed by its number, and the "up" of it can be lost** (a call comes
+in, a slow machine): Gobble, Poopa, a puzzle piece, his drawing and the writing pad then waited for that finger for ever and answered no other. A new FIRST
+finger (`isPrimary`) means the old one is gone. It showed as three POOPA tests red in a row in Safari's engine: when tests fail in a row, ask what the first
+one left behind. (8) **Safari lets a page change its address 200 times in ten seconds and then ignores it**; and two quick changes are both heard after the
+second, so whatever a page does when it is OPENED must stand being told twice (the sticker show stopped itself).

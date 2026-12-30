@@ -303,13 +303,13 @@ test("every place opens on its own ground, and every thing in it wears ITS pictu
       const pixels = (sheet, x, y, n) => {
         const key = [sheet, x, y].join();
         if (ink[key]) return ink[key];
-        const w = P.SHAPE[sheet][0], cv = document.createElement("canvas"), c = cv.getContext("2d");
-        cv.width = cv.height = 24;
-        c.drawImage(ink[sheet], x * w, y * w, n * w, n * w, 0, 0, 24, 24);
-        const d = c.getImageData(0, 0, 24, 24).data;
-        let x0 = 24, x1 = -1, y0 = 24, y1 = -1;
-        for (let i = 0; i < 576; i++) if (d[i * 4 + 3] > 14) { x0 = Math.min(x0, i % 24); x1 = Math.max(x1, i % 24); y0 = Math.min(y0, i / 24 | 0); y1 = Math.max(y1, i / 24 | 0); }
-        return (ink[key] = { wide: x1 - x0 + 1, tall: y1 - y0 + 1, d: [...d] });
+        const w = P.SHAPE[sheet][0];
+        const at = (px) => { const cv = document.createElement("canvas"), c = cv.getContext("2d"); cv.width = cv.height = px; c.drawImage(ink[sheet], x * w, y * w, n * w, n * w, 0, 0, px, px); return c.getImageData(0, 0, px, px).data; };
+        // (how big it is, at four times the size: Safari makes a balloon's string too faint to see in a small copy)
+        const big = at(96);
+        let x0 = 96, x1 = -1, y0 = 96, y1 = -1;
+        for (let i = 0; i < 9216; i++) if (big[i * 4 + 3] > 14) { x0 = Math.min(x0, i % 96); x1 = Math.max(x1, i % 96); y0 = Math.min(y0, i / 96 | 0); y1 = Math.max(y1, i / 96 | 0); }
+        return (ink[key] = { wide: (x1 - x0 + 1) / 4, tall: (y1 - y0 + 1) / 4, d: [...at(24)] });
       };
       for (const id of [place, "folk"]) await new Promise((ok, no) => { const im = ink[id] = new Image(); im.onload = ok; im.onerror = () => no(new Error("no sheet " + id)); im.src = T.srcOf("sk-" + id); });
       const seen = {};

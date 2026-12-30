@@ -1002,7 +1002,9 @@
   }
   function wireInput() {
     canvas.addEventListener("pointerdown", (e) => {
-      if (!run || drag.id !== null || !e.isPrimary) return;
+      // (only ever the first finger. A NEW first finger while one is still written down means
+      // the phone never told us that one was lifted: the new one steers, or he would be stuck)
+      if (!run || !e.isPrimary) return;
       if (e.pointerType === "mouse" && e.button !== 0) return;
       e.preventDefault();
       // The hammer's echo (ECHO_MS): the field steers on pointerdown, which

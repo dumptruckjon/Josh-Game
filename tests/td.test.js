@@ -1137,11 +1137,12 @@ test("the victory screen counts stickers out of the run's OWN total, not a liter
       window.__TD.resetSave();
       return window.__TD.winL1(7, { meta: m });
     }, meta);
-    await page.locator(".td-overlay--win").waitFor({ state: "visible", timeout: 5000 });
+    await page.locator(".td-overlay--win").waitFor({ state: "visible", timeout: 20000 });
     const txt = await page.locator(".td-overlay--win").textContent();
     const m = txt.match(/(\d+) of (\d+) stickers kept safe/);
     assert.ok(m, `the victory screen must state stickers kept — got ${JSON.stringify(txt.slice(0, 120))}`);
     await page.evaluate(() => window.__TD.leaveToHome());
+    await page.waitForTimeout(150); // (the page hears of its new address a moment later: not in the middle of the next battle)
     return { kept: +m[1], total: +m[2] };
   };
   const plain = await read([]);

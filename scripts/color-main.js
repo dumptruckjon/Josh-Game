@@ -950,7 +950,8 @@
   }
   let pen = null; // the stroke under the finger: { s, el, id }
   function penDown(e) {
-    if (!st || !st.draw || pen || e.isPrimary === false) return;
+    if (!st || !st.draw || e.isPrimary === false) return;
+    if (pen) penUp(); // (a new first finger: the phone never said the last one was lifted)
     if (now() - (play.__shownAt || -1e9) < ECHO_MS) return; // the echo of the tap that opened the page
     if (e.button != null && e.button > 0) return;
     if (st.strokes.length >= MAX_STROKES) return;

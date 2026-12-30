@@ -310,6 +310,9 @@
   const SHOW_MAX = 8;
   let ending = null;
   function open(screen, hers) {
+    // told twice that the book is open (two changes of address, handled one after the
+    // other): the show that is on goes on
+    if (ending && ending.on === screen && !news(hers).length) return 0;
     if (ending) ending();
     screen.querySelectorAll(".plop").forEach((s) => s.classList.remove("plop")); // (or last time's would jump again)
     const ids = news(hers);
@@ -325,6 +328,7 @@
       show.forEach((s) => s.classList.remove("is-waiting"));
       ["pointerdown", "wheel"].forEach((e) => document.removeEventListener(e, end));
     };
+    end.on = screen;
     ["pointerdown", "wheel"].forEach((e) => document.addEventListener(e, end, { passive: true }));
     const next = () => {
       const s = show[k];
