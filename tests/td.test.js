@@ -8595,7 +8595,6 @@ test("ART: the spawn marker's INK lands on the lane, not just its anchor", async
 });
 
 test("ART: the marker is centred by its INK, proven with a deliberately off-centre glyph", async () => {
-  await picsHere();
   // The check above cannot prove the CENTRING in this sandbox, and that is worth
   // stating: Chromium's bed emoji is already nearly centred in its box, so
   // deleting the correction moves it by ~0.04 cells and the assertion still
@@ -8606,10 +8605,17 @@ test("ART: the marker is centred by its INK, proven with a deliberately off-cent
   // So prove the MECHANISM instead, with a glyph whose ink is off-centre in
   // EVERY font: a descender letter sits low in its box. If inkBox() re-centres
   // that, it will re-centre a bed on any engine.
-  await page.setViewportSize({ width: 402, height: 874 });
-  await page.evaluate(() => { location.hash = "#td-play"; });
-  await page.locator("#screen-td-play").waitFor({ state: "visible" });
-  const m = await page.evaluate(() => {
+  //
+  // On a page of its own, as sharp as his phone: at one dot to a point ONE dot of
+  // rounding is 0.037 of a cell, and what the tests before it left on the page
+  // could tip a good glyph (0.025) over the limit.
+  const sharp = await browser.newContext({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true }), p = await sharp.newPage();
+  await p.goto(baseURL + "#td-play", { waitUntil: "load" });
+  await p.locator("#screen-td-play, #screen-td-home").first().waitFor({ state: "attached" });
+  await p.evaluate(() => { window.__TD.newGame(1, { seed: 3 }); location.hash = "#td-play"; });
+  await p.locator("#screen-td-play").waitFor({ state: "visible" });
+  await p.waitForFunction(() => window.TDArt.want(window.TDData.LEVELS[0].world) || window.TDArt.place(window.TDData.LEVELS[0].world) === "here");
+  const m = await p.evaluate(() => {
     const lv = window.TDData.LEVELS[0];
     const W = window.TDData.WORLDS[lv.world];
     const real = W.spawnGlyph;
@@ -8641,12 +8647,12 @@ test("ART: the marker is centred by its INK, proven with a deliberately off-cent
     return { n, offX: n ? ((sx / n) - a.x * on.dpr) / cellPx : 99,
       offY: n ? ((sy / n) - a.y * on.dpr) / cellPx : 99 };
   });
+  await sharp.close();
   assert.ok(m.n > 40, `the test glyph must draw (got ${m.n} px)`);
   const off = Math.hypot(m.offX, m.offY);
   assert.ok(off < 0.05,
     `the test glyph's ink landed ${off.toFixed(2)} cells off the anchor (${m.offX.toFixed(2)}, ${m.offY.toFixed(2)}) ` +
     "— glyphs must be placed by their INK, or an emoji whose ink sits off-centre in its box hangs off the lane");
-  await page.setViewportSize({ width: 390, height: 844 });
 });
 test("UX: every meta dialog has a ✕ that is reachable WITHOUT scrolling, and closes it", async () => {
   // Reported from real play: "for menus like star tree and guide, don't make me

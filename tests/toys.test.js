@@ -515,10 +515,10 @@ test("🧸 the words over a scene are easy to read, as painted", async () => {
 // and reads what is behind it. A word on a plain card is the card's; a number in a
 // drawing (a clock, a board's squares) is the drawing's; a word on a card that is
 // itself one of these pictures (a door, a pot) is read like one on the scene.
-const wordsOnScene = async (p, id) => {
+const wordsOnScene = async (p, id, cards) => { // `cards`: the words on plain cards and buttons too
   const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
   const lum = (q) => 0.2126 * lin(q[0]) + 0.7152 * lin(q[1]) + 0.0722 * lin(q[2]);
-  const seen = await p.evaluate(async (id) => {
+  const seen = await p.evaluate(async ([id, cards]) => {
     const root = id[0] === "#" ? id : "#screen-" + id, s = document.querySelector(root); // (Word Cards' screens have ids of their own)
     await Promise.all([...s.querySelectorAll("img")].map((i) => i.decode().catch(() => {})));
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -535,11 +535,11 @@ const wordsOnScene = async (p, id) => {
       for (let q = e; q; q = q.parentElement) fades *= +getComputedStyle(q).opacity;
       for (let q = e; q && q !== s; q = q.parentElement) { const k = getComputedStyle(q); if (/assets\/toys\/|blob:/.test(k.backgroundImage)) break; if (alpha(k.backgroundColor) > 0.95 || k.backgroundImage !== "none") { solid = true; break; } }
       const onPic = e.closest(".game__stage") && pics.some((q) => q.left <= b.left + b.width / 2 && q.right >= b.left + b.width / 2 && q.top <= b.top + b.height / 2 && q.bottom >= b.top + b.height / 2);
-      if (fades > 0.9 && !solid && !onPic) out.push({ w: t.data.trim().slice(0, 24), cls: e.getAttribute("class"), lines: [...r.getClientRects()].filter((q) => q.width > 1).map((q) => ({ x: q.left, y: q.top, r: q.right, b: q.bottom })), ink: c.color.match(/[\d.]+/g).slice(0, 3).map(Number), px: parseFloat(c.fontSize), fat: +c.fontWeight >= 700 });
+      if (fades > 0.9 && (cards || !solid) && !onPic) out.push({ w: t.data.trim().slice(0, 24), cls: e.getAttribute("class"), lines: [...r.getClientRects()].filter((q) => q.width > 1).map((q) => ({ x: q.left, y: q.top, r: q.right, b: q.bottom })), ink: c.color.match(/[\d.]+/g).slice(0, 3).map(Number), px: parseFloat(c.fontSize), fat: +c.fontWeight >= 700 });
     }
     const st = document.createElement("style"); st.id = "noink"; st.textContent = root + " * { color: transparent !important; text-shadow: none !important; }"; document.head.append(st);
     return { words: out, places: [...s.querySelectorAll(".place")].map((e) => e.dataset.place) };
-  }, id);
+  }, [id, !!cards]);
   const png = decodePng(await p.screenshot());
   await p.evaluate(() => document.getElementById("noink").remove());
   const bad = [];
@@ -1583,6 +1583,51 @@ test("🗺️ every MENU too: every word on every page he picks from can be read
     assert.deepEqual(bad, []);
     assert.ok(pages >= 75 && standing.size === pages - 1, "every page but the grown-ups' own stands in a scene: " + standing.size + " of " + pages);
     assert.ok(runs >= 80, "fixture: " + runs + " pieces of writing on them");
+  } finally { for (const { c } of walkers) await c.close(); }
+});
+
+test("✨ every LEVEL of every New World too: every word on it can be read, as painted, when it opens, half way and at the party; and so can Seek & Find's page and POOPA's", async () => {
+  const walkers = await Promise.all([0, 1, 2].map(() => open({ reducedMotion: "reduce" })));
+  try {
+    await Promise.all(walkers.map(({ p }) => p.goto(baseURL, { waitUntil: "load" })));
+    const jobs = (await walkers[0].p.evaluate(() => window.__TOWN.worlds().flatMap((w) => w.levels.map((l) => [w.id, l])))), levels = jobs.length, bad = [];
+    let runs = 0, parties = 0;
+    const read = async (p, id, what) => { const v = await wordsOnScene(p, id, true); runs += v.runs; bad.push(...v.bad.map((t) => what + ": " + t)); return v; };
+    await Promise.all(walkers.map(async ({ p }) => {
+      while (jobs.length && bad.length < 12) {
+        const [w, l] = jobs.shift(), what = w + "/" + l;
+        await p.evaluate(([w, l]) => window.__TOWN.start(w, l, { seed: 3 }), [w, l]);
+        await p.waitForFunction(() => { const i = document.querySelector("#screen-town-play > .place img"); return i && i.complete && i.naturalWidth && document.getElementById("screen-town-play").classList.contains("game--place"); });
+        await p.waitForTimeout(150);
+        await read(p, "town-play", what + " as it opens");
+        const over = () => p.evaluate(() => document.querySelector("#screen-town-play").dataset.done === "1");
+        for (let i = 0; i < 90 && !(await over()); i++) {
+          await p.evaluate(() => { const e = [...document.querySelectorAll("#screen-town-play [data-correct]")].find((x) => x.getClientRects().length); if (e) e.click(); });
+          await p.waitForTimeout(120);
+          if (i === 3 && !(await over())) await read(p, "town-play", what + " after four taps");
+        }
+        assert.ok(await over(), "fixture: " + what + " was played to its end");
+        parties += 1;
+        await p.waitForTimeout(500);
+        await read(p, "town-play", what + " at the party");
+      }
+    }));
+    assert.deepEqual(bad, []);
+    assert.ok(levels >= 45 && parties === levels, "fixture: " + parties + " of " + levels + " levels");
+    // a picture to look through, a friend's story and a night hunt; and his own game's front page
+    const { p } = walkers[0];
+    for (const [place, stars] of [["park", 0], ["space", 1], ["sea", 4]]) {
+      await p.evaluate(([place, stars]) => { window.__SEEK.reset(); window.__SEEK.setStars(place, stars); window.__SEEK.start(place, { seed: 5 }); location.hash = "#seek-play"; }, [place, stars]);
+      await p.locator("#screen-seek-play").waitFor({ state: "visible" });
+      await p.waitForTimeout(600);
+      await read(p, "seek-play", "seek " + place);
+    }
+    await p.evaluate(() => { location.hash = "#poopa-home"; });
+    await p.locator("#screen-poopa-home").waitFor({ state: "visible" });
+    await p.waitForFunction(() => window.__POOPA.ready());
+    await read(p, "poopa-home", "POOPA");
+    assert.deepEqual(bad, []);
+    assert.ok(runs >= levels * 3, "fixture: " + runs + " pieces of writing");
   } finally { for (const { c } of walkers) await c.close(); }
 });
 

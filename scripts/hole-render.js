@@ -7,11 +7,10 @@
 // look at the whole island, and pulls back to the whole island again for the
 // win. A baked picture of the whole world at play zoom would be tens of
 // megapixels, so the ground is drawn every frame instead, cheaply:
-//   - its TEXTURE is vector marks (plank seams, tufts, stars) drawn straight
-//     onto the canvas, square by square, fewer as the camera pulls back —
-//     never a bitmap pattern, which a software rasteriser filters per pixel;
-//   - its FEATURES (rugs, blankets, roads, ponds …) are vector decals in world
-//     units, drawn only when on screen;
+//   - its floor is one square PICTURE that joins itself, copied edge to edge at
+//     the size it is shown (`layFloor`); the vector marks below stand in for it;
+//   - its FEATURES (rugs, blankets, roads, ponds …) are vector shapes in world
+//     units, drawn only when on screen, filled with a dyed material (`stuff`);
 //   - things are drawn only when on screen; every emoji's ink box is measured
 //     ONCE, and sprites come in half-octave size steps, so a zoom never mints
 //     a new canvas per frame.
@@ -686,7 +685,7 @@
   const gobMid = (c, k, x, y, u, uy, px) => gob(c, k, x, y + MID * (uy || u), u, uy, px);
   // A round bead of any color, lit like everything else: a crumb, a puff of steam.
   const beads = new Map();
-  function bead(c, color, x, y, r) {
+  function bead(c, color, x, y, r, flat) {      // (flat: how squashed, for a stone lying on the ground)
     let cv = beads.get(color);
     if (!cv) {
       if (beads.size > 80) beads.clear();
@@ -699,8 +698,41 @@
       o.globalCompositeOperation = "source-atop"; o.fillStyle = g; o.fillRect(0, 0, 48, 48);
       beads.set(color, cv);
     }
-    const k = r * 48 / 44;
-    c.drawImage(cv, x - k, y - k, k * 2, k * 2);
+    const k = r * 48 / 44, h = k * (flat || 1);
+    c.drawImage(cv, x - k, y - h, k * 2, h * 2);
+  }
+
+  // …a flower standing in a bed, and a packet on a shelf: made once a colour, like the beads.
+  function sprite(key, n, paint) {
+    let cv = beads.get(key);
+    if (!cv) {
+      if (beads.size > 80) beads.clear();
+      cv = document.createElement("canvas"); cv.width = cv.height = n;
+      const o = cv.getContext("2d");
+      paint((color, x, y, r, flat) => o.drawImage(balls(color), x - r, y - r * (flat || 1), r * 2, r * 2 * (flat || 1)), o);
+      beads.set(key, cv);
+    }
+    return cv;
+  }
+  const balls = (color) => { const cv = document.createElement("canvas"); cv.width = cv.height = 48; bead(cv.getContext("2d"), color, 24, 24, 22); return cv; };
+  function bloom(c, color, x, y, r) {
+    const cv = sprite("bloom" + color, 72, (ball, o) => {
+      o.fillStyle = "rgba(25,14,10,0.3)"; o.beginPath(); o.ellipse(38, 60, 20, 8, 0, 0, Math.PI * 2); o.fill();
+      for (const [dx, dy] of [[-15, 0], [15, 0], [0, 4]]) ball("#4fae3d", 36 + dx, 54 + dy, 10, 0.75);
+      for (let k = 0; k < 6; k++) ball(color, 36 + Math.cos(k * 1.047) * 14, 29 + Math.sin(k * 1.047) * 12, 11);
+      ball("#ffc22e", 36, 28, 8);
+    });
+    c.drawImage(cv, x - r, y - r, r * 2, r * 2);
+  }
+  function packet(c, color, x, y, w, h) {
+    const cv = sprite("packet" + color, 48, (ball, o) => {
+      rrect(o, 2, 2, 44, 44, 9); o.fillStyle = color; o.fill(); o.save(); o.clip();
+      const g = o.createLinearGradient(0, 0, 34, 48);
+      g.addColorStop(0, "rgba(255,255,255,0.6)"); g.addColorStop(0.4, "rgba(255,255,255,0.05)"); g.addColorStop(1, "rgba(29,18,51,0.32)");
+      o.fillStyle = g; o.fillRect(0, 0, 48, 48);
+      o.fillStyle = "rgba(255,255,255,0.75)"; o.fillRect(0, 19, 48, 9); o.restore();
+    });
+    c.drawImage(cv, x, y, w, h);
   }
 
   // Where a kind's picture goes: [x, y, a unit]. A hat's unit is half its own width.
@@ -744,8 +776,8 @@
     return true;
   }
 
-  // ---- The ground's TEXTURE: vector marks drawn straight onto the canvas ------
-  // NOT a bitmap pattern, and the reason is measured. In a software
+  // ---- The ground's TEXTURE, drawn: what a place stands on if its picture is lost ------
+  // Not a bitmap pattern, and the reason is measured. In a software
   // rasteriser (the floor to plan for: Josh's iPad may draw a canvas this
   // way), a full-screen pattern fill cost 70-115ms a frame on an iPad-sized
   // canvas once it was scaled or sub-pixel — it is sampled and filtered per
@@ -1886,7 +1918,7 @@
     c.save();
     c.scale(1, SQ);
     c.lineCap = "round"; c.lineJoin = "round";
-    c.strokeStyle = style; c.lineWidth = width;
+    c.strokeStyle = style.includes(":") ? stuff(c, ...style.split(":")) : style; c.lineWidth = width;     // ("earth:#ead7a0": made of earth)
     smoothPath(c, pts.map((p) => [p[0], p[1] / SQ]));
     c.stroke();
     c.restore();
@@ -1900,11 +1932,62 @@
     return out;
   }
 
+  // ---- what things on the ground are MADE of --------------------------------
+  // Eight grey squares, STUFF_W world units across, that join themselves (tools/hole-ground.py).
+  // stuff(c, "water", "#74c6f2") is a fill or a line of that colour made of it: the grey is
+  // multiplied by the colour once and kept. Until the picture is here it is the plain colour.
+  const STUFF = ["earth", "cloth", "water", "tar", "leaf", "wood", "rock", "ice"], STUFF_W = 24, STUFF_GREY = 212;
+  const STUFF_SOFT = { cloth: 0.62, leaf: 0.25, wood: 0.2, water: 0.25 };       // how much of its pattern is washed out
+  const greys = [], dyed = new Map();
+  let stuffIs = "none";          // none | wait | here | lost
+  function askStuff() {
+    const T = global.JoshToys;
+    if (stuffIs === "wait" || stuffIs === "here") return;
+    if (!T || !T.frame) { stuffIs = "lost"; return; }
+    stuffIs = "wait";
+    let left = STUFF.length;
+    STUFF.forEach((n, k) => T.frame("gg-stuff", k, (cv) => { greys[k] = cv; left -= 1; if (!left) stuffIs = greys.every(Boolean) ? "here" : "lost"; }));
+  }
+  function stuff(c, kind, color) {
+    if (stuffIs !== "here" || !/^#[0-9a-f]{6}$/i.test(color || "") || !c.createPattern || !c.getTransform || !global.DOMMatrix) return color;
+    // far away, from a smaller copy of it, or it would crawl
+    const m = c.getTransform(), need = Math.hypot(m.a, m.b) * STUFF_W, n = need > 260 ? 384 : need > 130 ? 192 : need > 65 ? 96 : 48;
+    const key = kind + color + n;
+    let P = dyed.get(key);
+    if (!P) {
+      const g = greys[STUFF.indexOf(kind)], hex = parseInt(color.slice(1), 16), rgb = [hex >> 16, (hex >> 8) & 255, hex & 255];
+      // the grey's own lightness is GREY; a paler colour than that needs it lifted first
+      const lift = Math.max(STUFF_GREY, ...rgb), up = (v) => Math.min(255, Math.round((v * 255) / lift));
+      const cv = document.createElement("canvas"), o = cv.getContext("2d"); cv.width = cv.height = n;
+      const wash = (how, style) => { o.globalCompositeOperation = how; o.fillStyle = style; o.fillRect(0, 0, n, n); };
+      o.imageSmoothingQuality = "high"; o.drawImage(g, 0, 0, n, n);
+      wash("source-over", "rgba(" + STUFF_GREY + "," + STUFF_GREY + "," + STUFF_GREY + "," + (STUFF_SOFT[kind] || 0) + ")");
+      const d = Math.round(255 * (1 - STUFF_GREY / lift));
+      if (d) wash("color-dodge", "rgb(" + d + "," + d + "," + d + ")");
+      wash("multiply", "rgb(" + rgb.map(up) + ")");
+      P = c.createPattern(cv, "repeat");
+      if (!P || !P.setTransform) return color;
+      P.setTransform(new global.DOMMatrix([STUFF_W / n, 0, 0, STUFF_W / n, 0, 0]));
+      if (dyed.size > 160) dyed.clear();
+      dyed.set(key, P);
+    }
+    return P;
+  }
+  // What lies on a floor has a thickness: a thin soft dark all round it, more on the side away from the light.
+  function lies(c, path, k) {
+    c.save(); c.lineJoin = "round";
+    for (const [w, a] of [[3.2, 0.05], [2.1, 0.07], [1.1, 0.1]]) { c.save(); c.translate(0.35 * (k || 1), 0.45 * (k || 1)); c.lineWidth = w * (k || 1); c.strokeStyle = "rgba(25,14,45," + a + ")"; path(); c.stroke(); c.restore(); }
+    c.restore();
+  }
+  const liesBox = (c, x0, y0, x1, y1, k) => lies(c, () => { c.beginPath(); c.rect(x0, y0, x1 - x0, y1 - y0); }, k);
+  const liesOval = (c, x, y, rx, ry, k) => lies(c, () => ellipse(c, x, y, rx, ry), k);
+
   const DECALS = {
     rug: {
       box: (d, W, H) => grow(circOf(d, W, H), 1.6),
       draw(c, d, W, H) {
         const cx = d.x * W, cy = d.y * H, rx = d.r * W, pal = PAL[d.pal || 0] || PAL[0];
+        liesOval(c, cx, cy, rx, rx * SQ);
         c.strokeStyle = "#ffffff"; c.lineWidth = 0.35;
         c.beginPath();
         for (let a = 0; a < Math.PI * 2; a += 0.09) {
@@ -1914,7 +1997,7 @@
         c.stroke();
         pal.forEach((col, k) => {
           const f = 1 - k * (0.8 / pal.length);
-          c.fillStyle = col; ellipse(c, cx, cy, rx * f, rx * f * SQ); c.fill();
+          c.fillStyle = stuff(c, "cloth", col); ellipse(c, cx, cy, rx * f, rx * f * SQ); c.fill();
         });
       },
     },
@@ -1924,9 +2007,10 @@
         const [x0, y0, x1, y1] = rectOf(d, W, H), cols = ["#ff8a8a", "#ffd166", "#7fd1ff", "#95e39c"];
         const nx = Math.max(1, Math.round((x1 - x0) / 13)), ny = Math.max(1, Math.round((y1 - y0) / (13 * SQ)));
         const w = (x1 - x0) / nx, h = (y1 - y0) / ny;
+        liesBox(c, x0, y0, x1, y1);
         c.fillStyle = "#ffffff"; c.fillRect(x0, y0, x1 - x0, y1 - y0);
         for (let j = 0; j < ny; j++) {
-          for (let i = 0; i < nx; i++) { c.fillStyle = cols[(i + j * 2) % cols.length]; c.fillRect(x0 + i * w + 0.4, y0 + j * h + 0.4, w - 0.8, h - 0.8); }
+          for (let i = 0; i < nx; i++) { c.fillStyle = stuff(c, "tar", cols[(i + j * 2) % cols.length]); c.fillRect(x0 + i * w + 0.4, y0 + j * h + 0.4, w - 0.8, h - 0.8); }
         }
       },
     },
@@ -1951,7 +2035,8 @@
       box: (d, W, H) => grow(rectOf(d, W, H), 2),
       draw(c, d, W, H) {
         const [x0, y0, x1, y1] = rectOf(d, W, H), n = 9, h = (y1 - y0) / n;
-        for (let i = 0; i < n; i++) { c.fillStyle = i % 2 ? "#ffe8a3" : "#f28c52"; c.fillRect(x0, y0 + i * h, x1 - x0, h); }
+        liesBox(c, x0, y0, x1, y1);
+        for (let i = 0; i < n; i++) { c.fillStyle = stuff(c, "cloth", i % 2 ? "#ffe8a3" : "#f28c52"); c.fillRect(x0, y0 + i * h, x1 - x0, h); }
         c.strokeStyle = "#fff4d6"; c.lineWidth = 0.35;
         c.beginPath();
         for (let y = y0 + 0.8; y < y1; y += 1.6) { c.moveTo(x0, y); c.lineTo(x0 - 1.6, y); c.moveTo(x1, y); c.lineTo(x1 + 1.6, y); }
@@ -1972,16 +2057,18 @@
       box: (d, W, H) => ptsBox(ptsOf(d, W, H), d.w),
       draw(c, d, W, H) {
         const pts = ptsOf(d, W, H);
-        groundStroke(c, pts, d.w + 1.8, "#c9ae70");
-        groundStroke(c, pts, d.w, "#ead7a0");
+        groundStroke(c, pts, d.w + 3.4, "rgba(60,36,10,0.10)");
+        groundStroke(c, pts, d.w + 1.8, "earth:#c9ae70");
+        groundStroke(c, pts, d.w, "earth:#ead7a0");
       },
     },
     blanket: {   // a checked picnic blanket
       box: rectOf,
       draw(c, d, W, H) {
         const [x0, y0, x1, y1] = rectOf(d, W, H), nx = 7, ny = 5, w = (x1 - x0) / nx, h = (y1 - y0) / ny;
-        c.fillStyle = "#ffffff"; c.fillRect(x0, y0, x1 - x0, y1 - y0);
-        c.fillStyle = d.c;
+        liesBox(c, x0, y0, x1, y1);
+        c.fillStyle = stuff(c, "cloth", "#ffffff"); c.fillRect(x0, y0, x1 - x0, y1 - y0);
+        c.fillStyle = stuff(c, "cloth", d.c);
         for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if ((i + j) % 2 === 0) c.fillRect(x0 + i * w, y0 + j * h, w, h);
         c.strokeStyle = "rgba(0,0,0,0.18)"; c.lineWidth = 0.6; c.strokeRect(x0, y0, x1 - x0, y1 - y0);
       },
@@ -1991,7 +2078,7 @@
       draw(c, d, W, H) {
         const px = d.x * W, py = d.y * H, pr = d.r * W;
         c.fillStyle = "#4a9ed0"; ellipse(c, px, py, pr + 1, (pr + 1) * SQ); c.fill();
-        c.fillStyle = "#74c6f2"; ellipse(c, px, py, pr, pr * SQ); c.fill();
+        c.fillStyle = stuff(c, "water", "#74c6f2"); ellipse(c, px, py, pr, pr * SQ); c.fill();
         c.fillStyle = "#b8e6ff"; c.beginPath(); c.ellipse(px - pr * 0.3, py - pr * 0.2 * SQ, pr * 0.35, pr * 0.1, -0.2, 0, Math.PI * 2); c.fill();
         c.fillStyle = "#5daa45";
         for (const [dx, dy] of [[0.35, 0.1], [-0.2, 0.35], [0.05, -0.4]]) {
@@ -2001,22 +2088,14 @@
       },
     },
     flowers: {   // a flower bed
-      prep: (d, W, H, R) => ({ dots: spots(R, 30, d.r * W, (i) => i % 4) }),
+      prep: (d, W, H, R) => ({ dots: spots(R, 30, d.r * W, (i) => i % 4).sort((a, b) => a[1] - b[1]) }),
       box: (d, W, H) => grow(circOf(d, W, H), 1),
       draw(c, d, W, H, p) {
         const cx = d.x * W, cy = d.y * H, r = d.r * W, cols = ["#ff7eb6", "#ffe066", "#ffffff", "#c77dff"];
+        liesOval(c, cx, cy, r, r * SQ);
         c.fillStyle = "#7a5a3a"; ellipse(c, cx, cy, r, r * SQ); c.fill();
-        c.fillStyle = "#8c6a45"; ellipse(c, cx, cy - 0.6, r * 0.94, r * 0.94 * SQ); c.fill();
-        c.fillStyle = "#4e9a3a";
-        c.beginPath();
-        for (const [dx, dy] of p.dots) { c.moveTo(cx + dx + 0.85, cy + dy + 0.6); c.arc(cx + dx, cy + dy + 0.6, 0.85, 0, Math.PI * 2); }
-        c.fill();
-        for (let k = 0; k < 4; k++) {
-          c.fillStyle = cols[k];
-          c.beginPath();
-          for (const [dx, dy, kk] of p.dots) if (kk === k) { c.moveTo(cx + dx + 0.8, cy + dy); c.arc(cx + dx, cy + dy, 0.8, 0, Math.PI * 2); }
-          c.fill();
-        }
+        c.fillStyle = stuff(c, "earth", "#8c6a45"); ellipse(c, cx, cy - 0.6, r * 0.94, r * 0.94 * SQ); c.fill();
+        for (const [dx, dy, k] of p.dots) bloom(c, cols[k], cx + dx, cy + dy - 0.6, 2.1);
       },
     },
     tracks: {   // tyre tracks in the dirt (or ski tracks in the snow: `c` is their colour)
@@ -2038,14 +2117,15 @@
       draw(c, d, W, H, p) {
         const cx = d.x * W, cy = d.y * H, r = d.r * W;
         c.fillStyle = "rgba(120,110,100,0.35)"; ellipse(c, cx, cy, r, r * SQ); c.fill();
-        for (const [dx, dy, [col, rr]] of p.dots) { c.fillStyle = col; c.beginPath(); c.arc(cx + dx, cy + dy, rr, 0, Math.PI * 2); c.fill(); }
+        for (const [dx, dy, [col, rr]] of p.dots) { bead(c, col, cx + dx, cy + dy, rr * 1.9, 0.86); }
       },
     },
     slab: {   // a concrete slab where the trucks park
       box: rectOf,
       draw(c, d, W, H) {
         const [x0, y0, x1, y1] = rectOf(d, W, H);
-        c.fillStyle = "#c9c6bd"; c.fillRect(x0, y0, x1 - x0, y1 - y0);
+        liesBox(c, x0, y0, x1, y1);
+        c.fillStyle = stuff(c, "tar", "#c9c6bd"); c.fillRect(x0, y0, x1 - x0, y1 - y0);
         c.strokeStyle = "rgba(90,88,80,0.35)"; c.lineWidth = 0.4;
         c.beginPath();
         for (let x = x0 + 18; x < x1 - 1; x += 18) { c.moveTo(x, y0); c.lineTo(x, y1); }
@@ -2058,8 +2138,9 @@
       box: rectOf,
       draw(c, d, W, H) {
         const [x0, y0, x1, y1] = rectOf(d, W, H);
+        liesBox(c, x0, y0, x1, y1);
         c.fillStyle = "#a57845"; c.fillRect(x0, y0, x1 - x0, y1 - y0);
-        c.fillStyle = "#d9ab70";
+        c.fillStyle = stuff(c, "wood", "#d9ab70");
         for (let y = y0 + 0.8; y < y1 - 2; y += 5.2) c.fillRect(x0 + 0.8, y, x1 - x0 - 1.6, 3.6);
       },
     },
@@ -2067,8 +2148,8 @@
       box: (d, W, H) => grow(circOf(d, W, H), 1),
       draw(c, d, W, H) {
         const cx = d.x * W, cy = d.y * H, r = d.r * W;
-        c.fillStyle = "#8a6a4a"; ellipse(c, cx, cy, r + 0.8, (r + 0.8) * SQ); c.fill();
-        c.fillStyle = "#7fa6bf"; ellipse(c, cx, cy, r, r * SQ); c.fill();
+        c.fillStyle = stuff(c, "earth", "#8a6a4a"); ellipse(c, cx, cy, r + 0.8, (r + 0.8) * SQ); c.fill();
+        c.fillStyle = stuff(c, "water", "#7fa6bf"); ellipse(c, cx, cy, r, r * SQ); c.fill();
         c.fillStyle = "rgba(255,255,255,0.5)"; c.beginPath(); c.ellipse(cx - r * 0.3, cy - r * 0.2 * SQ, r * 0.35, r * 0.1, -0.2, 0, Math.PI * 2); c.fill();
       },
     },
@@ -2076,7 +2157,8 @@
       box: rectOf,
       draw(c, d, W, H) {
         const [x0, y0, x1, y1] = rectOf(d, W, H);
-        c.fillStyle = "#e3d6c4"; c.fillRect(x0, y0, x1 - x0, y1 - y0);
+        liesBox(c, x0, y0, x1, y1);
+        c.fillStyle = stuff(c, "tar", "#e3d6c4"); c.fillRect(x0, y0, x1 - x0, y1 - y0);
         c.strokeStyle = "rgba(0,0,0,0.12)"; c.lineWidth = 0.8; c.strokeRect(x0, y0, x1 - x0, y1 - y0);
         c.strokeStyle = "rgba(255,255,255,0.9)"; c.lineWidth = 0.5;
         const hx = x0 + (x1 - x0) * 0.1, hy = y1 - 6, s = 5;
@@ -2090,9 +2172,10 @@
       box: (d, W, H) => grow(rectOf(d, W, H), 2),
       draw(c, d, W, H) {
         const [x0, y0, x1, y1] = rectOf(d, W, H), vert = y1 - y0 > x1 - x0;
-        c.fillStyle = "#d9d8d0";
+        if (vert) liesBox(c, x0 - 1.8, y0, x1 + 1.8, y1); else liesBox(c, x0, y0 - 1.8, x1, y1 + 1.8);
+        c.fillStyle = stuff(c, "tar", "#d9d8d0");
         if (vert) c.fillRect(x0 - 1.8, y0, x1 - x0 + 3.6, y1 - y0); else c.fillRect(x0, y0 - 1.8, x1 - x0, y1 - y0 + 3.6);
-        c.fillStyle = "#5d6572"; c.fillRect(x0, y0, x1 - x0, y1 - y0);
+        c.fillStyle = stuff(c, "tar", "#5d6572"); c.fillRect(x0, y0, x1 - x0, y1 - y0);
         c.strokeStyle = "rgba(255,255,255,0.85)"; c.lineWidth = 0.35;
         c.beginPath();
         if (vert) { c.moveTo(x0 + 0.8, y0); c.lineTo(x0 + 0.8, y1); c.moveTo(x1 - 0.8, y0); c.lineTo(x1 - 0.8, y1); }
@@ -2117,16 +2200,18 @@
       box: (d, W, H) => grow(circOf(d, W, H), 1.4),
       draw(c, d, W, H) {
         const cx = d.x * W, cy = d.y * H, r = d.r * W;
-        c.fillStyle = "#7cc257"; ellipse(c, cx, cy, r + 1.2, (r + 1.2) * SQ); c.fill();
-        c.fillStyle = "#b6e38f"; ellipse(c, cx, cy, r, r * SQ); c.fill();
-        c.strokeStyle = "#ead7a0"; c.lineWidth = 2.2; ellipse(c, cx, cy, r * 0.62, r * 0.62 * SQ); c.stroke();
+        liesOval(c, cx, cy, r + 1.2, (r + 1.2) * SQ);
+        c.fillStyle = stuff(c, "leaf", "#7cc257"); ellipse(c, cx, cy, r + 1.2, (r + 1.2) * SQ); c.fill();
+        c.fillStyle = stuff(c, "earth", "#b6e38f"); ellipse(c, cx, cy, r, r * SQ); c.fill();
+        c.strokeStyle = stuff(c, "earth", "#ead7a0"); c.lineWidth = 2.2; ellipse(c, cx, cy, r * 0.62, r * 0.62 * SQ); c.stroke();
       },
     },
     lot: {   // a parking lot
       box: rectOf,
       draw(c, d, W, H) {
         const [x0, y0, x1, y1] = rectOf(d, W, H);
-        c.fillStyle = "#6b7280"; c.fillRect(x0, y0, x1 - x0, y1 - y0);
+        liesBox(c, x0, y0, x1, y1);
+        c.fillStyle = stuff(c, "tar", "#6b7280"); c.fillRect(x0, y0, x1 - x0, y1 - y0);
         c.strokeStyle = "rgba(255,255,255,0.85)"; c.lineWidth = 0.45;
         c.beginPath();
         for (let x = x0 + 12; x < x1 - 1; x += 12) {
@@ -2142,7 +2227,7 @@
       draw(c, d, W, H) {
         const [x0, , x1] = rectOf(d, W, H), cy = (d.y0 + d.y1) / 2 * H, r = 2.4;
         for (const [col, k, dy] of [["#4f9a3a", 1, 0], ["#6fb54e", 0.7, -0.6]]) {
-          c.fillStyle = col;
+          c.fillStyle = stuff(c, "leaf", col);
           c.beginPath();
           for (let x = x0 + r; x <= x1 - r + 0.01; x += r * 1.35) { c.moveTo(x + r * k, cy + dy); c.ellipse(x, cy + dy, r * k, r * 0.8 * k, 0, 0, Math.PI * 2); }
           c.fill();
@@ -2161,22 +2246,24 @@
           c.bezierCurveTo(s * 0.5 * k, -s * 0.78 * k, s * 1.05 * k, -s * 0.05 * k, 0, s * 0.62 * k);
           c.closePath();
         };
-        c.fillStyle = "#ff8fbf"; heart(1); c.fill();
-        c.fillStyle = "#ffc2dd"; heart(0.84); c.fill();
+        lies(c, () => heart(1));
+        c.fillStyle = stuff(c, "cloth", "#ff8fbf"); heart(1); c.fill();
+        c.fillStyle = stuff(c, "cloth", "#ffc2dd"); heart(0.84); c.fill();
       },
     },
     tablecloth: {   // a round red tablecloth with a gold hem, under each turning table (Dumpling House)
       box: (d, W, H) => circOf(d, W, H, 1.2),
       draw(c, d, W, H) {
         const cx = d.x * W, cy = d.y * H, r = d.r * W;
-        c.fillStyle = "#e8b23a";
+        liesOval(c, cx, cy, r + 2.4, (r + 2.4) * SQ);
+        c.fillStyle = stuff(c, "cloth", "#e8b23a");
         c.beginPath();
         for (let a = 0; a < Math.PI * 2 - 0.01; a += Math.PI / 10) {
           const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * SQ;
           c.moveTo(x + 2.4, y); c.ellipse(x, y, 2.4, 2.4 * SQ, 0, 0, Math.PI * 2);
         }
         c.fill();
-        c.fillStyle = "#c8262c"; ellipse(c, cx, cy, r, r * SQ); c.fill();
+        c.fillStyle = stuff(c, "cloth", "#c8262c"); ellipse(c, cx, cy, r, r * SQ); c.fill();
         c.strokeStyle = "#f2c94c"; c.lineWidth = 0.8; ellipse(c, cx, cy, r * 0.84, r * 0.84 * SQ); c.stroke();
       },
     },
@@ -2189,15 +2276,15 @@
         const cx = d.x * W, cy = d.y * H, s = d.r * W;
         if (d.vat) {
           // a round stone vat seen from above, full of water, its 福 on the near side
-          c.fillStyle = "#6c645a"; ellipse(c, cx, cy, s, s * SQ); c.fill();
-          c.fillStyle = "#4f86b5"; ellipse(c, cx, cy - s * 0.08, s * 0.78, s * 0.78 * SQ); c.fill();
+          c.fillStyle = stuff(c, "rock", "#6c645a"); ellipse(c, cx, cy, s, s * SQ); c.fill();
+          c.fillStyle = stuff(c, "water", "#4f86b5"); ellipse(c, cx, cy - s * 0.08, s * 0.78, s * 0.78 * SQ); c.fill();
           c.strokeStyle = "rgba(255,255,255,0.55)"; c.lineWidth = 0.5; ellipse(c, cx - s * 0.18, cy - s * 0.18, s * 0.3, s * 0.3 * SQ); c.stroke();
           fuDiamond(c, cx, cy + s * SQ * 0.82, s * 0.36, true);
           return;
         }
         // the door, standing up from where it meets the ground
         const w = s * 1.1, h = s * 2, top = cy - h;
-        c.fillStyle = "#7a2a1c"; c.fillRect(cx - w / 2, top, w, h);
+        c.fillStyle = stuff(c, "wood", "#7a2a1c"); c.fillRect(cx - w / 2, top, w, h);
         c.strokeStyle = "#3d140c"; c.lineWidth = 0.4; c.beginPath(); c.moveTo(cx, top); c.lineTo(cx, cy); c.stroke();
         // the couplets: two long strips and one across the top, gold dots for writing
         const sw = s * 0.28;
@@ -2240,14 +2327,15 @@
       box: (d, W, H) => grow(rectOf(d, W, H), 2.2),
       draw(c, d, W, H) {
         const [x0, y0, x1, y1] = rectOf(d, W, H);
-        c.fillStyle = "#ff8fbf";
+        liesBox(c, x0, y0 - 2, x1, y1 + 2);
+        c.fillStyle = stuff(c, "cloth", "#ff8fbf");
         c.beginPath();
         for (let x = x0; x <= x1 + 0.01; x += 4) {
           c.moveTo(x + 2, y1); c.arc(x, y1, 2, 0, Math.PI * 2);
           c.moveTo(x + 2, y0); c.arc(x, y0, 2, 0, Math.PI * 2);
         }
         c.fill();
-        c.fillStyle = "#ffffff"; c.fillRect(x0, y0, x1 - x0, y1 - y0);
+        c.fillStyle = stuff(c, "cloth", "#ffffff"); c.fillRect(x0, y0, x1 - x0, y1 - y0);
         c.fillStyle = "rgba(255,143,191,0.35)";
         c.beginPath();
         for (let y = y0 + 4, j = 0; y < y1 - 2; y += 8, j++) {
@@ -2294,8 +2382,9 @@
       box: (d, W, H) => grow(rectOf(d, W, H), 1.4),
       draw(c, d, W, H) {
         const [x0, y0, x1, y1] = rectOf(d, W, H);
+        liesBox(c, x0 - 1.2, y0 - 1.2, x1 + 1.2, y1 + 1.2);
         c.fillStyle = "#5b6178"; c.fillRect(x0 - 1.2, y0 - 1.2, x1 - x0 + 2.4, y1 - y0 + 2.4);
-        c.fillStyle = "#8a90a8"; c.fillRect(x0, y0, x1 - x0, y1 - y0);
+        c.fillStyle = stuff(c, "tar", "#8a90a8"); c.fillRect(x0, y0, x1 - x0, y1 - y0);
         c.strokeStyle = "rgba(40,44,64,0.55)"; c.lineWidth = 0.4;
         c.beginPath();
         for (let x = x0 + 12; x < x1 - 1; x += 12) { c.moveTo(x, y0); c.lineTo(x, y1); }
@@ -2313,7 +2402,7 @@
       draw(c, d, W, H) {
         const cx = d.x * W, cy = d.y * H, r = d.r * W;
         c.fillStyle = "rgba(0,0,0,0.10)"; ellipse(c, cx, cy + 0.6, r + 1.2, (r + 1.2) * SQ); c.fill();
-        c.fillStyle = d.c; ellipse(c, cx, cy, r, r * SQ); c.fill();
+        c.fillStyle = stuff(c, "earth", d.c); ellipse(c, cx, cy, r, r * SQ); c.fill();
         c.fillStyle = "rgba(255,255,255,0.14)"; ellipse(c, cx - r * 0.25, cy - r * 0.2 * SQ, r * 0.5, r * 0.3 * SQ); c.fill();
       },
     },
@@ -2321,12 +2410,15 @@
       box: (d, W, H) => grow(rectOf(d, W, H), 1),
       draw(c, d, W, H) {
         const [x0, y0, x1, y1] = rectOf(d, W, H);
-        c.fillStyle = "#9a6b3f"; c.fillRect(x0, y0, x1 - x0, y1 - y0);
+        liesBox(c, x0, y0, x1, y1);
+        c.fillStyle = stuff(c, "earth", "#9a6b3f"); c.fillRect(x0, y0, x1 - x0, y1 - y0);
         c.lineCap = "round";
-        c.strokeStyle = d.c; c.lineWidth = 2.6;
-        c.beginPath();
-        for (let y = y0 + 3; y < y1 - 1; y += 5.2) { c.moveTo(x0 + 2, y); c.lineTo(x1 - 2, y); }
-        c.stroke();
+        for (const [col, w, dy] of [["rgba(30,16,8,0.28)", 3.4, 0.7], [stuff(c, "leaf", d.c), 2.9, -0.2]]) {
+          c.strokeStyle = col; c.lineWidth = w;
+          c.beginPath();
+          for (let y = y0 + 3; y < y1 - 1; y += 5.2) { c.moveTo(x0 + 2, y + dy); c.lineTo(x1 - 2, y + dy); }
+          c.stroke();
+        }
         c.strokeStyle = "rgba(255,255,255,0.35)"; c.lineWidth = 0.6;
         c.beginPath();
         for (let y = y0 + 2.2; y < y1 - 1.8; y += 5.2) { c.moveTo(x0 + 2.4, y); c.lineTo(x1 - 2.4, y); }
@@ -2337,7 +2429,8 @@
       box: rectOf,
       draw(c, d, W, H) {
         const [x0, y0, x1, y1] = rectOf(d, W, H);
-        c.fillStyle = "#7a4f2c"; c.fillRect(x0, y0, x1 - x0, y1 - y0);
+        liesBox(c, x0, y0, x1, y1);
+        c.fillStyle = stuff(c, "earth", "#7a4f2c"); c.fillRect(x0, y0, x1 - x0, y1 - y0);
         c.strokeStyle = "rgba(160,110,70,0.6)"; c.lineWidth = 0.9;
         c.beginPath();
         for (let y = y0 + 3; y < y1 - 1; y += 4.4) { c.moveTo(x0 + 1, y); c.lineTo(x1 - 1, y); }
@@ -2365,7 +2458,7 @@
       draw(c, d, W, H) {
         const [x0, y0, x1, y1] = rectOf(d, W, H), w = x1 - x0, h = y1 - y0, cx = (x0 + x1) / 2;
         c.fillStyle = "rgba(255,255,255,0.75)"; c.fillRect(x0 - 1.2, y0 - 1.2, w + 2.4, h + 2.4);
-        c.fillStyle = d.c; c.fillRect(x0, y0, w, h);
+        c.fillStyle = stuff(c, "tar", d.c); c.fillRect(x0, y0, w, h);
         c.strokeStyle = "rgba(255,255,255,0.92)"; c.lineWidth = 0.6;
         c.strokeRect(x0 + 2, y0 + 2, w - 4, h - 4);
         c.beginPath(); c.moveTo(cx, y0 + 2); c.lineTo(cx, y1 - 2); c.stroke();
@@ -2379,8 +2472,13 @@
         const steps = [[0, 7, "#cfd6de", "#a9b3bf"], [1, 11, "#ffd24d", "#d9a91c"], [2, 5, "#e6a46a", "#b9773f"]];
         for (const [i, hgt, top, side] of steps) {
           const x = x0 + i * w;
-          c.fillStyle = side; c.fillRect(x, base - hgt, w, hgt);
-          c.fillStyle = top; c.fillRect(x, base - hgt - w * 0.32 * SQ, w, w * 0.32 * SQ);
+          const lip = w * 0.32 * SQ, g = c.createLinearGradient(0, base - hgt, 0, base), t = c.createLinearGradient(x, 0, x + w, 0);
+          c.fillStyle = "rgba(25,14,45,0.14)"; c.fillRect(x + 0.8, base - hgt + 1, w + 0.8, hgt + 0.6);
+          g.addColorStop(0, side); g.addColorStop(1, shade(side, -0.28)); t.addColorStop(0, shade(top, 0.35)); t.addColorStop(0.6, top);
+          c.fillStyle = g; c.fillRect(x, base - hgt, w, hgt);
+          c.fillStyle = t; c.fillRect(x, base - hgt - lip, w, lip);
+          c.fillStyle = "rgba(255,255,255,0.55)"; c.fillRect(x, base - hgt - 0.2, w, 0.4);
+          starPath(c, x + w / 2, base - hgt / 2, Math.min(w, hgt) * 0.3, Math.min(w, hgt) * 0.14, 5); c.fillStyle = "rgba(255,255,255,0.8)"; c.fill();
         }
       },
     },
@@ -2388,7 +2486,8 @@
       box: (d, W, H) => grow(rectOf(d, W, H), 2),
       draw(c, d, W, H) {
         const [x0, y0, x1, y1] = rectOf(d, W, H), n = 6, w = (x1 - x0) / n;
-        for (let i = 0; i < n; i++) { c.fillStyle = i % 2 ? "#ffffff" : d.c; c.fillRect(x0 + i * w, y0, w, y1 - y0); }
+        liesBox(c, x0, y0, x1, y1);
+        for (let i = 0; i < n; i++) { c.fillStyle = stuff(c, "cloth", i % 2 ? "#ffffff" : d.c); c.fillRect(x0 + i * w, y0, w, y1 - y0); }
         c.strokeStyle = "rgba(255,255,255,0.9)"; c.lineWidth = 0.35;
         c.beginPath();
         for (let x = x0 + 0.8; x < x1; x += 1.6) { c.moveTo(x, y0); c.lineTo(x, y0 - 1.6); c.moveTo(x, y1); c.lineTo(x, y1 + 1.6); }
@@ -2404,11 +2503,10 @@
       box: (d, W, H) => grow(circOf(d, W, H), 3),
       draw(c, d, W, H, p) {
         const cx = d.x * W, cy = d.y * H, r = d.r * W;
-        c.fillStyle = "#4fb3e0"; ellipse(c, cx, cy, r, r * SQ); c.fill();
+        c.fillStyle = stuff(c, "water", "#4fb3e0"); ellipse(c, cx, cy, r, r * SQ); c.fill();
         c.fillStyle = "rgba(255,255,255,0.4)"; c.beginPath(); c.ellipse(cx - r * 0.3, cy - r * 0.2 * SQ, r * 0.3, r * 0.08, -0.2, 0, Math.PI * 2); c.fill();
         for (const [dx, dy, rr, v] of p.rocks) {
-          c.fillStyle = "rgb(" + v + "," + (v - 4) + "," + (v - 14) + ")";
-          c.beginPath(); c.ellipse(cx + dx, cy + dy, rr, rr * 0.8, 0, 0, Math.PI * 2); c.fill();
+          bead(c, "rgb(" + v + "," + (v - 4) + "," + (v - 14) + ")", cx + dx, cy + dy, rr * 1.2, 0.85);
         }
       },
     },
@@ -2445,23 +2543,22 @@
       },
       box: (d, W, H) => ptsBox(ptsOf(d, W, H), 6),
       draw(c, d, W, H, p) {
-        c.fillStyle = "#8f8a80";
+        c.fillStyle = "rgba(25,14,45,0.28)";
         c.beginPath();
-        for (const [x, y] of p.stones) { c.moveTo(x + 3, y); c.ellipse(x, y, 3, 3 * SQ, 0, 0, Math.PI * 2); }
+        for (const [x, y] of p.stones) { c.moveTo(x + 3.4, y + 0.4); c.ellipse(x + 0.4, y + 0.4, 3, 3 * SQ, 0, 0, Math.PI * 2); }
         c.fill();
-        c.fillStyle = "#b9b4aa";
-        c.beginPath();
-        for (const [x, y] of p.stones) { c.moveTo(x + 2.2, y - 0.5); c.ellipse(x, y - 0.5, 2.2, 2.2 * SQ, 0, 0, Math.PI * 2); }
-        c.fill();
+        for (const [x, y] of p.stones) bead(c, "#b9b4aa", x, y - 0.4, 2.8, SQ);
       },
     },
     drift: {   // a soft snow drift with a blue shadow
       box: (d, W, H) => grow(circOf(d, W, H), 2),
       draw(c, d, W, H) {
         const cx = d.x * W, cy = d.y * H, r = d.r * W;
-        c.fillStyle = "rgba(160,184,222,0.45)"; ellipse(c, cx + r * 0.08, cy + r * 0.1 * SQ, r, r * SQ); c.fill();
-        c.fillStyle = "#ffffff"; ellipse(c, cx - r * 0.04, cy - r * 0.04 * SQ, r * 0.94, r * 0.9 * SQ); c.fill();
-        c.fillStyle = "rgba(220,234,252,0.9)"; ellipse(c, cx + r * 0.2, cy + r * 0.25 * SQ, r * 0.5, r * 0.3 * SQ); c.fill();
+        // a heap, lit from the upper left like everything
+        const sand = !!d.c, g = c.createRadialGradient(cx - r * 0.35, cy - r * 0.4 * SQ, r * 0.05, cx, cy, r);
+        g.addColorStop(0, sand ? "#ffe9bd" : "#ffffff"); g.addColorStop(0.6, sand ? d.c : "#f6faff"); g.addColorStop(1, sand ? "#dba765" : "#cfdff4");
+        c.fillStyle = sand ? "rgba(120,70,20,0.18)" : "rgba(120,150,200,0.35)"; ellipse(c, cx + r * 0.08, cy + r * 0.12 * SQ, r, r * SQ); c.fill();
+        c.fillStyle = g; ellipse(c, cx, cy, r * 0.96, r * 0.92 * SQ); c.fill();
       },
     },
     ice: {   // a frozen pond: pale blue ice with a shine and a few cracks
@@ -2477,7 +2574,7 @@
       draw(c, d, W, H, p) {
         const cx = d.x * W, cy = d.y * H, r = d.r * W;
         c.fillStyle = "#9ccbeb"; ellipse(c, cx, cy, r + 1.2, (r + 1.2) * SQ); c.fill();
-        c.fillStyle = "#cdeaf9"; ellipse(c, cx, cy, r, r * SQ); c.fill();
+        c.fillStyle = stuff(c, "ice", "#cdeaf9"); ellipse(c, cx, cy, r, r * SQ); c.fill();
         c.strokeStyle = "rgba(255,255,255,0.95)"; c.lineWidth = 1.2; c.lineCap = "round";
         c.beginPath();
         c.moveTo(cx - r * 0.5, cy - r * 0.15 * SQ); c.lineTo(cx - r * 0.1, cy - r * 0.35 * SQ);
@@ -2497,7 +2594,7 @@
       draw(c, d, W, H) {
         const x0 = d.x0 * W, x1 = d.x1 * W, y = d.y * H, r = 4.2;
         c.fillStyle = "rgba(0,0,0,0.18)"; c.fillRect(x0, y - r * 0.2, x1 - x0, r * 1.6);
-        c.fillStyle = "#6b3b1e"; rrect(c, x0, y - r, x1 - x0, r * 2, r); c.fill();
+        c.fillStyle = stuff(c, "wood", "#6b3b1e"); rrect(c, x0, y - r, x1 - x0, r * 2, r); c.fill();
         c.fillStyle = "#9a5a2e"; rrect(c, x0 + 1.2, y - r * 0.7, x1 - x0 - 2.4, r * 0.8, r * 0.4); c.fill();
         for (const x of [x0 - 1.6, x1 + 1.6]) { c.fillStyle = "#c9993a"; c.beginPath(); c.arc(x, y, r * 1.15, 0, Math.PI * 2); c.fill(); c.fillStyle = "#e9c46a"; c.beginPath(); c.arc(x - 0.6, y - 0.6, r * 0.5, 0, Math.PI * 2); c.fill(); }
       },
@@ -2512,7 +2609,7 @@
       draw(c, d, W, H, p) {
         const y0 = d.y0 * H, y1 = d.y1 * H;
         c.fillStyle = "#9ccbeb"; c.fillRect(0, y0 - 1.2, W, y1 - y0 + 2.4);
-        c.fillStyle = "#cdeaf9"; c.fillRect(0, y0, W, y1 - y0);
+        c.fillStyle = stuff(c, "ice", "#cdeaf9"); c.fillRect(0, y0, W, y1 - y0);
         c.strokeStyle = "rgba(255,255,255,0.95)"; c.lineWidth = 1.1; c.lineCap = "round";
         c.beginPath();
         for (let x = 12; x < W; x += 46) { c.moveTo(x, y0 + (y1 - y0) * 0.3); c.lineTo(x + 14, y0 + (y1 - y0) * 0.22); }
@@ -2562,7 +2659,8 @@
       box: (d, W, H) => grow(rectOf(d, W, H), 1),
       draw(c, d, W, H) {
         const [x0, y0, x1, y1] = rectOf(d, W, H), h = y1 - y0, cy = (y0 + y1) / 2;
-        c.fillStyle = "#4b5059"; c.fillRect(x0, y0, x1 - x0, h);
+        liesBox(c, x0, y0, x1, y1);
+        c.fillStyle = stuff(c, "tar", "#4b5059"); c.fillRect(x0, y0, x1 - x0, h);
         c.fillStyle = "rgba(255,255,255,0.92)";
         c.fillRect(x0 + 2, y0 + 1.2, x1 - x0 - 4, 0.6);
         c.fillRect(x0 + 2, y1 - 1.8, x1 - x0 - 4, 0.6);
@@ -2577,7 +2675,8 @@
       draw(c, d, W, H) {
         const r = d.r * W;
         c.translate(d.x * W, d.y * H); c.scale(1, SQ);
-        c.fillStyle = "#3e434c"; c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.fill();
+        lies(c, () => { c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); });
+        c.fillStyle = stuff(c, "tar", "#3e434c"); c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.fill();
         c.strokeStyle = "#ffffff"; c.lineWidth = 1.1; c.beginPath(); c.arc(0, 0, r * 0.82, 0, Math.PI * 2); c.stroke();
         c.fillStyle = "#ffffff";
         const s = r * 0.42;
@@ -2588,13 +2687,14 @@
       box: (d, W, H) => grow(rectOf(d, W, H), 1),
       draw(c, d, W, H) {
         const [x0, y0, x1, y1] = rectOf(d, W, H);
+        liesBox(c, x0, y0, x1, y1);
         c.fillStyle = "#e7e9ee"; c.fillRect(x0, y0, x1 - x0, y1 - y0);
         c.strokeStyle = "rgba(120,128,140,0.35)"; c.lineWidth = 0.35;
         c.beginPath();
         for (let x = x0 + 8; x < x1 - 1; x += 8) { c.moveTo(x, y0); c.lineTo(x, y1); }
         for (let y = y0 + 6; y < y1 - 1; y += 6) { c.moveTo(x0, y); c.lineTo(x1, y); }
         c.stroke();
-        c.fillStyle = "#5b7fd6"; c.fillRect(x0 + (x1 - x0) * 0.44, y0, (x1 - x0) * 0.12, y1 - y0);
+        c.fillStyle = stuff(c, "cloth", "#5b7fd6"); c.fillRect(x0 + (x1 - x0) * 0.44, y0, (x1 - x0) * 0.12, y1 - y0);
         c.strokeStyle = "rgba(60,70,90,0.45)"; c.lineWidth = 0.9; c.strokeRect(x0, y0, x1 - x0, y1 - y0);
       },
     },
@@ -2608,7 +2708,7 @@
       box: rectOf,
       draw(c, d, W, H, p) {
         const [x0, y0, x1, y1] = rectOf(d, W, H);
-        rrect(c, x0, y0, x1 - x0, y1 - y0, d.r || 0); c.fillStyle = "#4f7a3a"; c.fill();
+        rrect(c, x0, y0, x1 - x0, y1 - y0, d.r || 0); c.fillStyle = stuff(c, "leaf", "#4f7a3a"); c.fill();
         c.save(); c.clip();
         c.strokeStyle = "rgba(120,170,80,0.55)"; c.lineWidth = 0.35; c.lineCap = "round";
         c.beginPath();
@@ -2645,7 +2745,7 @@
         const [x0, y0, x1, y1] = rectOf(d, W, H);
         c.save();
         c.beginPath(); c.rect(x0, y0, x1 - x0, y1 - y0); c.clip();
-        c.fillStyle = "#ffd23a"; c.fillRect(x0, y0, x1 - x0, y1 - y0);
+        c.fillStyle = stuff(c, "tar", "#ffd23a"); c.fillRect(x0, y0, x1 - x0, y1 - y0);
         c.fillStyle = "#2a2733";
         c.beginPath();
         for (let x = x0 - (y1 - y0); x < x1; x += 6) { c.moveTo(x, y1); c.lineTo(x + 3, y1); c.lineTo(x + 3 + (y1 - y0), y0); c.lineTo(x + (y1 - y0), y0); c.closePath(); }
@@ -2659,6 +2759,7 @@
       draw(c, d, W, H, p) {
         const cx = d.x * W, cy = d.y * H, r = d.r * W, cols = ["#f07a26", "#e8b43a", "#c4482c", "#9a5a2a"];
         c.fillStyle = "rgba(60,30,10,0.25)"; ellipse(c, cx + 0.6, cy + 0.8, r * 1.05, r * 1.05 * SQ); c.fill();
+        c.fillStyle = stuff(c, "leaf", "#c98436"); ellipse(c, cx, cy, r, r * SQ); c.fill();
         for (let k = 0; k < 4; k++) {
           c.fillStyle = cols[k];
           c.beginPath();
@@ -2730,6 +2831,7 @@
     },
     // the island floats on the sea: little white wave crests all around
     sea(c, w, h, R) {
+      c.save(); c.globalAlpha = 0.5; c.globalCompositeOperation = "soft-light"; c.scale(7, 7); c.fillStyle = stuff(c, "water", "#d4d4d4"); c.fillRect(0, 0, w / 7, h / 7); c.restore();
       c.strokeStyle = "rgba(255,255,255,0.7)"; c.lineWidth = 2; c.lineCap = "round";
       for (let i = 0; i < 46; i++) {
         const x = R() * w, y = R() * h, s = 6 + R() * 8;
@@ -2861,51 +2963,51 @@
   // BELOW the ground (a bank shows at their far side); a hedge, a fence, a
   // shelf or a wall stands up out of it (a front face, then its top).
   const BLOCK_LOOKS = {
-    water: { flat: true, deep: "#3d95d1", top: "#5cb6ea", shine: "rgba(255,255,255,0.55)", foam: "rgba(255,255,255,0.85)" },
-    lava: { flat: true, bank: "#4a2a20", deep: "#d8401a", top: "#ff7a1a", shine: "rgba(255,226,90,0.9)", foam: "rgba(255,150,60,0.7)", glow: "rgba(255,120,40,0.35)" },
-    hedge: { h: 3.2, side: "#3b782d", top: "#58a742", rim: "#7ac85a", deco: "bumps" },
-    fence: { h: 2.6, side: "#8a5a2b", top: "#c9925a", rim: "#e6b884", deco: "posts" },
+    water: { flat: true, made: "water", deep: "#3d95d1", top: "#5cb6ea", shine: "rgba(255,255,255,0.55)", foam: "rgba(255,255,255,0.85)" },
+    lava: { flat: true, made: "water", bank: "#4a2a20", deep: "#d8401a", top: "#ff7a1a", shine: "rgba(255,226,90,0.9)", foam: "rgba(255,150,60,0.7)", glow: "rgba(255,120,40,0.35)" },
+    hedge: { made: "leaf", h: 3.2, side: "#3b782d", top: "#58a742", rim: "#7ac85a", deco: "bumps" },
+    fence: { made: "wood", h: 2.6, side: "#8a5a2b", top: "#c9925a", rim: "#e6b884", deco: "posts" },
     shelf: { h: 4.2, side: "#d7dce6", top: "#eef1f6", rim: "#9aa6ba", deco: "goods" },
-    wall: { h: 3.6, side: "#8b8d97", top: "#b8bac4", rim: "#d8dae2", deco: "bricks" },
-    rock: { h: 3.0, side: "#4e4058", top: "#73627f", rim: "#9a88a8", deco: null },
+    wall: { made: "rock", h: 3.6, side: "#8b8d97", top: "#b8bac4", rim: "#d8dae2", deco: "bricks" },
+    rock: { made: "rock", h: 3.0, side: "#4e4058", top: "#73627f", rim: "#9a88a8", deco: null },
     // phase 5 (§17): raised — a kitchen counter, harbour containers, a coral
     // reef, fallen logs — and flat — quicksand, a tar pit, a moon crater, a
     // puddle of melted chocolate
-    counter: { h: 4.0, side: "#b07a4a", top: "#f2efe8", rim: "#c9c3b6", deco: "goods" },
-    crates: { h: 4.4, side: "#2f6db0", top: "#4f8fd6", rim: "#9cc4f0", deco: "posts" },
-    coral: { h: 2.8, side: "#d9577a", top: "#ff8aa8", rim: "#ffc2d2", deco: "bumps" },
-    logs: { h: 2.6, side: "#7a4e2a", top: "#b5824f", rim: "#e0b07a", deco: "posts" },
-    quicksand: { flat: true, bank: "#a8743c", deep: "#c99052", top: "#dcab6c", shine: "rgba(255,236,190,0.6)", foam: "rgba(255,226,170,0.7)" },
-    tar: { flat: true, bank: "#5a4030", deep: "#1e1b22", top: "#33303a", shine: "rgba(150,150,170,0.55)", foam: "rgba(90,88,100,0.7)" },
-    crater: { flat: true, bank: "#e3e5ec", deep: "#6e7280", top: "#8a8e9b", shine: "rgba(220,222,232,0.45)", foam: "rgba(240,242,248,0.6)" },
-    choc: { flat: true, bank: "#c48a52", deep: "#5a3018", top: "#7a4424", shine: "rgba(255,214,170,0.55)", foam: "rgba(150,90,50,0.8)" },
+    counter: { made: "tar", h: 4.0, side: "#b07a4a", top: "#f2efe8", rim: "#c9c3b6", deco: "goods" },
+    crates: { made: "tar", h: 4.4, side: "#2f6db0", top: "#4f8fd6", rim: "#9cc4f0", deco: "posts" },
+    coral: { made: "rock", h: 2.8, side: "#d9577a", top: "#ff8aa8", rim: "#ffc2d2", deco: "bumps" },
+    logs: { made: "wood", h: 2.6, side: "#7a4e2a", top: "#b5824f", rim: "#e0b07a", deco: "posts" },
+    quicksand: { flat: true, made: "earth", bank: "#a8743c", deep: "#c99052", top: "#dcab6c", shine: "rgba(255,236,190,0.6)", foam: "rgba(255,226,170,0.7)" },
+    tar: { flat: true, made: "tar", bank: "#5a4030", deep: "#1e1b22", top: "#33303a", shine: "rgba(150,150,170,0.55)", foam: "rgba(90,88,100,0.7)" },
+    crater: { flat: true, made: "rock", bank: "#e3e5ec", deep: "#6e7280", top: "#8a8e9b", shine: "rgba(220,222,232,0.45)", foam: "rgba(240,242,248,0.6)" },
+    choc: { flat: true, made: "water", bank: "#c48a52", deep: "#5a3018", top: "#7a4424", shine: "rgba(255,214,170,0.55)", foam: "rgba(150,90,50,0.8)" },
     // §19, Hero Night: rooftop air vents, a villain's lab machines, white
     // picket fences, a corn maze, a haunted house's wooden panelling
-    vents: { h: 3.0, side: "#6f7785", top: "#a9b0bc", rim: "#dde1e8", deco: "slats" },
-    machine: { h: 3.6, side: "#2e5f7c", top: "#4f8fb4", rim: "#9fe6ff", deco: "goods" },
-    picket: { h: 2.6, side: "#e9e4d6", top: "#ffffff", rim: "#c9c2ae", deco: "posts", post: "#b9b19a" },
-    corn: { h: 4.4, side: "#6f8c2e", top: "#a7c24a", rim: "#f0d75a", deco: "bumps" },
-    panels: { h: 3.8, side: "#4f3656", top: "#6f5276", rim: "#a283a8", deco: "bricks" },
+    vents: { made: "tar", h: 3.0, side: "#6f7785", top: "#a9b0bc", rim: "#dde1e8", deco: "slats" },
+    machine: { made: "tar", h: 3.6, side: "#2e5f7c", top: "#4f8fb4", rim: "#9fe6ff", deco: "goods" },
+    picket: { made: "wood", h: 2.6, side: "#e9e4d6", top: "#ffffff", rim: "#c9c2ae", deco: "posts", post: "#b9b19a" },
+    corn: { made: "leaf", h: 4.4, side: "#6f8c2e", top: "#a7c24a", rim: "#f0d75a", deco: "bumps" },
+    panels: { made: "wood", h: 3.8, side: "#4f3656", top: "#6f5276", rim: "#a283a8", deco: "bricks" },
     // Lantern Land: a red New Year market stall (a striped front, goods on
     // its counter), a lacquered folding screen, and a bamboo grove — with a
     // panda sitting in each big grove, munching (scenery: never eaten)
-    stall: { h: 3.4, side: "#c41f2a", top: "#f6e7c6", rim: "#ffd24d", deco: "awning", stripe: "#fff3df" },
-    screen: { h: 4.8, side: "#7a1f22", top: "#c9993a", rim: "#f0cf72", deco: "folds" },
-    bamboo: { h: 5.2, side: "#5a9a3a", top: "#7fc257", rim: "#a9dd72", deco: "stalks", pandas: true },
+    stall: { made: "cloth", h: 3.4, side: "#c41f2a", top: "#f6e7c6", rim: "#ffd24d", deco: "awning", stripe: "#fff3df" },
+    screen: { made: "wood", h: 4.8, side: "#7a1f22", top: "#c9993a", rim: "#f0cf72", deco: "folds" },
+    bamboo: { made: "leaf", h: 5.2, side: "#5a9a3a", top: "#7fc257", rim: "#a9dd72", deco: "stalks", pandas: true },
     // batch B: wet black INK (the Writing Desk's giant 大, lying in the
     // paper), and a rocky CRAG with a monkey sitting on top (Monkey
     // Mountain: scenery, never eaten)
-    ink: { flat: true, bank: "#3b3a44", deep: "#121118", top: "#22212b", shine: "rgba(190,190,215,0.4)", foam: "rgba(20,20,28,0.85)" },
-    crag: { h: 3.8, side: "#7a6450", top: "#9e8668", rim: "#c7b08e", deco: null, monkeys: true },
+    ink: { flat: true, made: "water", bank: "#3b3a44", deep: "#121118", top: "#22212b", shine: "rgba(190,190,215,0.4)", foam: "rgba(20,20,28,0.85)" },
+    crag: { made: "rock", h: 3.8, side: "#7a6450", top: "#9e8668", rim: "#c7b08e", deco: null, monkeys: true },
   };
   // How each kind of bridge looks (it crosses water, lava or the void).
   const BRIDGE_LOOKS = {
-    planks: { side: "#6e4524", deck: "#b9824a", edge: "#8a5a2b", slat: "rgba(90,56,26,0.55)", gap: 2.2 },
-    rope: { side: "#5e3a1d", deck: "#c9965a", edge: "#5e3a1d", slat: "rgba(94,58,29,0.6)", gap: 1.8, ropes: true },
+    planks: { made: "tar", side: "#6e4524", deck: "#b9824a", edge: "#8a5a2b", slat: "rgba(90,56,26,0.55)", gap: 2.2 },
+    rope: { made: "tar", side: "#5e3a1d", deck: "#c9965a", edge: "#5e3a1d", slat: "rgba(94,58,29,0.6)", gap: 1.8, ropes: true },
     stones: { stones: true },
-    sandbar: { side: "#c9a160", deck: "#f0d59c", edge: "#e3c486", slat: null },
+    sandbar: { made: "earth", side: "#c9a160", deck: "#f0d59c", edge: "#e3c486", slat: null },
     rainbow: { side: "rgba(150,160,210,0.55)", rainbow: ["#ff6b6b", "#ffb443", "#ffe066", "#7be08a", "#5ec8ff", "#a98bff"] },
-    stone: { side: "#77736a", deck: "#b9b4a8", edge: "#8f8a7f", slat: "rgba(110,104,92,0.5)", gap: 4 },
+    stone: { made: "rock", side: "#77736a", deck: "#b9b4a8", edge: "#8f8a7f", slat: "rgba(110,104,92,0.5)", gap: 4 },
     // §19: a web strung across the gap between two rooftops — silver silk,
     // its threads close together
     web: { side: "rgba(150,160,210,0.4)", deck: "rgba(226,232,250,0.55)", edge: "#ffffff", weave: "rgba(255,255,255,0.95)", gap: 3.2, ropes: true },
@@ -3006,6 +3108,7 @@
     // Every thing is one of the app's own pictures (JoshToys.cut): emoji -> its picture on a
     // small canvas, null (there is none, or it never came: the emoji is drawn), or "wait".
     const toys = new Map();
+    let floorIs = "old";        // what the floor was drawn from in the last frame: picture | soon | old
     let waitUntil = 0, arrivals = 0, seenArrivals = 0;                          // how long a place draws nothing for a picture still on its way
     const fx = [];
     let clock = 0;
@@ -3135,6 +3238,9 @@
       for (const [e, v] of [...toys]) if (v !== "wait" && (!v || !own.has(e))) { toys.delete(e); inks.delete(e); }
       own.forEach(ask);
       gobFor(def, st);
+      for (const k of [...laid.keys()]) if (k !== def.ground) laid.delete(k);   // only this place's floor is kept
+      askFloor(def.ground);
+      dyed.clear(); askStuff();
       waitUntil = Date.now() + ((global.JoshToys && global.JoshToys.PATIENCE_MS) || 0);
       backdrop = null;
       decals = prepDecals(def, st.W, st.H);
@@ -3151,7 +3257,7 @@
 
     // ---- the backdrop and the island ------------------------------------------
     function backdropCanvas() {
-      const key = [def.id, cssW, cssH, dpr].join("|");
+      const key = [def.id, cssW, cssH, dpr, stuffIs].join("|");
       if (backdrop && backdropKey === key) return backdrop;
       const cv = document.createElement("canvas");
       cv.width = canvas.width; cv.height = canvas.height;
@@ -3165,12 +3271,94 @@
       backdrop = cv; backdropKey = key;
       return cv;
     }
+    // ---- the floor is a PICTURE (tools/hole-ground.py) -------------------------
+    // One square of it, SQUARE world units across, that joins itself on every side.
+    // Laid edge to edge on whole pixels, from a copy made at exactly the size it is
+    // shown: so a seam never shows, and a frame costs a plain copy.
+    const SQUARE = 48;
+    const laid = new Map();          // name -> { pic: canvas | null | "wait", small: [halves], at, cut }
+    function askFloor(name) {
+      let F = laid.get(name);
+      if (F) return F;
+      F = { pic: "wait", small: [], at: 0, cut: null, was: 0 };
+      laid.set(name, F);
+      const T = global.JoshToys;
+      if (!T || !T.frame || !T.SHEETS["gg-" + name]) { F.pic = null; return F; }
+      T.frame("gg-" + name, 0, (cv) => { F.pic = cv || null; F.small = cv ? [cv] : []; arrivals++; });
+      return F;
+    }
+    // At a size: from the picture, or from a half, a quarter… of it, so far away it does not crawl.
+    function sized(F, px) {
+      let k = 0;
+      while (F.small[k].width > px * 2 && F.small[k].width > 64) {
+        if (!F.small[k + 1]) {
+          const a = F.small[k], b = document.createElement("canvas"); b.width = b.height = a.width >> 1;
+          const c = b.getContext("2d"); c.imageSmoothingQuality = "high"; c.drawImage(a, 0, 0, b.width, b.height);
+          F.small[k + 1] = b;
+        }
+        k++;
+      }
+      return F.small[k];
+    }
+    // Fill the box with it (the caller's clip cuts it to shape). `dx, dy`: where a square starts.
+    function layFloor(name, x0, y0, x1, y1, dx, dy) {
+      const F = askFloor(name);
+      if (!F.pic || F.pic === "wait") return false;
+      const m = ctx.getTransform(), T = SQUARE * m.a;
+      const gx = (i) => Math.round(m.e + (dx + i * SQUARE) * m.a), gy = (j) => Math.round(m.f + (dy + j * SQUARE) * m.d);
+      const i0 = Math.floor((x0 - dx) / SQUARE), i1 = Math.ceil((x1 - dx) / SQUARE), j0 = Math.floor((y0 - dy) / SQUARE), j1 = Math.ceil((y1 - dy) / SQUARE);
+      const src = sized(F, T), still = Math.abs(T - F.was) < 0.01, n = Math.ceil(T) + 1;
+      F.was = T;
+      if (F.at !== T) F.cut = null;
+      if (!F.cut && still) {
+        // the same zoom twice running: worth a copy at this size, one pixel over so two never gap
+        const cv = document.createElement("canvas"), c = cv.getContext("2d");
+        cv.width = cv.height = n; c.imageSmoothingQuality = "high";
+        for (const ox of [0, T]) for (const oy of [0, T]) c.drawImage(src, ox, oy, T, T);
+        F.cut = cv; F.at = T;
+      }
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      for (let j = j0; j < j1; j++) {
+        for (let i = i0; i < i1; i++) {
+          if (F.cut) ctx.drawImage(F.cut, gx(i), gy(j));
+          else ctx.drawImage(src, gx(i), gy(j), gx(i + 1) - gx(i) + 1, gy(j + 1) - gy(j) + 1);
+        }
+      }
+      ctx.restore();
+      return true;
+    }
+    // The place's broad lights and darks, painted once, small: it lies over the floor in one go.
+    const LIGHT_PX = 4;
+    let lightMap = null, lightMapOf = "";
+    function lights() {
+      if (lightMap && lightMapOf === def.id) return lightMap;
+      const cv = document.createElement("canvas"), c = cv.getContext("2d"), R = rng(hashStr(def.id + ":lights"));
+      cv.width = Math.ceil(st.W / LIGHT_PX) + 1; cv.height = Math.ceil(st.H / LIGHT_PX) + 1;
+      c.scale(1 / LIGHT_PX, 1 / LIGHT_PX);
+      for (let k = Math.round((st.W * st.H) / 1000); k >= 0; k--) {
+        const w = 16 + R() * 20, x = R() * st.W, y = R() * st.H;
+        c.drawImage(k % 2 ? sunSpot() : duskSpot(), x - w, y - w * SQ, w * 2, w * 2 * SQ);
+      }
+      lightMap = cv; lightMapOf = def.id;
+      return cv;
+    }
     // The floor under the view: the ground's BASE once for the visible part,
     // then its MARKS square by square (a mark may reach PAD units past its
     // square, so squares just outside the view are drawn too).
     function drawGround(x0, y0, x1, y1) {
       const G = GROUND_ART[def.ground] || GROUND_ART.wood, PAD = 7, d = view.s * dpr;
+      // A place's own floor starts at its own spot, and has its own broad lights and
+      // darks over it: no two places on grass look alike, and no square is seen twice.
+      const own = hashStr(def.id + ":floor");
+      floorIs = layFloor(def.ground, x0, y0, x1, y1, own % SQUARE, (own >> 8) % SQUARE) ? "picture" : laid.get(def.ground).pic === "wait" && Date.now() < waitUntil ? "soon" : "old";
+      if (floorIs === "picture") {
+        const M = lights();
+        ctx.drawImage(M, x0 / LIGHT_PX, y0 / LIGHT_PX, (x1 - x0) / LIGHT_PX, (y1 - y0) / LIGHT_PX, x0, y0, x1 - x0, y1 - y0);
+        return;
+      }
       G.base(ctx, x0, y0, x1, y1);
+      if (floorIs === "soon") return;      // its colour, calm, until the picture is here
       for (let ty = Math.floor((y0 - PAD) / TILE); ty * TILE < y1 + PAD; ty++) {
         for (let tx = Math.floor((x0 - PAD) / TILE); tx * TILE < x1 + PAD; tx++) {
           // seeded by the PLACE, not its ground: two places on the same
@@ -3250,8 +3438,8 @@
         }
         // the island's front edge: two layers of earth (a pit's far wall
         // shows the same way, from inside it)
-        ctx.fillStyle = G.edge[1]; ringsPath(landRings, 0, THICK); ctx.fill("evenodd");
-        ctx.fillStyle = G.edge[0]; ringsPath(landRings, 0, THICK * 0.45); ctx.fill("evenodd");
+        ctx.fillStyle = stuff(ctx, "rock", G.edge[1]); ringsPath(landRings, 0, THICK); ctx.fill("evenodd");
+        ctx.fillStyle = stuff(ctx, "rock", G.edge[0]); ringsPath(landRings, 0, THICK * 0.45); ctx.fill("evenodd");
       }
       ctx.save();
       if (!inside) { ringsPath(landRings, 0, 0); ctx.clip("evenodd"); }
@@ -3365,7 +3553,7 @@
       ctx.save();
       ctx.scale(1, SQ);
       ctx.lineCap = dash ? "butt" : "round"; ctx.lineJoin = "round";
-      ctx.strokeStyle = style; ctx.lineWidth = width;
+      ctx.strokeStyle = style.includes(":") ? stuff(ctx, ...style.split(":")) : style; ctx.lineWidth = width;
       if (dash && ctx.setLineDash) { ctx.setLineDash(dash); ctx.lineDashOffset = offset || 0; }
       smoothPath(ctx, pts.map((p) => [p[0], p[1] / SQ]));
       ctx.stroke();
@@ -3393,7 +3581,7 @@
       ctx.fillStyle = K.bank || G.edge[0]; ringsPath(rings, 0, 0); ctx.fill("evenodd");
       ringsPath(rings, 0, 0); ctx.clip("evenodd");
       ctx.fillStyle = K.deep; ringsPath(rings, 0, 1.4); ctx.fill("evenodd");
-      ctx.fillStyle = K.top; ringsPath(rings, 0, 2.7); ctx.fill("evenodd");
+      ctx.fillStyle = K.made ? stuff(ctx, K.made, K.top) : K.top; ringsPath(rings, 0, 2.7); ctx.fill("evenodd");
       // little ripples, seeded per pool, drifting gently (still under reduced motion)
       const ph = reduceMotion() ? 0 : now * 0.7;
       ctx.strokeStyle = K.shine; ctx.lineWidth = 0.45; ctx.lineCap = "round";
@@ -3435,7 +3623,7 @@
           fronts.push([l, r]);
         }
       }
-      ctx.fillStyle = K.side; ctx.fill();
+      ctx.fillStyle = K.made ? stuff(ctx, K.made, K.side) : K.side; ctx.fill();
       // decoration on the faces
       if (K.deco === "posts") {
         ctx.fillStyle = K.post || "#6b4220";
@@ -3543,7 +3731,7 @@
         ctx.fill();
       }
       // the top
-      ctx.fillStyle = K.top; ringsPath(rings, 0, -h); ctx.fill("evenodd");
+      ctx.fillStyle = K.made ? stuff(ctx, K.made, K.top) : K.top; ringsPath(rings, 0, -h); ctx.fill("evenodd");
       ctx.strokeStyle = K.rim; ctx.lineWidth = 0.5; ctx.lineJoin = "round";
       ringsPath(rings, 0, -h); ctx.stroke();
       if (K.deco === "bumps" || K.deco === "stalks") {
@@ -3587,21 +3775,15 @@
         // view, a colour at a time, so a whole aisle is a few fills)
         ctx.save();
         ringsPath(rings, 0, -h); ctx.clip("evenodd");
-        const SX = 2.1, SY = 2.5;
-        for (let ci = 0; ci < GOODS.length; ci++) {
-          ctx.fillStyle = GOODS[ci];
-          ctx.beginPath();
-          for (const R of rings) {
-            const b = R.box;
-            const xa = Math.max(b[0], v.x0) , xb = Math.min(b[2], v.x1), ya = Math.max(b[1] - h, v.y0 - h), yb = Math.min(b[3] - h, v.y1);
-            for (let gy = Math.floor(ya / SY); gy * SY < yb; gy++) {
-              for (let gx = Math.floor(xa / SX); gx * SX < xb; gx++) {
-                if ((((gx * 5 + gy * 3) % GOODS.length) + GOODS.length) % GOODS.length !== ci) continue;
-                ctx.rect(gx * SX + 0.35, gy * SY + 0.4, SX - 0.7, SY - 0.9);
-              }
+        const SX = 3.2, SY = 3.4;
+        for (const R of rings) {
+          const b = R.box;
+          const xa = Math.max(b[0], v.x0), xb = Math.min(b[2], v.x1), ya = Math.max(b[1] - h, v.y0 - h), yb = Math.min(b[3] - h, v.y1);
+          for (let gy = Math.floor(ya / SY); gy * SY < yb; gy++) {
+            for (let gx = Math.floor(xa / SX); gx * SX < xb; gx++) {
+              packet(ctx, GOODS[(((gx * 5 + gy * 3) % GOODS.length) + GOODS.length) % GOODS.length], gx * SX + 0.15, gy * SY + 0.2, SX - 0.3, SY - 0.4);
             }
           }
-          ctx.fill();
         }
         ctx.restore();
         ctx.strokeStyle = K.rim; ctx.lineWidth = 0.5; ringsPath(rings, 0, -h); ctx.stroke();
@@ -3687,18 +3869,18 @@
         if (f.look === "slide") { n--; continue; } // drawn ON its bridge, by drawSlides
         if (f.look === "belt") {
           gline(f.pts, f.w + 1.8, "#2f343d");
-          gline(f.pts, f.w, "#555c69");
+          gline(f.pts, f.w, "tar:#555c69");
           gline(f.pts, f.w * 0.9, "#7a8293", [0.8, 2.4], off);
           gline(F.ea, 0.6, "#ffd24d", [1.4, 1.4]); gline(F.eb, 0.6, "#ffd24d", [1.4, 1.4]);
         } else if (f.look === "walkway") {
           gline(f.pts, f.w + 1.6, "#7d8796");
-          gline(f.pts, f.w, "#c6ccd6");
+          gline(f.pts, f.w, "tar:#c6ccd6");
           gline(f.pts, f.w * 0.86, "#9aa3b1", [0.5, 1.4], off);
           gline(F.ea, 0.8, "#3d5a96"); gline(F.eb, 0.8, "#3d5a96");
         } else if (f.look === "ski") {
           // a ski piste: packed snow, blue edge markers, grooves running downhill
           gline(f.pts, f.w + 1.4, "#c7d6ea");
-          gline(f.pts, f.w, "#f4f8ff");
+          gline(f.pts, f.w, "ice:#f4f8ff");
           gline(F.a, 0.4, "rgba(150,175,215,0.8)", [2.4, 3.2], off);
           gline(F.b, 0.4, "rgba(150,175,215,0.8)", [2.4, 3.2], off * 1.1);
           gline(F.ea, 0.9, "#2f6fdb", [0.9, 4.2]); gline(F.eb, 0.9, "#2f6fdb", [0.9, 4.2]);
@@ -3706,15 +3888,13 @@
           // a sea current (blue-green, bubbles riding it) or a chocolate river
           const C = f.look === "choc" ? ["#4a2614", "#7a4424", "#9a5a32", "rgba(255,224,190,0.55)"] : ["#2b8a8a", "#4cc2c0", "#7ad9d4", "rgba(255,255,255,0.6)"];
           gline(f.pts, f.w + 2.6, C[0]);
-          gline(f.pts, f.w, C[1]);
-          gline(f.pts, f.w * 0.5, C[2]);
+          gline(f.pts, f.w, "water:" + C[1]);
           gline(F.a, 0.7, C[3], [0.7, 6.3], off);
           gline(F.b, 0.7, C[3], [0.7, 8.3], off * 1.2);
           gline(f.pts, 0.5, C[3], [4, 10], off * 0.9);
         } else {
           gline(f.pts, f.w + 2.8, "#2d7cb0");
-          gline(f.pts, f.w, "#4daee5");
-          gline(f.pts, f.w * 0.55, "#63bdee");
+          gline(f.pts, f.w, "water:#55b4e9");
           gline(F.a, 0.55, "rgba(255,255,255,0.6)", [3.5, 7.5], off);
           gline(F.b, 0.55, "rgba(255,255,255,0.6)", [2.5, 9.5], off * 1.15);
           gline(f.pts, 0.6, "rgba(255,255,255,0.45)", [5, 12], off * 0.9);
@@ -3816,8 +3996,9 @@
           const rail = coaster ? "#e0384f" : "#7d8794";
           gline(T.a, coaster ? 0.8 : 0.55, rail); gline(T.b, coaster ? 0.8 : 0.55, rail);
         } else if (t.look === "road") {
-          gline(t.pts, t.w + 1.4, "#d9d8d0");
-          gline(t.pts, t.w, "#5d6572");
+          gline(t.pts, t.w + 3, "rgba(25,14,45,0.10)");
+          gline(t.pts, t.w + 1.4, "tar:#d9d8d0");
+          gline(t.pts, t.w, "tar:#5d6572");
           gline(t.pts, 0.5, "#ffd24d", [3, 2.6]);
         } else if (t.look === "lane") {
           gline(t.pts, t.w, "rgba(217,100,58,0.9)");
@@ -3845,7 +4026,7 @@
         if (K.stones) {
           const ln = B.line, rr = B.w * 0.36;
           for (const [col, dy, k] of [["#8f8a80", 0.5, 1], ["#bdb8ae", 0, 0.82]]) {
-            ctx.fillStyle = col;
+            ctx.fillStyle = stuff(ctx, "rock", col);
             ctx.beginPath();
             for (let s = 3, i = 0; s < ln.len - 2; s += rr * 2.1, i++) {
               const p = ln.at(s), side = i % 2 ? 0.25 : -0.25;
@@ -3863,7 +4044,7 @@
         }
         gline(B.pts.map((p) => [p[0], p[1] + 1.8]), B.w, K.side);
         gline(B.pts, B.w + 0.8, K.edge);
-        gline(B.pts, B.w, K.deck);
+        gline(B.pts, B.w, K.made ? K.made + ":" + K.deck : K.deck);
         if (K.slat) {
           const ln = B.line, half = B.w * 0.46;
           ctx.strokeStyle = K.slat; ctx.lineWidth = 0.32;
@@ -4316,7 +4497,7 @@
         for (const k of [...sprites.keys()]) if (k.startsWith(e + "|")) sprites.delete(k);
       });
     }
-    const waiting = () => [...toys.values(), ...gobs.values()].filter((v) => v === "wait").length;
+    const waiting = () => [...toys.values(), ...gobs.values(), ...[...laid.values()].map((F) => F.pic), stuffIs].filter((v) => v === "wait").length;
     function inkOf(e) {
       let k = inks.get(e);
       if (k) return k;
@@ -4587,6 +4768,17 @@
     // circles" look the owner once reported in the fort — so the falloff is a
     // radial gradient that reaches zero at the edge.
     let shadowCv = null;
+    // A broad soft light, and a broad soft dark, for the floor.
+    let sunCv = null, duskCv = null;
+    const softSpot = (rgb, a) => {
+      const cv = document.createElement("canvas"), c = cv.getContext("2d"); cv.width = cv.height = 64;
+      const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+      g.addColorStop(0, "rgba(" + rgb + "," + a + ")"); g.addColorStop(0.5, "rgba(" + rgb + "," + a * 0.55 + ")"); g.addColorStop(1, "rgba(" + rgb + ",0)");
+      c.fillStyle = g; c.fillRect(0, 0, 64, 64);
+      return cv;
+    };
+    const sunSpot = () => sunCv || (sunCv = softSpot("255,255,230", 0.2));
+    const duskSpot = () => duskCv || (duskCv = softSpot("20,24,60", 0.05));
     function shadowSprite() {
       if (shadowCv) return shadowCv;
       const S = 64;
@@ -5805,7 +5997,7 @@
       let inkless = 0;
       for (const k of inks.values()) if (!k.ok) inkless++;
       return {
-        view: { ...view }, css: [cssW, cssH], dpr, sprites: sprites.size, inks: inks.size, waiting: waiting(), pictures: [...toys.values()].filter((v) => v && v !== "wait").length, fx: fx.length,
+        view: { ...view }, css: [cssW, cssH], dpr, floor: floorIs, stuff: stuffIs, dyes: dyed.size, sprites: sprites.size, inks: inks.size, waiting: waiting(), pictures: [...toys.values()].filter((v) => v && v !== "wait").length, fx: fx.length,
         shaking: shakeT > clock, drawn: { ...lastDraw, ways: lastWays }, frames, inkless, detail: view.s * dpr,
         camera: camera(), arrow: arrow ? { ...arrow, hit: arrow.r + 16 } : null,
         goal: lastGoal ? { ...lastGoal } : null, gold: lastGold, face: lastFace ? { ...lastFace } : null,

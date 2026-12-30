@@ -235,6 +235,12 @@
   SHEETS.cast = { w: 360, h: 440, n: 45, cols: 8 };
   SHEETS.props = { w: 480, h: 400, n: 26, cols: 5 };
   SHEETS.beasts = { w: 400, h: 400, n: 25, cols: 5 };
+  // Gobble Hole's ground: one square of each floor, that joins itself on every side (tools/hole-ground.py).
+  const FLOORS = ("wood grass dirt town party space farm pitch sand jungle snow tarmac tiles cave stone metal ring cloud candy stage bath kitchen brick lawn rubber "
+    + "seabed pool dock carpet desert dig mine forest temple pinball moon felt grid biscuit roof silk lab autumn patch oldwood street bamboo greybrick ricepaper wallbrick").split(" ");
+  for (const f of FLOORS) SHEETS["gg-" + f] = { w: 768, h: 768, n: 1, cols: 1 };
+  // …and what lies on it and stands round it: eight grey materials the game colours (hole-render.js STUFF).
+  SHEETS["gg-stuff"] = { w: 384, h: 384, n: 8, cols: 4 };
   // Josh's buddies (tools/buddy-art.py), a sheet each, so only the one he picked
   // is fetched: 0 says hello, 1 cheers.
   // His friends have a third: their portrait.
@@ -320,7 +326,7 @@
   // The front door's (tools/cover-art.py `front`, in this order); only POOPA keeps its own: Josh drew it.
   const DOORS = ["josh", "hl", "td", "hole", "board", "seek", "color", "jig", "town"];
 
-  const api = { SHEETS, THINGS, COVERS, PLACES, SPREADS, ROOMS, TILES, DOORS, srcOf, dated, WAGONS, BOARDS, WAGON_INK };
+  const api = { SHEETS, THINGS, COVERS, PLACES, SPREADS, FLOORS, ROOMS, TILES, DOORS, srcOf, dated, WAGONS, BOARDS, WAGON_INK };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
   const doc = global.document;
 

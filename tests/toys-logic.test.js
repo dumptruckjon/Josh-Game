@@ -42,6 +42,7 @@ test("🧸 the pictures that ship are exactly the ones the page knows, and each 
   const SOLID = [...(read("tools/toy-art.py") + read("tools/town-art.py")).matchAll(/^@toy\(\d+, \d+, \d+, \d+, True\)\ndef t_(\w+)/gm)].map((m) => m[1]);
   assert.deepEqual(SOLID, ["sand", "cardback", "gntiles", "homeway", "prints", "landform", "orchard", "track"]);
   SOLID.push("td-road", ...ids.filter((i) => /^td-floor-/.test(i))); // the fort's floors and road (its own test, below, reads its tool)
+  SOLID.push(...ids.filter((i) => /^gg-/.test(i))); // Gobble Hole's floors and materials (the same)
   let total = 0;
   for (const id of ids) {
     const s = T.SHEETS[id], f = webp(path.join(DIR, id + ".webp"));
@@ -72,7 +73,8 @@ test("🧸 the pictures that ship are exactly the ones the page knows, and each 
     assert.ok(f.bytes < 160e3, p + " is light (" + Math.round(f.bytes / 1000) + "KB)");
     total += f.bytes;
   }
-  assert.ok(total < 32e6, "all of them together stay light (" + Math.round(total / 1e5) / 10 + "MB)");
+  // (37 with Gobble Hole's ground: fifty floors, and what paths, ponds and walls are made of)
+  assert.ok(total < 37e6, "all of them together stay light (" + Math.round(total / 1e5) / 10 + "MB)");
 });
 
 test("🧸 the page's table and the tool that draws the sheets agree, frame for frame", () => {
@@ -98,7 +100,7 @@ test("🧸 the page's table and the tool that draws the sheets agree, frame for 
   for (const k of keys("HEROES").concat(keys("PUPS"), keys("NUMS").map((n) => "num" + n), [...bud.matchAll(/^_reg\("(\w+)", \w+\)$/gm)].map((m) => m[1]))) add(k, 3); // (the star, 华丽's panda)
   for (const m of bud.matchAll(/^@A\.toy\((\d+), (\d+), (\d+), (\d+)\)\ndef t_(\w+)/gm)) seen[m[5]] = { w: +m[1], h: +m[2], n: +m[3], cols: +m[4] };
   // (the shelves' own pictures are put together by tools/tile-sheets.py; the next test is theirs)
-  const drawn = Object.fromEntries(Object.entries(T.SHEETS).filter(([id]) => !/^(tl|sk|td)-/.test(id) && !T.THINGS[id] && id !== "th-small")); // …and so are the things he taps on, Seek & Find's (seek-logic.test.js) and the fort's (below)
+  const drawn = Object.fromEntries(Object.entries(T.SHEETS).filter(([id]) => !/^(tl|sk|td|gg)-/.test(id) && !T.THINGS[id] && id !== "th-small")); // …and so are the things he taps on, Seek & Find's (seek-logic.test.js) the fort's and Gobble Hole's ground (below)
   // Gobble's face and wardrobe: as many as he has faces and things to wear, in that order
   const gob = read("tools/gob-art.py"), gs = /^@A\.toy\((\d+), (\d+), len\(FIRST\) \+ len\(LIST\) \+ len\(LAST\), (\d+)\)\ndef t_gobble/m.exec(gob);
   require("../scripts/hole-data.js"); require("../scripts/hole-logic.js");
@@ -164,7 +166,7 @@ test("🧸 every toy and place is used by a game, every one a game asks for exis
   }
   assert.deepEqual(Object.keys(places_).sort(), ["dens", "grow", "stories"], "fixture: the pictures named outright were found");
   for (const id in places_) assert.equal(places_[id].size, T.SHEETS[id].n, "every picture of " + id + " is shown by a game");
-  for (const id of Object.keys(T.SHEETS).filter((s) => !/^(tl|sk|td)-/.test(s) && !T.THINGS[s] && s !== "th-small" && !places_[s])) assert.ok(new RegExp('"' + id + '(?:"|:" \\+ )').test(wear) || css.includes("url(\"../" + T.srcOf(id) + "?v=__BUILD__\")"), "no game uses the toy " + id);
+  for (const id of Object.keys(T.SHEETS).filter((s) => !/^(tl|sk|td|gg)-/.test(s) && !T.THINGS[s] && s !== "th-small" && !places_[s])) assert.ok(new RegExp('"' + id + '(?:"|:" \\+ )').test(wear) || css.includes("url(\"../" + T.srcOf(id) + "?v=__BUILD__\")"), "no game uses the toy " + id);
   for (const id of T.PLACES) assert.ok(places.includes(id), "no game stands in the place " + id);
   const list = Object.keys(require("../scripts/pics.js")).filter((u) => /\/toys\//.test(u));
   assert.deepEqual(list.sort(), Object.keys(T.SHEETS).concat(T.PLACES, T.SPREADS).map((id) => T.srcOf(id)).sort(), "the phone stores every one");
@@ -619,4 +621,23 @@ test("🧺 a sheet's web address is used in ONE place, where it is loaded (whate
   assert.equal(uses.length, 2, "the fetch, and the one for a browser that cannot fetch");
   const others = fs.readdirSync(path.join(ROOT, "scripts")).filter((f) => f !== "toys.js" && f !== "pics.js" && /\.js$/.test(f)).filter((f) => /JoshToys\.srcOf\(|assets\/toys\//.test(strip(read("scripts/" + f))));
   assert.deepEqual(others, [], "a game that names a toy's file itself");
+});
+
+test("🕳️ Gobble Hole's ground: every floor a place stands on has its picture, no picture is for nobody, and what lies on it is made of a material the tool draws", () => {
+  const py = read("tools/hole-ground.py"), hr = read("scripts/hole-render.js"), H = require("../scripts/hole-data.js"), D = require("../scripts/hole-render.js"), R = globalThis.HoleRender || D;
+  const drawn = [...py.matchAll(/^@kind\("(#[0-9a-f]{6})"\)\ndef g_(\w+)\(/gm)].map((m) => m[2]), used = [...new Set(H.SCENES.map((s) => s.ground))];
+  assert.ok(used.length >= 50, "fixture: " + used.length + " floors");
+  for (const [what, list] of [["the page lists", T.FLOORS], ["places stand on", used], ["are still drawn by hand if a picture is lost", Object.keys(R.GROUND_ART)]]) assert.deepEqual([...list].sort(), [...drawn].sort(), "the floors " + what);
+  // the materials, in one order in both
+  const stuff = JSON.parse(/const STUFF = (\[[^\]]*\])/.exec(hr)[1]);
+  assert.deepEqual(/^STUFF = \[([^\]]*)\]/m.exec(py)[1].split(",").map((x) => x.trim().replace("s_", "")), stuff.map((k) => (k === "water" ? "None" : k)));
+  assert.equal(T.SHEETS["gg-stuff"].n, stuff.length);
+  const code = hr.replace(/^\s*\/\/.*$/gm, ""), named = [...code.matchAll(/stuff\((?:c|ctx), "(\w+)"/g), ...code.matchAll(/made: "(\w+)"/g), ...code.matchAll(/"(\w+):(?:#[0-9a-f]{6}"|" \+ C\[)/g)].map((m) => m[1]);
+  assert.ok(named.length > 60, "fixture: " + named.length + " things made of something");
+  assert.deepEqual([...new Set(named)].filter((k) => !stuff.includes(k)), [], "a material nobody drew");
+  assert.deepEqual(stuff.filter((k) => !named.includes(k)), [], "a material nobody uses");
+  // whatever a place says the colour of is said as a colour the page can dye with
+  const mute = [];
+  for (const s of H.SCENES) for (const d of s.decals || []) if (/\bd\.c\b(?! \|\|)/.test(String(R.DECALS[d.k].draw)) && d.k !== "drift" && !/^#[0-9a-f]{6}$/i.test(d.c || "")) mute.push(s.id + " " + d.k);
+  assert.deepEqual(mute, [], "a painted thing with no colour of its own");
 });

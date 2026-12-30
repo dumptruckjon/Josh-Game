@@ -3227,10 +3227,17 @@ test("🚂 a whole Pattern Train against the computer: the engine and five cars 
     const s = await st();
     if (s.phase === "done") break;
     const k = s.options.indexOf(s.answer);
-    if (!doubled) { doubled = true; await page.locator('.bn-train__pick button.bn-carb[data-k="' + k + '"]').dblclick(); }
-    else await page.locator('.bn-train__pick button.bn-carb[data-k="' + k + '"]').click();
+    // (the doubled tap at the REAL pace: at the quick one the computer can finish the next train before we look)
+    if (!doubled) {
+      doubled = true;
+      await slow();
+      await page.locator('.bn-train__pick button.bn-carb[data-k="' + k + '"]').dblclick();
+      await page.waitForFunction((r) => window.__BOARD.state().round > r, s.round, { timeout: 5000 });
+      assert.equal((await st()).round, s.round + 1, "one train, even for a doubled tap");
+      await quick();
+    } else await page.locator('.bn-train__pick button.bn-carb[data-k="' + k + '"]').click();
     await page.waitForFunction((r) => window.__BOARD.state().round > r, s.round, { timeout: 5000 });
-    assert.equal((await st()).round, s.round + 1, "one train, even for a doubled tap");
+    assert.equal((await st()).seats[0].stars, s.seats[0].stars + 1, "his train, his star");
   }
   const end = await st();
   assert.equal(end.phase, "done", "the game ends");
@@ -3663,9 +3670,11 @@ test("🐟 a whole Go Fish against the computer: both hands face up (his big, th
   // a doubled tap asks ONE question
   const best = await page.evaluate(() => window.BoardLogic.fishBest(window.__BOARD.state()));
   const k0 = best.length ? best[0] : 0;
+  await slow(); // (at the real pace: at the quick one the computer can ask its own before we look)
   await page.locator('.bn-fish__hand button.bn-fishc[data-k="' + k0 + '"]').dblclick();
   await page.waitForFunction((r) => window.__BOARD.state().rolls > r, s0.rolls, { timeout: 5000 });
   assert.equal((await st()).rolls, s0.rolls + 1, "one question");
+  await quick();
   let answered = 0, fibbed = false, cpuAsked = false;
   for (let guard = 0; guard < 160; guard++) {
     await page.waitForFunction(() => { const st = window.__BOARD.state(); return st.phase === "done" || (!window.__BOARD.busy() && ((st.phase === "ask" && st.turn === 0) || (st.phase === "answer" && st.turn === 1))); }, null, { timeout: 15000 });
@@ -4238,11 +4247,13 @@ test("🕵️ a whole Who's Hiding against the computer: nine friends showing th
   // a doubled tap asks ONE question (the hammer's echo), and its answer is SEEN
   const k0 = await page.evaluate(() => window.BoardLogic.hideBest(window.__BOARD.state())[0]);
   const exp = await page.evaluate((k) => { const st = window.__BOARD.state(), L = window.BoardLogic; const q = st.asks[k], yes = L.hideYes(q, st.cards[st.hidden]); return { yes, down: st.cards.map((id, j) => st.up[j] && L.hideYes(q, id) !== yes) }; }, k0);
+  await slow(); // (at the real pace: at the quick one the computer can ask its own before we look)
   await page.locator('.bn-hide__ask button.bn-ask[data-k="' + k0 + '"]').dblclick();
   await page.waitForFunction((y) => { const a = document.querySelector(".bn-ask--said .bn-ask__ans"); return a && a.textContent === y; }, exp.yes ? "✅" : "❌", { timeout: 5000 });
   const d1 = await dom();
   assert.deepEqual(d1.cards.map((c) => c.down), exp.down, "exactly the ruled-out friends go down");
   assert.equal((await st()).rolls, s0.rolls + 1, "one question asked");
+  await quick();
   let cpuTried = false, found = 0;
   for (let guard = 0; guard < 80; guard++) {
     const x = await st();

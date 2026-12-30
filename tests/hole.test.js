@@ -228,6 +228,11 @@ test("EVERY place opens and draws: its floor, ALL its ground features in the ope
     assert.ok(r.standing >= 250, "fixture: " + id + " is a big place (" + r.standing + " things standing)");
     assert.equal(r.drawn.objects, r.standing, id + ": the whole place is drawn in that look (" + r.drawn.objects + " of " + r.standing + " things)");
     assert.equal(r.inkless, 0, id + ": every picture has ink (none fell back to a coloured ball)");
+    // …and once its pictures are here, the same look again made of them: every floor, path, pond and wall
+    // (two courts had no colour of their own: nothing said so until the ground was made of something)
+    await page.waitForFunction(() => !window.__HOLE.info().waiting, null, { timeout: 20000 });
+    const m = await page.evaluate(() => { window.__HOLE.snap(); const i = window.__HOLE.info(); return { floor: i.floor, stuff: i.stuff }; });
+    assert.deepEqual(m, { floor: "picture", stuff: "here" }, id + ": its ground is made of pictures");
     // its weather is in the air from the first frame (§15.4)
     assert.equal(r.air.kind, r.wantAir, id + ": its air is its own (" + r.wantAir + ")");
     assert.ok(r.air.drawn >= 2, id + ": its " + r.wantAir + " is drawn (" + r.air.drawn + " specks)");
@@ -2038,13 +2043,15 @@ test("two places on the SAME ground draw their OWN floor marks (seeded by the pl
   try {
     const draw = async (sid) => {
       await page.evaluate((x) => window.__HOLE.start(x), sid);
-      await page.waitForFunction((x) => window.__HOLE.scene() === x, sid);
+      await page.waitForFunction((x) => window.__HOLE.scene() === x && !window.__HOLE.info().waiting && window.__HOLE.info().floor === "picture", sid);
       return page.evaluate(() => {
         const st = window.__HOLE.state(), L = window.HoleLogic;
         for (const o of st.objects) o.st = L.GONE;
         const h = st.hole; h.x = h.tx = st.W * 0.5; h.y = h.ty = st.H * 0.6; h.vx = h.vy = 0;
         const cv = document.querySelector("#screen-hole-play .hole-canvas"), c = cv.getContext("2d");
-        const grab = () => c.getImageData(0, 0, cv.width, cv.height).data;
+        // …without his face, in the middle of the screen: his eyes look about after a moment, and on a
+        // slow machine one draw caught them before it and the next after (607 px, all of them his eyes)
+        const grab = () => { const d = c.getImageData(0, 0, cv.width, cv.height).data, W = cv.width, mx = W / 2, my = cv.height / 2; for (let y = Math.round(my - 70); y < my + 70; y++) d.fill(0, (y * W + Math.round(mx - 70)) * 4, (y * W + Math.round(mx + 70)) * 4); return d; };
         const same = (a, b) => { let n = 0; for (let k = 0; k < a.length; k += 4) if (a[k] !== b[k] || a[k + 1] !== b[k + 1] || a[k + 2] !== b[k + 2]) n++; return n; };
         // the camera settles on him, then two frames in a row must agree
         let prev = null;
@@ -2057,9 +2064,8 @@ test("two places on the SAME ground draw their OWN floor marks (seeded by the pl
     const diff = (a, b) => { let n = 0; for (let k = 0; k < a.length; k += 4) if (a[k] !== b[k] || a[k + 1] !== b[k + 1] || a[k + 2] !== b[k + 2]) n++; return n; };
     assert.ok(diff(a1, a2) <= 12, "the same place draws its floor the same way every time (" + diff(a1, a2) + " px differ)");
     // the bar is a measured separation: 65,066 px differ with the marks seeded
-    // by the place, and 583 with them seeded by the ground again — that
-    // residue is Gobble's own face (all of it inside his box), so the old bar
-    // of 500 sat right on it and could not fail
+    // by the place
+    // (two things make it so: where a place's floor starts, and its own lights and darks)
     assert.ok(diff(a1, b1) >= 10000, "two places on one ground draw their own floor marks (" + diff(a1, b1) + " px differ)");
   } finally {
     await page.evaluate((x) => { const S = window.HoleData.SCENES; for (const id of x) S.splice(S.findIndex((d) => d.id === id), 1); }, ids);
@@ -3089,4 +3095,98 @@ test("LANTERN LAND batch B, through the real page: the Moon Garden COUNTS in Chi
   } finally {
     await page.evaluate(() => { const A = window.JoshAudio; A.say = A.__say; A.play = A.__play; A.setMuted(true); });
   }
+});
+
+test("🌱 every floor JOINS ITSELF: laid edge to edge there is no line where two squares meet, and it keeps the colour its place was made for", async () => {
+  const r = await page.evaluate(async () => {
+    const out = [], T = window.JoshToys, get = (id, k) => new Promise((ok) => T.frame(id, k, ok));
+    const look = async (id, k) => {
+      const cv = await get(id, k); if (!cv) return { id, k, lost: true };
+      const n = cv.width, d = cv.getContext("2d").getImageData(0, 0, n, n).data, at = (x, y) => (y * n + x) * 4;
+      const step = (a, b) => (Math.abs(d[a] - d[b]) + Math.abs(d[a + 1] - d[b + 1]) + Math.abs(d[a + 2] - d[b + 2])) / 3;
+      // the step from the last column to the first, against the steps between neighbours all over it
+      const across = (x, X) => { let t = 0; for (let y = 0; y < n; y++) t += step(at(x, y), at(X, y)); return t / n; };
+      const down = (y, Y) => { let t = 0; for (let x = 0; x < n; x++) t += step(at(x, y), at(x, Y)); return t / n; };
+      const xs = [], ys = []; for (let i = 1; i < n - 2; i++) { xs.push(across(i, i + 1)); ys.push(down(i, i + 1)); }
+      const top = (l) => Math.max(...l); // (a line of grout may lie on the seam: then it is a step like the others)
+      let m = [0, 0, 0]; for (let q = 0; q < d.length; q += 4) for (let c = 0; c < 3; c++) m[c] += d[q + c];
+      return { id, k, x: across(n - 1, 0), y: down(n - 1, 0), tx: top(xs), ty: top(ys), mean: m.map((v) => v / (n * n)) };
+    };
+    for (const f of T.FLOORS) out.push(await look("gg-" + f, 0));
+    for (let k = 0; k < 8; k++) out.push(await look("gg-stuff", k));
+    return out;
+  });
+  assert.equal(r.length, 58, "fixture: fifty floors and eight materials");
+  assert.deepEqual(r.filter((f) => f.lost), []);
+  const seams = r.filter((f) => f.x > f.tx * 1.3 + 1.5 || f.y > f.ty * 1.3 + 1.5).map((f) => f.id + "/" + f.k + " " + [f.x, f.tx, f.y, f.ty].map((v) => v.toFixed(1)));
+  assert.deepEqual(seams, [], "a line shows where two squares meet");
+  // the greys are all one lightness: the game's own colour comes out as it was chosen
+  for (const f of r.filter((g) => g.id === "gg-stuff")) assert.ok(Math.abs(f.mean[0] - 212) < 9 && Math.abs(f.mean[0] - f.mean[2]) < 3, "material " + f.k + " is grey, and as light as the page thinks: " + f.mean.map(Math.round));
+});
+
+test("🌱 on his phone the floor is laid without a GAP at any zoom, stays under him as he moves, and goes the day it never comes", async () => {
+  const c = await browser.newContext({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true, serviceWorkers: "block", reducedMotion: "reduce" });
+  const p = await c.newPage(), errs = [];
+  p.on("pageerror", (e) => errs.push(e.message));
+  try {
+    await p.goto(baseURL + "#hole-play", { waitUntil: "load" });
+    await p.waitForFunction(() => window.__HOLE && window.__HOLE.state());
+    // a floor of one flat green laid over snow, every other thing away: whatever is not green is a gap (over grass, a gap is green too)
+    const gaps = await p.evaluate(async () => {
+      const T = window.JoshToys, real = T.frame;
+      T.frame = (id, k, then) => { if (!/^gg-/.test(id)) return real(id, k, then); const cv = document.createElement("canvas"); cv.width = cv.height = 768; const x = cv.getContext("2d"); x.fillStyle = "#00c800"; x.fillRect(0, 0, 768, 768); then(cv); };
+      window.__HOLE.reset({ demoSeen: true });
+      window.HoleData.SCENES.push({ id: "lab-green", name: "Green", door: "🧪", color: "#888888", ground: "snow", hole: "gobble", backdrop: ["#ffffff", "#eeeeee"], start: [0.5, 0.9], starters: 0, decals: [],
+        tiers: [{ r: [3.1, 3.6], items: [["🍬", 150]] }, { r: [4.8, 5.4], items: [["🍪", 90]] }, { r: [7.0, 7.8], items: [["🍩", 60]] }, { r: [10.0, 11.0], items: [["🎁", 30]] }, { r: [14.0, 15.0], items: [["🏠", 16]] }],
+        finale: { e: "🏰", r: 20, at: [0.5, 0.12], say: "the castle" } });
+      window.__HOLE.start("lab-green");
+      const H = window.__HOLE, st = H.state(), cv = document.querySelector("#screen-hole-play canvas"), x = cv.getContext("2d"), out = [];
+      st.objects.forEach((o) => { o.st = window.HoleLogic.GONE; });
+      for (const level of [0, 1, 2]) for (const [dx, dy] of [[0, 0], [0.37, 0.71], [3.3, 1.9]]) {
+        st.hole.level = level; st.hole.x = st.hole.tx = st.W / 2 + dx; st.hole.y = st.hole.ty = st.H * 0.62 + dy; H.snap(); H.snap(); H.snap();
+        // wiped first: a gap shows what was painted before it, and that was the same green floor
+        x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = "#ff00ff"; x.fillRect(0, 0, cv.width, cv.height); x.restore(); H.snap();
+        // two strips, right across and right down, well clear of him
+        const W = cv.width, Ht = cv.height; let bad = 0, seen = 0;
+        for (const d of [x.getImageData(0, Math.round(Ht * 0.12), W, 3).data, x.getImageData(Math.round(W * 0.1), 0, 3, Ht).data]) for (let q = 0; q < d.length; q += 4) { seen++; if (!(d[q + 1] > d[q] + 60 && d[q + 1] > d[q + 2] + 60)) bad++; }
+        out.push([level, dx, bad, seen, H.info().floor]);
+      }
+      T.frame = real; H.start("castle"); window.HoleData.SCENES.pop();
+      return out;
+    });
+    for (const [level, dx, bad, seen, floor] of gaps) { assert.equal(floor, "picture"); assert.ok(seen > 5000 && bad === 0, "level " + level + ", moved " + dx + ": " + bad + " of " + seen + " points are not floor"); }
+    assert.equal(gaps.length, 9);
+    // the floor is part of the world: a mark on it moves exactly as far as the camera does
+    const moved = await p.evaluate(async () => {
+      window.__HOLE.start("castle"); for (let k = 0; k < 200 && window.__HOLE.info().waiting; k++) await new Promise((ok) => setTimeout(ok, 50));
+      const H = window.__HOLE, st = H.state(), cv = document.querySelector("#screen-hole-play canvas"), x = cv.getContext("2d");
+      st.objects.forEach((o) => { o.st = window.HoleLogic.GONE; }); st.hole.x = st.hole.tx = st.W * 0.5; st.hole.y = st.hole.ty = st.H * 0.6;
+      const grab = () => { for (let k = 0; k < 4; k++) H.snap(); return { v: H.info().view, d: x.getImageData(0, 0, cv.width, cv.height) }; };
+      const a = grab(); st.hole.y = st.hole.ty = st.hole.y + 11.3; const b = grab(), k = cv.width / cv.clientWidth, dy = Math.round((b.v.oy - a.v.oy) * k);
+      const off = (s) => { let t = 0, n = 0; for (let y = 300; y < 700; y += 7) for (let u = 20; u < cv.width * 0.3; u += 7) { const p1 = (y * cv.width + u) * 4, p2 = ((y + s) * cv.width + u) * 4; t += Math.abs(a.d.data[p1] - b.d.data[p2]); n++; } return t / n; };
+      return { floor: H.info().floor, dy, right: Math.min(off(dy - 1), off(dy), off(dy + 1)), wrong: Math.min(off(dy + 40), off(dy + 75)) };
+    });
+    assert.ok(moved.floor === "picture" && Math.abs(moved.dy) > 60, "fixture: the camera moved " + JSON.stringify(moved));
+    assert.ok(moved.right < 4 && moved.wrong > moved.right * 2, "the floor moves with the world: " + JSON.stringify(moved));
+    // the day no floor and no material comes: plain colour for a moment, then the floor that was always drawn
+    await p.route(/assets\/toys\/gg-/, (route) => route.abort());
+    await p.reload({ waitUntil: "load" });
+    await p.waitForFunction(() => window.__HOLE && window.__HOLE.state());
+    await p.evaluate(() => { window.JoshToys.PATIENCE_MS = 300; window.__HOLE.start("farm"); });
+    await p.waitForFunction(() => { window.__HOLE.snap(); return !window.__HOLE.info().waiting && window.__HOLE.info().floor === "old"; }, null, { timeout: 15000 });
+    const late = await p.evaluate(() => ({ stuff: window.__HOLE.info().stuff, eaten: window.__HOLE.autoplay(400).eaten, things: window.__HOLE.info().drawn.objects }));
+    // and it is a floor, not a sheet of plain colour: on a place with nothing painted on it, every thing away, its own marks show
+    const marks = await p.evaluate(() => {
+      const H = window.__HOLE; window.HoleData.SCENES.push({ ...window.HoleData.SCENES.find((d) => d.id === "castle"), id: "lab-bare", ground: window.HoleData.SCENES.find((d) => d.id === "farm").ground, decals: [], blocks: [], bridges: [], tracks: [], flows: [], land: undefined }); H.start("lab-bare");
+      const st = H.state(), cv = document.querySelector("#screen-hole-play canvas"), n = new Map();
+      st.objects.forEach((o) => { o.st = window.HoleLogic.GONE; }); st.hole.x = st.hole.tx = st.W * 0.5; st.hole.y = st.hole.ty = st.H * 0.6; H.snap(); H.snap();
+      const d = cv.getContext("2d").getImageData(0, Math.round(cv.height * 0.72), cv.width, Math.round(cv.height * 0.2)).data;
+      for (let q = 0; q < d.length; q += 4) { const c = (d[q] >> 2 << 12) | (d[q + 1] >> 2 << 6) | d[q + 2] >> 2; n.set(c, (n.get(c) || 0) + 1); }
+      const floor = H.info().floor; H.start("castle"); window.HoleData.SCENES.pop();
+      return { floor, off: 1 - Math.max(...n.values()) / (d.length / 4) };
+    });
+    assert.ok(marks.floor === "old" && marks.off > 0.2, "the old floor has its marks: " + JSON.stringify(marks)); // 0.28 with them, 0.13 without
+    assert.ok(late.stuff === "lost" && late.eaten > 2 && late.things > 0, "the place is played all the same: " + JSON.stringify(late));
+    assert.deepEqual(errs, []);
+  } finally { await c.close(); }
 });

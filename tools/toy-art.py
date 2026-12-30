@@ -1866,7 +1866,7 @@ def shoot(path, w, h, draft, clear, build):
     s = bpy.context.scene
     s.render.engine = "CYCLES"
     s.cycles.device = "CPU"
-    s.cycles.samples = 14 if draft else 36
+    s.cycles.samples = 14 if draft else int(os.environ.get("SAMPLES", 36))
     s.cycles.use_denoising = True
     s.cycles.max_bounces = 5
     s.cycles.sample_clamp_indirect = 6

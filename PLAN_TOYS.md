@@ -929,3 +929,21 @@ Part 53, animals answer:
   tools/story-ink.py` after drawing anything again.
 - **A new book needs a scene for every page.** The test in site.test.js names the page that has none, or that does not show what it says.
 - The next page's pictures are fetched while he reads this one; if one can never come, the page shows the single picture it always had.
+
+## Part 57: the ground in Gobble Hole (2026-12)
+
+- **All 72 places stand on a real floor**: grass with blades and flowers, planks, sand with ripples, snow, tiles, a carpet, moon dust, a cave
+  floor with crystals. Fifty squares (`gg-*`, `tools/hole-ground.py`), each joining itself on every side, laid edge to edge. Each place starts
+  its floor at its own spot and has its own broad lights and darks over it, so two places on grass do not look alike.
+- **What lies on it and stands round it is made of something**: eight grey materials (`gg-stuff`: earth, cloth, water, tar, leaf, wood, rock,
+  ice) that the page dyes with the colour the thing always had. Paths are earth, rugs and towels are woven, ponds and rivers and the sea have
+  the net of light water has, hedges are leaves, walls are stone. Things that lie on the floor have a thin shadow; flower beds have flowers,
+  shelves have packets, pebbles are round.
+- Only the floor of the place he is in is held; all of them are on the phone for the car. If a floor never comes, the drawn one is there.
+- **To add a floor**: a `@kind("#colour")` in the tool, its name in `FLOORS` (toys.js), an old-style entry in `GROUND_ART` for the day it is
+  lost, then draw it and run `node tools/pic-stamp.js`. A test names whatever is missing.
+- Memory, checked over a whole evening of play in Safari's engine: it settles at about 0.7GB and stays there (it is killed at 8).
+
+Beside it, two checks that were missing: every word on every New Worlds level (as it opens, half way, at the party), on
+Seek & Find's page and on POOPA's front page is read as painted, cards and buttons too; and every line those worlds can
+say was read through once more. Nothing was wrong with either.
