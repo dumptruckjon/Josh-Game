@@ -785,6 +785,7 @@
     el.style.setProperty("--x1", s.x + "px");
     el.style.setProperty("--y1", s.y + "px");
     play.appendChild(el);
+    if (global.JoshToys && global.JoshToys.things) global.JoshToys.things(f);
     ghost = el;
     later(() => { if (ghost === el) hideGhost(); }, 5200);
   }

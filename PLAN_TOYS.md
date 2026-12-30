@@ -967,3 +967,9 @@ say was read through once more. Nothing was wrong with either.
   see-through; and on his very phone each battle of Fort Josh was 11px taller than the screen, so the field could slide under a thumb.
 - **New standing checks** (mobile.test.js): nothing that moves pushes the page sideways, in any game or level, on any frame; Fort Josh between
   the island and the home bar, all forty battlefields; and a robot toddler that taps, double taps and scrolls about in all ten worlds.
+
+**And the last small things (2026-12-30).** Follow the Path runs over real grass; the Color Book's
+paints are tins, seen from above; and the hand that shows him how is a picture in the Color Book and
+in the puzzles too. Those two hands were the last plain emoji he could see: they come a moment after
+the page, so no photograph of a page had them. A test opens every menu and a game in every world and
+looks for one.

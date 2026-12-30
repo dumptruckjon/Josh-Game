@@ -1123,8 +1123,9 @@ html:not(.no-pics) #sound-toggle:not(.worn), html:not(.no-pics) #home-door:not(.
 .tr--fu.tr--done .tr__dry { fill: #ffd45e; transition: fill 0.7s calc(var(--wait, 0ms) + 0.15s); }
 .tr--fu.tr--done .tr__tip { opacity: 0; transition: opacity 0.25s calc(var(--wait, 0ms) + 0.1s); }
 /* Follow the Path: a road across the grass, a car, and home */
-.tr--road { background: #9ad977; box-shadow: 0 10px 26px rgba(40, 80, 40, 0.22), inset 0 0 0 5px #7fc75e; }
-.tr--road .tr__edge { stroke: #fdf6e3; stroke-width: 76px; }
+.tr--road { background: #9ad977; box-shadow: 0 6px 0 #6aa84f, 0 14px 26px rgba(40, 80, 40, 0.26); }
+.tr--road > .cover { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: inherit; overflow: hidden; }
+.tr--road .tr__edge { stroke: #fdf6e3; stroke-width: 76px; filter: drop-shadow(0 4px 2px rgba(30, 50, 20, 0.45)); }
 .tr--road .tr__band { stroke: #6d7486; stroke-width: 66px; }
 .tr--road .tr__mid { stroke: #ffe58a; stroke-width: 5px; stroke-dasharray: 16px 24px; }
 .tr--road .tr__ink { stroke: rgba(255, 255, 255, 0.28); stroke-width: 66px; } .tr--road .tr__wax { display: none; }
@@ -5998,8 +5999,11 @@ body.in-game .screen.color-play { flex: 1 1 auto; display: flex; flex-direction:
   border: none;
   border-radius: 50%;
   background: var(--pot, #ffffff);
-  box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.16), 0 4px 10px rgba(0, 0, 0, 0.18);
+  /* a tin of paint from above: its pale rim, the paint a little way down in it, its side */
+  --tin: inset 0 0 0 5px #f1f4f8, inset 0 0 0 6px rgba(20, 24, 40, 0.28), inset 0 11px 7px -4px rgba(20, 24, 40, 0.3);
+  box-shadow: var(--tin), 0 5px 0 #a9b2c1, 0 10px 12px rgba(0, 0, 0, 0.26);
 }
+.color-pot::before, .color-crayon::before { content: ""; position: absolute; left: 17%; top: 19%; width: 24%; height: 13%; border-radius: 50%; background: rgba(255, 255, 255, 0.62); transform: rotate(-32deg); pointer-events: none; }
 .color-pot__num { font-size: 2rem; font-weight: 900; color: var(--ink, #1f2333); }
 .color-pot__done {
   position: absolute;
@@ -6019,7 +6023,7 @@ body.in-game .screen.color-play { flex: 1 1 auto; display: flex; flex-direction:
 .color-pot--done .color-pot__done { display: block; }
 .color-pot--done { filter: saturate(0.5) brightness(0.92); }
 /* the chosen pot: a two-tone ring (dark beside light) that reads on any page */
-.color-pot--sel, .color-crayon--sel { box-shadow: 0 0 0 4px #ffffff, 0 0 0 9px #232634, 0 4px 10px rgba(0, 0, 0, 0.18); }
+.color-pot--sel, .color-crayon--sel { box-shadow: var(--tin), 0 0 0 4px #ffffff, 0 0 0 9px #232634, 0 4px 10px rgba(0, 0, 0, 0.18); }
 .color-pot--pop { animation: cbPop 0.45s ease; }
 @keyframes cbPop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-8px); } }
 .color-pot--wiggle { animation: cbWiggle 0.5s ease; }

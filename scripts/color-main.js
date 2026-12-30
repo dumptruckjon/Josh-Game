@@ -1025,6 +1025,7 @@
     ghost.style.setProperty("--x1", r.left + (lab.x / L.W) * r.width - TIP + "px");
     ghost.style.setProperty("--y1", r.top + (lab.y / pageH()) * r.height + "px");
     play.appendChild(ghost);
+    if (global.JoshToys && global.JoshToys.things) global.JoshToys.things(ghost); // the hand is a picture, as everywhere
     later(hideGhost, 4200);
   }
   function hideGhost() { if (ghost && ghost.parentNode) ghost.parentNode.removeChild(ghost); ghost = null; }

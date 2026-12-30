@@ -2893,6 +2893,8 @@ test("🚗 Follow the Path: the car stays on the road, faces the way it goes and
   await go(page, "trace-path");
   await drawn(page, "trace-path");
   const R = "#screen-trace-path ";
+  const lawn = await page.evaluate((q) => { const t = document.querySelector(q + ".tr--road"), l = t.querySelector(":scope > .cover--gg-grass"), a = t.getBoundingClientRect(), b = l && l.getBoundingClientRect(); return !!l && t.firstElementChild === l && Math.abs(a.width - b.width) < 2 && Math.abs(a.height - b.height) < 2; }, R);
+  assert.ok(lawn, "the road runs over real grass, all the way to the edges, and nothing is under it");
   for (let road = 0; road < 2; road++) {
     const look = () => page.evaluate((q) => {
       const el = document.querySelector(q + ".tr"), r = el.getBoundingClientRect();
@@ -5177,3 +5179,40 @@ test("⭐ a grown-up's reset leaves no new stickers behind, and never touches Gr
   assert.ok(await winNow(page, "odd-one-out"));
   await page.waitForSelector("#screen-odd-one-out .win-sticker.is-here", { timeout: 6000 }); // and he can win it all over again
 }));
+
+test("🎨 not one plain emoji is left for him to see: every menu, and every world with a game going on in it, the pointing hand too", async () => {
+  // The hands that show him how were the last two (the Color Book's and the puzzles', 2026-12-30):
+  // they come a moment after the page, so no photograph of a page had caught them.
+  const { c, p } = await open({ serviceWorkers: "block" });
+  const MENUS = ["", "#home", "#today", "#stickers", "#progress", "#hl-home", "#hl-stickers", "#color-home", "#jig-home", "#seek-home", "#seek-album", "#town-home", "#hole-home", "#board-home", "#board-night", "#board-who-moon", "#td-home"];
+  const PLAY = {
+    color: 'location.hash="#color-play";setTimeout(()=>__COLOR.start(ColorData.PAGES[0].id),60)', jig: 'location.hash="#jig-play";setTimeout(()=>__JIG.start(JigData.PUZZLES[0].id),60)',
+    seek: 'location.hash="#seek-play";setTimeout(()=>__SEEK.start("park",{fresh:true}),60)', hole: 'location.hash="#hole-play";setTimeout(()=>__HOLE.start("picnic"),60)',
+    board: '__BOARD.start("moon","river",false,3)', town: '__TOWN.start("garden",__TOWN.worlds().find((w)=>w.id==="garden").levels[0],{seed:3})' };
+  const HANDS = { color: ".cb-ghost", jig: ".jig-ghost > span" };
+  const plain = () => p.evaluate(() => {
+    const out = [], w = document.createTreeWalker(document.body, 4);
+    for (let t; (t = w.nextNode());) {
+      const m = t.data.match(/\p{Extended_Pictographic}/gu), e = t.parentElement;
+      if (!m || /^(SCRIPT|STYLE)$/.test(e.tagName) || !e.getClientRects().length || e.closest("[data-adult], .reset-stars")) continue;
+      let seen = true;
+      for (let q = e; q && seen; q = q.parentElement) { const s = getComputedStyle(q); seen = s.visibility !== "hidden" && s.opacity !== "0" && s.color !== "rgba(0, 0, 0, 0)"; }
+      if (seen) out.push((e.className || e.tagName) + " " + m.join(""));
+    }
+    return out;
+  });
+  // (a picture may still be on its way: ask until nothing plain is there, or it has had long enough)
+  const left = async () => { let l; for (let k = 0; k < 25; k++) { l = await plain(); if (!l.length) return ""; await p.waitForTimeout(200); } return l.slice(0, 5).join(", "); };
+  const bad = [];
+  try {
+    await p.goto(baseURL, { waitUntil: "load" });
+    for (const h of MENUS) { await p.evaluate((x) => { location.hash = x; }, h); await p.waitForTimeout(120); const l = await left(); if (l) bad.push((h || "the front door") + ": " + l); }
+    for (const [name, go] of Object.entries(PLAY)) {
+      await p.evaluate(go);
+      if (HANDS[name]) await p.locator(HANDS[name]).waitFor({ state: "attached", timeout: 9000 }); else await p.waitForTimeout(700);
+      if (HANDS[name]) assert.equal(await p.evaluate((q) => { const e = document.querySelector(q); return !!(e && e.querySelector(".thing")); }, HANDS[name]), true, name + ": the hand that shows him is a picture");
+      const l = await left(); if (l) bad.push(name + ": " + l);
+    }
+    assert.deepEqual(bad, [], "plain emoji he can see");
+  } finally { await c.close(); }
+});

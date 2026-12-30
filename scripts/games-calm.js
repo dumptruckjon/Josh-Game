@@ -139,6 +139,7 @@
           },
         });
         b.el.insertBefore(home, b.el.querySelector(".tr__edgebox"));
+        b.el.insertAdjacentHTML("afterbegin", TOY.tiled("gg-grass", 0.72)); // the lawn it runs across
         // bushes, wherever the road is not
         TR.clearOf(b.stops, 4).forEach(([x, y]) => {
           const bush = api.el("div", { class: "tr__bush", aria: { hidden: "true" } }, [TOY.toy("bush", () => "🌳").el]);
