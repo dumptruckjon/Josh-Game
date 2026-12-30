@@ -1307,12 +1307,13 @@ test("🧸 a crowd: the hero he hunts, the pup he counts, the friend with that m
   const ks = (sel) => p.evaluate((q) => [...document.querySelectorAll(q)].map((e) => { const v = e.querySelector(".cover") || e; return getComputedStyle(v.querySelector(".cover__new")).display === "none" ? -1 : Number(v.dataset.cover); }), sel);
   const up = (id) => p.waitForFunction((x) => document.documentElement.classList.contains("covers-" + x), id);
   // play a game round by round: `look()` checks what is on the screen, then its right answers are tapped
+  // (unless it says it tapped them itself: or the next round went by unseen)
   const rounds = async (id, look) => {
     await go(p, id);
     for (let k = 0; k < 40; k++) {
       await p.waitForFunction((g) => { const s = document.getElementById("screen-" + g); return s.dataset.won || s.querySelector("[data-correct]"); }, id);
       if (await p.evaluate((g) => !!document.getElementById("screen-" + g).dataset.won, id)) return k;
-      await look("#screen-" + id + " ");
+      if (await look("#screen-" + id + " ") === "answered") continue;
       await p.evaluate((g) => { const s = document.getElementById("screen-" + g), n = s.querySelectorAll("[data-correct]").length; for (let i = 0; i < n; i++) { const t = s.querySelector("[data-correct]"); if (t) t.click(); } }, id);
     }
     assert.fail(id + " never ended");
@@ -1365,7 +1366,7 @@ test("🧸 a crowd: the hero he hunts, the pup he counts, the friend with that m
     assert.ok(G[0].every((v, i) => Math.abs(v - G[1][i]) <= 1), "he stands exactly where the ten stood " + JSON.stringify(G));
     // What's Missing?: all twelve gaps, each its own picture, and whole again when he finds it
     const gaps = new Set();
-    for (let g = 0; g < 14 && gaps.size < 12; g++) {
+    for (let g = 0; g < 40 && gaps.size < 12; g++) {
       if (g) await p.evaluate(() => { const b = document.querySelector("#screen-whats-missing .game__again"); if (document.getElementById("screen-whats-missing").dataset.won) b.click(); });
       await rounds("whats-missing", async (s) => {
         const r = await p.evaluate((q) => {
@@ -1379,9 +1380,10 @@ test("🧸 a crowd: the hero he hunts, the pup he counts, the friend with that m
         assert.equal(r.after, r.whole, "and it is there again");
         gaps.add(r.before);
         await p.waitForFunction((q) => document.querySelector(q + "[data-correct]") || document.querySelector(q.trim()).dataset.won, s);
+        return "answered";
       });
     }
-    assert.ok(gaps.size >= 9, "fixture: most of the twelve gaps came up (" + gaps.size + ")");
+    assert.equal(gaps.size, 12, "all twelve gaps came up");
     // the two countdowns: on the pad, lit on the last number, and away
     for (const [id, sel] of [["count-down", ".cd__rocket"], ["team-rocket", ".rocket-art"]]) {
       await go(p, id);
