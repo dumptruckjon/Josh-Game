@@ -35,6 +35,20 @@ after(async () => {
   if (server) await new Promise((r) => server.close(r));
 });
 
+// Leave and come back, and only go on once the page has HEARD both: it hears of a new address a
+// moment later, on a slow machine long after, and that late word closes whatever was opened meanwhile.
+const hop = (pg, hash) => pg.evaluate(async (hash) => {
+  for (const h of ["#__renav", hash]) {
+    if (location.hash === h) continue;
+    await new Promise((ok) => {
+      const on = (e) => { if (e.newURL.endsWith(h)) { window.removeEventListener("hashchange", on); ok(); } };
+      window.addEventListener("hashchange", on); setTimeout(ok, 8000);
+      location.hash = h;
+    });
+  }
+  await new Promise((ok) => setTimeout(ok, 0));
+}, hash);
+
 test("the front door's 🏰 tile opens the fort DIRECTLY (the name gate is gone)", async () => {
   // By request (2026-07): no more "Jon" gate — the start page's castle tile
   // navigates straight to the fort home.
@@ -63,9 +77,7 @@ test("QoL: the Endless picker names its unit and reads as English", async () => 
       endlessBest: { bedroom: 27 } }));                          // one with a score, one without
   });
   await page.reload({ waitUntil: "load" });
-  await page.evaluate(() => { location.hash = "#__renav"; });
-  await page.waitForTimeout(40);
-  await page.evaluate(() => { location.hash = "#td-home"; });
+  await hop(page, "#td-home");
   await page.locator("#screen-td-home").waitFor({ state: "visible" });
   await page.locator("#screen-td-home .td-endless-open").click();
   await page.waitForTimeout(250);
@@ -149,9 +161,7 @@ test("QoL: the pause menu says WHICH level you are in, endless included", async 
     await page.evaluate(() => { location.hash = "#td-play"; });
     await page.locator("#screen-td-play").waitFor({ state: "visible" });
     await page.evaluate(fn);
-    await page.evaluate(() => { location.hash = "#__renav"; });
-    await page.waitForTimeout(50);
-    await page.evaluate(() => { location.hash = "#td-play"; });
+    await hop(page, "#td-play");
     await page.waitForTimeout(300);
   };
 
@@ -191,9 +201,7 @@ test("QoL: the pause menu says WHICH level you are in, endless included", async 
   });
   assert.ok(banner, "fixture: seeded a parked run");
   await page.reload({ waitUntil: "load" });
-  await page.evaluate(() => { location.hash = "#__renav"; });
-  await page.waitForTimeout(40);
-  await page.evaluate(() => { location.hash = "#td-home"; });
+  await hop(page, "#td-home");
   await page.locator("#screen-td-home").waitFor({ state: "visible" });
   const txt = await page.locator(".td-resume__txt").textContent();
   assert.ok(txt.includes("Level 5") && txt.includes(lvl5),
@@ -219,9 +227,7 @@ test("QoL: the pause menu says WHICH level you are in, endless included", async 
     localStorage.setItem("jon-td-save-v1", JSON.stringify(raw));
   });
   await page.reload({ waitUntil: "load" });
-  await page.evaluate(() => { location.hash = "#__renav"; });
-  await page.waitForTimeout(40);
-  await page.evaluate(() => { location.hash = "#td-home"; });
+  await hop(page, "#td-home");
   await page.locator("#screen-td-home").waitFor({ state: "visible" });
   const endTxt = await page.locator(".td-resume__txt").textContent();
   assert.ok(endTxt.includes("wave 7 ♾️"),
@@ -257,9 +263,7 @@ test("QoL: a wave starting closes the tower panel — it sits ON the battlefield
   await page.evaluate(() => { location.hash = "#td-play"; });
   await page.locator("#screen-td-play").waitFor({ state: "visible" });
   await page.evaluate(() => window.__TD.newGame(5, { seed: 3 }));
-  await page.evaluate(() => { location.hash = "#__renav"; });
-  await page.waitForTimeout(50);
-  await page.evaluate(() => { location.hash = "#td-play"; });
+  await hop(page, "#td-play");
   await page.waitForTimeout(300);
   await page.evaluate(() => {
     const L = window.TDData.LEVELS.find((l) => l.id === 5);
@@ -320,9 +324,7 @@ test("QoL: the fort home says how many stars are waiting to be spent", async () 
   // tree unspent stars are literally unused power. The count is DERIVED from
   // starTotals(), the same owner the tree's own header reads.
   const openHome = async () => {
-    await page.evaluate(() => { location.hash = "#__renav"; });   // a same-hash set is a no-op: route() would never fire
-    await page.waitForTimeout(40);
-    await page.evaluate(() => { location.hash = "#td-home"; });
+    await hop(page, "#td-home");   // a same-hash set is a no-op: route() would never fire
     await page.locator("#screen-td-home").waitFor({ state: "visible" });
     await page.waitForTimeout(60);
   };
@@ -423,9 +425,7 @@ test("QoL: the fort home brings the NEXT level to play into view", async () => {
     // no-op: no hashchange, no route(), so the feature under test never runs and
     // the clause passes VACUOUSLY. After the first case the hash is already
     // #td-home, which is exactly how the parked-run mutation came back green.
-    await page.evaluate(() => { location.hash = "#__renav"; });
-    await page.waitForTimeout(40);
-    await page.evaluate(() => { location.hash = "#td-home"; });
+    await hop(page, "#td-home");
     await page.locator("#screen-td-home").waitFor({ state: "visible" });
     await settle();
     return page.evaluate((n) => {
@@ -487,9 +487,7 @@ test("QoL: the fort home brings the NEXT level to play into view", async () => {
   });
   await page.reload({ waitUntil: "load" });
   await page.evaluate(() => { history.scrollRestoration = "manual"; window.scrollTo(0, 0); });
-  await page.evaluate(() => { location.hash = "#__renav"; });   // a same-hash set is a no-op: hop away or route() never fires
-  await page.waitForTimeout(40);
-  await page.evaluate(() => { location.hash = "#td-home"; });
+  await hop(page, "#td-home");   // a same-hash set is a no-op: hop away or route() never fires
   await page.locator("#screen-td-home").waitFor({ state: "visible" });
   await settle();
   const parked = await page.evaluate(() => {
@@ -508,9 +506,8 @@ test("QoL: the fort home brings the NEXT level to play into view", async () => {
 });
 
 test("fort home shows L1 open and every later level locked on a fresh save", async () => {
-  await page.evaluate(() => { window.__TD.resetSave(); location.hash = "#__renav"; });
-  await page.waitForTimeout(50);
-  await page.evaluate(() => { location.hash = "#td-home"; });
+  await page.evaluate(() => { window.__TD.resetSave(); });
+  await hop(page, "#td-home");
   await page.locator("#screen-td-home").waitFor({ state: "visible" });
   // DERIVED, never a literal — a hard-coded 12 here is what let the fort ship
   // World 4 with no cards for it (the grid itself was capped at 12).
@@ -529,9 +526,7 @@ test("fort home shows L1 open and every later level locked on a fresh save", asy
 test("routes: #td-home deep-links directly; an unknown td-* hash falls back to the front door", async () => {
   // (hash-hop: we're already ON #td-home, and re-setting the same hash fires no
   // hashchange — the openGame-renav lesson. Leave, then deep-link back.)
-  await page.evaluate(() => { location.hash = "#__renav"; });
-  await page.waitForTimeout(100);
-  await page.evaluate(() => { location.hash = "#td-home"; });
+  await hop(page, "#td-home");
   await page.locator("#screen-td-home").waitFor({ state: "visible" });
   assert.ok(await page.evaluate(() => document.body.classList.contains("td-mode")), "a plain deep link opens the fort");
   // An unknown td-* hash must clear to the front door with the theme dropped.
@@ -1134,8 +1129,8 @@ test("the victory screen counts stickers out of the run's OWN total, not a liter
   // MOVE with the loadout. That is the clause a literal cannot pass.
   const read = async (meta) => {
     // (stand on the battlefield first: the test before this one may still be on its way to the fort's home)
-    await page.evaluate(() => { location.hash = "#__renav"; }); await page.waitForTimeout(40);
-    await page.evaluate(() => { window.__TD.resetSave(); location.hash = "#td-play"; });
+    await page.evaluate(() => { window.__TD.resetSave(); });
+    await hop(page, "#td-play");
     await page.locator("#screen-td-play").waitFor({ state: "visible" }); await page.waitForTimeout(100);
     await page.evaluate((m) => {
       window.__TD.resetSave();
@@ -1204,9 +1199,7 @@ test("pause freezes the sim; the speed toggle steps 1× → 2× → 3× → 1×"
   await page.evaluate(() => { window.__TD.newGame(1, { seed: 3 }); });
   // resume the loop (newGame pauses for determinism; same-hash set is a no-op,
   // so hop away and back to re-fire the route → unpause)
-  await page.evaluate(() => { location.hash = "#__renav"; });
-  await page.waitForTimeout(100);
-  await page.evaluate(() => { location.hash = "#td-play"; });
+  await hop(page, "#td-play");
   await page.locator("#screen-td-play").waitFor({ state: "visible" });
   await page.evaluate(() => { window.__TD.script([["call"]]); });
   const eng = () => page.evaluate(() => window.__TD.state().tick);
@@ -1401,9 +1394,7 @@ test("fort daily-drive guardrails: topbar restore, pause-while-away, chaos taps,
 test("AUDIT UI: difficulty selection wires to the engine; panel stats, build roles & wave preview render", async () => {
   // Difficulty selector on the fort home — the engine supports casual/normal/
   // heroic; the choice must actually reach createEngine.
-  await page.evaluate(() => { location.hash = "#__renav"; });
-  await page.waitForTimeout(80);
-  await page.evaluate(() => { location.hash = "#td-home"; });
+  await hop(page, "#td-home");
   await page.locator("#screen-td-home").waitFor({ state: "visible" });
   assert.equal(await page.locator(".td-diff .td-diffbtn").count(), 3, "three difficulty chips");
   assert.equal(await page.locator(".td-diff .td-diffbtn--on").count(), 1, "exactly one chip is active");
@@ -1439,9 +1430,7 @@ test("AUDIT UI: difficulty selection wires to the engine; panel stats, build rol
   assert.ok(/\d/.test(nwText || ""), "the preview lists an enemy count (got '" + nwText + "')");
 
   // reset difficulty back to Normal so later runs use the shipped default
-  await page.evaluate(() => { location.hash = "#__renav"; });
-  await page.waitForTimeout(60);
-  await page.evaluate(() => { location.hash = "#td-home"; });
+  await hop(page, "#td-home");
   await page.locator("#screen-td-home").waitFor({ state: "visible" });
   await page.locator('.td-diffbtn[data-diff="normal"]').click();
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("jon-td-save-v1")).difficulty), "normal", "difficulty reset to normal");
@@ -1477,9 +1466,7 @@ test("QoL: the fort-home blurb DERIVES its roster claim instead of listing it", 
   // toybox roster". Measured, that named 13 of 25 trick shapes: every enemy
   // shipped since went unmentioned. A prose list of 25 is unmaintainable, so it
   // is two derived numbers plus a pointer at the surface that DOES enumerate.
-  await page.evaluate(() => { location.hash = "#__renav"; });
-  await page.waitForTimeout(40);
-  await page.evaluate(() => { location.hash = "#td-home"; });
+  await hop(page, "#td-home");
   await page.locator("#screen-td-home").waitFor({ state: "visible", timeout: 8000 });
   const before = await page.evaluate(() => {
     const E = window.TDData.ENEMIES, L = window.TDLogic;
@@ -1558,9 +1545,7 @@ test("QoL: an unearned badge is a GHOST of itself, not one of 16 identical padlo
       meta: [], ach: ["doorman", "firstblood"], endlessBest: {}, midRun: null }));
   });
   await page.reload({ waitUntil: "load" });
-  await page.evaluate(() => { location.hash = "#__renav"; });
-  await page.waitForTimeout(40);
-  await page.evaluate(() => { location.hash = "#td-home"; });
+  await hop(page, "#td-home");
   await page.locator("#screen-td-home").waitFor({ state: "visible", timeout: 8000 });
   await page.evaluate(() => window.TDUI.showAchievements(JSON.parse(localStorage.getItem("jon-td-save-v1"))));
   await page.waitForSelector(".td-achs", { timeout: 5000 });
@@ -1623,9 +1608,7 @@ test("QoL: a countable badge says how CLOSE you are, and its bar is the award si
         meta: [], ach: arg.ach, endlessBest: arg.best, midRun: null }));
     }, { beat, best, ach: ach || ["doorman"] });
     await page.reload({ waitUntil: "load" });
-    await page.evaluate(() => { location.hash = "#__renav"; });
-    await page.waitForTimeout(40);
-    await page.evaluate(() => { location.hash = "#td-home"; });
+    await hop(page, "#td-home");
     await page.locator("#screen-td-home").waitFor({ state: "visible", timeout: 8000 });
     await page.waitForTimeout(150); // (the route that is still on its way closes what is open)
     await page.evaluate(() => window.TDUI.showAchievements(JSON.parse(localStorage.getItem("jon-td-save-v1"))));
@@ -1690,9 +1673,7 @@ test("QoL: a level card SAYS what it is — and its star count is the save's, no
       chipsWon: { 1: ["nofan"] }, midRun: null }));
   });
   await page.reload({ waitUntil: "load" });
-  await page.evaluate(() => { location.hash = "#__renav"; });
-  await page.waitForTimeout(40);
-  await page.evaluate(() => { location.hash = "#td-home"; });
+  await hop(page, "#td-home");
   await page.locator("#screen-td-home .td-level").first().waitFor({ state: "visible", timeout: 8000 });
   const cards = await page.evaluate(() => {
     const D = window.TDData, L = window.TDLogic;
@@ -1736,9 +1717,8 @@ test("QoL: a level card SAYS what it is — and its star count is the save's, no
 
 test("AUDIT progression: beating a level UNLOCKS the next (the 'level 2 never unlocked' bug)", async () => {
   // fresh fort → L2 locked and NOT tappable
-  await page.evaluate(() => { window.__TD.resetSave(); location.hash = "#__renav"; });
-  await page.waitForTimeout(50);
-  await page.evaluate(() => { location.hash = "#td-home"; });
+  await page.evaluate(() => { window.__TD.resetSave(); });
+  await hop(page, "#td-home");
   await page.locator("#screen-td-home").waitFor({ state: "visible" });
   assert.ok(await page.evaluate(() => document.querySelectorAll(".td-level")[1].classList.contains("td-level--locked")), "L2 locked before L1 is beaten");
   assert.equal(await page.evaluate(() => document.querySelectorAll(".td-level")[1].disabled), true, "L2 not tappable yet");
@@ -2034,9 +2014,7 @@ test("QoL: the backup dialog can actually COPY the thing it tells you to copy", 
   // exactly the fiddle this removes. And on THIS dialog "did that work?" is the
   // difference between having a backup and believing you have one, so the copy
   // has to confirm.
-  await page.evaluate(() => { location.hash = "#__renav"; });
-  await page.waitForTimeout(40);
-  await page.evaluate(() => { location.hash = "#td-home"; });
+  await hop(page, "#td-home");
   await page.locator("#screen-td-home").waitFor({ state: "visible" });
   await page.click("#screen-td-home .td-backup-open");
   await page.locator(".td-overlay--backup").waitFor({ state: "visible" });
@@ -2189,9 +2167,7 @@ test("QoL: a tower line looks and reads the SAME on every screen", async () => {
   }
 
   // 1. the GUIDE shows each line's own icon beside its own name
-  await page.evaluate(() => { location.hash = "#__renav"; });
-  await page.waitForTimeout(40);
-  await page.evaluate(() => { location.hash = "#td-home"; });
+  await hop(page, "#td-home");
   await page.locator("#screen-td-home").waitFor({ state: "visible" });
   await page.locator("#screen-td-home .td-guide-open").click();
   await page.locator(".td-overlay--guide").waitFor({ state: "visible" });
@@ -2327,9 +2303,7 @@ test("QoL: the difficulty chips say what the ladder DOES to a run", async () => 
   // counter-intuitive: Hard hands you MORE starting gold, because heroic was
   // deliberately re-shaped into a pure hp/economy challenge rather than a speed
   // one. Same law as the ⬆ upgrade preview and the % road figure.
-  await page.evaluate(() => { location.hash = "#__renav"; });
-  await page.waitForTimeout(40);
-  await page.evaluate(() => { location.hash = "#td-home"; });
+  await hop(page, "#td-home");
   await page.locator("#screen-td-home").waitFor({ state: "visible" });
   const tiers = await page.evaluate(() => {
     const D = window.TDData.DIFFICULTIES;
@@ -2407,9 +2381,7 @@ test("QoL: the Endless picker says what makes each arena different", async () =>
   // only learn by playing one to wave 5. A structural derivation proves the
   // trait line EXISTS (td-logic.test.js); only opening these two surfaces
   // proves anything renders it.
-  await page.evaluate(() => { location.hash = "#__renav"; });
-  await page.waitForTimeout(40);
-  await page.evaluate(() => { location.hash = "#td-home"; });
+  await hop(page, "#td-home");
   await page.locator("#screen-td-home").waitFor({ state: "visible" });
   const arenas = await page.evaluate(() => {
     const W = window.TDData.ENDLESS.worlds, E = window.TDData.ENEMIES;
@@ -2730,9 +2702,7 @@ test("TD8 audit: EVERY star-tree node is reachable + scroll-stable on a SHORT vi
   await page.reload({ waitUntil: "load" });
   for (const vp of [{ width: 320, height: 480 }, { width: 844, height: 390 }]) {
     await page.setViewportSize(vp);
-    await page.evaluate(() => { location.hash = "#__renav"; });
-    await page.waitForTimeout(40);
-    await page.evaluate(() => { location.hash = "#td-home"; });
+    await hop(page, "#td-home");
     await page.locator("#screen-td-home").waitFor({ state: "visible" });
     await page.locator(".td-tree-open").click();
     await page.locator(".td-tree").waitFor({ state: "visible" });
@@ -2860,9 +2830,7 @@ test("QoL: the 📖 guide is reachable MID-RUN, and reading it costs you nothing
   await page.evaluate(() => { location.hash = "#td-play"; });
   await page.locator("#screen-td-play").waitFor({ state: "visible" });
   await page.evaluate(() => { window.__TD.resetSave(); window.__TD.newGame(1, { seed: 7 }); });
-  await page.evaluate(() => { location.hash = "#__renav"; });
-  await page.waitForTimeout(50);
-  await page.evaluate(() => { location.hash = "#td-play"; });
+  await hop(page, "#td-play");
   await page.waitForTimeout(300);
   try {
     await page.locator("#screen-td-play .td-pause").click();
@@ -2939,9 +2907,7 @@ test("QoL: a 7-button pause menu still fits", async () => {
       await p2.evaluate(() => { location.hash = "#td-play"; });
       await p2.locator("#screen-td-play").waitFor({ state: "visible" });
       await p2.evaluate(() => { window.__TD.resetSave(); window.__TD.newGame(1, { seed: 7 }); });
-      await p2.evaluate(() => { location.hash = "#__renav"; });
-      await p2.waitForTimeout(50);
-      await p2.evaluate(() => { location.hash = "#td-play"; });
+      await hop(p2, "#td-play");
       await p2.waitForTimeout(300);
       await p2.locator("#screen-td-play .td-pause").click();
       await p2.locator(".td-overlay--pause").waitFor({ state: "visible" });
@@ -3254,9 +3220,7 @@ test("QoL: the control row sits under the FIELD, not beside it", async () => {
       await p2.evaluate(() => { location.hash = "#td-play"; });
       await p2.locator("#screen-td-play").waitFor({ state: "visible" });
       await p2.evaluate(() => { window.__TD.resetSave(); window.__TD.newGame(7, { seed: 3 }); });
-      await p2.evaluate(() => { location.hash = "#__renav"; });
-      await p2.waitForTimeout(50);
-      await p2.evaluate(() => { location.hash = "#td-play"; });
+      await hop(p2, "#td-play");
       await p2.waitForTimeout(300);
       return await p2.evaluate(() => {
         const box = (sel) => {
@@ -3323,9 +3287,7 @@ test("QoL: a field dialog is clamped to the BOARD, not to its wrapper", async ()
       await p2.evaluate(() => { location.hash = "#td-play"; });
       await p2.locator("#screen-td-play").waitFor({ state: "visible" });
       await p2.evaluate(() => { window.__TD.resetSave(); window.__TD.newGame(7, { seed: 3 }); window.__TD.grantGold(9000); });
-      await p2.evaluate(() => { location.hash = "#__renav"; });
-      await p2.waitForTimeout(50);
-      await p2.evaluate(() => { location.hash = "#td-play"; });
+      await hop(p2, "#td-play");
       await p2.locator("#screen-td-play").waitFor({ state: "visible" });
       await p2.waitForTimeout(300);
       // A TIER-3 panel on the pad furthest RIGHT on screen: the widest dialog at
@@ -3640,9 +3602,7 @@ test("stars are PER-DIFFICULTY: a normal win never lights the other ladders (ind
   assert.equal(Object.keys(shape.casual || {}).length, 0, "the casual ladder stays empty");
 
   // the fort home on the NORMAL chip shows the star and L2 open…
-  await page.evaluate(() => { location.hash = "#__renav"; });
-  await page.waitForTimeout(60);
-  await page.evaluate(() => { location.hash = "#td-home"; });
+  await hop(page, "#td-home");
   await page.locator("#screen-td-home").waitFor({ state: "visible" });
   const litStars = () => page.evaluate(() => {
     const el = document.querySelectorAll(".td-level")[0].querySelector(".td-level__stars");
@@ -3829,9 +3789,7 @@ test("TD-14 backup: the fort save exports as text and a BAD paste changes nothin
     localStorage.setItem("jon-td-save-v1", JSON.stringify(s));
   });
   await page.reload({ waitUntil: "load" });
-  await page.evaluate(() => { location.hash = "#__renav"; });
-  await page.waitForTimeout(40);
-  await page.evaluate(() => { location.hash = "#td-home"; });
+  await hop(page, "#td-home");
   await page.locator("#screen-td-home").waitFor({ state: "visible" });
 
   await page.locator(".td-backup-open").click();
@@ -4301,9 +4259,7 @@ test("grown-ups ⚙️ reset: the word gate wipes ALL fort progress — and NOTH
   // A real RELOAD — goto(url + "#hash") is a same-document navigation, so the
   // fort module would never re-read storage and the seed would be invisible.
   await page.reload({ waitUntil: "load" });
-  await page.evaluate(() => { location.hash = "#__renav"; });
-  await page.waitForTimeout(40);
-  await page.evaluate(() => { location.hash = "#td-home"; });
+  await hop(page, "#td-home");
   await page.locator("#screen-td-home").waitFor({ state: "visible" });
   // sanity: the seeded save really is in effect (unlocks + the Resume banner)
   assert.ok(await page.locator(".td-resume").isVisible(), "the seeded mid-run shows a Resume banner");
@@ -4893,9 +4849,7 @@ test("AUDIT: every fort overlay lands ON SCREEN, at every viewport", async () =>
   for (const vp of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
     await page.setViewportSize(vp);
     for (const name of Object.keys(OPENERS)) {
-      await page.evaluate(() => { location.hash = "#__renav"; });
-      await page.waitForTimeout(30);
-      await page.evaluate(() => { location.hash = "#td-home"; });
+      await hop(page, "#td-home");
       await page.locator("#screen-td-home").waitFor({ state: "visible" });
       await page.waitForTimeout(60);
       await page.evaluate((sel) => { const b = document.querySelector(sel); if (b) b.click(); }, OPENERS[name]);
@@ -10104,17 +10058,15 @@ test("QoL: a new tower opens on the aim you LAST chose for that line", async () 
   await page.evaluate(() => window.__TD.resetSave());
   const start = async () => {
     await page.evaluate(() => window.__TD.newGame(5, { seed: 3 }));
-    await page.evaluate(() => { location.hash = "#__renav"; });
-    await page.waitForTimeout(40);
-    await page.evaluate(() => { location.hash = "#td-play"; });
+    await hop(page, "#td-play");
     await page.waitForTimeout(300);
     // Gold enough for several towers, WITHOUT __TD.grantGold — that marks the
     // run cheated, and a cheated run is a different code path.
     await page.evaluate(() => { window.__TD.state().gold = 4000; });
   };
   await start();
-  const rect = await page.locator("#screen-td-play .td-canvas").boundingBox();
   const tapPad = async (i) => {
+    const rect = await page.locator("#screen-td-play .td-canvas").boundingBox();
     const sp = await page.evaluate((n) => {
       const p = window.TDData.LEVELS.find((l) => l.id === 5).pads[n];
       return window.__TD.w2s(p.cx + 0.5, p.cy + 0.5);
@@ -10160,8 +10112,7 @@ test("QoL: a new tower opens on the aim you LAST chose for that line", async () 
   });
   assert.equal(stored && stored.settings && stored.settings.aim && stored.settings.aim.dart, "strong",
     "choosing an aim must be PERSISTED at once, not left in memory for something else to flush");
-  await page.evaluate(() => { location.hash = "#__renav"; });   // dismiss the panel without another field tap
-  await page.evaluate(() => { location.hash = "#td-play"; });
+  await hop(page, "#td-play");   // dismiss the panel without another field tap
   await page.waitForTimeout(120);
 
   // 3. THE CLAIM: the next dart opens already aimed.
@@ -10180,8 +10131,7 @@ test("QoL: a new tower opens on the aim you LAST chose for that line", async () 
   await page.locator("#screen-td-play .td-bubble .td-target").click();  // first → last
   await page.waitForTimeout(160);
   assert.equal(await aimOf(padIds[1]), "last", "fixture: three more 🎯 taps reach `last`");
-  await page.evaluate(() => { location.hash = "#__renav"; });
-  await page.evaluate(() => { location.hash = "#td-play"; });
+  await hop(page, "#td-play");
   await page.waitForTimeout(120);
   await build(2, "mortar");
   assert.equal(await aimOf(padIds[2]), "strong",
@@ -10219,9 +10169,7 @@ test("QoL: a new tower opens on the aim you LAST chose for that line", async () 
   assert.equal(reseeded, "cheap", "fixture: the seeded aim must survive the reload, or this clause is vacuous");
   // The reload keeps the hash, so re-setting it to #td-play is a SAME-HASH no-op:
   // no hashchange, no route(), and the screen stays hidden. Hop first.
-  await page.evaluate(() => { location.hash = "#__renav"; });
-  await page.waitForTimeout(40);
-  await page.evaluate(() => { location.hash = "#td-play"; });
+  await hop(page, "#td-play");
   await page.locator("#screen-td-play").waitFor({ state: "visible", timeout: 8000 });
   await start();
   await build(0, "dart");
@@ -10237,9 +10185,7 @@ test("QoL: the level grid names its worlds and says where stars are left", async
   // levels' own `world`, the name from DATA.WORLDS, the count from the SELECTED
   // ladder), so an eleventh world needs no code and no test edit.
   const openHome = async () => {
-    await page.evaluate(() => { location.hash = "#__renav"; });  // a same-hash set is a no-op: route() would never fire
-    await page.waitForTimeout(40);
-    await page.evaluate(() => { location.hash = "#td-home"; });
+    await hop(page, "#td-home");  // a same-hash set is a no-op: route() would never fire
     await page.locator("#screen-td-home .td-level").first().waitFor({ state: "visible", timeout: 8000 });
     await page.waitForTimeout(80);
   };
@@ -10361,9 +10307,7 @@ test("QoL: Restart level asks first — it throws a live board away, exactly lik
     const L = window.TDData.LEVELS.find((l) => l.id === 1);
     window.__TD.script(L.pads.slice(0, 3).map((p) => ["place", "dart", p.id]).concat([["call"], ["tick", 60]]));
   });
-  await page.evaluate(() => { location.hash = "#__renav"; });   // same-hash set is a no-op — hop to re-fire route() and unpause
-  await page.waitForTimeout(60);
-  await page.evaluate(() => { location.hash = "#td-play"; });
+  await hop(page, "#td-play");   // same-hash set is a no-op — hop to re-fire route() and unpause
   await page.waitForTimeout(200);
 
   const look = () => page.evaluate(() => {
@@ -10434,9 +10378,7 @@ test("QoL: a run's label says which RULES it is under, and keeps them while park
   });
   await page.reload();
   await page.waitForFunction(() => !!window.__TD, null, { timeout: 8000 });
-  await page.evaluate(() => { location.hash = "#__renav"; });
-  await page.waitForTimeout(40);
-  await page.evaluate(() => { location.hash = "#td-home"; });
+  await hop(page, "#td-home");
   await page.locator("#screen-td-home .td-level").first().waitFor({ state: "visible", timeout: 8000 });
 
   // Start L1 through the real card, so the run picks up the armed chip and the
@@ -10487,9 +10429,7 @@ test("QoL: a run's label says which RULES it is under, and keeps them while park
   });
   await page.reload();
   await page.waitForFunction(() => !!window.__TD, null, { timeout: 8000 });
-  await page.evaluate(() => { location.hash = "#__renav"; });
-  await page.waitForTimeout(40);
-  await page.evaluate(() => { location.hash = "#td-home"; });
+  await hop(page, "#td-home");
   await page.locator("#screen-td-home .td-level").first().waitFor({ state: "visible", timeout: 8000 });
   await page.waitForTimeout(150);
   const parked = await bannerOf();
@@ -10545,9 +10485,7 @@ test("QoL: the fort's meta row marks what is ARMED and what is WAITING", async (
   // Daily is one puzzle per calendar day, so "today's is unplayed" is the whole
   // reason to open it. The other four stay bare on purpose.
   const openHome = async () => {
-    await page.evaluate(() => { location.hash = "#__renav"; });
-    await page.waitForTimeout(40);
-    await page.evaluate(() => { location.hash = "#td-home"; });
+    await hop(page, "#td-home");
     await page.locator("#screen-td-home .td-level").first().waitFor({ state: "visible", timeout: 8000 });
     await page.waitForTimeout(80);
   };
@@ -10632,9 +10570,7 @@ test("QoL: the next-wave preview stays up while ⏩ RUSH is on offer", async () 
   await page.evaluate(() => { location.hash = "#td-play"; });
   await page.locator("#screen-td-play").waitFor({ state: "visible" });
   await page.evaluate(() => { window.__TD.newGame(9, { seed: 3 }); });
-  await page.evaluate(() => { location.hash = "#__renav"; });
-  await page.waitForTimeout(50);
-  await page.evaluate(() => { location.hash = "#td-play"; });
+  await hop(page, "#td-play");
   await page.waitForTimeout(250);
 
   const look = () => page.evaluate(() => {
@@ -10709,9 +10645,7 @@ test("QoL: continuing a run keeps THAT run's rules — Retry must not change the
   // none of them carried the CHIPS, so a resumed challenge run silently stopped
   // being a challenge on every one of those paths.
   const openHome = async () => {
-    await page.evaluate(() => { location.hash = "#__renav"; });
-    await page.waitForTimeout(40);
-    await page.evaluate(() => { location.hash = "#td-home"; });
+    await hop(page, "#td-home");
     await page.locator("#screen-td-home .td-level").first().waitFor({ state: "visible", timeout: 8000 });
     await page.waitForTimeout(80);
   };
@@ -11224,9 +11158,7 @@ test("QoL: a corner badge never sits on its own label, and the grid never orphan
   // already taught this exact lesson once: an absolutely positioned corner
   // measures free and then collides, so the guarantee has to be STRUCTURAL.
   const openHome = async () => {
-    await page.evaluate(() => { location.hash = "#__renav"; });
-    await page.waitForTimeout(40);
-    await page.evaluate(() => { location.hash = "#td-home"; });
+    await hop(page, "#td-home");
     await page.locator("#screen-td-home .td-level").first().waitFor({ state: "visible", timeout: 8000 });
     await page.waitForTimeout(90);
   };
@@ -11353,9 +11285,7 @@ test("QoL: a stacked overlay button is never a different width from its siblings
   await page.evaluate(() => { document.querySelector('.td-overlay [data-act="quit"]').click(); });
   await page.locator("#screen-td-home").waitFor({ state: "visible", timeout: 8000 });
   await page.evaluate(() => { window.__TD.newGame(1, { seed: 3 }); });
-  await page.evaluate(() => { location.hash = "#__renav"; });
-  await page.waitForTimeout(40);
-  await page.evaluate(() => { location.hash = "#td-play"; });
+  await hop(page, "#td-play");
   await page.waitForTimeout(250);
   await page.locator("#screen-td-play .td-pause").click();
   await page.locator(".td-overlay--pause").waitFor({ state: "visible", timeout: 5000 });
@@ -11375,9 +11305,7 @@ test("QoL: the resume banner's label stays readable on the narrowest phone", asy
   // buttons keep their 44px floor.
   const read = async (w, h) => {
     await page.setViewportSize({ width: w, height: h });
-    await page.evaluate(() => { location.hash = "#__renav"; });
-    await page.waitForTimeout(40);
-    await page.evaluate(() => { location.hash = "#td-home"; });
+    await hop(page, "#td-home");
     await page.locator("#screen-td-home").waitFor({ state: "visible", timeout: 8000 });
     await page.waitForTimeout(150);
     return page.evaluate(() => {
@@ -11404,9 +11332,7 @@ test("QoL: the resume banner's label stays readable on the narrowest phone", asy
   });
   await page.reload();
   await page.waitForFunction(() => !!window.__TD, null, { timeout: 8000 });
-  await page.evaluate(() => { location.hash = "#__renav"; });
-  await page.waitForTimeout(40);
-  await page.evaluate(() => { location.hash = "#td-home"; });
+  await hop(page, "#td-home");
   await page.locator("#screen-td-home .td-level").first().waitFor({ state: "visible", timeout: 8000 });
   await page.locator("#screen-td-home .td-level").first().click();
   await page.locator("#screen-td-play").waitFor({ state: "visible", timeout: 8000 });
@@ -11523,9 +11449,7 @@ test("QoL: a badge earned at a WIN is announced inside the victory box, not behi
   // were taken away with it.
   await page.evaluate(() => { document.querySelector('.td-overlay [data-act="continue"]').click(); });
   await page.waitForTimeout(150);
-  await page.evaluate(() => { location.hash = "#__renav"; });
-  await page.waitForTimeout(40);
-  await page.evaluate(() => { location.hash = "#td-play"; });
+  await hop(page, "#td-play");
   await page.waitForTimeout(150);
   await page.evaluate(() => {
     window.__TD.newGame(1, { seed: 1 });
@@ -11545,9 +11469,7 @@ test("QoL: a badge earned at a WIN is announced inside the victory box, not behi
   // and the toast is the only thing that can announce it at all.
   await page.evaluate(() => { document.querySelector('.td-overlay [data-act="quit"]').click(); });
   await page.waitForTimeout(150);
-  await page.evaluate(() => { location.hash = "#__renav"; });
-  await page.waitForTimeout(40);
-  await page.evaluate(() => { location.hash = "#td-play"; });
+  await hop(page, "#td-play");
   await page.waitForTimeout(150);
   const mid = await page.evaluate(() => {
     // A FRESH save: earnAch returns early for a badge already owned, so without
@@ -11578,9 +11500,7 @@ test("QoL: a badge earned at a WIN is announced inside the victory box, not behi
   // __TD.newGame leaves the run PAUSED, so a first ⏸ tap would RESUME rather
   // than open the menu (documented). Route to unpause first — route() does not
   // touch toasts, so the one just earned is still there, which is asserted.
-  await page.evaluate(() => { location.hash = "#__renav"; });
-  await page.waitForTimeout(40);
-  await page.evaluate(() => { location.hash = "#td-play"; });
+  await hop(page, "#td-play");
   await page.waitForTimeout(150);
   const alive = await page.evaluate(() => document.querySelectorAll(".td-toast").length);
   assert.ok(alive > 0, "fixture: the toast must survive to the dialog, or this clause is vacuous");
@@ -11602,9 +11522,7 @@ test("QoL: the star tree's budget rides the sticky strip, so it survives scrolli
   // HALF the dialog was header and 3 of 40 nodes were visible.
   const openTree = async (w, h) => {
     await page.setViewportSize({ width: w, height: h });
-    await page.evaluate(() => { location.hash = "#__renav"; });
-    await page.waitForTimeout(40);
-    await page.evaluate(() => { location.hash = "#td-home"; });
+    await hop(page, "#td-home");
     await page.locator("#screen-td-home .td-level").first().waitFor({ state: "visible", timeout: 8000 });
     await page.locator("#screen-td-home .td-tree-open").click();
     await page.waitForTimeout(200);
@@ -11689,9 +11607,7 @@ test("QoL: the 21-screen Toybox Guide has contents you can jump with", async () 
   // appears the moment it is written.
   const openGuide = async (w, h) => {
     await page.setViewportSize({ width: w, height: h });
-    await page.evaluate(() => { location.hash = "#__renav"; });
-    await page.waitForTimeout(40);
-    await page.evaluate(() => { location.hash = "#td-home"; });
+    await hop(page, "#td-home");
     await page.locator("#screen-td-home .td-level").first().waitFor({ state: "visible", timeout: 8000 });
     await page.locator("#screen-td-home .td-guide-open").click();
     await page.waitForTimeout(250);
@@ -11804,9 +11720,7 @@ test("QoL: a bigger screen gives the fort BIGGER controls, never more cramped on
   // PHONE.
   const read = async (w, h) => {
     await page.setViewportSize({ width: w, height: h });
-    await page.evaluate(() => { location.hash = "#__renav"; });
-    await page.waitForTimeout(40);
-    await page.evaluate(() => { location.hash = "#td-home"; });
+    await hop(page, "#td-home");
     await page.locator("#screen-td-home .td-level").first().waitFor({ state: "visible", timeout: 8000 });
     await page.waitForTimeout(120);
     return page.evaluate(() => {
@@ -11873,9 +11787,7 @@ test("QoL: each difficulty chip says how far that LADDER has got", async () => {
     }));
   });
   await page.reload({ waitUntil: "load" });
-  await page.evaluate(() => { location.hash = "#__renav"; });
-  await page.waitForTimeout(40);
-  await page.evaluate(() => { location.hash = "#td-home"; });
+  await hop(page, "#td-home");
   await page.locator("#screen-td-home").waitFor({ state: "visible" });
   await page.waitForTimeout(150);
 
@@ -12227,9 +12139,7 @@ test("QoL: endless announces the moment you pass your own record", async () => {
   const runTo = async (best, waves) => {
     await seed(best);
     await page.reload({ waitUntil: "load" });
-    await page.evaluate(() => { location.hash = "#__renav"; });
-    await page.waitForTimeout(40);
-    await page.evaluate(() => { location.hash = "#td-home"; });
+    await hop(page, "#td-home");
     await page.locator("#screen-td-home").waitFor({ state: "visible" });
     // Wrap the banner rather than racing its 2.6s auto-hide: what matters is
     // that it was SHOWN, and how many times. `startEndless` routes to the play
@@ -12277,9 +12187,7 @@ test("QoL: endless announces the moment you pass your own record", async () => {
   // writing the other tab's score to storage before a wave boundary merges it.
   await seed({ bedroom: 1 });
   await page.reload({ waitUntil: "load" });
-  await page.evaluate(() => { location.hash = "#__renav"; });
-  await page.waitForTimeout(40);
-  await page.evaluate(() => { location.hash = "#td-home"; });
+  await hop(page, "#td-home");
   await page.locator("#screen-td-home").waitFor({ state: "visible" });
   const raced = await page.evaluate(() => {
     // Re-install the spy: a reload destroys it, and a spy that is quietly gone
@@ -12770,8 +12678,7 @@ test("QoL: a locked level says WHICH LEVEL opens it, not a number of stars", asy
   await page.evaluate(() => window.__TD.resetSave());
   // A reload keeps the hash, and setting it to what it already is is a no-op —
   // hop away first or route() never runs.
-  await page.evaluate(() => { location.hash = "#__renav"; });
-  await page.evaluate(() => { location.hash = "#td-home"; });
+  await hop(page, "#td-home");
   await page.locator("#screen-td-home").waitFor({ state: "visible" });
   const cards = await page.evaluate(() => {
     return [...document.querySelectorAll(".td-level__need")].map((el) => {
@@ -12856,8 +12763,7 @@ test("QoL: a first win shows no 'best', because there isn't one yet", async () =
     localStorage.setItem("jon-td-save-v1", JSON.stringify(s));
   });
   await page.reload({ waitUntil: "load" });
-  await page.evaluate(() => { location.hash = "#__renav"; });
-  await page.evaluate(() => { location.hash = "#td-play"; });
+  await hop(page, "#td-play");
   await page.locator("#screen-td-play").waitFor({ state: "visible" });
   await page.evaluate(() => { window.__TD.winL1(); });
   await page.locator(".td-overlay--win").waitFor({ state: "visible", timeout: 25000 });
@@ -13541,8 +13447,7 @@ test("QoL: the stat line says how much CRIT, not just that there is some", async
   ];
   const seen = [];
   for (const L of LOADOUTS) {
-    await page.evaluate(() => { location.hash = "#__renav"; });
-    await page.evaluate(() => { location.hash = "#td-play"; });
+    await hop(page, "#td-play");
     await page.locator("#screen-td-play").waitFor({ state: "visible" });
     await page.evaluate((meta) => window.__TD.newGame(20, { seed: 5, meta }), L.meta);
     await page.waitForTimeout(140);
@@ -13624,8 +13529,7 @@ test("QoL: a maxed tower still says what its branch is FOR", async () => {
   //
   // DERIVED over every line x every branch, so an eleventh branch inherits the
   // check rather than needing this test edited — the counting law.
-  await page.evaluate(() => { location.hash = "#__renav"; });
-  await page.evaluate(() => { location.hash = "#td-play"; });
+  await hop(page, "#td-play");
   await page.locator("#screen-td-play").waitFor({ state: "visible" });
   await page.evaluate(() => window.__TD.newGame(20, { seed: 5 }));
   await page.waitForTimeout(140);
@@ -13815,8 +13719,7 @@ test("QoL: an ARMED power keeps its ring while you aim", async () => {
   // Every shipped test that asserts this class reads SYNCHRONOUSLY after the
   // tap — inside the 250ms window — so none of them could see it. This one runs
   // real frames, which is the whole point.
-  await page.evaluate(() => { location.hash = "#__renav"; });
-  await page.evaluate(() => { location.hash = "#td-play"; });
+  await hop(page, "#td-play");
   await page.locator("#screen-td-play").waitFor({ state: "visible" });
   await page.evaluate(() => {
     window.__TD.newGame(20, { seed: 5 });
@@ -13893,8 +13796,7 @@ test("the boss klaxon and its phase warnings actually reach the player", async (
   const bands = DATA.ENEMIES[bossId].phases.filter((p) => p.upTo < 1).length;
   assert.ok(bands >= 2, `fixture: ${bossId} must declare at least two hp bands (saw ${bands})`);
 
-  await page.evaluate(() => { location.hash = "#__renav"; });
-  await page.evaluate(() => { location.hash = "#td-play"; });
+  await hop(page, "#td-play");
   await page.locator("#screen-td-play").waitFor({ state: "visible" });
   await page.evaluate((lv) => {
     window.__banners = [];
