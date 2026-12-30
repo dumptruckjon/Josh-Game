@@ -10427,7 +10427,8 @@ test("nothing piles up: every game opened twice, and every world's places, leave
   assert.equal(Object.keys(out).length, 6);
   assert.ok(out.games.a[0] > out.games.start[0] + 5000, "fixture: the games were really opened");
   for (const [name, r] of Object.entries(out)) {
-    assert.ok(Math.abs(r.d[0] - r.b[0]) <= 60 && r.b[0] <= r.a[0] + 60, name + " piles up: " + JSON.stringify(r)); // (a picture's crowd is not the same number twice)
+    const same = name === "seek" ? 60 : 0; // (a picture's crowd is not the same number twice)
+    assert.ok(Math.abs(r.d[0] - r.b[0]) <= same && r.b[0] <= r.a[0] + same, name + " piles up: " + JSON.stringify(r));
     assert.ok(r.d[1] <= r.start[1] + 1, name + " leaves a clock running at home: " + JSON.stringify(r));
   }
   if (process.env.SHOW) console.log("SIZE " + JSON.stringify(out));
