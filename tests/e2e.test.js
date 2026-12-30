@@ -10385,3 +10385,50 @@ test("🎊 the confetti for a right answer comes from under his finger; the star
     }
   } finally { await b.close(); if (srv) srv.close(); }
 });
+
+test("nothing piles up: every game opened twice, and every world's places, leave the page exactly as big as once, and no clock running at home", async () => {
+  // Forty-five minutes of play from world to world (2026-12-30): the page grew all the way, because
+  // a game's screen is built the first time he opens it and stays. The second time it must cost nothing.
+  const WORLDS = {
+    games: [260, (k) => { location.hash = "#" + window.JoshGames[k].id; }, 40],
+    town: [47, (k) => { const l = window.__TOWN.worlds().flatMap((w) => w.levels.map((x) => [w.id, x])); window.__TOWN.start(l[k][0], l[k][1], { seed: 3 }); }, 110],
+    board: [44, (k) => { window.__BOARD.start(window.BoardData.BOXES[k].id, "river", false, k); }, 110],
+    seek: [18, (k) => { location.hash = "#seek-play"; setTimeout(() => window.__SEEK.start(window.SeekData.PLACES[k].id, { fresh: true, seed: 5 }), 20); }, 260],
+    color: [16, (k) => { location.hash = "#color-play"; setTimeout(() => window.__COLOR.start(window.ColorData.PAGES[k * 3].id), 20); }, 200],
+    rest: [18, (k) => {
+      if (k < 8) { location.hash = "#hole-play"; setTimeout(() => window.__HOLE.start(window.HoleData.SCENES[k * 9].id), 20); }
+      else if (k < 14) { window.__TD.newGame(k, { seed: k }); location.hash = "#td-play"; }
+      else { location.hash = "#jig-play"; setTimeout(() => window.__JIG.start(window.JigData.PUZZLES[k - 14].id), 20); }
+    }, 300] };
+  const out = {}, jobs = Object.entries(WORLDS);
+  const one = async () => {
+    for (let j; (j = jobs.shift());) {
+      const [name, [n, go, ms]] = j;
+      const c = await browser.newContext({ viewport: { width: 402, height: 874 }, serviceWorkers: "block", reducedMotion: "reduce" }), p = await c.newPage();
+      try {
+        await p.addInitScript(() => { // the clocks that are running
+          const on = window.__clocks = new Set(), I = window.setInterval, C = window.clearInterval;
+          window.setInterval = (...a) => { const i = I(...a); on.add(i); return i; };
+          window.clearInterval = (i) => { on.delete(i); C(i); };
+        });
+        await p.goto(baseURL, { waitUntil: "load" });
+        const size = async () => {
+          await p.evaluate(() => { location.hash = "#home"; });
+          await p.waitForTimeout(1200);
+          return p.evaluate(() => [document.querySelectorAll("*").length, window.__clocks.size]);
+        };
+        const pass = async () => { for (let k = 0; k < n; k++) { await p.evaluate(go, k); await p.waitForTimeout(ms); } return size(); };
+        const start = await size(), a = await pass(), b = await pass(), d = await pass();
+        out[name] = { start, a, b, d };
+      } finally { await c.close(); }
+    }
+  };
+  await Promise.all([one(), one(), one()]);
+  assert.equal(Object.keys(out).length, 6);
+  assert.ok(out.games.a[0] > out.games.start[0] + 5000, "fixture: the games were really opened");
+  for (const [name, r] of Object.entries(out)) {
+    assert.ok(Math.abs(r.d[0] - r.b[0]) <= 60 && r.b[0] <= r.a[0] + 60, name + " piles up: " + JSON.stringify(r)); // (a picture's crowd is not the same number twice)
+    assert.ok(r.d[1] <= r.start[1] + 1, name + " leaves a clock running at home: " + JSON.stringify(r));
+  }
+  if (process.env.SHOW) console.log("SIZE " + JSON.stringify(out));
+});
