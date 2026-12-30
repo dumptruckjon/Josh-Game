@@ -1163,11 +1163,45 @@ test("the 4 endless toys are each collectible — they reach a gentle one-time w
       if ((await toy.count()) === 0) { await page.waitForTimeout(20); continue; }
       try { await toy.evaluate((el) => el.click()); } catch (e) { await page.waitForTimeout(20); }
     }
+    // (The party waits for an animal that is still speaking, and eighty taps can be over
+    // sooner than that. Run #655 was red here: see the Peekaboo test below.)
+    if (!won) won = await page.waitForFunction((i) => document.getElementById("screen-" + i).dataset.won === "1", id, { timeout: 15000 }).then(() => true, () => false);
     assert.ok(won, `endless toy "${id}" must reach a gentle win so its sticker is earnable`);
     // The win is recorded like every other game's (JoshProgress owns josh-won-<id>),
     // which is exactly what fills the tile badge and the Sticker Book slot.
     const flagged = await page.evaluate((i) => !!(window.JoshProgress && window.JoshProgress.isWon(i)), id);
     assert.ok(flagged, `${id}'s win must record its josh-won flag (fills the Sticker Book slot)`);
+  }
+});
+
+test("Peekaboo: a child who never stops tapping still gets his party — an animal's voice holds it back once, not for ever", async () => {
+  await openGame("peekaboo");
+  const was = await page.evaluate(() => ({ muted: window.JoshAudio.isMuted(), pace: window.JoshFramework.pace }));
+  try {
+    const r = await page.evaluate(async () => {
+      const A = window.JoshAudio, sc = document.getElementById("screen-peekaboo");
+      window.JoshFramework.pace = 1; // the voices as long as he hears them (this file hurries them)
+      if (A.isMuted()) A.toggle();
+      const nap = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      // until the friend behind the first door is one that speaks for itself
+      for (let k = 0; k < 200; k++) {
+        sc.__start();
+        const door = sc.querySelector("[data-toy]");
+        door.click(); // open: 1
+        if (!window.JoshSounds.says(sc.querySelector(".peek__who").textContent)) continue;
+        for (let i = 0; i < 6; i++) door.click(); // open: 4, and the party is due
+        const held = sc.dataset.won !== "1", t0 = performance.now();
+        let taps = 0;
+        while (sc.dataset.won !== "1" && performance.now() - t0 < 12000) { door.click(); taps++; await nap(200); }
+        return { who: k, held, taps, won: sc.dataset.won === "1", ms: Math.round(performance.now() - t0) };
+      }
+      return null;
+    });
+    assert.ok(r, "fixture: an animal that speaks must turn up behind the first door");
+    assert.ok(r.held && r.taps >= 2, `fixture: the party must be waiting for the animal while he taps on (${JSON.stringify(r)})`);
+    assert.ok(r.won, `he tapped on for 12 seconds and the party never came (${JSON.stringify(r)})`);
+  } finally {
+    await page.evaluate((w) => { const A = window.JoshAudio; window.JoshFramework.pace = w.pace; if (A.isMuted() !== w.muted) A.toggle(); }, was);
   }
 });
 

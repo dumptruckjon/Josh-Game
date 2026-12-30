@@ -17790,6 +17790,8 @@ WebKit, MDN and the W3C are all on GitHub. (6) **After a call, Safari's sound is
 "suspended"**: `ready()` in audio.js is the one place a sound starts, for any state but running. (7) **Whatever moves on the screen
 moves by the time that has passed, never once per picture**: his phone draws 120 a second, and 30 when it saves its battery.
 
+**A PARTY THAT WAITED FOR EVER (run #655, 2026-12).** Peekaboo's party waits until the animal behind the door has spoken; every door he opened meanwhile started another, so a child who never stopped tapping never got it. It went red once in many runs, in a test with a hole of its own (eighty taps and no wait), and "the test races" was true and only half of it: a flake is a finding until you have asked what a child would do in that same moment. Anything that waits for a sound waits ONCE (`waited`, framework.js).
+
 **FORT JOSH IN 3D (2026-12; PLAN_TOYS.md, part 55).** (1) **The old art tests were worth more than the new ones**: they found the
 "you can hit it now" glow hidden behind a bigger toy, an outline too thin on a pale road, two towers alike when both face him, and a
 doorway wider than its road. Run them before looking for new faults, and fix the picture before touching the bar. (2) **A test that

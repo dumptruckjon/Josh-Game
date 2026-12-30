@@ -477,9 +477,11 @@
         // RECORDED now — he earned it at the tap, and keeps the sticker even if
         // he walks away inside the beat — celebrated when the beat is over (or
         // the moment he comes back). The board is closed meanwhile.
-        if ((opts && opts.after) || talking > clock()) {
+        // It waits ONCE: every door he opens in the meantime starts another animal,
+        // and a child who never stopped tapping never got his party (`waited`).
+        if ((opts && opts.after) || (talking > clock() && !(opts && opts.waited))) {
           if (winDue) return;
-          const rest = Object.assign({}, opts);
+          const rest = Object.assign({}, opts, { waited: true });
           delete rest.after;
           yes(); // (the jingle waits for the beat; the tap that won it does not)
           record();
