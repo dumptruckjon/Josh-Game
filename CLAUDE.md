@@ -17796,4 +17796,7 @@ doorway wider than its road. Run them before looking for new faults, and fix the
 reads pixels must wait for the pictures** (`picsHere` in td.test.js), or it measures a calm, empty board on a slow machine. (3) **Put a
 picture inside a button and `event.target` is the picture**: four dialogs had dead spots in the middle of their buttons, and every
 `el.click()` test was green (`actOf` in td-ui.js; tap the picture with a real finger). (4) A name built for the eyes (with a picture in
-it) must not become an `aria-label`: one read out its own HTML. (5) A gun seen from the front is a dot: at rest it looks a little aside.
+it) must not become an `aria-label`: one read out its own HTML. (5) A gun seen from the front is a dot: at rest it looks a little aside. (6) **A test
+that waits for a word the game never says runs to its limit every time**: Poopa's fit test looped until the phase was "over", there is no
+such phase, and it drew 23,000 spare frames (up to six minutes of each online run) until one slow machine choked on them. When a test is
+slow, count its rounds.

@@ -459,7 +459,7 @@ test("💩 Poopa fits every screen: his shelf, a page, the tooth brushing and th
       await page.evaluate(() => {
         const P = window.__POOPA, L = window.PoopaLogic;
         P.open(1, 3, 0); P.quick(true);
-        for (let i = 0; i < 60 * 400 && P.state().phase !== "over"; i++) {
+        for (let i = 0; i < 60 * 400 && !P.state().over; i++) {
           const s = P.state(), a = L.advice(s), j = a.do === "eat" && s.J.find((q) => q.id === a.id);
           if (a.do === "spit" && i % 20 === 0) L.spit(s);
           if (a.do === "brush" && i % 30 === 0) L.startBrush(s);
@@ -3200,7 +3200,7 @@ test("📱 Josh's iPhone 17 Pro: every page of every Poopa book, the brushing, t
     await p.evaluate(() => {
       const P = window.__POOPA, L = window.PoopaLogic;
       P.open(1, 3, 0); P.quick(true);
-      for (let i = 0; i < 60 * 400 && P.state().phase !== "over"; i++) {
+      for (let i = 0; i < 60 * 400 && !P.state().over; i++) {
         const s = P.state(), a = L.advice(s), j = a.do === "eat" && s.J.find((q) => q.id === a.id);
         if (a.do === "spit" && i % 20 === 0) L.spit(s);
         if (a.do === "brush" && i % 30 === 0) L.startBrush(s);
