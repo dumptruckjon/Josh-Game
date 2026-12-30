@@ -167,7 +167,7 @@ test("a wrong shape does not paint: its number grows and its pot wiggles; a fing
   const svgBox = await page.locator(".color-holder svg").boundingBox();
   const px = svgBox.x + (100 / 200) * svgBox.width, py = svgBox.y + ((nose.top - 4) / 200) * svgBox.height;
   await page.mouse.click(px, py);
-  await page.waitForTimeout(420);
+  for (let k = 0; k < 15 && (await fillOf(nose.i)) === "#ffffff"; k++) await page.waitForTimeout(200);
   assert.notEqual(await fillOf(nose.i), "#ffffff", "a tap just above the tip of the nose cone still paints it");
 });
 

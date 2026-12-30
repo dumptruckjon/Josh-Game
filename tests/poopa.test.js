@@ -192,8 +192,10 @@ test("BOOM is the prize: a whole book, page by page, to the pyramid — his cred
   for (let p = 0; p < 3; p++) {
     const r = await S((n) => { const a = window.__play(60 * 200, "s.page !== " + n + " || s.phase === 'full'"); window.__pages.push(window.__POOPA.state().phase); return a; }, p);
     assert.notEqual(r, "never", "page " + (p + 1) + " ends");
-    await wait(90);                                      // the page turns on its own timer…
-    await S((n) => window.__play(400, "s.page !== " + n), p); // …and its scribble
+    for (let k = 0; k < 20 && (await S(() => window.__POOPA.state().page)) === p; k++) {
+      await wait(90);                                      // the page turns on its own timer…
+      await S((n) => window.__play(400, "s.page !== " + n), p); // …and its scribble
+    }
     assert.equal(await S(() => window.__POOPA.state().page), p + 1, "the next page");
   }
   const end = await S(() => window.__play(60 * 300, "s.over"));

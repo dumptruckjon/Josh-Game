@@ -12,7 +12,7 @@ const { test } = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
 const path = require("path");
-const { startServer, launchBrowser, ROOT } = require("./helpers.js");
+const { startServer, launchBrowser, SAFARI, ROOT } = require("./helpers.js");
 const L = require("../scripts/sounds.js");
 const R = L.RATE, NAMES = Object.keys(L.SOUNDS), WAVES = Object.fromEntries(NAMES.map((n) => [n, L.render(n)]));
 
@@ -356,7 +356,9 @@ test("played to the end with the sound OFF: every sound written in a game or a l
   assert.deepEqual([...got.leaks], [], "made a sound with the sound switched off");
   // …and an instrument is a thing he plays, asked for with api.play: a pop or a truck never is
   const INSTRUMENTS = ["bell", "drum", "gong", "woodfish", "string"], played = new Set(PLACES.filter((x) => x.how === "play").map((x) => x.at));
-  assert.deepEqual([...got.own].filter((x) => { const [at, name] = x.split(" "); return !played.has(at) || !INSTRUMENTS.includes(name); }), [], "heard with the sound off, and not an instrument he plays");
+  // (Safari counts a call from its bracket, Chromium from its name: there, the line has to do)
+  const line = (at) => (SAFARI ? at.replace(/:\d+$/, "") : at), lines = new Set([...played].map(line));
+  assert.deepEqual([...got.own].filter((x) => { const [at, name] = x.split(" "); return !lines.has(line(at)) || !INSTRUMENTS.includes(name); }), [], "heard with the sound off, and not an instrument he plays");
   assert.ok(got.instruments >= 20, `the instruments he plays himself do sound (${got.instruments})`);
   assert.deepEqual([...got.names].filter((n) => !L.SOUNDS[n]), [], "asked for a sound that does not exist");
   const excused = PLACES.filter((x) => Object.values(NOT_ON_THE_WAY).some(([re]) => re.test(x.line)));

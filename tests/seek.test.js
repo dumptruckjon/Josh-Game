@@ -308,7 +308,7 @@ test("every place opens on its own ground, and every thing in it wears ITS pictu
         c.drawImage(ink[sheet], x * w, y * w, n * w, n * w, 0, 0, 24, 24);
         const d = c.getImageData(0, 0, 24, 24).data;
         let x0 = 24, x1 = -1, y0 = 24, y1 = -1;
-        for (let i = 0; i < 576; i++) if (d[i * 4 + 3] > 60) { x0 = Math.min(x0, i % 24); x1 = Math.max(x1, i % 24); y0 = Math.min(y0, i / 24 | 0); y1 = Math.max(y1, i / 24 | 0); }
+        for (let i = 0; i < 576; i++) if (d[i * 4 + 3] > 14) { x0 = Math.min(x0, i % 24); x1 = Math.max(x1, i % 24); y0 = Math.min(y0, i / 24 | 0); y1 = Math.max(y1, i / 24 | 0); }
         return (ink[key] = { wide: x1 - x0 + 1, tall: y1 - y0 + 1, d: [...d] });
       };
       for (const id of [place, "folk"]) await new Promise((ok, no) => { const im = ink[id] = new Image(); im.onload = ok; im.onerror = () => no(new Error("no sheet " + id)); im.src = T.srcOf("sk-" + id); });

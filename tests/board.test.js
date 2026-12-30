@@ -1582,6 +1582,8 @@ test("🌈 a picture card AHEAD is a ZOOM: one swoop that grows and glows, lands
   await page.locator("#screen-board-play").waitFor({ state: "visible" });
   await page.waitForTimeout(400);
   const t0 = Date.now();
+  // the ⭐ is up for a moment: watched for from before the tap, not looked for after
+  await page.evaluate(() => { const p = document.querySelector(".bn-pop"); window.__star = 0; const see = () => { if (!p.hidden && p.textContent === "⭐") window.__star = window.__star || Date.now(); }; new MutationObserver(see).observe(p, { attributes: true, childList: true, characterData: true, subtree: true }); });
   await page.locator(".bn-pad--0").click();
   await page.waitForFunction(() => document.querySelector(".bn-token--0").classList.contains("bn-token--ride"), null, { timeout: 3000 });
   // the friend cheers on HER pad (seen: the sound is off by default)
@@ -1599,8 +1601,8 @@ test("🌈 a picture card AHEAD is a ZOOM: one swoop that grows and glows, lands
   }));
   assert.deepEqual(seen.filter((p) => p !== "2" && p !== "19"), [], `the zoom set the token down on ${seen}`);
   assert.equal(await page.locator(".bn-token--0").getAttribute("data-pos"), "19", "it zooms to the rocket");
-  await page.waitForFunction(() => { const p = document.querySelector(".bn-pop"); return !p.hidden && p.textContent === "⭐"; }, null, { timeout: 4000 });
-  assert.ok(Date.now() - t0 < 4000, "a zoom is quick, not a crawl");
+  await page.waitForFunction(() => window.__star, null, { timeout: 4000 });
+  assert.ok((await page.evaluate(() => window.__star)) - t0 < 4000, "a zoom is quick, not a crawl");
   await page.waitForFunction(() => !document.querySelector(".bn-token--0").classList.contains("bn-token--ride"), null, { timeout: 4000 });
   assert.equal((await st()).seats[0].stars, 1, "the zoom earned a star");
   assert.match(await page.locator(".bn-pad--0 .bn-pad__stars").textContent(), /⭐ 1/, "and his pad counts it");

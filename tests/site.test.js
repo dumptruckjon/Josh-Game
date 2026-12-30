@@ -5488,7 +5488,7 @@ test("on the live site a test window has no service worker unless its test asks 
   assert.match(off, /serviceWorkers: "allow"/, "one test must still let the live site's own worker run");
 });
 
-test("guardrail: a page that DIES ends its test file at once, and says which page", async () => {
+test("guardrail: a page that DIES ends its test file at once, and says which page", { skip: require("./helpers.js").SAFARI && "only Chromium has a page that crashes on purpose" }, async () => {
   // Run #641: Safari's page process was killed, no call ever came back, and the
   // suite stood still until somebody stopped it. (A real browser and a real crash.)
   const H = require("./helpers.js"), real = H.crash.end, said = [];

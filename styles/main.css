@@ -653,7 +653,7 @@ body.in-game:not(.td-mode) .game__title { font-size: clamp(1rem, 4.4vw, 1.4rem);
   }
   /* The coloring book's shelf names, and the pages of the Sticker Book: paper, not the room's toys behind them. */
   .game--room .color-shelf { width: -webkit-fit-content; width: fit-content; max-width: 100%; padding: 2px 0.6em; }
-  .game--place .color-shelf { border-radius: 1em; background: rgba(255, 255, 255, 0.88); }
+  .game--place .color-shelf { border-radius: 1em; background: rgba(255, 255, 255, 0.96); } /* (a purple book showed through at 0.88: 2.4:1, found in Safari) */
   .stickers.game--place .sticker-grid { background: rgba(255, 255, 255, 0.88); box-shadow: 0 0 0 10px rgba(255, 255, 255, 0.88); border-radius: 16px; }
   /* 华丽's long lines are cream, and a lantern behind one took a word. */
   .game--room .hl-bigline:not(.hl-festitem):not(.hl-clue) { width: -webkit-fit-content; width: fit-content; max-width: 100%; margin-left: auto; margin-right: auto; padding: 0 0.35em; }

@@ -2581,7 +2581,7 @@ test("a script that never arrives is NOTICED, not left to five downstream failur
 
   // 2. The real failure, reproduced by blocking exactly the file that vanished.
   //    Its own context, so nothing else in this file inherits the route.
-  const ctx = await browser.newContext();
+  const ctx = await browser.newContext({ serviceWorkers: "block" }); // (in Safari the app's own worker fetches it past the route, at the second try)
   try {
     await ctx.route("**/games-hl-a.js*", (r) => r.abort());
     const p2 = await ctx.newPage();
