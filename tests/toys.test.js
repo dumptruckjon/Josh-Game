@@ -4211,6 +4211,8 @@ test("🕵️ a card that is ruled out is still a card: only the picture on it f
 }));
 
 test("🐊 Which Is Bigger?: a number stands beside just that many blocks, and past ten they are a ten and some more", onNewPhone(async (page) => {
+  // (once the game goes past ten, a pair that really does: left to luck, one run in 47 never saw one)
+  await page.evaluate(() => { const L = window.JoshLogic, make = L.makeNumberCompare; L.makeNumberCompare = (lo, hi) => { let r; do r = make(lo, hi); while (hi > 10 && r.a <= 10 && r.b <= 10); return r; }; });
   await go(page, "number-muncher");
   let big = 0;
   for (let k = 0; k < 5; k++) {
