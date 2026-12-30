@@ -4140,7 +4140,10 @@ test("📱 iPhone 17 Pro: a toddler with the phone — a robot taps, double taps
             const [x, y] = s.bs.length && R() < 0.75 ? s.bs[Math.floor(R() * s.bs.length)] : [8 + R() * (IP17.w - 16), 70 + R() * (IP17.h - 120)];
             await p.touchscreen.tap(x, y); taps += 1;
             if (R() < 0.25) await p.touchscreen.tap(x, y);
-            if (R() < 0.08) await p.mouse.wheel(0, (R() - 0.4) * 700);
+            if (R() < 0.08) await ask((d) => { // (Safari's engine has no mouse wheel on a phone)
+              let e = document.elementFromPoint(200, 480); while (e && !(e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(e).overflowY))) e = e.parentElement;
+              (e || document.scrollingElement).scrollTop += d;
+            }, (R() - 0.4) * 700);
             await p.waitForTimeout(20 + R() * 90);
           }
           const v = await ask(() => [window.__said.n, window.__said.most, window.__said.by]); said = Math.max(said, v[0]); if (v[1] > most[0]) most = [v[1], v[2]];

@@ -365,6 +365,7 @@ test("🏞️ every ground picture has its water, paths, blankets and roads exac
       const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
       // the picture is a picture: many colours in it, not one flat one
       const seen = new Set(); for (let i = 0; i < 400; i++) seen.add(mean((i * 137) % 520 + 10, (i * 911) % (p.h - 20) + 10, 1).map((v) => v >> 3).join()); if (seen.size < 40) out.push(p.id + ": only " + seen.size + " colours");
+      { const d = c.getImageData(0, 0, D.W, 3).data, m = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) m[k] += d[i + k] / (d.length / 4); if (far(m, rgb(p.top)) > 12) out.push(p.id + ": `top` is not the colour along its top edge (" + m.map(Math.round) + ")"); }
       const covered = (x, y, me) => p.ground.some((g) => g !== me && ["bridge", "rug", "blanket", "road", "walk", "pond"].includes(g[0]) && (g[0] === "bridge" || g[0] === "blanket") && x > g[1] - 20 && x < g[1] + g[3] + 20 && y > g[2] - 20 && y < g[2] + g[4] + 20);
       for (const g of p.ground) {
         const [k, x, y, w, h] = g;

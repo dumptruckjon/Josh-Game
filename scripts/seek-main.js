@@ -537,7 +537,7 @@
         if (!ok) return;
         g.classList.add("seek-ground--pic");
         // a story picture starts below its friend's bubble: the sky goes on up behind it
-        if (g.isConnected) view.style.backgroundColor = skyTop(T.picture(sg));
+        if (g.isConnected) view.style.backgroundColor = run.place.top;
       });
     }
     scene.appendChild(g);
@@ -572,13 +572,6 @@
       scene.appendChild(el);
       run.els[i] = el;
     });
-  }
-
-  // The colour along the top edge of a picture.
-  function skyTop(img) {
-    const cv = doc.createElement("canvas"); cv.width = cv.height = 1;
-    const c = cv.getContext("2d"); c.drawImage(img, 0, 0, img.naturalWidth, 6, 0, 0, 1, 1);
-    return "rgb(" + [...c.getImageData(0, 0, 1, 1).data].slice(0, 3).join(",") + ")";
   }
 
   // The furniture of the ground (a bench, a house, a stall) has pictures: each stands where

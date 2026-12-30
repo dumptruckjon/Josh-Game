@@ -332,8 +332,9 @@
   // hide   the props the buddy may peek out from behind
   // finds  the kinds the list may ask for: one of each, or (`count`) several
   const PLACES = [
+    // (`top`: the colour along the top edge of its 3D ground, assets/toys/sg-park.webp: a test holds it to that)
     {
-      id: "park", name: "Busy Park", door: "tree", h: 2300, sky: "#bfe6ff",
+      id: "park", name: "Busy Park", door: "tree", h: 2300, sky: "#bfe6ff", top: "#a5d8fb",
       ground: [
         ["rect", 0, 0, 540, 470, "#c4e8ff"],
         ["cloud", 40, 120, 1], ["cloud", 330, 70, 0.8], ["cloud", 200, 230, 0.7],
@@ -369,7 +370,7 @@
         balloon: "count", duck: "count", ladybug: "count", tulip: "count", butterfly: "count" },
     },
     {
-      id: "beach", name: "Beach Day", door: "umbrella", h: 2300, sky: "#bfe6ff",
+      id: "beach", name: "Beach Day", door: "umbrella", h: 2300, sky: "#bfe6ff", top: "#97d5f8",
       ground: [
         ["rect", 0, 0, 540, 400, "#c8ebff"],
         ["cloud", 60, 110, 1], ["cloud", 360, 60, 0.8], ["cloud", 240, 250, 0.6],
@@ -395,7 +396,7 @@
         crab: "count", shell: "count", sailboat: "count", fish: "count", bucket: "count" },
     },
     {
-      id: "farm", name: "Farm Day", door: "tractor", h: 2300, sky: "#c2e6ff",
+      id: "farm", name: "Farm Day", door: "tractor", h: 2300, sky: "#c2e6ff", top: "#a6dafa",
       ground: [
         ["rect", 0, 0, 540, 380, "#c9eaff"],
         ["cloud", 50, 90, 0.9], ["cloud", 330, 140, 0.8],
@@ -423,7 +424,7 @@
         chicken: "count", chick: "count", corn: "count", carrot: "count", cow: "count", pig: "count", sheep: "count", sunflower: "count" },
     },
     {
-      id: "town", name: "Busy Town", door: "bus", h: 2500, sky: "#cde9ff", rebuilt: 1,
+      id: "town", name: "Busy Town", door: "bus", h: 2500, sky: "#cde9ff", top: "#a5d8fb", rebuilt: 1,
       ground: [
         ["rect", 0, 0, 540, 460, "#d3ecff"],
         ["cloud", 60, 80, 0.8], ["cloud", 360, 120, 0.7],
@@ -454,7 +455,7 @@
         car: "count", taxi: "count", balloon: "count", ball: "count" },
     },
     {
-      id: "zoo", name: "Zoo Day", door: "elephant", h: 2400, sky: "#cfeaff",
+      id: "zoo", name: "Zoo Day", door: "elephant", h: 2400, sky: "#cfeaff", top: "#b2d7ea",
       ground: [
         ["rect", 0, 0, 540, 130, "#cde9ff"],
         ["mountains", 140, "#d8c79a"],
@@ -482,7 +483,7 @@
         zebra: "count", giraffe: "count", monkey: "count", parrot: "count", flamingo: "count", penguin: "count" },
     },
     {
-      id: "space", name: "Space Trip", door: "rocket", h: 2300, sky: "#1d2350", dark: true,
+      id: "space", name: "Space Trip", door: "rocket", h: 2300, sky: "#1d2350", top: "#323351", dark: true,
       ground: [
         ["rect", 0, 0, 540, 2300, "#1b2050"],
         ["rect", 0, 0, 540, 600, "#141842"],
@@ -507,7 +508,7 @@
         star: "count", astronaut: "count", alien: "count" },
     },
     {
-      id: "sea", name: "Under the Sea", door: "jellyfish", h: 2400, sky: "#8fd4f5",
+      id: "sea", name: "Under the Sea", door: "jellyfish", h: 2400, sky: "#8fd4f5", top: "#9dd2e6",
       ground: [
         ["rect", 0, 0, 540, 2400, "#4fb6e6"],
         ["rect", 0, 0, 540, 220, "#8fd4f5"],
@@ -537,7 +538,7 @@
         fish: "count", jellyfish: "count", shrimp: "count", crab: "count", shell: "count", oyster: "count" },
     },
     {
-      id: "snow", name: "Snow Day", door: "snowman", h: 2300, sky: "#d7ecfb",
+      id: "snow", name: "Snow Day", door: "snowman", h: 2300, sky: "#d7ecfb", top: "#afd1f0",
       ground: [
         ["rect", 0, 0, 540, 440, "#d7ecfb"],
         ["mountains", 440, "#c3d7ea", "#ffffff"],
@@ -562,7 +563,7 @@
         snowflake: "count", skate: "count", penguin: "count", rabbit: "count" },
     },
     {
-      id: "party", name: "Party Day", door: "cake", h: 2300, sky: "#ffe9f4",
+      id: "party", name: "Party Day", door: "cake", h: 2300, sky: "#ffe9f4", top: "#ffd3e8",
       ground: [
         ["rect", 0, 0, 540, 400, "#ffe9f4"],
         ["path", "M -10 405 Q 135 470 270 405 Q 405 470 550 405", "#ff8fb4", 8],
@@ -586,7 +587,7 @@
         balloon: "count", cupcake: "count", cookie: "count", doughnut: "count", gift: "count", lollipop: "count" },
     },
     {
-      id: "dino", name: "Dino Valley", door: "trex", h: 2400, sky: "#ffe3c2",
+      id: "dino", name: "Dino Valley", door: "trex", h: 2400, sky: "#ffe3c2", top: "#ffbd91",
       ground: [
         ["rect", 0, 0, 540, 440, "#ffe3c2"],
         ["mountains", 440, "#c99b6a"],
@@ -610,7 +611,7 @@
         egg: "count", lizard: "count", butterfly: "count", snail: "count", fish: "count", mushroom: "count" },
     },
     {
-      id: "market", name: "Market Day", door: "basket", h: 2300, sky: "#d7efff", rebuilt: 1,
+      id: "market", name: "Market Day", door: "basket", h: 2300, sky: "#d7efff", top: "#a6dafa", rebuilt: 1,
       ground: [
         ["rect", 0, 0, 540, 400, "#d7efff"],
         ["cloud", 60, 90, 0.8], ["cloud", 380, 140, 0.7],
@@ -637,7 +638,7 @@
         apple: "count", banana: "count", strawberry: "count", lemon: "count", tomato: "count", carrot: "count", corn: "count" },
     },
     {
-      id: "toys", name: "Toy Room", door: "teddy", h: 2300, sky: "#ffe6c7", rebuilt: 1,
+      id: "toys", name: "Toy Room", door: "teddy", h: 2300, sky: "#ffe6c7", top: "#ffe0b8", rebuilt: 1,
       ground: [
         ["rect", 0, 0, 540, 700, "#ffe6c7"],
         ["window", 26, 46, 216], ["shelf", 272, 220, 250],
@@ -662,7 +663,7 @@
         puzzle: "count", die: "count", crayon: "count", ball: "count", balloon: "count" },
     },
     {
-      id: "camp", name: "Camping Trip", door: "tent", h: 2400, sky: "#1c2557", dark: true,
+      id: "camp", name: "Camping Trip", door: "tent", h: 2400, sky: "#1c2557", top: "#141d48", dark: true,
       ground: [
         ["rect", 0, 0, 540, 2400, "#2f5b3a"],
         ["rect", 0, 0, 540, 540, "#1c2557"],
@@ -689,7 +690,7 @@
         star: "count", bat: "count", fish: "count", mushroom: "count", duck: "count" },
     },
     {
-      id: "castle", name: "Castle Land", door: "castle", h: 2400, sky: "#e8dcff",
+      id: "castle", name: "Castle Land", door: "castle", h: 2400, sky: "#e8dcff", top: "#ceb8f7",
       ground: [
         ["rect", 0, 0, 540, 480, "#e8dcff"],
         ["cloud", 50, 120, 0.9], ["cloud", 360, 80, 0.8], ["cloud", 220, 300, 0.6],
@@ -716,7 +717,7 @@
         fairy: "count", rose: "count", mushroom: "count", butterfly: "count", swan: "count" },
     },
     {
-      id: "bugs", name: "Bug Garden", door: "ladybug", h: 2300, sky: "#dff4ff",
+      id: "bugs", name: "Bug Garden", door: "ladybug", h: 2300, sky: "#dff4ff", top: "#a6dafa",
       ground: [
         ["rect", 0, 0, 540, 360, "#dff4ff"],
         ["cloud", 60, 120, 0.8], ["cloud", 380, 80, 0.7],
@@ -739,7 +740,7 @@
         ant: "count", worm: "count", ladybug: "count", snail: "count", honeybee: "count", tulip: "count", butterfly: "count", blossom: "count" },
     },
     {
-      id: "airport", name: "Airport", door: "smallplane", h: 2400, sky: "#cfe9ff", rebuilt: 1,
+      id: "airport", name: "Airport", door: "smallplane", h: 2400, sky: "#cfe9ff", top: "#a2d8fa", rebuilt: 1,
       ground: [
         ["rect", 0, 0, 540, 700, "#cfe9ff"],
         ["cloud", 50, 120, 1], ["cloud", 350, 220, 0.9], ["cloud", 180, 420, 0.7],
@@ -766,7 +767,7 @@
         suitcase: "count", smallplane: "count", car: "count", taxi: "count" },
     },
     {
-      id: "building", name: "Building Site", door: "construction", h: 2300, sky: "#d6ecff",
+      id: "building", name: "Building Site", door: "construction", h: 2300, sky: "#d6ecff", top: "#a5d8fb",
       ground: [
         ["rect", 0, 0, 540, 440, "#d6ecff"],
         ["cloud", 80, 100, 0.9], ["cloud", 380, 160, 0.7],
@@ -791,7 +792,7 @@
         brick: "count", hammer: "count", sign: "count", builder: "count" },
     },
     {
-      id: "trains", name: "Train Station", door: "steamtrain", h: 2400, sky: "#d4ecff",
+      id: "trains", name: "Train Station", door: "steamtrain", h: 2400, sky: "#d4ecff", top: "#a5d8fb",
       ground: [
         ["rect", 0, 0, 540, 420, "#d4ecff"],
         ["cloud", 60, 90, 0.9], ["cloud", 380, 140, 0.8],
