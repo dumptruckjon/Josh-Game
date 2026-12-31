@@ -1217,7 +1217,7 @@
         home.hidden = false;
         home.__shownAt = now();
         global.scrollTo(0, 0);
-        later(() => { if (!home.hidden) sayNow(SAY.pickLand); }, 300);
+        window.JoshAudio.greet(() => { if (!home.hidden) sayNow(SAY.pickLand); });
         return true;
       }
       const lm = /^hole-land-([a-z0-9]+)$/.exec(id);
@@ -1245,7 +1245,7 @@
         // back from a place: its door is on screen (a phone shows 9 of 12)
         const last = land.querySelector('.hole-door[data-scene="' + save.last + '"]');
         if (last && !last.hidden && last.scrollIntoView) last.scrollIntoView({ block: "nearest" });
-        later(() => { if (!land.hidden) sayNow(SAY.pick); }, 300);
+        window.JoshAudio.greet(() => { if (!land.hidden) sayNow(SAY.pick); });
         return true;
       }
       if (id === "hole-play") {

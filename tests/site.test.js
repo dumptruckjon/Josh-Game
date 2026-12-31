@@ -973,21 +973,18 @@ test("guardrail: a TURN is one message — a reply is heard in full, and only th
   assert.deepEqual(take(), ["cancel", "[zh-CN] 对！是兔！", "[zh-CN] 哪一个是生肖？"],
     "a queued line keeps its language, and Chinese is compared as WORDS (a key that strips it to nothing merges every line)");
 
-  // 6b. The game does not say a line again while it is still waiting or being said
-  //     (a home opened twice in a moment greeted him twice: the robot heard it on
-  //     GitHub, 2026-12-31). Once the voice has stopped, or if the CHILD asks, it does.
-  synth.speaking = true;
-  A.say("Pick a page to color!"); await endOfTurn();
-  A.say("Pick a page to color!"); await endOfTurn();
-  A.say("Pick a door!"); await endOfTurn();
-  assert.deepEqual(take(), ["Pick a page to color!", "Pick a door!"], "one greeting, however often the home was opened, and another line still waits its place");
-  synth.speaking = false; // (the router stops the voice when he goes somewhere)
-  A.say("Pick a page to color!"); await endOfTurn();
-  assert.deepEqual(take(), ["Pick a page to color!"], "stopped before it was heard: it is said");
-  synth.speaking = true;
-  tap(); A.say("Pick a page to color!"); await endOfTurn();
-  assert.deepEqual(take(), ["cancel", "Pick a page to color!"], "he asked to hear it again: he does");
-  synth.speaking = false;
+  // 6b. A home's greeting is one thing: come to twice in a moment, it is said once (it
+  //     asked "Pick a page to color!" twice: the robot heard it on GitHub, 2026-12-31)…
+  A.greet(() => A.say("Pick a page to color!"), 5);
+  A.greet(() => A.say("Pick a page to color!"), 5);
+  await new Promise((r) => setTimeout(r, 40));
+  assert.deepEqual(take(), ["Pick a page to color!"], "one greeting, however often the home was opened");
+  // …but a game that COUNTS says its numbers again while the last ones are still being
+  // said, and every one of them is heard (the first fix for the greeting lost two of them).
+  synth.speaking = synth.pending = true;
+  for (const n of ["1", "2", "3", "1", "2"]) { A.say(n); await endOfTurn(); }
+  assert.deepEqual(take(), ["1", "2", "3", "1", "2"], "a line the game says again on purpose is never dropped");
+  synth.speaking = synth.pending = false;
 
   // 7. Muted is silent, whatever the turn.
   A.setMuted(true);

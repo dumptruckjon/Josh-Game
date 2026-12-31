@@ -493,7 +493,7 @@
         wearCups(true);
         show(hub);
         spoken = "Pick a world!";
-        later(() => { if (visible(hub)) sayLive(spoken); }, 300);
+        window.JoshAudio.greet(() => { if (visible(hub)) sayLive(spoken); });
         return true;
       }
       if (id === "town-play") {
@@ -514,7 +514,7 @@
         paintWorld(w);
         show(homes[w.id]);
         spoken = w.say || ("Welcome to the " + w.name + "!");
-        later(() => { if (visible(homes[w.id])) sayLive(spoken); }, 300);
+        window.JoshAudio.greet(() => { if (visible(homes[w.id])) sayLive(spoken); });
         return true;
       }
       return false;

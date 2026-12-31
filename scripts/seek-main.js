@@ -1008,7 +1008,7 @@
         home.hidden = false;
         home.__shownAt = now();
         global.scrollTo(0, 0);
-        later(() => { if (!home.hidden) say(D.SAY.pick); }, 300);
+        window.JoshAudio.greet(() => { if (!home.hidden) say(D.SAY.pick); });
         return true;
       }
       if (id === "seek-album") {
@@ -1024,7 +1024,7 @@
         album.hidden = false;
         album.__shownAt = now();
         global.scrollTo(0, 0);
-        later(() => { if (!album.hidden) say(albumLine()); }, 300);
+        window.JoshAudio.greet(() => { if (!album.hidden) say(albumLine()); });
         return true;
       }
       if (id === "seek-play") {

@@ -5143,7 +5143,7 @@
       if (id === "board-home") {
         paintShelf();
         show(shelf);
-        later(() => { if (!shelf.hidden) say(SAY.shelf); }, 300);
+        window.JoshAudio.greet(() => { if (!shelf.hidden) say(SAY.shelf); });
         return true;
       }
       if (id === "board-night") {
@@ -5152,7 +5152,7 @@
         whoBox = "night";
         paintWho();
         show(who);
-        later(() => { if (!who.hidden) say(SAY.tonight); }, 300);
+        window.JoshAudio.greet(() => { if (!who.hidden) say(SAY.tonight); });
         return true;
       }
       let m = /^board-who-([a-z0-9]+)$/.exec(id);
@@ -5162,7 +5162,7 @@
         whoBox = b.id;
         paintWho();
         show(who);
-        later(() => { if (!who.hidden) say(SAY.who); }, 300);
+        window.JoshAudio.greet(() => { if (!who.hidden) say(SAY.who); });
         return true;
       }
       m = /^board-pick-([a-z0-9]+)-(cpu|here)$/.exec(id);

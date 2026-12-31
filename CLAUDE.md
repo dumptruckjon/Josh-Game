@@ -17877,5 +17877,7 @@ paints its stars again. When something depends on the clock, test it left open, 
 found nothing, and are worth asking again after a big change: play on a version two months old and open THAT save in this one;
 storage that is full; no voice and no sound at all; every saved thing replaced by junk; New Year, a leap day and the clocks changing.
 (3) **Everything that greets him after a moment greets him twice when its screen is opened twice in that moment**: 31 screens of Game
-Night, Gobble Hole and the Color Book did. The random robot met it once in many runs, so "a flake is a finding" again. One rule in
-audio.js ends it (4: the game never says a line again while it is still waiting or being said), not one timer in each world.
+Night, Gobble Hole and the Color Book did. The random robot met it once in many runs, so "a flake is a finding" again. A
+greeting is ONE thing with ONE timer now (`JoshAudio.greet`): only the newest waits. **The first fix was a rule in `say()`** ("never
+repeat a line that is still being said"), its own tests passed, and it ate two numbers out of Duck Pond's count: a game that counts
+says "one" again on purpose. Only the full run saw it. Fix the thing that is doubled, not every line that looks like it.

@@ -584,7 +584,7 @@
       paintHome();
       home.hidden = false;
       home.__shownAt = now();
-      later(() => { if (up(home)) say(SAY.home); }, 350);
+      window.JoshAudio.greet(() => { if (up(home)) say(SAY.home); });
     } else {
       home.hidden = true;
       doc.body.classList.add("in-game");

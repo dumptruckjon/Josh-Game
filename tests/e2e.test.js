@@ -10460,3 +10460,31 @@ test("nothing piles up: every game opened twice, and every world's places, leave
   }
   if (process.env.SHOW) console.log("SIZE " + JSON.stringify(out));
 });
+
+test("a home he comes to twice in a moment greets him once: every world's home and door page, with the sound on", async () => {
+  const p = await (await browser.newContext({ viewport: { width: 402, height: 874 }, serviceWorkers: "block", reducedMotion: "reduce" })).newPage();
+  try {
+    await p.addInitScript(() => {
+      localStorage.setItem("josh-muted", "0");
+      const S = window.__heard = [];
+      const synth = { speaking: true, pending: true, paused: false, cancel() { S.length = 0; }, speak(u) { S.push(u.text); }, getVoices: () => [], addEventListener() {}, resume() {}, pause() {} };
+      Object.defineProperty(window, "speechSynthesis", { configurable: true, get: () => synth });
+    });
+    await p.clock.install({ time: new Date("2026-01-01T08:00:00") });
+    await p.goto(baseURL, { waitUntil: "load" });
+    const list = await p.evaluate(() => ["color-home", "jig-home", "poopa-home", "seek-home", "seek-album", "board-home", "board-night", "hole-home", "town-home"]
+      .concat(window.HoleData.LANDS.map((l) => "hole-land-" + l.id), window.__TOWN.worlds().map((w) => "town-" + w.id), window.BoardData.BOXES.filter((b) => !b.unlockAfter).map((b) => "board-who-" + b.id)));
+    assert.ok(list.length > 30, "fixture: every home is asked");
+    const said = {}, go = (h) => p.evaluate((h) => { location.hash = h; }, h);
+    for (const h of list) {
+      await go("home"); await p.clock.runFor(1200);
+      await go(h); await p.clock.runFor(60);
+      await go("home"); await p.clock.runFor(60);
+      await go(h); await p.clock.runFor(1500);
+      said[h] = await p.evaluate(() => window.__heard.slice());
+    }
+    for (const [h, lines] of Object.entries(said)) assert.equal(new Set(lines).size, lines.length, h + " said it twice: " + lines.join(" / "));
+    const quiet = Object.keys(said).filter((h) => !said[h].length);
+    assert.deepEqual(quiet, [], "…and once is not never");
+  } finally { await p.context().close(); }
+});

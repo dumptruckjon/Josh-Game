@@ -837,7 +837,7 @@
         home.hidden = false;
         home.__shownAt = now();
         global.scrollTo(0, 0);
-        later(() => { if (up(home)) say(SAY.home); }, 300);
+        window.JoshAudio.greet(() => { if (up(home)) say(SAY.home); });
         return true;
       }
       if (id === "jig-play") {

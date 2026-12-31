@@ -52,10 +52,6 @@
   //  3. The same words twice in one turn are said once — a prompt is spoken on
   //     start AND on show, and "Simon says: touch the hand!" / "Simon says,
   //     touch the hand!" is one sentence however it is punctuated.
-  //  4. Nor does the GAME say a line again while that line is still waiting or being
-  //     said. Every world greets him a moment after it opens, so a home come to
-  //     twice quickly (🏠, a door, 🏠) asked twice: "Pick a page to color! Pick a
-  //     page to color!". Once the voice has stopped (the router stops it), it may.
   //   No line ever silently REPLACES another. The obvious refinement — let a
   //   generic prompt give way to a more specific line said after it — was built
   //   and measured, and it dropped the QUESTION from 16 games whose "specific"
@@ -63,8 +59,6 @@
   //   became just "moon"). Which of two lines a game meant is a decision that
   //   belongs in the game, not in a heuristic here.
   let turn = null;          // the open turn: the lines it has already said
-  const AGAIN_MS = 2000;    // how long ago a line can have been asked for and still be the same greeting
-  const askedAt = new Map(); // line -> when it was last handed to the voice
   let fromInput = false;    // true while a user INPUT event is being dispatched
   let interrupted = false;  // …and whether that event has already interrupted once
   // The input flag is reset by a TASK, not a microtask: a real click runs a
@@ -112,10 +106,6 @@
       const key = lineKey(text);
       if (turn.has(key)) return;
       turn.add(key);
-      const at = Date.now(), v = global.speechSynthesis;
-      if (!fromInput && at - (askedAt.get(key) || 0) < AGAIN_MS && (v.speaking || v.pending)) return;
-      if (askedAt.size > 60) askedAt.clear();
-      askedAt.set(key, at);
       const u = new global.SpeechSynthesisUtterance(String(text));
       const zh = !!(opts && opts.lang && String(opts.lang).indexOf("zh") === 0);
       u.lang = (opts && opts.lang) || "en-US";
@@ -123,6 +113,16 @@
       u.pitch = zh ? 1.0 : 1.15;
       global.speechSynthesis.speak(u);
     } catch (e) { /* ignore */ }
+  }
+
+  // Every world greets him a moment after its home opens, and that greeting is ONE thing:
+  // a home come to twice in that moment (🏠, a door, 🏠) had two of them waiting, and asked
+  // "Pick a page to color! Pick a page to color!". Only the newest waits. (Never fix this by
+  // refusing a line that is still being said: a game that COUNTS says "one" again on purpose.)
+  let greeting = null;
+  function greet(fn, ms) {
+    clearTimeout(greeting);
+    greeting = setTimeout(fn, ms || 300);
   }
 
   // ---- WebAudio instrument tones (the ONE correct, iOS-safe implementation) ----
@@ -404,5 +404,5 @@
   // A soft, low knock of wood: "hmm, try another" (never a harsh buzzer).
   function bumpCue() { cue([{ name: "boop", opts: { gain: 0.8 } }]); }
 
-  global.JoshAudio = { isMuted, setMuted, toggle, say, lineKey, tone, noise, play, says, asked, session, unlock, winCue, goodCue, bumpCue, KEY };
+  global.JoshAudio = { isMuted, setMuted, toggle, say, greet, lineKey, tone, noise, play, says, asked, session, unlock, winCue, goodCue, bumpCue, KEY };
 })(typeof window !== "undefined" ? window : globalThis);

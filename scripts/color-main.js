@@ -1055,7 +1055,7 @@
         home.hidden = false;
         home.__shownAt = now();
         global.scrollTo(0, 0);
-        later(() => { if (!home.hidden) say("Pick a page to color!"); }, 300);
+        window.JoshAudio.greet(() => { if (!home.hidden) say("Pick a page to color!"); });
         return true;
       }
       if (id === "color-play") {
