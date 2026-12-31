@@ -12354,7 +12354,7 @@ test("QoL: the fort's 🏠 is the same size on both its screens", async () => {
   // everything you came to do.
   const sizeOf = async (hash, sel) => {
     await page.evaluate((h) => { location.hash = h; }, hash);
-    await page.waitForTimeout(150);
+    await page.locator(sel).waitFor({ state: "visible", timeout: 8000 }); // (a slow machine opens it later)
     return page.evaluate((s) => {
       const e = document.querySelector(s);
       const r = e.getBoundingClientRect();

@@ -3,7 +3,7 @@
 // are, or plays the dull middle of a page through the same engine and the same
 // event code. (mobile.test.js runs the layout on his iPhone 17 Pro.)
 
-const { test, before, after } = require("node:test");
+const { test, before, after, afterEach } = require("node:test");
 const assert = require("node:assert");
 const { startServer, launchBrowser, decodePng, fingers } = require("./helpers");
 
@@ -22,6 +22,8 @@ before(async () => {
   cdp = await fingers(context, page);
   await helpers(page);
 });
+// A test that fails with a finger down must not leave it on the glass for the next one (one red was three).
+afterEach(async () => { await touch("touchEnd", []).catch(() => {}); });
 after(async () => {
   if (browser) await browser.close();
   if (server) await new Promise((r) => server.close(r));
@@ -127,12 +129,11 @@ test("a finger he never lifts keeps steering across the page turn, and one put d
   await touch("touchStart", [await at(50, 60)]);
   await S(() => { const s = window.__POOPA.state(); s.born = true; s.eaten = s.need - 1; s.J = [Object.assign(s.J[0], { x: 50, y: 60, k: "crust", z: 0, vz: 0 })]; s.C = []; });
   await page.waitForFunction(() => window.__POOPA.state().page === 1, null, { timeout: 8000 });
-  await wait(700);
-  const near = () => S(() => { const p = window.__POOPA.state().P; return Math.hypot(p.x - 50, p.y - 60); });
-  assert.ok(await near() < 8, "he comes to the finger that is still down");
+  // (he walks as fast as the machine draws, so wait for HIM, not for the clock)
+  const comes = (x, y, d) => page.waitForFunction(([x, y, d]) => { const p = window.__POOPA.state().P; return Math.hypot(p.x - x, p.y - y) < d; }, [x, y, d], { timeout: 8000 }).then(() => true, () => false);
+  assert.ok(await comes(50, 60, 8), "he comes to the finger that is still down");
   await touch("touchMove", [await at(26, 90)]);
-  await wait(900);
-  assert.ok(await S(() => { const p = window.__POOPA.state().P; return Math.hypot(p.x - 26, p.y - 90); }) < 12, "and it still steers him");
+  assert.ok(await comes(26, 90, 12), "and it still steers him");
   await touch("touchEnd", []);
   // put down in the middle of the turn
   await S(() => { const s = window.__POOPA.state(); s.phase = "full"; window.__POOPA.stage().turn(() => window.__POOPA.open(1, 2)); });
@@ -140,8 +141,7 @@ test("a finger he never lifts keeps steering across the page turn, and one put d
   assert.ok(await S(() => window.__POOPA.stage().busy()), "fixture: the page is turning");
   await touch("touchStart", [await at(64, 90)]);
   await page.waitForFunction(() => window.__POOPA.state().page === 2 && !window.__POOPA.stage().busy(), null, { timeout: 5000 });
-  await wait(900);
-  assert.ok(await S(() => { const t = window.__POOPA.target(); return !!t && Math.abs(t.x - 64) < 2 && t.held; }), "the finger that stayed down steers");
+  assert.ok(await page.waitForFunction(() => { const t = window.__POOPA.target(); return !!t && Math.abs(t.x - 64) < 2 && t.held; }, null, { timeout: 8000 }).then(() => true, () => false), "the finger that stayed down steers");
   await touch("touchEnd", []);
 });
 
