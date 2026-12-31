@@ -5004,6 +5004,8 @@ deckEl.addEventListener("touchend", e => {
 for (const [id, key] of [["allBtn", "wc-at-all"], ["hanziBtn", "wc-at-hanzi"], ["hzTodayBtn", "wc-at-hztoday"], ["hzTodayWriteBtn", "wc-write-today-at"], ["writeBtn", "wc-write-at"],
   ["matchBtn", "wc-match-at"], ["hearBtn", HEAR_EN.key], ["hzHearBtn", HEAR_ZH.key], ["sentBtn", SENT_KEY], ["sentEnBtn", SENT_KEY_EN]]) $(id).dataset.fin = key;
 paintFinished();
+// the phone keeps this page open overnight: in the morning today's six are new, so their ⭐ comes off
+document.addEventListener("visibilitychange", () => { if (!document.hidden) paintFinished(); });
 
 window.addEventListener("resize", () => { if (deck.length) render(false); hFit(); lFit(); sFitWords(); sFit(); });
 </script>

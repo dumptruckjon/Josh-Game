@@ -4105,7 +4105,7 @@ test("DOCS: the repo tree names every file, and no plan claims to be unbuilt whi
   const real = [];
   for (const d of ["scripts", "tests", "tools", "styles"]) {
     for (const f of fsx.readdirSync(path.join(root, d))) {
-      if (/\.(js|css)$/.test(f)) real.push(`${d}/${f}`);
+      if (/\.(js|css|sh|py)$/.test(f)) real.push(`${d}/${f}`);
     }
   }
   const walkYml = (d) => {

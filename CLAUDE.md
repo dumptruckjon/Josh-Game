@@ -22,6 +22,22 @@ preschooler.
 > the *"what to build & how hard"* companion to this file's *"how to build & ship."* Keep it PII-clean —
 > first names only (see the privacy note inside).
 
+## 📍 WHERE THINGS STAND (2026-12-31) — a new session starts here
+
+- **Nothing is half done.** Everything the owner asked for is on `main`. Every world has its 3D pictures and sounds, and every world
+  has been tested on his phone's size, in Safari's engine, with junk saves, and by a robot that taps at random. If `git log` on
+  `main` says something newer than this line, believe `git log`.
+- **The only device is an iPhone 17 Pro, held upright** (402x874). Do not design for an iPad, or bring one up.
+- **How a change ships:** all tests here (`npm test`) → push the commit to `rehearse` → `tools/watch-run.sh rehearsal` (over an
+  hour, in the background) → "as built" and "as live" both say 0 red ("in Safari" is advice, and worth reading) → push the same
+  commit to `main` → `tools/watch-run.sh deploy` → point the backup branch at `main` (Development Workflow has the command).
+- **Branches:** `main` is the truth. `claude/bootstrap-setup-rq5w09` is only a backup and `rehearse` only a practice run.
+  `claude/wip-band-marble` is an old draft whose work reached `main` long ago in a later form: leave it, never merge it.
+- **Private:** first names only, everywhere. His drawings' photographs, the voice recording and the video made of them were
+  handed to the owner and are never put in this repo. No connector may be used here (`.claude/settings.json`).
+- **Not asked for, only ideas:** a button to hear the animal again in Who Says Moo?; moving the long list of learnings below into a
+  file of its own (this file is 1.4MB, and every session reads all of it).
+
 ## 🎯 CURRENT FOCUS (owner, 2026-09-24; Game Night added 2026-10-28) — read this before starting ANY work
 
 Until the owner says otherwise:
@@ -11301,6 +11317,10 @@ tooling.
 │   │                           #   with a real-log fixture each (`node tools/ci-triage.js` self-checks).
 │   │                           #   Never fails the build itself. Add a signature when a new failure kind
 │   │                           #   is diagnosed by hand
+│   ├── watch-run.sh            # 👀 waits for GitHub's practice run or real run of a commit and prints every job and every red test:
+│   │                           #   `tools/watch-run.sh rehearsal|deploy [sha]`. Over an hour, so in the background; it never pushes
+│   ├── webkit-here.js          # 🧭 a real Safari engine on this machine (WebKitGTK over WebDriver): open a page, run code in it, take
+│   │                           #   its photo, read its memory. `apt-get install -y webkit2gtk-driver xvfb` first
 │   ├── like-live.js            # 🌐 the site served the way GitHub serves it (a folder, the build's name in the addresses,
 │   │                           #   ten minutes and then "not changed", a moment's wait): the live check, before anything is live
 │   └── hole-fuzz.js            # 🕳️ Gobble Hole's STUCK-SPOT fuzzer (PLAN_GOBBLE_LANTERN.md §7): `node tools/hole-fuzz.js [ids,…]` plays each place the way a child steers (a finger held anywhere, on the water, against a wall, yanked about, let go) and every few seconds asks the bot to get going FROM THERE; a spot where it stands still 5s is printed with its saved run, in the shape the "NEVER STUCK" regression test restores. Calibrated: the pre-§20 engine gives 2 stuck, the shipped one 0. The greedy bot alone only visits the states a perfect player reaches, which is how §20's traps hid. `SEEDS`, `SECS`, `EVERY` widen it.
@@ -17849,3 +17869,10 @@ in, a slow machine): Gobble, Poopa, a puzzle piece, his drawing and the writing 
 finger (`isPrimary`) means the old one is gone. It showed as three POOPA tests red in a row in Safari's engine: when tests fail in a row, ask what the first
 one left behind. (8) **Safari lets a page change its address 200 times in ten seconds and then ignores it**; and two quick changes are both heard after the
 second, so whatever a page does when it is OPENED must stand being told twice (the sticker show stopped itself).
+
+**A PHONE NEVER CLOSES THE APP, SO "TODAY" MUST BE ASKED AGAIN WHEN HE COMES BACK (2026-12).** Put down on 🌞 Today at bedtime, it
+still said "All three today!" in the morning, and 今天 kept yesterday's ⭐: every test of a new day had RELOADED the page. main.js
+runs the router again when the day has changed (Today, Game Night's shelf, the fort's home, the progress page) and Word Cards
+paints its stars again. When something depends on the clock, test it left open, not only opened. (2) The same evening's other angles
+found nothing, and are worth asking again after a big change: play on a version two months old and open THAT save in this one;
+storage that is full; no voice and no sound at all; every saved thing replaced by junk; New Year, a leap day and the clocks changing.

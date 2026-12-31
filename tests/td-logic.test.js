@@ -7161,6 +7161,8 @@ test("tools: every research tool still RUNS against today's data", () => {
     // against the real log it was written for.
     // 🌐 the stand-in for the live server (rehearsal.yml): stamped addresses, "not changed" for what has not, a real 404
     "like-live.js": { args: ["--check"], env: {}, must: /the page 200, scripts\/main\.js\?v=11be0000 200, asked again 304, [1-9]\d+ different ages, a file that is not there 404/ },
+    // 🧭 Safari's engine on this machine: what it needs may not be installed here, so it only says what is
+    "webkit-here.js": { args: [], env: {}, must: /webkit-here: Xvfb is (here|missing), WebKitWebDriver is (here|missing) \(2 parts/ },
     "ci-triage.js": { args: [], env: {}, must: /[1-9]\d* signatures, [1-9]\d* fixtures, all classified/ },
   };
   // …and the FLAG arms, which are separate code paths and are where most of the

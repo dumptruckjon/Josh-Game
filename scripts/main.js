@@ -256,6 +256,16 @@
     else if (awayAt && Date.now() - awayAt >= UPDATE_AWAY_MS) { awayAt = 0; checkForUpdate(); }
   });
   window.addEventListener("hashchange", reloadIfNewer);
+  // A phone keeps the app open for days, so "today" has to be looked at again when
+  // he comes BACK, not only when a page is opened: put down on 🌞 Today at bedtime,
+  // it still said "All three today!" in the morning. Only the screens that show the
+  // day, and by the one router, so each draws itself as it always does.
+  let dayShown = "";
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { dayShown = todayKey(); return; }
+    if (dayShown && dayShown !== todayKey() && /^#(today|progress|board-home|board-night|td-home)$/.test(location.hash)) route();
+    dayShown = "";
+  });
 
   // ---- Grown-ups: the ONE type-the-word parent gate (the kid worlds) ----
   // A box that ONLY accepts the word "reset" (any case); nothing else does

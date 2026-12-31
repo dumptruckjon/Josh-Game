@@ -8721,6 +8721,23 @@ test("🌞 Today: three games for the day — Numbers, Letters and one more — 
     assert.deepEqual((await tiles()).map((x) => x.done), [true, true, true]);
     assert.equal(await party(), true, "all three done must be a party");
 
+    // 4b. LEFT OPEN OVERNIGHT, which is what a phone does: picked up in the morning,
+    // it is the new day's three. Put down and picked up the same evening, nothing moves.
+    const away = (hours) => pg.evaluate((h) => {
+      const D = window.Date, on = (v) => { Object.defineProperty(document, "hidden", { configurable: true, get: () => v }); document.dispatchEvent(new Event("visibilitychange")); };
+      on(true);
+      if (h) { const plus = h * 36e5; window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + plus); } static now() { return D.now() + plus; } }; }
+      on(false);
+      window.Date = D; delete document.hidden;
+    }, hours);
+    const kept = await pg.evaluate(() => localStorage.getItem("josh-today"));
+    await away(0);
+    assert.deepEqual((await tiles()).map((x) => x.done), [true, true, true], "the same evening: still done");
+    await away(24);
+    assert.deepEqual((await tiles()).map((x) => x.done), [false, false, false], "the app was open all night: this morning's three are new");
+    assert.equal(await party(), false, "…and yesterday's party is over");
+    await pg.evaluate((v) => localStorage.setItem("josh-today", v), kept);
+
     // 5. A NEW DAY is a new set, with nothing done.
     await pg.evaluate(() => { const s = JSON.parse(localStorage.getItem("josh-today")); s.day = "2000-01-01"; localStorage.setItem("josh-today", JSON.stringify(s)); });
     await pg.reload({ waitUntil: "load" });
@@ -10195,7 +10212,14 @@ test("Word Cards: the end of every deck and every game is a party — his own bu
     const stars = await p.evaluate(() => [...document.querySelectorAll("[data-fin]")].filter((b) => b.querySelector(".fst")).map((b) => b.dataset.fin).sort());
     assert.deepEqual(stars, Object.values(WC_ENDS).map((e) => e.key).sort());
     assert.match(await p.getAttribute("[data-fin='wc-at-team:oa']", "aria-label"), /^oa, like \w+, \d+ cards, finished$/);
-    // …but today's six are new tomorrow, before he has opened them and after
+    // …but today's six are new tomorrow: with the page left open all night (his phone does that)…
+    assert.equal(await p.locator("#hzTodayBtn .fst").count(), 1, "fixture: today's six are done");
+    const wake = () => p.evaluate(() => { document.dispatchEvent(new Event("visibilitychange")); return [document.querySelectorAll("#hzTodayBtn .fst").length, document.querySelectorAll("#matchBtn .fst").length]; });
+    assert.deepEqual(await wake(), [1, 1], "the same day: every star stays");
+    await p.evaluate(() => { const v = JSON.parse(localStorage.getItem("wc-hztoday")); window.__was = localStorage.getItem("wc-hztoday"); v.day = "2020-01-01"; localStorage.setItem("wc-hztoday", JSON.stringify(v)); });
+    assert.deepEqual(await wake(), [0, 1], "in the morning today's six have no star, and the others keep theirs");
+    await p.evaluate(() => localStorage.setItem("wc-hztoday", window.__was));
+    // …before he has opened them and after
     await p.evaluate(() => { const v = JSON.parse(localStorage.getItem("wc-hztoday")); v.day = "2020-01-01"; localStorage.setItem("wc-hztoday", JSON.stringify(v)); });
     await p.reload({ waitUntil: "load" });
     assert.equal(await p.locator("#hzTodayBtn .fst").count(), 0, "a new day's six have not been done");
