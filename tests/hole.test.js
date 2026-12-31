@@ -641,8 +641,8 @@ test("back from another app, or the phone turned, before the next frame: he is d
         await new Promise((ok) => setTimeout(ok, 23)); // (each time at another moment of the bounce)
         for (const a of [true, false]) { away = a; document.dispatchEvent(new Event("visibilitychange")); }
         try { H.snap(); } catch (e) { bad.push(e.name); }
+        bounced = Math.max(bounced, H.state().eaten); // (the most in one go: a slow machine can finish the place, and start it again near the end)
         if (H.state().done) H.start("sports", { fresh: true });
-        bounced = H.state().eaten;
       }
     } finally { P.ellipse = was; delete document.hidden; }
     return { bad: bad.slice(0, 4), bounced, drawn };
