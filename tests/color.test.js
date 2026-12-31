@@ -111,6 +111,8 @@ test("a whole page painted by real taps: paint spreads, pots tick off and move o
   assert.equal(marked, 0, "no shape is tinted or marked when a color is chosen");
   const pots = new Set();
   for (let guard = 0; guard < 40; guard++) {
+    // (after the last shape the page takes a moment to come alive: nothing is left to do, and it is not free yet)
+    await page.waitForFunction(() => { const s = window.__COLOR.state(); return !s || s.free || window.__COLOR.todo().length > 0; }, null, { timeout: 6000 }).catch(() => {});
     s = await state();
     if (!s || s.free) break;
     const todo = await page.evaluate(() => window.__COLOR.todo());

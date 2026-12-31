@@ -973,6 +973,22 @@ test("guardrail: a TURN is one message — a reply is heard in full, and only th
   assert.deepEqual(take(), ["cancel", "[zh-CN] 对！是兔！", "[zh-CN] 哪一个是生肖？"],
     "a queued line keeps its language, and Chinese is compared as WORDS (a key that strips it to nothing merges every line)");
 
+  // 6b. The game does not say a line again while it is still waiting or being said
+  //     (a home opened twice in a moment greeted him twice: the robot heard it on
+  //     GitHub, 2026-12-31). Once the voice has stopped, or if the CHILD asks, it does.
+  synth.speaking = true;
+  A.say("Pick a page to color!"); await endOfTurn();
+  A.say("Pick a page to color!"); await endOfTurn();
+  A.say("Pick a door!"); await endOfTurn();
+  assert.deepEqual(take(), ["Pick a page to color!", "Pick a door!"], "one greeting, however often the home was opened, and another line still waits its place");
+  synth.speaking = false; // (the router stops the voice when he goes somewhere)
+  A.say("Pick a page to color!"); await endOfTurn();
+  assert.deepEqual(take(), ["Pick a page to color!"], "stopped before it was heard: it is said");
+  synth.speaking = true;
+  tap(); A.say("Pick a page to color!"); await endOfTurn();
+  assert.deepEqual(take(), ["cancel", "Pick a page to color!"], "he asked to hear it again: he does");
+  synth.speaking = false;
+
   // 7. Muted is silent, whatever the turn.
   A.setMuted(true);
   tap(); A.say("anything"); A.say("at all");
