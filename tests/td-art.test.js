@@ -152,8 +152,11 @@ test("🏰 a picture that comes late: the board stands, calm, and paints itself 
   // how much of the board is another color than in the look before (Safari may round a dot by a shade)
   const other = () => p.evaluate(() => { const a = window.__was, b = window.__px; let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 24) n += 1; return n / (a.length / 4); });
   assert.equal(await p.evaluate(() => window.TDArt.place("bedroom")), "soon", "fixture: its floor is held back");
+  // (the ring round a tower just built is over first: it only moves on when the board is drawn, so
+  // on a slow machine the pause caught it half way, and "drawn afresh" was one step further on)
+  await p.evaluate(() => { document.querySelector(".td-pause").click(); for (let i = 0; i < 200; i++) window.__TD.render().draw(0); });
   const before = await shot();
-  await p.evaluate(() => { document.querySelector(".td-pause").click(); window.__letGo(); });
+  await p.evaluate(() => { window.__letGo(); });
   await p.waitForFunction(() => window.TDArt.place("bedroom") === "here");
   let now = await shot(), same = 0;
   // (its road, props and doorways may come one by one: until it has been still for a whole second)
