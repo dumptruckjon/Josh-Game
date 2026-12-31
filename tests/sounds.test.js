@@ -135,7 +135,7 @@ test("the sound switch: OFF silences every way JoshAudio can make a noise, but n
     require("vm").runInNewContext(read("scripts/audio.js"), w);
     return { A: w.JoshAudio, heard };
   };
-  const SPEECH_AND_SWITCHES = ["asked", "isMuted", "setMuted", "toggle", "say", "lineKey", "unlock", "session"]; // nothing of these is a noise
+  const SPEECH_AND_SWITCHES = ["asked", "isMuted", "setMuted", "toggle", "say", "greet", "lineKey", "unlock", "session"]; // nothing of these is a noise
   const { A, heard } = box(), ways = Object.keys(A).filter((k) => typeof A[k] === "function" && !SPEECH_AND_SWITCHES.includes(k));
   for (const k of SPEECH_AND_SWITCHES) assert.equal(typeof A[k], "function", k + " is still there to be left out");
   assert.ok(ways.includes("play") && ways.includes("tone") && ways.includes("noise") && ways.includes("winCue"), "the ways to make a noise: " + ways);
