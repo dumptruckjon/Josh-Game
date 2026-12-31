@@ -288,8 +288,9 @@ test("🎈 Pump the Balloon: it grows with every pump, cheers up on the way, lau
     let last = 0;
     const moods = [];
     for (let k = 0; k <= 5; k++) {
-      await page.waitForTimeout(330);
-      const w = (await box(page, ".balloon__art")).w;
+      // (it takes a moment to grow: measured when it has stopped, however slow the machine)
+      let w = 0;
+      for (let t = 0; t < 40; t++) { await page.waitForTimeout(110); const was = w; w = (await box(page, ".balloon__art")).w; if (t > 1 && w === was && w > last + 8) break; }
       assert.ok(w > last + 8, "pump " + k + ": " + Math.round(last) + " -> " + Math.round(w) + "px");
       last = w;
       const f = await now(".balloon__art"); moods.push(f % 3);
